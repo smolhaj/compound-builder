@@ -10,7 +10,9 @@
 import { isFinished } from './construction';
 import type { GameState, Structure } from './state';
 import { lengthText } from './units';
+import { privySeep } from './wastePlan';
 import { isAuto, legacyTreated, riskLeft } from './waterTreat';
+import { sentenceName } from './kindName';
 
 /** 1 world unit is about 6 m. */
 export const M_PER_UNIT = 6;
@@ -42,7 +44,7 @@ export function wellRisks(s: GameState): WellRisk[] {
     let worst: WellRisk = { well, source: null, metres: Infinity, risk: 0 };
     for (const src of sources) {
       const m = metres(well, src);
-      const risk = closeness(m) * SOURCE_WEIGHT[src.kind] * WELL_EXPOSURE[well.kind];
+      const risk = closeness(m) * SOURCE_WEIGHT[src.kind] * WELL_EXPOSURE[well.kind] * (src.kind === 'outhouse' ? privySeep(s) : 1);
       if (risk > worst.risk) worst = { well, source: src, metres: m, risk };
     }
     out.push(worst);
@@ -76,4 +78,4 @@ export function worstWell(s: GameState): WellRisk | null {
 }
 
 export const sanitationLine = (w: WellRisk): string =>
-  `the ${w.well.kind.replace(/_/g, ' ')} is only ${lengthText(w.metres)} from the ${w.source!.kind.replace(/_/g, ' ')} (keep ${lengthText(SAFE_M)}): seepage makes people sick`;
+  `the ${sentenceName(w.well.kind)} is only ${lengthText(w.metres)} from the ${sentenceName(w.source!.kind)} (keep ${lengthText(SAFE_M)}): seepage makes people sick`;

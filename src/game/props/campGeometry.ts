@@ -6,7 +6,8 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { kitMaterial } from '../buildkit/materials';
+import { registerNightDim } from '../buildkit/nightDim';
+import { kitMaterial, nightFilled } from '../buildkit/materials';
 
 /** Where things are in the camp (local, world units). */
 export const CAMP = {
@@ -20,7 +21,7 @@ let _canvas: THREE.MeshStandardMaterial | null = null;
 let _flame: THREE.MeshBasicMaterial | null = null;
 
 function canvasMat(): THREE.MeshStandardMaterial {
-  return _canvas ??= new THREE.MeshStandardMaterial({ color: 0xd9ceb0, roughness: 0.95, side: THREE.DoubleSide });
+  return _canvas ??= nightFilled(registerNightDim(new THREE.MeshStandardMaterial({ color: 0xd9ceb0, roughness: 0.95, side: THREE.DoubleSide }), 0.55), 1.2);   // (pale canvas beside dark ground printed near white in moonlight)
 }
 
 /** Flame material (its color flickers: see flickerCampfire). */
@@ -89,7 +90,7 @@ export function buildCamp(opts: { fire?: boolean } = {}): THREE.Group {
   add(canvas, canvasMat(), true, 'camp_canvas');
   add(wood, kitMaterial('frame'), true, 'camp_wood');
   add(stone, kitMaterial('chimney_cap'), true, 'camp_stone');
-  add(metal, new THREE.MeshStandardMaterial({ color: 0x3e5a6e, roughness: 0.5, metalness: 0.4 }), true, 'camp_metal');
+  add(metal, nightFilled(new THREE.MeshStandardMaterial({ color: 0x3e5a6e, roughness: 0.5, metalness: 0.4 }), 3), true, 'camp_metal');
   add(flame, flameMat(), false, 'camp_flame');
   g.userData = { type: 'camp' };
   return g;

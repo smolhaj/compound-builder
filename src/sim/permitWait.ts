@@ -9,6 +9,7 @@ import { housingShortfall, TENT_PRICE, TENT_SEATS } from './housing';
 import { KIT } from '../game/buildkit/kit';
 import { orderCost, prices } from './economy';
 import type { GameState, OrderLine } from './state';
+import { sentenceName } from './kindName';
 
 /** Permit-free pieces worth staking first, in the order the card names them (a privy and a garden need no permit at all). */
 const FREE_STARTERS: ReadonlyArray<{ kind: string; label: string }> = [{ kind: 'outhouse', label: 'a privy' }, { kind: 'garden', label: 'a garden' }];
@@ -32,7 +33,7 @@ export interface PermitWait {
   longestId: string;
 }
 
-const nameOf = (kind: string) => KIT[kind]?.name ?? kind.replace(/_/g, ' ');
+const nameOf = (kind: string) => KIT[kind]?.name ?? sentenceName(kind);
 
 /** Null when no permit is under review with a couple of days still to go. `need` is the plans' order (guidance.plansNeedLines). */
 export function permitWait(s: GameState, need: readonly OrderLine[]): PermitWait | null {

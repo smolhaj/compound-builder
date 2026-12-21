@@ -194,6 +194,9 @@ export const TACTICAL = /covering fire|cover fire|suppress|flank|tango|breach|pe
 export const CURSE = /\b(fuck\w*|shit\w*|goddamn\w*|damn\w*|hell|son of a bitch|jesus christ)\b/i;
 const PROFILE_KEYS = ['vet', 'civ', 'kid', 'elder'];
 
+/** Words that only make sense in the dark: a day scene never uses a line with one of them. */
+export const NIGHT_ONLY_RE = /headlight|flashlight|lantern|torch|lights? off|lights? out|\bmoon|\bmuzzle flash|in the dark|\btonight\b/i;
+
 export const rolePool = (role: Role, ctx: Ctx): Variants | undefined => LINES[role][ctx];
 
 export class LineDirector {
@@ -214,7 +217,7 @@ export class LineDirector {
    * A line for the moment: the crew's own variant first (and the temper's, for a prisoner), then the common ones; never the speaker's last line;
    * unused ones first, and only when every line of the pool has been used does it start over (still never the same line back to back).
    */
-  pick(role: Role, ctx: Ctx, o: { speaker?: string; variants?: readonly string[]; vars?: Record<string, string> } = {}): string | null {
+  pick(role: Role, ctx: Ctx, o: { speaker?: string; variants?: readonly string[]; vars?: Record<string, string>; night?: boolean } = {}): string | null {
     const pool = rolePool(role, ctx);
     if (!pool) return null;
     const vs = o.variants ?? [];
@@ -234,7 +237,8 @@ export class LineDirector {
     const vars = o.vars ?? {};
     const sub = (t: string) => t.replace(/\{(\w+)\}/g, (_m, k: string) => vars[k] ?? (k === 'n' ? 'them' : k === 'item' ? 'supplies' : k));
     const need = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].every(m => !!vars[m[1]]);
-    const cand = all.filter(need).filter(t => t !== (o.speaker ? this.last.get(o.speaker) : undefined));
+    // by day nobody talks about headlights, flashlights or lanterns (the pools are shared; the hour of the scene decides)
+    const cand = all.filter(need).filter(t => o.night !== false || !NIGHT_ONLY_RE.test(t)).filter(t => t !== (o.speaker ? this.last.get(o.speaker) : undefined));
     // never a line this scene used; then not one the previous raid used; only when the pool is spent does it start over
     let fresh = cand.filter(t => !this.used.has(sub(t)));
     const unseen = fresh.filter(t => !RECENT.previous.has(sub(t)));
@@ -292,7 +296,8 @@ export function ctxAt(ph: Phases, t: number): Ctx {
 const sideOf = (b: Battle, id?: string): 'home' | 'raider' | null => (id ? b.units.find(u => u.id === id)?.side ?? null : null);
 
 /** Is a line the sim wrote fit for the moment, for this speaker and crew? */
-function fits(text: string, ctx: Ctx, side: 'home' | 'raider', style: CrewStyle | undefined): boolean {
+function fits(text: string, ctx: Ctx, side: 'home' | 'raider', style: CrewStyle | undefined, night = true): boolean {
+  if (!night && NIGHT_ONLY_RE.test(text)) return false;
   const retreating = RETREAT_CTX.has(ctx);
   if (RETREAT_RE.test(text) && !retreating) return false;
   if (BREACH_RE.test(text) && ctx !== 'breach' && ctx !== 'fight') return false;
@@ -355,10 +360,10 @@ function voiceScene(b: Battle, ph: Phases, sc: VoiceScene, temper: RaiderTemper,
     const ctx = ctxAt(ph, e.t);
     const role: Role = side === 'home' ? 'defender' : 'raider';
     const repeat = dir.isUsed(e.text) || dir.lastOf(e.who!) === e.text;
-    if (!repeat && fits(e.text, ctx, side, style)) { dir.note(e.text, e.who); spoke.push(e.t); events.push({ ...e, ctx }); continue; }
+    if (!repeat && fits(e.text, ctx, side, style, b.night !== false)) { dir.note(e.text, e.who); spoke.push(e.t); events.push({ ...e, ctx }); continue; }
     // a replacement for the moment (an event-bound line that merely repeats is swapped for the same kind of moment's line)
     const useCtx: Ctx = ctx === 'fight' && side === 'home' && /\b(hit|arm|leg|head)\b/i.test(e.text) ? 'defender_hit' : ctx === 'fight' && side === 'raider' && /hit|down/i.test(e.text) ? 'raider_down' : ctx;
-    const line = dir.pick(role, useCtx, { speaker: e.who, variants: side === 'raider' ? variants : [] }) ?? dir.pick(role, 'fight', { speaker: e.who });
+    const line = dir.pick(role, useCtx, { speaker: e.who, variants: side === 'raider' ? variants : [], night: b.night }) ?? dir.pick(role, 'fight', { speaker: e.who });
     if (line) { spoke.push(e.t); events.push({ ...e, text: line, ctx: useCtx }); }
   }
 
@@ -368,7 +373,7 @@ function voiceScene(b: Battle, ph: Phases, sc: VoiceScene, temper: RaiderTemper,
     const who = upAt(side, t);
     if (!who.length) return;
     const u = side === 'raider' ? (who.find(x => x.id === 'r0') ?? who[0]) : who[Math.floor(who.length / 2)];
-    const text = dir.pick(side === 'home' ? 'defender' : 'raider', ctx, { speaker: u.id, variants: side === 'raider' ? variants : [], ...extra });
+    const text = dir.pick(side === 'home' ? 'defender' : 'raider', ctx, { speaker: u.id, variants: side === 'raider' ? variants : [], night: b.night, ...extra });
     if (!text) return;
     spoke.push(t);
     events.push({ t: Math.round(t * 100) / 100, kind: 'say', text, who: u.id, ctx });

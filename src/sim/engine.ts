@@ -47,6 +47,7 @@ import { financeDay } from './finance';
 import { armoryDay } from './armory';
 import { armsDay } from './armsKeeping';
 import { watchcraftDay } from './watchcraft';
+import { wasteDay } from './wastePlan';
 import { petsDay } from './pets';
 import { toolsDay } from './tools';
 import { greenhouseDay, orchardDay } from './greenhouse';
@@ -102,6 +103,8 @@ import { legalDay } from './breakins';
 import { prisonersDay } from './aftermath';
 import { storyDay } from './raiderStory';
 import { isAway, rescueDay } from './rescue';
+import { commsDay } from './commsPlan';
+import { hostileDue } from './recon';
 import { stepDome, domeDay } from './dome/live';
 import { linkDay } from './dome/links';
 import { falloutDay, isNuclear, SHELTER_DAYS } from './nuclear';
@@ -111,6 +114,7 @@ import { establishedDay, foundedDay } from './founded';
 import { legacyDay } from './legacyDepth';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
+import { generationsDay } from './generations';
 import { peaceDay } from './peaceProjects';
 import { elderDay } from './elderYears';
 import { erasDay } from './eras';
@@ -282,6 +286,7 @@ function subStep(s: GameState): void {
     for (const line of armoryDay(s)) log(s, line);
     for (const line of armsDay(s)) log(s, line);
     for (const line of watchcraftDay(s)) log(s, line);
+    for (const line of wasteDay(s)) log(s, line);   // the toilet and trash plan when the pipes or the county stop (sim/wastePlan.ts)
     for (const line of petsDay(s)) log(s, line);
     for (const line of toolsDay(s)) log(s, line);
     for (const line of vehiclesDay(s)) log(s, line);
@@ -350,6 +355,7 @@ function subStep(s: GameState): void {
     if (e && !(hasCutscene(e) && scheduleArrival(s, e)) && !scheduleLead(s, e)) log(s, `${e.title}.`);
     // kin, a neighbor asking to stay and the rest that set a card themselves walk up the road too
     if (!e && s.gate.pending && s.gate.pending.id !== dayStartCard) scheduleLead(s, s.gate.pending);
+    for (const line of commsDay(s, hostileDue(s, dayIndex(s.clock.t)))) log(s, line);   // the family plan calls in anyone out on foot (sim/commsPlan.ts)
     rescueDay(s);   // the taken: their fate, leads, word from the crew, a rescue out (logs its own lines)
     if (before !== 'impact' && s.disaster.phase === 'impact') for (const line of fxOnHit(s)) log(s, line);   // (nuclear's strike lives in sim/disasters/nuclear.ts)
     for (const line of falloutDay(s)) log(s, line);
@@ -387,6 +393,7 @@ function subStep(s: GameState): void {
     const end = tallyDay(s);
     if (end && end.kind !== 'wipe') log(s, end.kind === 'recovered' ? 'The outside world is coming back.' : end.kind === 'new_normal' ? 'The outside world has come back as far as it will.' : 'A full year the place has fed itself.');
     for (const line of lineageDay(s)) log(s, line);
+    for (const line of generationsDay(s)) log(s, line);
     for (const line of peaceDay(s)) log(s, line);
     for (const line of elderDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);

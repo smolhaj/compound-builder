@@ -54,6 +54,7 @@ import { regionFor } from './climate';
 import { pairNudge } from './bonds';
 import { onPost } from './roadPost';
 import { ritualMorale } from './rituals';
+import { confidenceMorale } from './drills';
 import { eyesKey } from './watchcraft';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1122,6 +1123,7 @@ export function lifeMorale(s: GameState, i: number): number {
   if ((ps?.fatigue ?? 0) > 70) m -= 6;
   m += kinPersonal(s, i);
   m += ritualMorale(s.rituals?.score[s.people[i]?.id ?? ''] ?? 0);
+  m += confidenceMorale(s);   // a fresh practice run (sim/drills.ts): a little steadier, capped
   if ((s.daily?.plan.threat ?? 0) >= 1 && Object.values(s.daily!.plan.hours).some(r => r[1] === 'watch' || r[23] === 'watch')) m += 2;
   return m;
 }

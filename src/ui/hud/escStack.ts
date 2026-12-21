@@ -38,3 +38,6 @@ export function escTopOf(e: object): EscLayer | null | undefined { return decide
 export function escOnPointerRelease(s: EscSnapshot): 'leave-camera' | 'none' {
   return escTop(s) === 'camera' ? 'leave-camera' : 'none';
 }
+
+/** Esc inside a drawer's search box: with text in it, clear the text; with none, close the drawer (two presses at most, not three). Pure. */
+export const searchEsc = (query: string): 'clear' | 'close' => (query ? 'clear' : 'close');

@@ -10,6 +10,8 @@ import { useFeelStore } from '../../store/feelStore';
 import { useDrawerStore } from '../../store/drawerStore';
 import { useBuildFocus } from '../../store/buildFocusStore';
 import { operational } from '../../sim/operational';
+import { threatNear } from '../../sim/drills';
+import { readinessLine } from '../../sim/drillsGate';
 import { OpStrip } from './OpStrip';
 import { boardCache } from '../../sim/compoundBoard';
 import { todoKey, whatToDo, type TodoRow, type WhatToDo } from '../../sim/whatToDo';
@@ -41,7 +43,7 @@ const btnStyle = (primary: boolean, off: boolean): CSSProperties => ({
 });
 
 /** `chip`: the Walk, Fly and Tour cameras fold the card to one line (the top item, no buttons) so the view stays clear. */
-export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
+export function WhatToDoCard({ chip = false, flow = false }: { chip?: boolean; /** The chip sits in a parent's flow (inside the tool hint card) instead of floating at the card's place. */ flow?: boolean } = {}) {
   const g = useGameStore(), scale = useWorldStore(w => w.uiScale), drive = useWorldStore(w => w.siteGeo)?.drive;
   const goalMem = useFeelStore(f => f.goalMem), closed = useFeelStore(f => f.goalsClosed);
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -49,6 +51,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   const [cache] = useState(boardCache);
   const memo = useRef<{ k: string; v: WhatToDo } | null>(null);
   const game = g.game;
+  const readyLine = readinessLine(game);
   const openDrawer = useDrawerStore(d => d.open), openPage = useDrawerStore(d => (d.open ? d.pages[d.open] : undefined));
   const hide = useMemo(() => issuesShownBy(openDrawer, openPage), [openDrawer, openPage]);
   const k = todoKey(game, `${closed}|${goalMem.seen.length}|${goalMem.done.length}|${[...hide].length}${openDrawer ?? ''}`);
@@ -76,7 +79,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   if (chip) {
     const n = todo.rows.length + todo.more;
     return (
-      <div data-testid="todo-chip" style={{ position: 'fixed', left: T.edge, top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, zIndex: 3, maxWidth: 'min(300px, calc(100vw - 32px))', boxSizing: 'border-box', transform: `scale(${scale})`, transformOrigin: 'top left', pointerEvents: 'none',
+      <div data-testid="todo-chip" style={{ ...(flow ? { position: 'static' } : { position: 'fixed', left: T.edge, top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, zIndex: 3, transform: `scale(${scale})`, transformOrigin: 'top left' }), maxWidth: 'min(300px, calc(100vw - 32px))', boxSizing: 'border-box', pointerEvents: 'none',
         display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderRadius: tv.radius('panel'), color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('sm') }}>
         <span style={{ flex: 'none', color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Now</span>
         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{GLYPH[main.tone] && <span style={{ color: rowTone(main) }}>{GLYPH[main.tone]} </span>}{main.title}</span>
@@ -120,11 +123,11 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
           <div>{act(main, true)}</div>
         </div>
         {rest.map((r, i) => <div key={r.id} data-testid="todo-follow" data-kind={r.kind} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}>
-          <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}>{todo.crisis && i + 2 <= todo.crisis ? <span style={{ color: tv.color('dim') }}>{i + 2}. </span> : null}<span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
+          <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}>{todo.crisis && i + 2 <= todo.crisis ? <span style={{ color: tv.color('dim') }}>{i + 2}. </span> : null}<span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
           {act(r, !!todo.crisis && r.kind === 'alarm')}
         </div>)}
-        <FirstMonthBar eta={false} />
-        <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip later={!!todo.progress && todo.progress.heading !== 'Get operational'} ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} /></div>
+        <FirstMonthBar eta={false} rows={todo.rows} />
+        <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip later={!!todo.progress && todo.progress.heading !== 'Get operational'} ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} />{readyLine && <div data-testid="untrained-line" title="Goods the place owns that nobody at home can run yet. Open Projects, Practice runs, for each fix." style={{ color: threatNear(game) ? tv.color('warn') : tv.color('dim'), fontSize: tv.font('fine'), marginTop: 3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{readyLine}</div>}</div>
         {todo.progress && todo.progress.heading !== 'Get operational' && <div data-testid="todo-progress" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{todo.progress.heading}: {todo.progress.done} of {todo.progress.total} done</div>}
         {todo.more > 0 && <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>+{todo.more} more in the Build and Board panels</div>}
         {note && <div data-testid={note === CREW_ON_IT ? 'todo-calm-note' : 'todo-note'} style={{ color: note === CREW_ON_IT ? tv.color('dim') : tv.color('warn') }}>{note}</div>}

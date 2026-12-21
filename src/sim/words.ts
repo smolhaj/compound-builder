@@ -21,6 +21,18 @@ export function pluralize(n: number | string, one: string, many?: string): strin
   return `${typeof n === 'string' ? n : fmtCount(n)} ${Number(n) === 1 ? one : many ?? pluralOf(one)}`;
 }
 
+/** A count of days held to what a player can read: whole days up to 999, then "999+" (a year of food is already "plenty"; 5,841 days is noise). */
+export function daysCapped(n: number): string {
+  if (!Number.isFinite(n) || Math.round(n) >= 999) return '999+';
+  return n < 1 ? '<1' : String(Math.round(n));
+}
+
+/** "4 days", "1 day" or "999+ days": a day count for a sentence, capped like the top bar. */
+export function daysPhrase(n: number): string {
+  const t = daysCapped(n);
+  return `${t} ${t === '1' ? 'day' : 'days'}`;
+}
+
 /** The singular of a counted phrase written in the plural ("cans of food" -> "can of food", "med kits" -> "med kit", "sheep" -> "sheep"): the head noun before " of ", else the last word. */
 export function singularPhrase(many: string): string {
   const at = many.indexOf(' of '), head = at >= 0 ? many.slice(0, at) : many, tail = at >= 0 ? many.slice(at) : '';

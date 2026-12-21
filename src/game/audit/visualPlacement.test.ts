@@ -6,7 +6,7 @@
  * nothing overlaps, the planner's drawn fence is a closed loop except at its gates, and it stays on the lot and off the water).
  */
 import { describe, expect, it } from 'vitest';
-import { corpus, makeScene, layStarterCompound, sceneProblems, type SceneSpec } from '../../sim/sceneAudit';
+import { corpus, makeScene, layStarterCompound, pointMemo, sceneProblems, type SceneSpec } from '../../sim/sceneAudit';
 import { REGION_IDS, type RegionId } from '../../sim/regions';
 import { hasLots, makeLotSite } from '../../sim/lotListing';
 import { planStarter } from '../../sim/starterCompound';
@@ -39,6 +39,7 @@ describe('visual placement gate: seeds the scene audit does not use', () => {
       for (const spec of corpus([5], [region]).slice(0, 2)) {
         const sc = makeScene(spec.site, spec.seed, spec.label);
         sc.g.money = 600_000;
+        sc.query = pointMemo(sc.query);   // (the proposal, the checks below and layStarterCompound ask the same points)
         const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
         // the proposal itself (before anything is laid)
         const plan = planStarter(sc.g, { query: sc.query, geo });

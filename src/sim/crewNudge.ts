@@ -15,6 +15,7 @@ import { pluralize } from './words';
 import { orderCost, prices } from './economy';
 import { structureNeedLines } from './structureNeed';
 import type { GameState, OrderLine } from './state';
+import { sentenceName } from './kindName';
 
 /** The family's own pace is "slow" past this many weeks for the home. */
 export const CREW_NUDGE_WEEKS = 2;
@@ -59,7 +60,7 @@ export function crewNudge(s: GameState): CrewNudge | null {
   const q = crewQuote(home), lines = structureNeedLines(s, home), mats = orderCost(lines, prices(s)), totalUsd = q.usd + mats;
   if (crewProblem(s, home) || s.money < mats + q.usd * CREW_NUDGE_SHARE + CREW_NUDGE_SLACK) return null;
   const partial = s.money < totalUsd + CREW_NUDGE_SLACK;
-  const name = (KIT[home.kind]?.name ?? home.kind.replace(/_/g, ' ')).toLowerCase();
+  const name = (KIT[home.kind]?.name ?? sentenceName(home.kind)).toLowerCase();
   const sh = housingShortfall(s);
   const tents = sh.outside > 0 ? Math.ceil(sh.outside / TENT_SEATS) : 0;
   const weeksText = q.weeks === 1 ? 'about a week' : `about ${pluralize(q.weeks, 'week')}`;

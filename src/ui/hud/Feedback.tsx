@@ -11,7 +11,8 @@ import { useCutsceneView } from '../../store/cutsceneStore';
 import { panel } from './style';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
-import { GUIDE_STEPS, openingStep } from './firstDayGuide';
+import { useDrawerStore } from '../../store/drawerStore';
+import { GUIDE_STEPS, openingStep, stepButton, stepCounter } from './firstDayGuide';
 import { useGuideStore, wireGuideContext } from '../../store/guideStore';
 import { HOME_BEDS, isHome } from '../../sim/blueprints';
 import { daysOfFood } from '../../sim/needs';
@@ -81,19 +82,21 @@ function GuideCard({ scale }: { scale: number }) {
   const i = Math.max(openingStep({ hasHome, openedSupplies, foodDays: Number.isFinite(foodDays) ? foodDays : 999, running }) ?? GUIDE_STEPS.length - 1, skipped);
   useEffect(() => { if (running) setWelcome(false); }, [running, setWelcome]);
   useEffect(() => { const id = setTimeout(() => setWelcome(false), WELCOME_MS); return () => clearTimeout(id); }, [setWelcome]);
+  const [first] = useState(i);   // (the step shown at first sight numbers the counter)
   const step = GUIDE_STEPS[i];
   if (tool) return null;   // a build tool is armed: the card would sit over the placement
   const btn = { cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
   const main = { ...btn, fontWeight: T.weight.semi, border: 0, background: tv.color('accent'), color: tv.color('onAccent') } as const;
+  const go = stepButton(step.id);
   const parts = step.text.split(/\*\*(.+?)\*\*/g);
   return <div data-testid="welcome" data-step={step.id} style={{ position: 'fixed', left: '50%', top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 6, display: 'flex', flexDirection: 'column', gap: 8,
     background: tv.color('panel'), border: `1px solid ${tv.color('accent')}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: '10px 12px', color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content', maxWidth: 'min(520px, calc(100vw - 800px))', minWidth: 300 }}>
     {step.ring && <style>{step.ring.map(t => `[data-testid="${t}"]`).join(',') + ' { outline: 2px solid ' + tv.color('accent') + '; outline-offset: 2px; border-radius: 8px; }'}</style>}
     <span>{parts.map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p))}</span>
     <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-      <span style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 'auto' }}>Step {i + 1} of {GUIDE_STEPS.length}</span>
+      <span style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 'auto' }}>{stepCounter(i, first)}</span>
       {i < GUIDE_STEPS.length - 1 && <button type="button" data-testid="welcome-skip" onMouseDown={e => e.preventDefault()} style={{ ...btn, border: 0, background: 'transparent', color: tv.color('dim'), textDecoration: 'underline', padding: '5px 6px' }} onClick={skip}>Skip this step</button>}
-      <button type="button" data-testid="welcome-start" onMouseDown={e => e.preventDefault()} style={main} onClick={() => setSpeed(1)}>Start</button>
+      <button type="button" data-testid={go.drawer ? 'welcome-open' : 'welcome-start'} onMouseDown={e => e.preventDefault()} style={main} onClick={() => (go.drawer ? useDrawerStore.getState().show(go.drawer) : setSpeed(1))}>{go.label}</button>
       <button type="button" aria-label="Skip the tips" title="Skip the tips and keep the clock paused (Esc)" onMouseDown={e => e.preventDefault()} style={{ ...btn, padding: '5px 9px' }} onClick={() => setWelcome(false)}>{'\u00D7'}</button>
     </span>
   </div>;

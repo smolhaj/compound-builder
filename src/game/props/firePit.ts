@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { kitMaterial } from '../buildkit/materials';
+import { kitMaterial, nightFilled } from '../buildkit/materials';
 import { SmokePlume } from '../../engine/world/fx/SmokePlume';
 import { flameSprite } from '../../engine/world/fx/fxSprites';
 import type { Quality } from '../../engine/world/WorldScene';
@@ -65,6 +65,21 @@ export function glowTexture(): THREE.CanvasTexture {
 }
 /** Beyond this camera distance (world units) the glow takes over from the 0.12-tall flame so a lit fire reads from the air. */
 const GLOW_FROM = 0.9, GLOW_FULL = 2.6;
+let _poolTex: THREE.CanvasTexture | null = null;
+/** The ground pool of firelight: a small hot core, then a long orange-to-red falloff (kept warm so the night grade does not wash it to lavender). */
+export function poolTexture(): THREE.CanvasTexture {
+  if (_poolTex) return _poolTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  if (x) {
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,190,90,1)'); g.addColorStop(0.12, 'rgba(255,150,50,0.8)'); g.addColorStop(0.35, 'rgba(235,100,25,0.32)'); g.addColorStop(0.7, 'rgba(170,55,10,0.08)'); g.addColorStop(1, 'rgba(120,35,5,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  }
+  return (_poolTex = new THREE.CanvasTexture(c));
+}
+let _cutTop: THREE.MeshStandardMaterial | null = null;
+const cutTopMat = () => _cutTop ??= nightFilled(new THREE.MeshStandardMaterial({ color: 0xc9a577, roughness: 0.85 }), 2.5);
 const ashMat = () => _ash ??= new THREE.MeshStandardMaterial({ color: 0x3a3532, roughness: 1 });
 
 function merged(list: THREE.BufferGeometry[], keepUv = false): THREE.BufferGeometry | null {
@@ -90,7 +105,7 @@ export class FirePit {
 
   /** `withSeats`: round-log seats (the camp has its own table and benches). */
   constructor(withSeats = true, seed = 1) {
-    const stone: THREE.BufferGeometry[] = [], wood: THREE.BufferGeometry[] = [], flame: THREE.BufferGeometry[] = [];
+    const stone: THREE.BufferGeometry[] = [], wood: THREE.BufferGeometry[] = [], cutTop: THREE.BufferGeometry[] = [], flame: THREE.BufferGeometry[] = [];
     let s = seed >>> 0;
     const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
     for (let i = 0; i < 12; i++) {
@@ -109,6 +124,7 @@ export class FirePit {
         const a = (i / 5) * Math.PI * 2 + 0.3, r = 0.24;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
         wood.push(new THREE.CylinderGeometry(0.03, 0.033, 0.075, 9).translate(x, 0.0375, z));
+        cutTop.push(new THREE.CircleGeometry(0.029, 9).rotateX(-Math.PI / 2).translate(x, 0.0756, z));   // (nightfill70: a pale sawn top so a log seat reads as a stump, not a gray box, in moonlight)
         seats.push([x, z, 0, 0]);
       }
     }
@@ -130,17 +146,18 @@ export class FirePit {
     };
     add(merged(stone), kitMaterial('fieldstone'), true, 'firepit_stone');
     add(merged(wood), kitMaterial('log_end'), true, 'firepit_wood');
+    if (cutTop.length) add(merged(cutTop), cutTopMat(), false, 'firepit_seat_tops');
     add(new THREE.CircleGeometry(FIRE_PIT_R - 0.012, 14).rotateX(-Math.PI / 2).translate(0, 0.004, 0), ashMat(), false, 'firepit_ash');
     add(new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2).translate(0, 0.007, 0), coalMat(), false, 'firepit_coals');
     { // a warm pool of firelight on the ground round the ring (additive, only by night, scaled with the fire)
-      const pool = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20).rotateX(-Math.PI / 2).translate(0, 0.009, 0), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(-Math.PI / 2).translate(0, 0.009, 0), new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
       pool.name = 'firepit_pool'; pool.userData.noSSAO = true; pool.renderOrder = 2; pool.visible = false;
       this.group.add(pool); this._pool = pool;
     }
     this._flames = add(merged(flame, true), flameMat(), false, 'firepit_flame')!;
     this._flames.userData.noSSAO = true;
     // a warm, low light: reaches ≈ 8 m, falls off fast; never casts shadows
-    this._light = new THREE.PointLight(0xff8a3a, 0, 2.0, 2);
+    this._light = new THREE.PointLight(0xff7a22, 0, 1.9, 2);
     this._light.position.set(0, 0.1, 0);
     this._light.castShadow = false;
     this.group.add(this._light);
@@ -173,7 +190,7 @@ export class FirePit {
     flameMat();
     flameTime.value = time; flameHeat.value = f * k;
     this._flames.visible = k > 0.05;
-    { const pm = this._pool.material as THREE.MeshBasicMaterial; pm.opacity = k * (0.05 + 0.5 * (1 - daylight)) * (0.8 + 0.3 * f); this._pool.visible = pm.opacity > 0.01; }
+    { const pm = this._pool.material as THREE.MeshBasicMaterial; pm.opacity = k * (0.05 + 0.4 * (1 - daylight)) * (0.8 + 0.3 * f); this._pool.visible = pm.opacity > 0.01; }
     this._glow.visible = k > 0.05;
     this._glowGain = f * (0.6 + 0.4 * (1 - daylight));   // (dimmer by day, when the glare would wash out)
     this._flames.scale.set(1, 0.85 + 0.3 * f * k, 1);

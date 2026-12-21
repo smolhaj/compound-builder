@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import type { GabledSpec, Parts, WallOpening } from './shell';
 import { detailGeometryOn } from './buildingDetail';
 import type { KitMaterialId } from './materials';
+import { railInfill } from './variantGeo';
 
 const bx = (w: number, h: number, d: number, x: number, y: number, z: number): THREE.BoxGeometry => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 
@@ -153,8 +154,10 @@ export function addBaseAndPorch(parts: Parts, s: GabledSpec, f: ShellFrame): voi
   const pzF = pz1 - 0.03, ph = yE - 0.01 - y0;
   for (const sx of [-1, 1]) {
     const px = sx * (hw - 0.03);
-    parts.add(s.trim, bx(0.044, 0.018, 0.044, px, y0, pzF));                    // base block
-    parts.add(s.trim, bx(0.042, 0.01, 0.042, px, y0 + ph - 0.012, pzF));        // cap under the beam
+    if (parts.look?.porchPost !== 'log') {
+      parts.add(s.trim, bx(0.044, 0.018, 0.044, px, y0, pzF));                    // base block
+      parts.add(s.trim, bx(0.042, 0.01, 0.042, px, y0 + ph - 0.012, pzF));        // cap under the beam
+    }
     // knee braces from the post up to the beam, both ways
     for (const dir of [-1, 1]) {
       const g = new THREE.BoxGeometry(0.075, 0.011, 0.011).rotateZ(dir * Math.PI / 4).translate(px + dir * 0.02, y0 + ph - 0.036, pzF);
@@ -177,6 +180,8 @@ export function addBaseAndPorch(parts: Parts, s: GabledSpec, f: ShellFrame): voi
       }
     } else parts.add(s.trim, place(bx(L, 0.01, 0.014, 0, y0 + rh, 0)));
     parts.add(s.trim, place(bx(L, 0.008, 0.012, 0, y0 + 0.03, 0)));
+    const alt = parts.look ? railInfill(parts.look, L, y0, rh, place) : null;
+    if (alt) { for (const g of alt) parts.add(s.trim, g); return; }
     const n = Math.max(1, Math.round(L / 0.045));
     for (let i = 0; i <= n; i++) { const u = -L / 2 + L * i / n; parts.add(s.trim, place(bx(0.006, rh - 0.038, 0.006, u, y0 + 0.038, 0))); }
   };

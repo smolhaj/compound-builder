@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRE_LIGHT_DECAY, fireLightIntensity, fireLightReach } from './FireFx';
+import { FIRE_LIGHT_DECAY, FIRE_LIGHT_LIFT, fireLightIntensity, fireLightReach } from './FireFx';
 
 describe('fire flicker light', () => {
   it('is nothing in full daylight and strongest in the dark', () => {
@@ -31,5 +31,11 @@ describe('fire light reach', () => {
   });
   it('stays a bounded light: the strongest fire at night is under 300 candela', () => {
     expect(fireLightIntensity(1, 1)).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('fire light near field', () => {
+  it('sits high enough that the ground under it is not blown out: the peak on the ground stays under 50 (candela over distance^1.5)', () => {
+    expect(fireLightIntensity(1, 1) / Math.pow(FIRE_LIGHT_LIFT, FIRE_LIGHT_DECAY)).toBeLessThan(50);
   });
 });

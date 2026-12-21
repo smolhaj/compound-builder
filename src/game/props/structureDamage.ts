@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../sim/rng';
 import { type DamageLook, isDamaged, lookKey } from '../../sim/damageLooks';
-import { burnPieces, rubblePieces, scorchPieces } from './RaidDamageRenderer';
+import { burnPieces, emberGlow, rubblePieces, scorchPieces } from './RaidDamageRenderer';
 
 /** What was measured on a built building, in world space. */
 export interface Frame {
@@ -25,21 +25,24 @@ export interface Frame {
   windows: Array<{ cx: number; cy: number; cz: number; nx: number; nz: number; w: number; h: number }>;
 }
 
+/** The door leaf's material: the plain door, or a house's painted one (a variant's green, red or yellow door); the glass may already be the broken-glass look a raid swapped in. */
+const DOOR_MAT = /^kit_(door(_\w+)?|paint_(green|red|yellow))$/;
+const GLASS_MAT = /^kit_(broken_)?glass$/;
 const EXCLUDE_ROOF = /chimney|snow|pine_panel|wood_dark/;
 const matName = (m: THREE.Mesh): string => ((m.userData.baseMat as THREE.Material | undefined) ?? (m.material as THREE.Material))?.name ?? '';
 
 /** Measure a built group (after its world matrix is current). */
 export function measure(id: string, group: THREE.Object3D, isHomeKind: boolean): Frame | null {
   group.updateWorldMatrix(true, true);
-  const walls = new THREE.Box3(), roof = new THREE.Box3(), door = new THREE.Box3(), glass: THREE.Mesh[] = [];
+  const walls = new THREE.Box3(), roof = new THREE.Box3(), door = new THREE.Box3(), glass: THREE.Mesh[] = [], doorMeshes: THREE.Mesh[] = [];
   group.traverse(o => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     const layer = m.userData.layer as string, n = matName(m);
     if (layer === 'walls' && n !== 'kit_trim') walls.union(new THREE.Box3().setFromObject(m));
     else if (layer === 'roof' && !EXCLUDE_ROOF.test(n)) roof.union(new THREE.Box3().setFromObject(m));
-    else if (layer === 'openings' && n === 'kit_door') door.union(new THREE.Box3().setFromObject(m));
-    else if (layer === 'openings' && n === 'kit_glass') glass.push(m);
+    else if (layer === 'openings' && DOOR_MAT.test(n)) { door.union(new THREE.Box3().setFromObject(m)); doorMeshes.push(m); }
+    else if (layer === 'openings' && GLASS_MAT.test(n)) glass.push(m);
   });
   if (walls.isEmpty()) return null;
   const cx = (walls.min.x + walls.max.x) / 2, cz = (walls.min.z + walls.max.z) / 2;
@@ -52,14 +55,22 @@ export function measure(id: string, group: THREE.Object3D, isHomeKind: boolean):
   };
   // the door: the nearest face to the leaf, at the leaf's place along it shifted toward the middle by half a door
   if (!door.isEmpty()) {
+    // a house with two doors has one merged door mesh: split it into its leaves and take the front one (the face seen first, +z then +x)
+    const leaves = doorMeshes.flatMap(m => panes(m, f)).filter(p => p.w < 0.5);
+    const lead = leaves.sort((a, b) => (b.nz * 2 + b.nx) - (a.nz * 2 + a.nx))[0];
     const dc = door.getCenter(new THREE.Vector3());
-    const dx = dc.x - cx, dz = dc.z - cz, hx = (f.x1 - f.x0) / 2, hz = (f.z1 - f.z0) / 2;
-    const alongZ = Math.abs(dz) / hz >= Math.abs(dx) / hx;
-    const nx = alongZ ? 0 : Math.sign(dx), nz = alongZ ? Math.sign(dz) : 0;
-    const along = alongZ ? dc.x - cx : dc.z - cz;
+    const hx = (f.x1 - f.x0) / 2, hz = (f.z1 - f.z0) / 2;
+    let nx: number, nz: number, px: number, pz: number;
+    if (lead) { nx = lead.nx; nz = lead.nz; px = lead.cx; pz = lead.cz; }
+    else {
+      const dx = dc.x - cx, dz = dc.z - cz, alongZ = Math.abs(dz) / hz >= Math.abs(dx) / hx;
+      nx = alongZ ? 0 : Math.sign(dx); nz = alongZ ? Math.sign(dz) : 0; px = dc.x; pz = dc.z;
+    }
+    // along the face in the face frame of `faceMatrix` (its +x runs along (cos yaw, -sin yaw) in world: mirrored on the +x and -z faces)
+    const yaw = Math.atan2(nx, nz), along = (px - cx) * Math.cos(yaw) - (pz - cz) * Math.sin(yaw);
     f.door = { nx, nz, at: along - Math.sign(along || 1) * 0.08, w: 0.17, h: 0.37 };
   } else if (!isHomeKind) {
-    f.door = { nx: 0, nz: 1, at: 0, w: 0.4, h: 0.55 };
+    f.door = { nx: 0, nz: 1, at: 0, w: 0.56, h: 0.56 };   // an outbuilding's big door (the barn's bay is 0.62 x 0.58)
   }
   // the windows: the merged glass mesh split into panes (triangles that touch)
   for (const m of glass) f.windows.push(...panes(m, f));
@@ -160,10 +171,29 @@ function doorDamage(f: Frame, kind: 'breached' | 'boarded', r: () => number): G[
   const m = faceMatrix(f, d.nx, d.nz, d.at);
   const L: G[] = [];
   if (kind === 'breached') {
-    L.push(colored(BOX, 0x15110d, mat(0, base + h / 2, 0.03, 0, 0, 0, w * 0.95, h, 0.004)));                                   // the dark opening
-    L.push(colored(BOX, 0x6b4f32, mat(w * 0.32, base + h * 0.42, 0.05, 0.1, -0.9, 0.08, w * 0.55, h * 0.8, 0.012)));            // the door leaf, hanging off one hinge
-    L.push(colored(BOX, 0xd9c49a, mat(-w * 0.3, base + h * 0.5, 0.034, 0, 0, 0.12, 0.014, h * 0.9, 0.012)));                    // splintered jamb, bright wood
-    for (let i = 0; i < 6; i++) L.push(colored(BOX, 0xcdb27f, mat((r() - 0.5) * w * 1.3, base + 0.004, 0.02 + r() * 0.1, 0, r() * 3, 0, 0.03 + r() * 0.04, 0.005, 0.01)));   // splinters on the step
+    const hx = w / 2;
+    L.push(colored(BOX, 0x070504, mat(0, base + h / 2, 0.03, 0, 0, 0, w * 1.0, h, 0.004)));                                    // the dark gap (darker than any wall at night)
+    L.push(colored(BOX, 0x020101, mat(0, base + h * 0.93, 0.036, 0, 0, 0, w * 1.0, h * 0.14, 0.004)));                          // the lintel's shadow
+    L.push(colored(BOX, 0x0b0705, mat(0, base + 0.004, 0.045, 0, 0, 0, w * 0.92, 0.008, 0.07)));                               // the threshold in shade
+    // the frame, split: the hinge jamb torn out in two lengths with raw pale ends, the strike jamb kicked loose, the head cracked and sagging
+    L.push(colored(BOX, 0x4a3623, mat(hx + 0.012, base + h * 0.36, 0.036, 0, 0, -0.05, 0.024, h * 0.72, 0.022)));
+    L.push(colored(BOX, 0xe2cc9a, mat(hx + 0.014, base + h * 0.8, 0.046, 0.05, 0.3, 0.1, 0.02, h * 0.3, 0.02)));                // the upper jamb, snapped, leaning out
+    L.push(colored(BOX, 0x4a3623, mat(-hx - 0.012, base + h * 0.5, 0.036, 0, 0, 0.04, 0.024, h * 0.98, 0.022)));
+    L.push(colored(BOX, 0xe9d6a6, mat(-hx + 0.002, base + h * 0.4, 0.046, 0.05, -0.2, -0.04, 0.012, h * 0.34, 0.014)));          // a long splinter of the strike jamb, bright
+    L.push(colored(BOX, 0x4a3623, mat(-w * 0.12, base + h + 0.012, 0.038, 0, 0, -0.07, w * 0.78, 0.026, 0.022)));               // the cracked header
+    L.push(colored(BOX, 0xe2cc9a, mat(w * 0.3, base + h - 0.004, 0.05, 0.2, 0, 0.5, w * 0.28, 0.016, 0.016)));                  // its broken half, hanging
+    for (let i = 0; i < 9; i++) { const side = i % 2 ? 1 : -1; L.push(colored(BOX, i % 3 ? 0xeedcb0 : 0xcfb07a, mat(side * (hx - 0.004) + (r() - 0.5) * 0.012, base + h * (0.12 + r() * 0.8), 0.046 + r() * 0.012, 0.2 + r() * 0.5, (r() - 0.5) * 1.2, (r() - 0.5) * 0.9, 0.006, 0.03 + r() * 0.05, 0.005))); }   // splinters standing out of the jambs
+    // the leaf: hinged at the top on the right, swung well out, its foot dropped and its panel stove in
+    const lw = w * 0.5, th = 1.05, hy = base + h * 0.9;
+    const hinge = (x: number, z: number): [number, number] => [hx - 0.004 - x * Math.cos(th), 0.03 + x * Math.sin(th) + z];
+    const [lx, lz] = hinge(lw / 2, 0);
+    L.push(colored(BOX, 0x6a4d30, mat(lx, hy - h * 0.4, lz, 0, th, 0.16, lw, h * 0.8, 0.016)));                                  // the leaf, darker boards
+    const [px, pz] = hinge(lw * 0.5, 0.01);
+    L.push(colored(BOX, 0x1a120b, mat(px, hy - h * 0.55, pz, 0, th, 0.16, lw * 0.5, h * 0.24, 0.022)));                         // the stove-in panel
+    const [bx, bz] = hinge(lw * 0.5, 0.012);
+    L.push(colored(BOX, 0x93754a, mat(bx, hy - h * 0.25, bz, 0, th, 0.16, lw * 0.9, h * 0.05, 0.02)));                          // a plank edge, lighter
+    L.push(colored(BOX, 0xc9ac66, mat(-hx + 0.004, base + h * 0.46, 0.056, 0, 0, 0.3, 0.016, 0.012, 0.012)));                   // the torn-out lock plate
+    for (let i = 0; i < 7; i++) L.push(colored(BOX, i % 2 ? 0xdbc48f : 0xcdb27f, mat((r() - 0.5) * w * 1.5, base + 0.004, 0.03 + r() * 0.14, 0, r() * 3, 0, 0.03 + r() * 0.05, 0.005, 0.012)));   // splinters on the step
   } else {
     L.push(colored(BOX, 0x15110d, mat(0, base + h / 2, 0.025, 0, 0, 0, w * 0.95, h, 0.004)));
     L.push(...boardsOver(0, base + h / 2, w, h, r, false, 0.034).map(g => g));
@@ -269,15 +299,38 @@ function debris(f: Frame, r: () => number): G[] {
 }
 
 function cracks(f: Frame, r: () => number): G[] {
-  const out: G[] = [], [nx, nz] = seenFirst(r)[0], m = faceMatrix(f, nx, nz, (r() - 0.5) * 0.2), L: G[] = [];
-  let x = -0.1, y = f.floorY + 0.5;
-  for (let i = 0; i < 9; i++) {
-    const dx = (r() - 0.35) * 0.09, dy = -0.055 - r() * 0.03, a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.1;
-    L.push(colored(BOX, 0xd8cfbf, mat(x + dx / 2, y + dy / 2, 0.005, 0, 0, a, 0.022, len, 0.004)));   // chipped paint round the crack
-    L.push(colored(BOX, 0x15110d, mat(x + dx / 2, y + dy / 2, 0.0065, 0, 0, a, 0.009, len, 0.004)));
+  const out: G[] = [], [nx, nz] = seenFirst(r)[0], L: G[] = [];
+  // the crack hangs on bare wall, clear of every window and the door
+  const yaw0 = Math.atan2(nx, nz), rx = Math.cos(yaw0), rz = -Math.sin(yaw0), half = (nx !== 0 ? f.z1 - f.z0 : f.x1 - f.x0) / 2;
+  const spans = f.windows.filter(w => w.nx === nx && w.nz === nz).map(w => { const c = (w.cx - f.cx) * rx + (w.cz - f.cz) * rz; return [c - w.w / 2 - 0.04, c + w.w / 2 + 0.04]; });
+  if (f.door && f.door.nx === nx && f.door.nz === nz) spans.push([f.door.at - f.door.w / 2 - 0.05, f.door.at + f.door.w / 2 + 0.05]);
+  spans.push([-1e3, -half + 0.45], [half - 0.45, 1e3]);   // and clear of the corners (trim, porch ends)
+  // scan the face for the widest bare stretch: the crack run is [a - 0.26, a + 0.2]; the best a leaves the most room to the nearest obstacle
+  let along = 0, best = -Infinity;
+  for (let a = -half; a <= half; a += 0.03) {
+    const lo = a - 0.26, hi = a + 0.2;
+    let room = Infinity;
+    for (const [s0, s1] of spans) room = Math.min(room, lo >= s1 ? lo - s1 : hi <= s0 ? s0 - hi : -1);
+    const score = room + r() * 0.01;
+    if (score > best) { best = score; along = a; }
+  }
+  const m = faceMatrix(f, nx, nz, along);
+  const H = Math.max(0.25, f.eaveY - f.floorY);   // the wall's own height: the crack runs from under the eave to near the ground
+  let x = -0.1, y = f.floorY + H * 0.9;
+  // eighteen short strokes (was nine hard ones) that taper from a wide scar under the eave to a hairline near the ground, with a faint pale halo either side: it reads as split plaster, not as a chain of boxes
+  const N = 18;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), dx = (r() - 0.4) * 0.014, dy = -(H * 0.82) / N * (0.85 + r() * 0.3), a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.28;
+    const wScar = 0.032 - 0.018 * t, wCore = 0.011 - 0.007 * t, cx = x + dx / 2, cy = y + dy / 2;
+    // (sat 2 cm out: the siding's battens stand proud of the wall plane and hid a 5 mm decal)
+    L.push(colored(BOX, 0xcfc6b4, mat(cx, cy, 0.0195, 0, 0, a, wScar * 1.6, len, 0.003)));   // the soft halo of chipped paint
+    L.push(colored(BOX, 0xe6dccb, mat(cx, cy, 0.02, 0, 0, a, wScar, len, 0.004)));            // the pale scar
+    L.push(colored(BOX, 0x15110d, mat(cx, cy, 0.0225, 0, 0, a, wCore, len, 0.004)));          // the dark core
+    if (i % 5 === 2) L.push(colored(BOX, 0xdcd2c0, mat(x + (r() - 0.5) * 0.07, y - 0.02, 0.021, 0, 0, r() * 3, 0.034, 0.026, 0.004)));   // a flake of plaster gone, bare wall behind
     x += dx; y += dy;
   }
-  L.push(colored(BOX, 0xcbc4b4, mat(x, f.floorY + 0.01, 0.03, 0, 0, 0, 0.14, 0.006, 0.05)));                                 // plaster dust and chips below
+  for (let i = 0; i < 7; i++) { const s = 0.012 + r() * 0.02; L.push(colored(BOX, [0xe3dac8, 0xcbc4b4, 0xb9b09e][i % 3], mat(x + (r() - 0.5) * 0.2, f.floorY + s * 0.5, 0.02 + r() * 0.05, 0, r() * 3, 0, s * 1.8, s, s))); }   // fallen plaster chips on the ground
+  L.push(colored(BOX, 0xcbc4b4, mat(x, f.floorY + 0.01, 0.03, 0, 0, 0, 0.2, 0.006, 0.07)));                                 // plaster dust and chips below
   out.push(...place(L, m));
   return out;
 }
@@ -342,7 +395,7 @@ export class StructureDamageLayer {
   private readonly _hotMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0 });
   private readonly _scene: THREE.Scene;
   private _visible = true;
-  constructor(scene: THREE.Scene) { this._scene = scene; }
+  constructor(scene: THREE.Scene) { emberGlow(this._mat); this._scene = scene; }
 
   /** `buildings` are the finished and unfinished groups; `looks` the sim's looks by structure id. */
   sync(buildings: Iterable<{ id: string; group: THREE.Object3D; finished: boolean; home: boolean }>, looks: ReadonlyMap<string, DamageLook>): void {

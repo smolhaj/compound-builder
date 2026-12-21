@@ -15,6 +15,7 @@ import { floodCandidates } from '../terrainFx';
 import type { FirstHourGoal } from '../firstHour';
 import type { GameState } from '../state';
 import { spanText } from '../words';
+import { sentenceName } from '../kindName';
 
 export type Act = NonNullable<FirstHourGoal['act']>;
 export type Words = string | ((s: GameState) => string);
@@ -174,7 +175,7 @@ export const PRIMS: Record<PrimId, Prim> = {
     },
     why: 'Old roofs, wiring and walls are what fail when the ground moves or the wind comes. Fix the worst one before it matters.',
     done: s => s.structures.some(st => !st.unplaced && isFinished(st)) && s.structures.filter(st => !st.unplaced && isFinished(st)).every(st => (st.fixes ?? []).every(f => f.done >= f.hours)),
-    act: s => { const st = s.structures.find(x => !x.unplaced && isFinished(x) && (x.fixes ?? []).some(f => f.done < f.hours)); return st ? { label: `Look at the ${st.kind.replace(/_/g, ' ')}'s repairs`, act: { type: 'select', id: st.id } } : open('Open the land and check the buildings', 'land'); },
+    act: s => { const st = s.structures.find(x => !x.unplaced && isFinished(x) && (x.fixes ?? []).some(f => f.done < f.hours)); return st ? { label: `Look at the ${sentenceName(st.kind)}'s repairs`, act: { type: 'select', id: st.id } } : open('Open the land and check the buildings', 'land'); },
     reward: { title: 'Everything is sound', line: 'Every finished building has its repairs done: the place will take a hit better.' },
   },
   water: {

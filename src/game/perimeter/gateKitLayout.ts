@@ -127,7 +127,8 @@ export interface Entry { runId: string; gate: Gate; crossing: Crossing }
 export function entryGate(runs: readonly Pick<PerimeterRun, 'id' | 'pts' | 'kind' | 'gates' | 'finishedAt' | 'hostId'>[], drive: readonly Pt[] | undefined): Entry | null {
   let best: Entry | null = null;
   for (const r of runs) {
-    if (r.finishedAt === null || r.hostId) continue;
+    // (a moat's gap is a bridge, not a gate: the guard house, the steel side walls and the leaves belong to the wall behind it)
+    if (r.finishedAt === null || r.hostId || r.kind === 'moat') continue;
     for (const g of r.gates) {
       const c = crossingOf(r, g, drive);
       if (c && g.w >= 0.5 && (!best || c.driveArc < best.crossing.driveArc)) best = { runId: r.id, gate: g, crossing: c };

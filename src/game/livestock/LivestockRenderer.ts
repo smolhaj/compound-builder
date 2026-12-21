@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { ContactShadows } from '../../engine/world/fx/ContactShadows';
 import type { Pt } from '../../sim/pathRoute';
-import { animalGoal, doorOf, drawnHerd, entryOf, isYoung, restSlots, restWant, type AnimalGoal, type Home, type HerdCtx, type StockKind } from './livestockPlan';
+import { animalGoal, doorOf, drawnHerd, entryOf, isYoung, restSlots, restWant, strandedInBuilding, type AnimalGoal, type Home, type HerdCtx, type StockKind } from './livestockPlan';
 import { slopePace } from '../paths/walkRoute';
 import { climbLimit, gradeBetween } from '../paths/groundMovers';
 import { LODS, type Lod } from './animalKit';
@@ -19,7 +19,9 @@ const CAP = 64;
 /** Lying amount per second going down and getting up. */
 const LIE_DOWN = 0.5, LIE_UP = 0.65;
 /** The most a lying body leans to the slope (rad, about 26 degrees: a body held level on a steep hill reads as lying sideways). */
-const LIE_TILT = 0.45;
+const LIE_TILT = 0.3;
+/** The most a lying body pitches along its own length (rad, about 8 degrees: the head never goes down a bank). */
+const LIE_PITCH = 0.14;
 /** The steepest ground (rise over run) an animal lies down on by itself. */
 const LIE_MAX_SLOPE = 0.42;
 /** SCALE v2: the models are built in metres; 1 world unit is 6 m. */
@@ -109,6 +111,10 @@ export interface LivestockCtx {
   floor?: (x: number, z: number) => number;
   /** Ground an animal can stand on in the paddock (not inside a building, in the creek or on the road); omitted: anywhere. */
   free?: (x: number, z: number) => boolean;
+  /** Is this point inside a building's footprint (no padding)? An animal found standing still in one is set down at its goal (livestockPlan `strandedInBuilding`). */
+  inBuilding?: (x: number, z: number) => boolean;
+  /** Where a body of radius `r` standing at (x, z) is eased to when it overlaps a tree trunk (null: clear). Animals do not route round trunks, they slide off them. */
+  push?: (x: number, z: number, r: number) => [number, number] | null;
 }
 
 /** One thing to draw in a QA preview (scripts/animalviewer.js): an animal of a kind and breed standing, walking, grazing. */
@@ -198,8 +204,8 @@ export class LivestockRenderer {
   }
 
   /** Where the animals are (QA / tests). */
-  animals(): Array<{ id: string; kind: StockKind; x: number; z: number; y: number | null; rot: number; inside: boolean; shelter: string | null; moving: boolean; wait: number; legs: number; goal: string; lie: number }> {
-    return [...this._agents.values()].map(a => ({ id: a.id, kind: a.kind, x: a.x, z: a.z, y: a.y, rot: a.rot, inside: a.inside, shelter: a.shelter, moving: a.v > 0.01, wait: a.wait, legs: a.via.length, goal: a.viaFor, lie: a.lie }));
+  animals(): Array<{ id: string; kind: StockKind; x: number; z: number; y: number | null; rot: number; inside: boolean; shelter: string | null; moving: boolean; wait: number; legs: number; goal: string; lie: number; goingIn: boolean }> {
+    return [...this._agents.values()].map(a => ({ id: a.id, kind: a.kind, x: a.x, z: a.z, y: a.y, rot: a.rot, inside: a.inside, shelter: a.shelter, moving: a.v > 0.01, wait: a.wait, legs: a.via.length, goal: a.viaFor, lie: a.lie, goingIn: a.goingIn }));
   }
 
   update(dt: number, stock: Readonly<Record<string, number>>, coops: number, homes: readonly Home[], c: HerdCtx, ctx: LivestockCtx, speedK: number, cam?: { x: number; z: number; y?: number }): void {
@@ -226,24 +232,36 @@ export class LivestockRenderer {
         a = { id: h.id, kind: h.kind, x: goal.x, z: goal.z, rot: hash(h.id, 9) * 6.28, phase: hash(h.id, 8) * 6, tone: hash(h.id, 7), via: [], viaFor: '', wait: 0, inside: goal.inside, v: 0, goingIn: goal.inside, shelter: goal.inside ? goal.home : null, leg: 99, out: false, stall: 0, y: null, size: isYoung(h.id) ? 0.5 + hash(h.id, 11) * 0.08 : 0.95 + hash(h.id, 11) * 0.1, gait: 0, graze: 0, lie: 0, noWay: new Set(), homeId: goal.home };
         this._agents.set(h.id, a);
       }
+      if (ctx.inBuilding && strandedInBuilding(a, goal, ctx.inBuilding)) { a.x = goal.x; a.z = goal.z; a.via = []; a.viaFor = ''; a.wait = 0; }
       this._step(a, goal, dt, k, ctx, byId);
     }
-    this._separate(dt * k);
+    this._separate(dt * k, ctx.free);
+    if (ctx.push) for (const a of this._agents.values()) {
+      if (a.inside || a.shelter) continue;
+      const q = ctx.push(a.x, a.z, LOOK[a.kind].len * 0.3);
+      if (q) { a.x = q[0]; a.z = q[1]; }
+    }
     this._draw(herd, ctx, cam);
   }
 
-  /** Bodies in the field never stand inside each other: two that meet (one walked up to the other's spot) ease apart. */
-  private _separate(dt: number): void {
+  /**
+   * Bodies in the field never stand inside each other: two that meet (one walked up to the other's spot) ease apart. Two passes a frame, only ones both queueing at a doorway are exempt,
+   * and nobody is pushed onto ground it may not stand on.
+   */
+  private _separate(dt: number, free?: (x: number, z: number) => boolean): void {
     const out = [...this._agents.values()].filter(a => !a.inside && !a.shelter);
-    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+    for (let it = 0; it < 2; it++) for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
       const A = out[i], B = out[j];
-      if (A.goingIn || B.goingIn) continue;
-      const need = (LOOK[A.kind].len + LOOK[B.kind].len) * 0.42;
+      if (A.goingIn && B.goingIn) continue;
       let dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz);
-      if (d >= need) continue;
+      if (d > 0.6) continue;
       if (d < 1e-4) { dx = 1; dz = 0; d = 1; }
-      const m = Math.min(need - d, 1.0 * dt + 0.002) / 2;
-      A.x -= dx / d * m; A.z -= dz / d * m; B.x += dx / d * m; B.z += dz / d * m;
+      const ux = dx / d, uz = dz / d, need = (LOOK[A.kind].len + LOOK[B.kind].len) * 0.42;
+      if (d >= need) continue;
+      const m = Math.min(need - d, 1.5 * dt + 0.003) / 2;
+      const ax = A.x - ux * m, az = A.z - uz * m, bx = B.x + ux * m, bz = B.z + uz * m;
+      if (!free || free(ax, az)) { A.x = ax; A.z = az; }
+      if (!free || free(bx, bz)) { B.x = bx; B.z = bz; }
     }
   }
 
@@ -336,11 +354,14 @@ export class LivestockRenderer {
     if (b.n >= CAP) return;
     const nb = model.spec.breeds.length, bi = ((breed % nb) + nb) % nb, sc = UNIT * size * (model.spec.breeds[bi].size ?? 1);
     tmpQ.setFromEuler(tmpE.set(0, rot, 0));
-    // a lying body follows the ground, but only a little: the slope normal is leaned toward level (at most LIE_TILT rad) and blended in with the lying amount,
-    // so a pig or a cow on a hillside is not shown standing on a steep tilt or on its back
+    // a lying body follows the ground, but only a little, and unevenly: the slope is split along the body (nose up or down) and across it (rolled onto a side),
+    // the nose-to-tail part is held to LIE_PITCH (a body pitched head-down on a bank reads as tumbling) and the sideways part to LIE_TILT, then blended in
+    // with the lying amount; a body that has not yet turned to the contour (it turns at about 1.5 rad a second) is still held, so nothing is shown on its head
     if (lie > 0.01 && (nx !== 0 || nz !== 0)) {
-      const h = Math.hypot(nx, nz), lim = Math.tan(LIE_TILT), k = (h > lim ? lim / h : 1) * Math.min(1, lie);
-      tmpN2.set(nx * k, 1, nz * k).normalize();
+      const fx = Math.sin(rot), fz = Math.cos(rot), along = nx * fx + nz * fz, across = nx * fz - nz * fx;
+      const pl = Math.tan(LIE_PITCH), rl = Math.tan(LIE_TILT), k = Math.min(1, lie);
+      const a = Math.max(-pl, Math.min(pl, along)) * k, c = Math.max(-rl, Math.min(rl, across)) * k;
+      tmpN2.set(a * fx + c * fz, 1, a * fz - c * fx).normalize();
       tmpQ.premultiply(tmpQ2.setFromUnitVectors(UP, tmpN2));
     }
     tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(sc, sc, sc));
@@ -355,6 +376,9 @@ export class LivestockRenderer {
     const rest = Math.min(1, lie);
     // (a second, tighter pass doubles the darkness at the body's rim: a lying animal reads as resting on the ground even from eye level)
     if (rest > 0.5) this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * 1.5, hl * 1.15, rot, 0, 1);
+    // (and a wider, softer pool pushed a little downhill: on a bank the body hides the blob from above, so this is the part that shows below the belly; the same shared decal layer, no shadow caster)
+    if (rest > 0.5) { const sl = Math.min(1, Math.hypot(nx, nz) / 0.4), d = hw * 0.45 * sl, hn = Math.hypot(nx, nz) || 1; this._contact.blob(x + (nx / hn) * d, y, z + (nz / hn) * d, tmpN.set(nx, 1, nz).normalize(), hw * 2.1, hl * 1.3, rot, 0, 0.75); }
+    if (rest > 0.5) this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * 1.1, hl * 0.95, rot, 0, 1);   // (and a tight dark core right under the belly)
     this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * (1 + 1.5 * rest), hl * (1 + 0.5 * rest), rot, hl * 0.55 * (1 - 0.6 * rest), 0.9 + 0.1 * rest);
   }
 
@@ -389,6 +413,12 @@ export class LivestockRenderer {
       const c = this._c, wantLie = c && Math.hypot(sx, sz) < LIE_MAX_SLOPE && a.v < 0.01 && !a.shelter && !a.inside && !a.goingIn && restWant({ id: a.id, kind: a.kind }, c.hour, c.clock, c.raided, 8) ? 1 : 0;
       // (a steady rate, not an ease: the legs fold in order, so the sequence reads; about 2 s down, 1.5 s up)
       a.lie = this.forceLie !== null ? this.forceLie : wantLie ? Math.min(1, a.lie + this._dt * LIE_DOWN) : Math.max(0, a.lie - this._dt * LIE_UP);
+      // (a lying animal turns to lie along the contour, as cattle do: facing straight down a bank, the slope lean would pitch its head down)
+      const sl = Math.hypot(sx, sz);
+      if (a.lie > 0.3 && sl > 0.08 && !a.shelter) {
+        const y1 = Math.atan2(-sz, sx), y2 = y1 + Math.PI, dd = (t: number) => Math.atan2(Math.sin(t - a.rot), Math.cos(t - a.rot)), t = Math.abs(dd(y1)) < Math.abs(dd(y2)) ? y1 : y2;
+        a.rot += dd(t) * Math.min(1, this._dt * 1.5);
+      }
       a.graze += ((a.lie > 0.05 ? 0 : want) - a.graze) * 0.06;
       const d = cam ? Math.hypot(a.x - cam.x, gy - (cam.y ?? gy + 8), a.z - cam.z) : 0, li = d < at[0] ? 0 : d < at[1] ? 1 : 2;
       this._put(a.kind, a.kind === 'hen' && h.id === 'hen0', Math.floor(hash(a.id, 1) * 4), a.x, gy, a.z, a.rot, a.phase, a.gait, a.graze, hash(a.id, 8), a.size, a.tone, li,

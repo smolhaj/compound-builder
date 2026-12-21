@@ -32,6 +32,8 @@ export interface PropertyGeometry {
   /** Where the creek runs (z at x); it flows west to east. */
   creekZ?: (x: number) => number;
   creekHalf?: number;
+  /** Is (x, z) open water (the creek, a lake)? Towers keep out of it. */
+  wet?: (x: number, z: number) => boolean;
   /** The farm gate on the county road. */
   roadGate?: Pt;
   /** The driveway from the county road to the camp, road end first (game/region/access.ts): the road gate goes where it crosses the wall. */

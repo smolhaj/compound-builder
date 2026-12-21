@@ -1,13 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 const used = new Set<string>();
 vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => { used.add(id); return new THREE.MeshStandardMaterial(); }, setWindowGlow: () => {} }));
 
-import { buildRun } from './perimeterGeometry';
-import { ARCH, MOUND, boreParts, rubbleHeap } from './boreGeometry';
-import { boreStats } from '../../sim/terrain';
-import { type PerimeterRun, type Pt } from '../../sim/perimeter';
+import type { PerimeterRun, Pt } from '../../sim/perimeter';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildRun } = await import('./perimeterGeometry');
+const { ARCH, MOUND, boreParts, rubbleHeap, HEAD_MAX, headwallProfile } = await import('./boreGeometry');
+const { boreStats } = await import('../../sim/terrain');
 
 const run = (pts: Pt[], over: Partial<PerimeterRun> = {}): PerimeterRun => ({ id: 'r', kind: 'rock_tunnel', pts, gates: [], done: 1, hours: 1, supplied: true, finishedAt: 0, ...over });
 /** A spur across the line z = 20: 4 units (24 m) high at x = 20. */
@@ -102,7 +105,6 @@ describe('a portal brought down by a charge', () => {
   });
 });
 
-import { HEAD_MAX, headwallProfile } from './boreGeometry';
 describe('the headwall follows the hill', () => {
   it('is a plain block on flat ground, and rises with a slope so it meets the ground at both sides', () => {
     const flat = headwallProfile(1.6, 1.3, () => 0);

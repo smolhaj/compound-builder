@@ -1,4 +1,5 @@
 /** The Defense tab: score, the property line (with "Wall my property"), upgrades, lights, towers, readiness checks. */
+import { sentenceName } from '../../sim/kindName';
 import { useState } from 'react';
 import { waterLines } from '../../sim/waterWorks';
 import { yardLines } from '../../sim/vehicleYard';
@@ -359,7 +360,7 @@ function GroundHazards() {
   return <div data-testid="ground-hazards" style={{ margin: '4px 0' }}>
     <Note>Ground hazards (Terrain overlay: Hazards shows where):</Note>
     {rows.map(({ st, risks }) => <div key={st.id} style={{ padding: '2px 0' }}>
-      <div>{st.kind.replace(/_/g, ' ')}</div>
+      <div>{sentenceName(st.kind)}</div>
       {risks.map(r => {
         const why = workProblem(game, st.id, r.kind), done = r.pYear < r.pBare * 0.999;
         return <div key={r.kind} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>

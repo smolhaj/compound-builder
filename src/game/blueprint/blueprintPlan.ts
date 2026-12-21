@@ -10,6 +10,7 @@ import { hasGateHouse } from '../../sim/richSinks';
 import { TOWERS, isTower } from '../../sim/towers';
 import { yardRings } from '../../sim/compounds';
 import { isFinished } from '../../sim/construction';
+import { lightMode, type LightMode } from '../../sim/lights';
 import { defenseReport } from '../../sim/defenseReport';
 import { lanesOf } from '../../sim/terrainState';
 import { terrainDefense } from '../../sim/terrainFx';
@@ -110,10 +111,11 @@ export function gateKitWords(s: GameState): string[] {
 }
 
 /** What a tower is, in a line: its type, how much farther it sees, and what it carries. */
-export function towerWords(st: { kind: string; high?: number }): string {
+export function towerWords(st: { kind: string; high?: number }, light?: LightMode): string {
   const t = TOWERS[st.kind as keyof typeof TOWERS];
   const bits = [t.name.toLowerCase(), `sees ${lengthText(Math.round(t.viewR * 6))} farther`];
-  if (t.turret) bits.push('automated turret'); else if (t.mount) bits.push('mounted gun'); else if (t.flood) bits.push('floodlights');
+  // (a floodlight tower at rest shows only a faint lens glow at night: say when its lamps come on)
+  if (t.turret) bits.push('automated turret'); else if (t.mount) bits.push('mounted gun'); else if (t.flood) bits.push(light === 'on' ? 'floodlights lit all night' : light === 'off' ? 'floodlights switched off' : 'floodlights wake on a threat');
   if ((st.high ?? 0) > 0.1) bits.push('high ground');
   return bits.join(' · ');
 }
@@ -130,7 +132,7 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
     if (!def) continue;
     if (isTower(st.kind)) {
       towerNo++;
-      marks.push({ id: st.id, cat: 'tower', x: st.x, z: st.z, label: `Tower ${towerNo}`, sub: isFinished(st) ? towerWords(st) : 'being built', prio: PRIO.tower, lift: 2.2 });
+      marks.push({ id: st.id, cat: 'tower', x: st.x, z: st.z, label: `Tower ${towerNo}`, sub: isFinished(st) ? towerWords(st, lightMode(s, st.id)) : 'being built', prio: PRIO.tower, lift: 2.2 });
       continue;
     }
     const cat = CAT_OF[def.category] ?? 'work';
@@ -184,6 +186,9 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
       // the drive's kit (double gate, intercom, motor, gate house) is drawn on the first way in: say so on that gate
       const kitHere = !g.sally && !g.garage && !kitShown && kit.length > 0;
       if (kitHere) kitShown = true;
+      // the gate garage is one thing on the plan: its own building label says so, and takes the gate's width (a second 'Gate garage' label sat on top of it and the motor court's)
+      const garageMark = g.garage && !g.sally ? marks.filter(m => m.cat === 'tower' && m.label === KIT.gate_garage?.name).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[1]) - Math.hypot(b.x - p[0], b.z - p[1]))[0] : undefined;
+      if (garageMark && Math.hypot(garageMark.x - p[0], garageMark.z - p[1]) < 6) { garageMark.sub = `drive-through gate, ${lengthText(g.w * 6)} wide${garageMark.sub ? ' · ' + garageMark.sub : ''}`; continue; }
       marks.push({ id: `${r.id}:g${i}`, cat: 'gate', x: p[0], z: p[1], label: g.sally ? 'Sally port' : g.garage ? 'Gate garage' : 'Gate', sub: g.sally ? `defenders counterattack from here · ${lengthText(Math.round(SALLY.W * 6 * 10) / 10)}` : `${lengthText(g.w * 6)} wide${checks ? ' · visitors checked here' : ''}${kitHere ? ` · ${kit.join(', ')}` : ''}`, prio: PRIO.gate, lift: 1.1 });
     }
   }
@@ -206,6 +211,12 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
 }
 
 export interface ScreenMark { id: string; x: number; y: number; prio: number }
+
+/**
+ * The point `declutter` should test for a label drawn with `translate(-50%, -100%)` at (x, y): the box sits above its anchor, so its centre is half a
+ * box higher. Testing the anchor itself let two labels a half-box apart overlap on screen (Lanes overlay, small compound).
+ */
+export const labelCentre = (m: { x: number; y: number; h: number }): { x: number; y: number } => ({ x: m.x, y: m.y - m.h / 2 });
 
 /**
  * Greedy declutter: highest priority first, a label stays when it clears every label already placed (a box of w × h around the point).

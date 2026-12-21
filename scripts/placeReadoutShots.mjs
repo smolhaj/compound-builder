@@ -59,6 +59,9 @@ try {
       for (const [tag, v] of targets) {
         await page.evaluate(([k, x, z]) => { const cb = window.__cb; cb.tool.setKind(k); cb.tool.hoverAt(x, z, 0); cb.camTarget?.(x, z); cb.cam.target.set(x, cb.world.groundAt(x, z), z); cb.cam.radius = 18; cb.cam.pitch = 0.7; cb.cam.yaw = 0.6; }, [kind, v[0], v[1]]);
         const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + 10, { polling: 200 });
+        // the label must match the ghost: an 'ok-' spot the tool itself refuses (or a refusal it accepts) would read red (green) under the wrong name, so the frame is dropped and logged
+        const live = await page.evaluate(() => window.__cb.tool._ok);
+        if (tag.startsWith('ok-') !== !!live) { lap(`${sc.name} ${kind} ${tag}: tool ok=${live} at ${v[0]},${v[1]}, frame skipped (mislabeled)`); info.push({ name: sc.name, kind, tag, mislabeled: true, ok: live }); continue; }
         await page.evaluate(() => window.__cb.qa.renderFull('medium'));
         const st = await page.evaluate(() => ({ ok: window.__cb.tool._ok, problem: window.__cb.game.getState().toolProblem, ground: window.__cb.game.getState().toolGround })); info.push({ name: sc.name, kind, tag, ...st }); const f = `${outDir}/${sc.name}-${kind}-${tag}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 72 }); lap(f);
       }

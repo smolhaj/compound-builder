@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5994)), q = opt('--q', 'medium'), outDir = resolve(opt('--out', '/tmp/claude-0/stages'));
 const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
-const parts = opt('--only', 'cabin,barn,tower,wall').split(',');
+const parts = opt('--only', 'cabin,barn,tower,wall,anim').split(',');
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
@@ -102,9 +102,9 @@ try {
     const steps = [[0, 0.5, 'stakes'], [1, 0.6, 'foundation'], [2, 0.5, 'frame'], [3, 0.5, 'rafters'], [3, 0.95, 'roofing'], [4, 0.4, 'siding'], [4, 0.95, 'finish'], [5, 0, 'done']];
     for (const [st, f, nm] of steps) {
       await setup([{ id: 'c', kind: 'timber_cabin', dx: 0, dz: 0, stage: st, f, crew: st > 0 && st < 5 }]);
-      await shot(`cabin-${nm}-eye`, { hour: 12, x: 0, z: 0, r: 7, pitch: 0.18, yaw: 0.5, person: [2.6, 2.4] });
+      await shot(`cabin-${nm}-eye`, { hour: 12, x: 0, z: 0, r: 5, pitch: 0.18, yaw: 0.5, person: [2.2, 2.0] });
       if (['stakes', 'frame', 'roofing', 'done'].includes(nm)) await shot(`cabin-${nm}-above`, { hour: 12, x: 0, z: 0, r: 9, pitch: 0.85, yaw: 0.4 });
-      if (['frame', 'siding'].includes(nm)) await shot(`cabin-${nm}-night`, { hour: 21.5, x: 0, z: 0, r: 8, pitch: 0.2, yaw: 0.5 });
+      if (['frame', 'siding'].includes(nm)) await shot(`cabin-${nm}-night`, { hour: 21.5, x: 0.6, z: 0, r: 5, pitch: 0.2, yaw: 0.5 });
     }
   }
   if (parts.includes('barn')) {
@@ -121,8 +121,19 @@ try {
     }
   }
   if (parts.includes('wall')) {
-    await setup([], [{ kind: 'stone_wall', pts: [[-6, 0], [6, 0]], f: 0.55 }]);
-    await shot('wall-eye', { hour: 12, x: 0, z: 0, r: 8, pitch: 0.15, yaw: 0.5, person: [-2, 1.4] });
-    await shot('wall-above', { hour: 12, x: 0, z: 0, r: 12, pitch: 0.8, yaw: 0.3 });
+    for (const [kind, f, nm] of [['stone_wall', 0.25, 'stone-25'], ['stone_wall', 0.55, 'stone-55'], ['stone_wall', 0.9, 'stone-90'], ['log_palisade', 0.5, 'palisade-50']]) {
+      await setup([], [{ kind, pts: [[-6, 0], [6, 0]], f }]);
+      await shot(`wall-${nm}-eye`, { hour: 12, x: 0.6, z: 0, r: 5, pitch: 0.15, yaw: 0.5, person: [-0.8, 1.2] });
+      await shot(`wall-${nm}-above`, { hour: 12, x: 0, z: 0, r: 12, pitch: 0.8, yaw: 0.3 });
+      if (nm === 'stone-55') await shot(`wall-${nm}-night`, { hour: 21.5, x: 0.6, z: 0, r: 5, pitch: 0.2, yaw: 0.5 });
+    }
+  }
+  if (parts.includes('anim')) {
+    // the same cabin frame at three clock times: the hammer arm, the legs and the carrier's place change
+    await setup([{ id: 'c', kind: 'timber_cabin', dx: 0, dz: 0, stage: 3, f: 0.5, crew: true }]);
+    for (const t of [0.3, 2.1, 4.4]) {
+      await page.evaluate(async t => { (await import('/src/game/buildkit/siteDress.ts')).setSiteClock(t); }, t);
+      await shot(`anim-cabin-t${t}-eye`, { hour: 12, x: 0, z: 0, r: 4.5, pitch: 0.2, yaw: 0.9 });
+    }
   }
 } finally { await browser.close(); vite.kill(); }

@@ -9,7 +9,7 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { useFeelStore } from '../../store/feelStore';
 import { feltCardPending } from '../../sim/felt/state';
 import { ESC_WINDOW_SELECTOR, escTop, rememberEscTop, type EscSnapshot } from './escStack';
-import { drawerBox, drawerForCode, barBottom, hintBottom } from './drawerRegistry';
+import { cardDock, drawerBox, drawerForCode, barBottom, hintBottom } from './drawerRegistry';
 import { T, tv } from './tokens';
 
 /** The frame of the visible drawer (the host panel that shows it); `visible` false keeps the panel out of the layout. */
@@ -84,6 +84,11 @@ export function useDrawerKeys(active: boolean): void {
         const gs = useGameStore.getState();
         e.preventDefault(); gs.setSpeed(gs.game.clock.speed > 0 ? 0 : 1); return;
       }
+      if (/^Digit[1-4]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) {   // 1 to 4 set the clock to 1x to 4x (the speed bar's own buttons)
+        const t = e.target as HTMLElement | null;
+        if ((t && t !== document.body && t.tagName !== 'CANVAS') || blockingUp()) return;
+        e.preventDefault(); useGameStore.getState().setSpeed(Number(e.code.slice(5)) as 1 | 2 | 3 | 4); return;
+      }
       if (e.code === 'KeyM') {   // the Shop lives in the action bar, not in a drawer
         if (escTop(escSnapshot()) === 'overlay') return;
         e.preventDefault();
@@ -114,4 +119,11 @@ export function useHintBottom(classic: number): number {
   const layout = useWorldStore(w => w.layout), scale = useWorldStore(w => w.uiScale);
   // (layout A has no bottom strip: breaking news is a banner under the top bar)
   return layout === 'a' ? Math.max(classic, hintBottom(scale, false)) : classic;
+}
+
+/** Style that docks a centered decision card beside the open drawer instead of over it (nothing when no drawer is open). */
+export function useCardDock(): CSSProperties {
+  const open = useDrawerStore(s => s.open !== null), scale = useWorldStore(w => w.uiScale), { vw } = useWindowSize();
+  const d = cardDock(vw, scale, open);
+  return d ? { left: d.left, maxWidth: d.maxWidth } : {};
 }

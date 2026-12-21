@@ -444,7 +444,7 @@ export function eatFrom(s: GameState, cat: FoodCat, kcal: number, opts: { inDate
  * and bought fresh. Mice in the sacks. Keeps the aggregates in step and
  * returns log lines.
  */
-export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; townOpen?: boolean }): string[] {
+export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; townOpen?: boolean; /** Extra mice and rats from a fouled plan (sim/wastePlan.ts): a multiple of the daily mice rate. */ pests?: number }): string[] {
   syncPantry(s);
   const p = pantry(s), out: string[] = [];
   let lostS = 0, lostC = 0, lostF = 0;
@@ -466,6 +466,7 @@ export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; 
     }
     let rate = over > 0 ? d.toss(over) : 0;
     if (opts.mice && it.mice) rate += MICE_A_DAY;
+    if (opts.pests && it.mice) rate += MICE_A_DAY * opts.pests;
     if (rate > 0) {
       const dq = e.q * Math.min(1, rate);
       e.q -= dq; lose(it, dq);

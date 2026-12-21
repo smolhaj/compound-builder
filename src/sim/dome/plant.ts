@@ -53,6 +53,10 @@ export interface PlantPart {
   lvl?: boolean;
   /** A wall run: its top is `wallTop` above the yard's level plane whatever the ground does (bottom: the lowest ground under the run, y0 below it), so the wall tops are level. */
   wallTop?: number;
+  /** A wall segment on a slope that follows the terrain at its own top but reaches down to the lowest ground under its whole footprint, so its downhill end never hangs in the air. */
+  skirt?: boolean;
+  /** A small slab on a slope (the tower pad): its top at the ground under its middle, its foot down to the lowest ground under it (a hand past its faces), so its downhill edge never hovers. */
+  plinth?: boolean;
   /** Ground is read at this point instead of the part's own center (a prop made of several parts on a slope stands on one level: the fitted tower). */
   gat?: [number, number];
   /** The plant unit it belongs to (`chiller`, `chiller2`, `air`...): a damaged unit is drawn burned. */
@@ -299,7 +303,7 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
     const g = yard, W = g.W, D = g.D, P = (u: number, v: number): [number, number] => yardPoint(g, u, v);
     const o0 = P(0, 0), Fy: Fr = { x: o0[0], z: o0[1], rot: g.phi };
     // slab with a curb all round (it also keeps the field brush out), the walkway strip from the inner door, and the wall
-    B(Fy, 0, D / 2, W, 0.3, D, C.concDark, -0.255);      // (the slab follows the ground under its middle; its footing is buried so the edge never floats)
+    B(Fy, 0, D / 2, W, 0.445, D, C.concDark, -0.4);      // (the slab follows the ground under its middle; its footing is buried deep (0.4 u) so the downhill edge never floats where the pad's skirt falls away)
     for (const [dx, dz, w, d] of [[0, 0.1, W - 0.14, 0.05], [0, D - 0.1, W - 0.14, 0.05], [-(W - 0.2) / 2, D / 2, 0.05, D - 0.14], [(W - 0.2) / 2, D / 2, 0.05, D - 0.14]] as const) B(Fy, dx, dz, w, 0.075, d, C.cap, 0);
     // paving: expansion joints across the slab (top-only strips) and a few oil and rain stains (soft frames); equipment plinths get their own contact shadows
     for (let i = 1; i < 6; i++) B(Fy, -W / 2 + W * i / 6, D / 2, 0.012, 0.001, D - 0.16, 0x4a4c4a, 0.0455, undefined, 0, { topOnly: true });
@@ -307,9 +311,9 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
     for (const [su, sv, sw, sd2] of [[-0.31, 0.24, 0.7, 0.34], [0.12, 0.62, 0.55, 0.3], [0.33, 0.28, 0.4, 0.5], [-0.05, 0.86, 0.6, 0.2]] as const) B(Fy, su * W, sv * D, sw, 0.001, sd2, C.concDark, 0.0458, undefined, 0.3, { soft: 0x55564f, topOnly: true });
     const pu = g.portal.u;
     B(Fy, pu, 0.5 * D * 0.5, g.portal.w + 0.1, 0.05, D * 0.5, C.conc, 0);                                    // the walkway in from the inner door
-    const seg = (ax: number, az: number, bx: number, bz: number, h: number, th: number, color: number, y0: number, top?: number, lvl = false): void => {
+    const seg = (ax: number, az: number, bx: number, bz: number, h: number, th: number, color: number, y0: number, top?: number, lvl = false, skirt = false): void => {
       const len = Math.hypot(bx - ax, bz - az); if (len < 1e-4) return;
-      push({ shape: 'box', x: (ax + bx) / 2, z: (az + bz) / 2, y0, w: len, h, d: th, r: 0, rot: Math.atan2(-(bz - az), bx - ax), color, ...(top !== undefined ? { wallTop: top } : {}), ...(lvl ? { lvl: true } : {}), ...(tier === 'arcology' && color === C.armor ? { steel: true } : {}) });
+      push({ shape: 'box', x: (ax + bx) / 2, z: (az + bz) / 2, y0, w: len, h, d: th, r: 0, rot: Math.atan2(-(bz - az), bx - ax), color, ...(top !== undefined ? { wallTop: top } : {}), ...(lvl ? { lvl: true } : {}), ...(skirt ? { skirt: true } : {}), ...(tier === 'arcology' && color === C.armor ? { steel: true } : {}) });
     };
     // the arcology's yard is ARMORED AND ROOFED (owner, 2026-11-21): armored walls as tall as the plant, a closed roof, no outside gate (it is entered only from inside, through its own airlock)
     const WALL_H = yardWallHeight(tier, { size: s, W }), WALL_C = tier === 'arcology' ? C.armor : C.conc;
@@ -317,7 +321,7 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
       const len = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(len / 0.9));
       for (let i = 0; i < k; i++) {
         const x0 = ax + (bx - ax) * i / k, z0 = az + (bz - az) * i / k, x1 = ax + (bx - ax) * (i + 1) / k, z1 = az + (bz - az) * (i + 1) / k;
-        seg(x0, z0, x1, z1, WALL_H + 0.14, YARD_T, WALL_C, -0.14, tier === 'arcology' ? WALL_H : undefined); seg(x0, z0, x1, z1, 0.03, YARD_T + 0.04, C.cap, WALL_H, undefined, tier === 'arcology');
+        seg(x0, z0, x1, z1, WALL_H + 0.14, YARD_T, WALL_C, -0.14, tier === 'arcology' ? WALL_H : undefined, false, tier !== 'arcology'); seg(x0, z0, x1, z1, 0.03, YARD_T + 0.04, C.cap, WALL_H, undefined, tier === 'arcology');
       }
     };
     const [a0, a1, a2, a3] = [P(-W / 2, 0), P(W / 2, 0), P(W / 2, D), P(-W / 2, D)];
@@ -328,7 +332,7 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
     seg(gl[0], gl[1], gr[0], gr[1], 0.1, YARD_T, C.conc, 0.1 + PORTAL_H);                                       // the lintel over the opening
     if (tier === 'arcology') seg(gl[0], gl[1], gr[0], gr[1], WALL_H - (0.2 + PORTAL_H), YARD_T, WALL_C, 0.2 + PORTAL_H, WALL_H);      // (armored infill over the lintel up to the roof beam: no strip of sky above the portal)
     if (tier === 'arcology') seg(gl[0], gl[1], gr[0], gr[1], 0.03, YARD_T + 0.04, C.cap, WALL_H, undefined, true);      // (and the same cap on it as on every wall top, so the top of the inner wall has no step)
-    for (const [x, z] of [a0, a1, a2, a3, gl, gr]) push({ shape: 'box', x, z, y0: -0.14, w: 0.16, h: WALL_H + 0.3, d: 0.16, r: 0, rot: g.phi, color: C.cap, ...(tier === 'arcology' ? { wallTop: WALL_H + 0.16 } : {}) });
+    for (const [x, z] of [a0, a1, a2, a3, gl, gr]) push({ shape: 'box', x, z, y0: -0.14, w: 0.16, h: WALL_H + 0.3, d: 0.16, r: 0, rot: g.phi, color: C.cap, ...(tier === 'arcology' ? { wallTop: WALL_H + 0.16 } : { skirt: true }) });   // (a glass-yard post: its top stays put, its foot reaches the lowest ground under it, so a downhill corner post does not hang)
     if (tier === 'arcology') {
       // the retractable roof (sim/dome/yardRoof.ts): FOUR identical leaves, each W/4 wide and spanning wall to wall across the yard, on a continuous armored perimeter beam that sits on
       // the wall tops. One regular pane grid; every seam (between leaves and over the wall tops) is covered by a gasketed cover plate, so nothing shows through when it is closed.
@@ -370,8 +374,8 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
     // the camera mast at the outer corner (with a lamp), and the pad where a tower can stand
     push({ shape: 'cyl', x: g.camera[0], z: g.camera[1], y0: 0, w: 0, h: 0.95, d: 0, r: 0.016, rot: g.phi, color: C.dark });
     push({ shape: 'box', x: g.camera[0], z: g.camera[1], y0: 0.93, w: 0.07, h: 0.045, d: 0.12, r: 0, rot: g.phi + 0.6, color: C.louver });
-    push({ shape: 'box', x: g.towerSlot[0], z: g.towerSlot[1], y0: 0, w: 0.46, h: 0.025, d: 0.46, r: 0, rot: g.phi, color: C.concDark });
-    for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [bx, bz] = [g.towerSlot[0] + (du * g.et[0] + dv * g.er[0]) * 0.17, g.towerSlot[1] + (du * g.et[1] + dv * g.er[1]) * 0.17]; push({ shape: 'cyl', x: bx, z: bz, y0: 0.02, w: 0, h: 0.04, d: 0, r: 0.018, rot: 0, color: C.steel }); }
+    push({ shape: 'box', x: g.towerSlot[0], z: g.towerSlot[1], y0: 0, w: 0.46, h: 0.025, d: 0.46, r: 0, rot: g.phi, color: C.concDark, plinth: true });   // (a plinth: its top at the ground under its middle, its foot down to the lowest ground under it, so the downhill edge never hovers on the bank)
+    for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [bx, bz] = [g.towerSlot[0] + (du * g.et[0] + dv * g.er[0]) * 0.17, g.towerSlot[1] + (du * g.et[1] + dv * g.er[1]) * 0.17]; push({ shape: 'cyl', x: bx, z: bz, y0: 0.02, w: 0, h: 0.04, d: 0, r: 0.018, rot: 0, gat: g.towerSlot, color: C.steel }); }
 
     // equipment: the cooling tower and the chillers on the left, the substation in the middle; the aisle from the inner door runs along the right
     const bw = Math.min(0.9 * s, W * 0.19), dd = Math.min(0.55 * s, D * 0.36), v1 = D * 0.4, v2 = D * 0.74, kk = Math.min(s, W / 5.4);

@@ -107,7 +107,7 @@ describe('staking never takes cash below zero', () => {
     const { applyForPermit } = await import('./paperwork');
     const { planStructure } = await import('./construction');
     const g = newGame(7); g.paper.permits = true; g.money = 0;
-    useGameStore.setState({ game: g });
+    useGameStore.setState({ game: g, cutscene: null, tool: null, toolProblem: null });   // the store is shared by every file of a worker: a raid prompt left up by another file would lock plan()
     const before = useGameStore.getState().game.structures.length;
     useGameStore.getState().plan('timber_cabin', 30, 30, 0);
     const after = useGameStore.getState().game;
@@ -139,5 +139,14 @@ describe('food nudge urgency', () => {
     expect(foodUrgency(g, 12)).toBe(52);
     g.clock.t = 5;
     expect(foodUrgency(g, 0)).toBe(54);
+  });
+});
+
+describe('usdShort above a million (QA 39)', () => {
+  it('prints millions as M, not thousands of thousands', () => {
+    expect(usdShort(2_001_000)).toBe('$2M');
+    expect(usdShort(2_500_000)).toBe('$2.5M');
+    expect(usdShort(1_234_567)).toBe('$1.23M');
+    expect(usdShort(45_000)).toBe('$45k');
   });
 });

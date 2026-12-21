@@ -4,6 +4,7 @@
 import type { CSSProperties } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { answerDilemma, dilemmaView } from '../../sim/dilemmas';
+import { useCardDock } from '../hud/drawerHooks';
 
 const box: CSSProperties = {
   position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 560, maxWidth: 'calc(100vw - 32px)',
@@ -14,11 +15,12 @@ const row = (on: boolean): CSSProperties => ({ padding: '8px 12px', borderRadius
 const chip: CSSProperties = { display: 'inline-block', padding: '1px 7px', borderRadius: 9, background: '#5a3a30', color: '#f4c8b8', fontSize: 12, marginRight: 5, marginTop: 4 };
 
 export function DilemmaCard() {
+  const dock = useCardDock();
   const game = useGameStore(s => s.game), money = useGameStore(s => s.money);
   const v = dilemmaView(game);
   if (!v) return null;
   return (
-    <div style={box} role="dialog" aria-label={v.title} data-testid="dilemma-card">
+    <div style={{ ...box, ...dock }} role="dialog" aria-label={v.title} data-testid="dilemma-card">
       <div style={{ height: 4, background: '#b08a8a', borderRadius: 2, marginBottom: 10 }} />
       <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 6 }}>{v.title}</div>
       <div style={{ marginBottom: 10, opacity: 0.92, lineHeight: 1.4 }}>{v.text}</div>

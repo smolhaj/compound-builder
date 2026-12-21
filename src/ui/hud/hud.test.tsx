@@ -19,6 +19,8 @@ import { ShopWindow } from '../ShopWindow';
 import { FarmPanel } from '../FarmPanel';
 import { FarmTab } from '../FarmTab';
 import { WeekenderPanel } from '../WeekenderPanel';
+import { CommsPlanCard } from '../CommsPlanCard';
+import { agreePlan } from '../../sim/commsPlan';
 import { newWeekend } from '../../sim/weekender';
 import { pondOf } from '../../sim/farm';
 import { useFeelStore } from '../../store/feelStore';
@@ -97,6 +99,13 @@ describe('the guided HUD (server-rendered)', () => {
     expect(t).toContain('Finished, but not working yet');
     expect(t).toContain('No power reaches it');
     expect(t).toContain('Lay the power cable');
+  });
+
+  it('starts the to-do line under a not-working-yet house with a capital (playthru 82)', () => {
+    withGame(g => { g.utilities.grid = true; const st = planStructure(g, 'cottage', 5, 5, 0); st.stage = 99; st.finishedAt = 0; st.fixes = [{ part: 'wiring', cond: 'poor', hours: 10, done: 0, supplied: false } as never]; });
+    const t = text(renderToStaticMarkup(<ProjectsTab />));
+    expect(t).toContain('The old wiring is unsafe: rewire the house first');
+    expect(t).not.toContain(' the old wiring is unsafe');
   });
 
   it('shows the work queue with "Work on this first" and the focused project marked', () => {
@@ -191,6 +200,18 @@ describe('the guided HUD (server-rendered)', () => {
     void game;
   });
 
+  it('the family plan card: offers to agree a plan, then lists the order and who is away', () => {
+    withGame(g => { g.disaster.difficulty = 'standard'; });
+    const none = text(renderToStaticMarkup(<CommsPlanCard />));
+    expect(none).toContain('Agree on a plan');
+    expect(none).toContain('no plan agreed');
+    withGame(g => { agreePlan(g); });
+    const set = text(renderToStaticMarkup(<CommsPlanCard />));
+    expect(set).toContain('Family plan');
+    expect(set).toContain('agreed');   // folded once agreed: the summary says so, the body is one tap away
+    expect(set).not.toMatch(/\d\.\d{4,}/);
+  });
+
   it('a renter sees the rent, not a sale', () => {
     withGame(g => {
       g.lifestyle = 'weekend'; g.weekend = newWeekend(g.people, g.seed, g.site.miles, 'rent');
@@ -238,6 +259,32 @@ describe('modal layering', () => {
     withGame(g => { g.ending = { kind: 'wipe', day: 400, continued: false } as never; });
     const rep = renderToStaticMarkup(<ReportCard />);
     if (rep) expect(z(rep)).toBeGreaterThan(z(shop));
+  });
+});
+
+describe('decision cards beside an open drawer', () => {
+  it('a card docks in the free part of the screen while a drawer is open and stays centered otherwise', async () => {
+    const { cardDock, drawerWidth, EDGE } = await import('./drawerRegistry');
+    expect(cardDock(1280, 1, false)).toBeNull();
+    const d = cardDock(1280, 1, true)!;
+    expect(d.left + Math.min(520, d.maxWidth) / 2).toBeLessThanOrEqual(1280 - EDGE - drawerWidth(1280));   // the card's right edge stays left of the drawer
+    expect(d.left - Math.min(520, d.maxWidth) / 2).toBeGreaterThanOrEqual(16 + 320);   // and clear of the What-to-do card on the left (playthru 82)
+    const narrow = cardDock(1100, 1, true)!, free = 1100 - 2 * EDGE - drawerWidth(1100);
+    expect(narrow.left).toBe(Math.round(EDGE + free / 2));   // too narrow to dock beside both: old rule (centered in the free part)
+  });
+  it('the Shop will not open while a decision is up, and closes itself when one arrives', async () => {
+    const { decisionPending } = await import('../../sim/felt/state');
+    const base = newGame(11), held = structuredClone(base);
+    held.gate.pending = { id: 'e1', kind: 'break_in', day: 1, title: 'x', dossier: [], size: 2, armed: false, strength: 10, wants: {}, stances: ['shout'] } as never;
+    useGameStore.setState({ game: base, shopOpen: false, cutscene: null });
+    useGameStore.getState().openShop(true);
+    expect(useGameStore.getState().shopOpen).toBe(true);
+    useGameStore.getState().openShop(false);
+    useGameStore.setState({ game: held });
+    expect(decisionPending(held)).toBe(true);
+    useGameStore.getState().openShop(true);
+    expect(useGameStore.getState().shopOpen).toBe(false);
+    useGameStore.setState({ game: base });
   });
 });
 
