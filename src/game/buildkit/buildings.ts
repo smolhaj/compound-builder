@@ -37,7 +37,7 @@ import { DOCK_BUILDERS } from './dockBuildings';
 import { OUTPOST_BUILDERS } from './outpostBuildings';
 import { HERD_BUILDERS } from './herdBuildings';
 import { COMFORT_BUILDERS } from './comfortBuildings';
-import { HOUSING_BUILDERS, HOUSING_SEATS } from './housingStyleBuildings';
+import { HOUSING_BUILDERS, HOUSING_SEATS, deckStairFeet } from './housingStyleBuildings';
 import { TERRACE_BUILDERS } from './terraceProps';
 
 /** Seats for evenings at home: local x, z and the point the sitter faces. */
@@ -148,7 +148,7 @@ function rootCellar(def: KitPieceDef, seed = 1): THREE.Group {
     I({ x: 0, z: -0.1, rot: 0 }, a => Furniture.hangingStrings(a, 2.0, 1.85), false);
     c.C({ x: 0, z: 0.0, y: c.y0 + 0.43 * M }, a => Clutter.candle(a), 0.8);
     // the chest freezer (the sim's freezer is the cellar's, while it has power) and a patch of floor for buckets and sacks
-    I({ x: -0.05, z: 0.07, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
+    I({ x: -0.05, z: 0.05, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
     I({ x: 0.058, z: 0.2 }, a => foodSlot(a, 0.64 * M, 0.64 * M, 0.85 * M, true, 0, 0.004, 0), false);
     c.C({ x: 0.1, z: 0.3 }, a => Clutter.bucket(a), 0.6);
   }, parts, p => {
@@ -582,7 +582,10 @@ const footReach = (def: KitPieceDef): number => def.cellsZ * CELL / 2 + Math.max
 
 /** Which footing the ground asks for under this piece (empty: none); a change means the building is drawn again. */
 export function footingKeyOf(def: KitPieceDef, ground: (lx: number, lz: number) => number): string {
-  return footingKey(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
+  const k = footingKey(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
+  // (a deck stair's foot goes on down to ground that falls away under it, and up to ground that rises over it, a house in a cut: the building is drawn again when that ground moves)
+  const s = Math.round(Math.max(-0.7, Math.min(0.5, ...deckStairFeet(def.id).map(([x, z]) => Math.min(ground(x, z), ground(x + 0.1, z), ground(x - 0.1, z), ground(x, z + 0.1), ground(x, z - 0.1))))) * 40);
+  return s ? `${k}|s${s}` : k;
 }
 
 function addFooting(g: THREE.Group, def: KitPieceDef, ground: (lx: number, lz: number) => number): void {

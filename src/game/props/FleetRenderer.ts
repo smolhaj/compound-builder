@@ -14,6 +14,7 @@ import { lineLength, type Pt } from '../region/access';
 import { sampleRoute, inCorridorAt } from '../paths/deckWalk';
 import { drivablePrefix } from '../paths/groundMovers';
 import { surfacePitch } from '../paths/driveHeight';
+import { fitVehiclePose, wheelBase } from './vehiclePose';
 import type { Wp } from '../paths/linkRoute';
 
 /** A placed building the bays are laid out in (world position, rotation about y, structure kind). */
@@ -50,7 +51,7 @@ export function carHitsSolid(sp: { x: number; z: number; rot: number }, hw: numb
 }
 
 /** A vehicle standing in the open yard, as an oriented box (center, heading, half width across and half length along the heading). */
-export interface CarBox { x: number; z: number; rot: number; hw: number; hl: number }
+export interface CarBox { x: number; z: number; rot: number; hw: number; hl: number; /** Roof height in world units (for the cutscene camera's keep-out box). */ h?: number }
 
 /** Is (x, z) within `pad` of this box (a prop or a path keeps off the cars)? */
 export function inCarBox(b: CarBox, x: number, z: number, pad = 0): boolean {
@@ -140,7 +141,7 @@ export class FleetRenderer {
       const sp = spots.get(v.id);
       if (!sp || !this._open.has(v.id) || v.away) continue;
       const sz = VEHICLE_SIZE[v.kind];
-      out.push({ x: sp.x, z: sp.z, rot: sp.rot, hw: sz.w / 2, hl: sz.l / 2 });
+      out.push({ x: sp.x, z: sp.z, rot: sp.rot, hw: sz.w / 2, hl: sz.l / 2, h: sz.h });
     }
     return out;
   }
@@ -159,7 +160,7 @@ export class FleetRenderer {
     for (const v of vs) {
       let it = this._items.get(v.id);
       if (!it) {
-        const g = buildVehicle(v.kind, paintFor(v.kind, v.id));
+        const g = buildVehicle(v.kind, paintFor(v.kind, v.id), true);
         this.group.add(g);
         it = { v, group: g, built: v.kind, anim: null, wasAway: !!v.away, spot: null };
         this._items.set(v.id, it);
@@ -199,8 +200,11 @@ export class FleetRenderer {
       }
       if (v.away || !spot) { it.group.visible = false; continue; }
       it.group.visible = true;
-      it.group.position.set(spot.x, ctx.ground(spot.x, spot.z), spot.z);
-      it.group.rotation.y = spot.rot;
+      // parked: lean with the ground under the four wheels (none in the hill, none hovering)
+      const sz = VEHICLE_SIZE[v.kind], wb = wheelBase(sz.w, sz.l), pose = fitVehiclePose(ctx.ground, spot.x, spot.z, spot.rot, wb.hx, wb.hz);
+      it.group.position.set(spot.x, pose.y, spot.z);
+      it.group.rotation.order = 'YXZ';
+      it.group.rotation.set(pose.pitch, spot.rot, pose.roll);
       // a vehicle that is dead sits a little low and grey
       it.group.scale.setScalar(1);
       it.group.userData.status = v.fried ? 'fried' : v.down ? 'down' : 'ok';

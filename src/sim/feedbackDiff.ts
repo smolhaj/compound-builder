@@ -17,6 +17,7 @@ import { dayIndex, type GameState } from './state';
 import { listText, materialCount, pluralize } from './words';
 import { FOOD, foodCount, type FoodItemId } from './pantry';
 import { COURSES } from './courses';
+import { sentenceName } from './kindName';
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
@@ -35,7 +36,7 @@ export interface FeedbackEvent {
 
 const plural = pluralize;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-const kitName = (kind: string) => lower(KIT[kind]?.name ?? kind.replace(/_/g, ' '));
+const kitName = (kind: string) => lower(KIT[kind]?.name ?? sentenceName(kind));
 
 function listNames(names: string[]): string {
   if (names.length <= 2) return names.join(' and ');
@@ -143,7 +144,8 @@ export function queueCards(queue: readonly Celebration[], incoming: readonly Cel
 }
 
 /** "done 3 days ago" for a card that was not on screen the day it was earned (it waited behind other cards or a pause); empty when it is fresh. */
-export function staleNote(c: Pick<Celebration, 'bornDay'>, today: number): string {
+export function staleNote(c: Pick<Celebration, 'bornDay' | 'heading'>, today: number): string {
+  if (c.heading) return '';   // a lesson or tip ("Water is running low") has nothing that was done: "done 3 days ago" would have no object
   const d = c.bornDay === undefined ? 0 : today - c.bornDay;
   return d >= 2 ? `done ${d} days ago` : '';
 }

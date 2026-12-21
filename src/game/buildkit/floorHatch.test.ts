@@ -1,13 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: (m: string) => { const x = new THREE.MeshStandardMaterial(); x.name = `kit_${m}`; return x; }, setWindowGlow: () => {} }));
 
-import { BUNKER_BUILDERS, setHatchLid } from './bunkerBuildings';
-import { buildLayers } from './buildings';
-import { floorHatchHost, KIT, placementProblem, type Placed, type SiteQuery } from './kit';
-import { minusHoles } from './shell';
-import { hatchPlan } from './bunkerHatchPlan';
+import type { Placed, SiteQuery } from './kit';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { BUNKER_BUILDERS, setHatchLid } = await import('./bunkerBuildings');
+const { buildLayers } = await import('./buildings');
+const { floorHatchHost, KIT, placementProblem } = await import('./kit');
+const { minusHoles } = await import('./shell');
+const { hatchPlan } = await import('./bunkerHatchPlan');
 
 const site: SiteQuery = { height: () => 0, owned: () => true, water: () => false };
 const house: Placed = { id: 'h1', kind: 'log_house', x: 0, z: 0, rot: 0 };

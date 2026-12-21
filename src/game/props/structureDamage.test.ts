@@ -1,12 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => { const m = new THREE.MeshStandardMaterial(); m.name = 'kit_' + id; return m; }, setWindowGlow: () => {} }));
 
-import { buildLayers } from '../buildkit/buildings';
-import { KIT } from '../buildkit/kit';
-import { measure, buildDamage, StructureDamageLayer } from './structureDamage';
-import { NO_LOOK, type DamageLook } from '../../sim/damageLooks';
+import type { DamageLook } from '../../sim/damageLooks';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('../buildkit/buildings');
+const { KIT } = await import('../buildkit/kit');
+const { measure, buildDamage, StructureDamageLayer } = await import('./structureDamage');
+const { NO_LOOK } = await import('../../sim/damageLooks');
 
 const ALL: DamageLook = { soot: 1, burnedRoof: true, tarp: 1, boarded: 0.75, door: 'breached', patchRoof: 1, patchWall: 1, waterline: 0.3, debris: true, cracks: true, embers: 1, wreck: 'none' };
 

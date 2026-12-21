@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { registerChains } from './goals';
 import { DISASTERS, type DisasterKind } from '../disaster';
 import { FX } from '../disasterFx';
 import { FELT, FELT_KINDS, feltSpec } from './registry';
@@ -58,6 +59,10 @@ describe('felt state', () => {
 });
 
 describe('felt daily dispatcher', () => {
+  // goalLib.ts registers the real goal chains when any file in the same module graph loads it; this test is about the chain-less (stub) run, so take them off and put them back
+  let had: ReturnType<typeof registerChains> = null;
+  beforeEach(() => { had = registerChains(null); });
+  afterEach(() => { registerChains(had); });
   it('is the identity for stub specs, before the hit and with no disaster, and never makes fx.felt', () => {
     const g = fresh();
     const ctx = { day: 0, r: () => 0.5, once: () => true };

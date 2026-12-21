@@ -16,6 +16,7 @@ import type { PlantCond, PlantKind } from '../../sim/dome/plantUnits';
 import type { WaterLoop } from '../../sim/dome/waterLoop';
 import type { Filtering } from '../../sim/dome/air';
 import type { DomeTier } from '../../sim/dome/tiers';
+import { registerNightDim } from '../buildkit/nightDim';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { worldUV } from '../buildkit/shell';
 /** The material of the plant yard's armored walls and the service airlock: the dome's own armored panel steel (opaque). */
@@ -60,7 +61,7 @@ export function yardLevel(y: YardGeom | null | undefined, ground: (x: number, z:
 }
 
 /** A dark footing strip round a wall run's foot (the contact cue: on a slope the downhill end read as floating, with no shade where it meets the ground). */
-function footing(q: PlantPart, bot: number, color: number): THREE.BufferGeometry {
+function footing(q: PlantPart, bot: number, color: number): THREE.BufferGeometry {   // (`bot` is the lowest ground under the run: the strip straddles it)
   let f: THREE.BufferGeometry = new THREE.BoxGeometry(q.w + 0.04, 0.15, q.d + 0.04);
   f.translate(0, 0.0, 0); f.rotateY(q.rot); f.translate(q.x, bot, q.z);
   f = f.index ? f.toNonIndexed() : f; f.deleteAttribute('uv');
@@ -70,13 +71,16 @@ function footing(q: PlantPart, bot: number, color: number): THREE.BufferGeometry
   return f;
 }
 
-function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, stem: number, color = q.color, level = 0): THREE.BufferGeometry {
+/** How far a wall run's foot reaches below the lowest ground under it: the graded pad's edge falls away faster than the sampled ground, so a shallow foot showed as a gap under the downhill corner. */
+const WALL_DEEP = 0.4;
+
+function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, stem: number, color = q.color, level = 0, onFooting?: (f: THREE.BufferGeometry) => void): THREE.BufferGeometry {
   if (q.wallTop !== undefined && q.shape === 'box') {
     // a wall run: from the lowest ground under it (less the embed y0) up to the yard's level top, so wall tops are level whatever the slope does
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot);
     // (the whole footprint, corners included: a centerline sample let the downhill corner hang in the air)
     const gs: number[] = []; for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + Math.sin(q.rot) * (q.d * e + 0.3 * Math.sign(e)), q.z + sn * q.w * k + Math.cos(q.rot) * (q.d * e + 0.3 * Math.sign(e))));   // (0.3 u past each face too: the ground a viewer sees at the wall's foot, so the downhill corner does not read as floating)
-    const bot = Math.min(...gs) + q.y0 - 0.1, top = level + q.wallTop;
+    const gmin = Math.min(...gs) + q.y0, bot = gmin - WALL_DEEP, top = level + q.wallTop;
     const h = Math.max(0.02, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
@@ -84,20 +88,24 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
     const c0 = new THREE.Color(color), n0 = g.attributes.position.count, col0 = new Float32Array(n0 * 3);
     for (let i = 0; i < n0; i++) { col0[i * 3] = c0.r; col0[i * 3 + 1] = c0.g; col0[i * 3 + 2] = c0.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col0, 3));
-    return mergeGeometries([g, footing(q, bot, color)], false) ?? g;
+    const ft = footing(q, gmin + 0.02, color);
+    if (onFooting) { onFooting(ft); return g; }
+    return mergeGeometries([g, ft], false) ?? g;
   }
-  if (q.skirt && q.shape === 'box' && !q.high && !q.onShell && !q.lie) {
+  if ((q.skirt || q.plinth) && q.shape === 'box' && !q.high && !q.onShell && !q.lie) {
     // a wall segment on a slope: its top stays where it was (the yard's level plane, else the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
-    const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [];
-    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + 0.6 * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + 0.6 * Math.sign(e))));      // (0.6 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
-    const top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.1, h = Math.max(q.h, top - bot);
+    const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [], out = q.plinth ? 0.04 : 0.6;
+    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + out * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + out * Math.sign(e))));      // (0.6 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
+    const gmin = Math.min(...gs) + q.y0, top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = gmin - WALL_DEEP, h = Math.max(q.h, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
     g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
     const c0 = new THREE.Color(color), n0 = g.attributes.position.count, col0 = new Float32Array(n0 * 3);
     for (let i = 0; i < n0; i++) { col0[i * 3] = c0.r; col0[i * 3 + 1] = c0.g; col0[i * 3 + 2] = c0.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col0, 3));
-    return mergeGeometries([g, footing(q, bot, color)], false) ?? g;
+    const ft = footing(q, gmin + 0.02, color);
+    if (onFooting) { onFooting(ft); return g; }
+    return mergeGeometries([g, ft], false) ?? g;
   }
   let g: THREE.BufferGeometry = q.shape === 'box' ? (q.soft !== undefined ? softFrame(q.w, q.h, q.d) : new THREE.BoxGeometry(q.w, q.h, q.d)) : new THREE.CylinderGeometry(q.r2 ?? q.r, q.r, q.h, q.r < 0.03 ? 6 : q.r > 0.045 ? 12 : 10);
   if (q.decal && q.shape === 'cyl' && q.decal.face === 'cap' && canvasOk()) decalCap(g as THREE.CylinderGeometry, q.decal.cell as DecalCell);
@@ -166,7 +174,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   const level = yardLevel(plant.yard, ground);
   const canvas = typeof document !== 'undefined';      // (no canvas in the node tests: the armored parts then join the machinery mesh)
   const geos: THREE.BufferGeometry[] = [], steelGeos: THREE.BufferGeometry[] = [];
-  for (const q of plant.parts) (q.steel && canvas ? steelGeos : geos).push(partGeometry(q, ground, stem, tint(q.color, q.unit ? hurt[q.unit] : undefined), level));
+  for (const q of plant.parts) { const st = !!(q.steel && canvas); (st ? steelGeos : geos).push(partGeometry(q, ground, stem, tint(q.color, q.unit ? hurt[q.unit] : undefined), level, st ? f => geos.push(f) : undefined)); }   // (a steel wall's dark footing joins the colored machinery mesh: in the steel mesh it lost its color and gave no contact cue)
   // the service airlock is fitted out (tools, PPE, spare parts for the yard machinery): colored low-poly pieces in the same merged mesh
   if (plant.yard) { const d = airlockDims(plant.yard), [cx, cz] = airlockLoc(d.fr, 0, d.cz); group.userData.airHi = detailTier(); for (const g of airlockPieces(plant.yard, ground(cx, cz) + 0.012, detailTier() === 'high')) geos.push(g); }
   // a unit that is out burns and smokes: stylized flames and a plume in the same merged mesh (no extra draw call)
@@ -232,7 +240,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     if (sm0) {
       const sm = worldUV(sm0); if (sm !== sm0) sm0.dispose();
       // the same painted-steel textures as the dome, a lighter neutral tint and a little self-light so the inside reads (a clone of the shared material: no new texture, still one draw call)
-      const stm = (kitMaterial(PLANT_STEEL) as THREE.MeshStandardMaterial).clone(); stm.color.set(0xa4b0bc); stm.emissive.set(0x5a646b); owned.push(stm);
+      const stm = (kitMaterial(PLANT_STEEL) as THREE.MeshStandardMaterial).clone(); stm.color.set(0xa4b0bc); stm.emissive.set(0x5a646b); registerNightDim(stm, 0.4, 0.75); owned.push(stm);   // (the self-light that lifts the yard by day fades at night: galvanized panels read near white beside dark ground)
       steelMesh = new THREE.Mesh(sm, stm);
       steelMesh.name = 'plant_steel'; steelMesh.matrixAutoUpdate = false; steelMesh.updateMatrix(); steelMesh.castShadow = false; steelMesh.receiveShadow = false;
       group.add(steelMesh); owned.push(sm);

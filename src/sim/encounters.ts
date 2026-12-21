@@ -78,6 +78,7 @@ import { boltPassages, passageEntry } from './compounds';
 import { resolveDigWarning } from './tunnelers';
 import { addTool, stealTools, SWAP_KINDS, TOOLS, type ToolKind } from './tools';
 import { resolveKin } from './kin';
+import { sentenceName } from './kindName';
 import type { StayKind } from './joinerHome';
 import { emptyLooting, emptyNow, resolveMoveIn, resolveStranded } from './weekender';
 import { raidTakesVehicles } from './vehicles';
@@ -820,7 +821,7 @@ function stripEmpty(s: GameState, e: Encounter, p: Posture, r: () => number, los
   const burnable = s.structures.filter(st => isFinished(st) && !isHome(st.kind) && !st.kind.startsWith('bunker_') && !st.kind.startsWith('well_') && !['root_cellar', 'field', 'garden', 'septic', 'cistern', 'solar_array'].includes(st.kind));
   if (burnable.length && r() < (e.temper === 'savage' ? 0.4 : e.temper === 'hard' ? 0.2 : 0.08) + torchBonus(e.adapt ?? 0)) {
     const st = pick(r, burnable);
-    if (burnStructure(s, st)) { out.push(`They set fire to the ${st.kind.replace(/_/g, ' ')} on the way out. It burned to the ground.`); addBurnScar(s, st.x, st.z, st.kind.replace(/_/g, ' ')); }
+    if (burnStructure(s, st)) { out.push(`They set fire to the ${sentenceName(st.kind)} on the way out. It burned to the ground.`); addBurnScar(s, st.x, st.z, sentenceName(st.kind)); }
   }
   // they'll be back (once: a crew that came back and found nobody again gives the place up)
   const g = s.gate;

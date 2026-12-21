@@ -1,7 +1,8 @@
 import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
-import { eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
+import { carBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
+import { VEHICLE_SIZE } from '../props/vehicleGeometry';
 import { YARD_H, yardGeometry, yardWallHeight } from '../../sim/dome/plantYard';
 import { blockedBetween, inFrame, nearBox } from './director';
 import { place } from '../../sim/raidTestKit';
@@ -53,7 +54,15 @@ const events = (r: () => number, a: Actor[]): BattleEvent[] => {
 };
 
 /** Every distinct shot the director cuts to over a staged fight, with the actors as they were at the cut. */
-function cuts(seed: number, obstacles: Box[]): Array<{ s: Shot; actors: Actor[]; fb: number }> {
+type Cut = { s: Shot; actors: Actor[]; fb: number };
+/** The staged fight for a seed on an obstacle set, run once per (set, seed): the tests below only read the cuts, and several walk the same seeds over the same boxes. */
+const cutMemo = new WeakMap<Box[], Map<number, Cut[]>>();
+function cuts(seed: number, obstacles: Box[]): Cut[] {
+  let m = cutMemo.get(obstacles); if (!m) { m = new Map(); cutMemo.set(obstacles, m); }
+  let v = m.get(seed); if (!v) { v = runCuts(seed, obstacles); m.set(seed, v); }
+  return v;
+}
+function runCuts(seed: number, obstacles: Box[]): Cut[] {
   const r = mulberry32(seed * 7 + 1);
   const d = new Director(seed);
   d.setObstacles(obstacles);
@@ -664,5 +673,37 @@ describe('the establishing shot keeps a fir trunk out of the foreground (night "
     expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row, ground)).toBe(true);
     expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row.map(b => ({ ...b, z0: 30, z1: 30.6 })), ground)).toBe(false);
     expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row.map(b => ({ ...b, x0: b.x0 + 30, x1: b.x1 + 30 })), ground)).toBe(false);
+  });
+});
+
+describe('carBoxes: parked world vehicles as camera keep-outs', () => {
+  it('covers the whole body (hood, cab and bed) at any heading, and nothing far from it', () => {
+    for (const rot of [0, 0.7, 1.9, 3.3]) {
+      const car = { x: 20, z: -6, rot, hw: 0.17, hl: 0.4, h: 0.3 }, boxes = carBoxes([car]);
+      const hit = (x: number, z: number, y: number): boolean => boxes.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.h);
+      for (const along of [-0.38, -0.21, 0.013, 0.19, 0.38]) for (const across of [-0.15, 0, 0.15]) {
+        const x = car.x + Math.sin(rot) * along + Math.cos(rot) * across, z = car.z + Math.cos(rot) * along - Math.sin(rot) * across;
+        expect(hit(x, z, 0.2)).toBe(true);
+      }
+      expect(hit(car.x + 1.5, car.z, 0.2)).toBe(false);
+      expect(hit(car.x, car.z, 1)).toBe(false);   // (a camera well above the roof is free)
+    }
+  });
+  it('a pose a hand from the hood is inside a box (the director rejects it)', () => {
+    const car = { x: 0, z: 0, rot: 0, hw: 0.17, hl: 0.4, h: 0.3 }, boxes = carBoxes([car]);
+    expect(boxes.some(b => 0 > b.x0 && 0 < b.x1 && 0.45 > b.z0 && 0.45 < b.z1)).toBe(true);
+  });
+});
+
+describe('carBoxes with the real fleet sizes drive the director', () => {
+  const ground = () => 0;
+  it('a low eye a hand off the family truck hood is rejected for a clear one (bestEye)', () => {
+    const sz = VEHICLE_SIZE.pickup, truck = { x: 10, z: 10, rot: 0.6, hw: sz.w / 2, hl: sz.l / 2, h: sz.h }, boxes = carBoxes([truck]);
+    const fwd = { x: Math.sin(truck.rot), z: Math.cos(truck.rot) };
+    const bad = { x: truck.x + fwd.x * (truck.hl + 0.05), y: 0.18, z: truck.z + fwd.z * (truck.hl + 0.05) };   // (against the hood)
+    const good = { x: truck.x + fwd.x * 3, y: 0.3, z: truck.z + fwd.z * 3 + 1 }, look = { x: truck.x + fwd.x * 6, y: 0.2, z: truck.z + fwd.z * 6 };
+    expect(boxes.some(b => nearBox(bad, b, ground, 0.1))).toBe(true);
+    expect(boxes.some(b => nearBox(good, b, ground, 0.1))).toBe(false);
+    expect(bestEye([bad, good], look, 42, boxes, ground, 0.1)).toEqual(good);
   });
 });

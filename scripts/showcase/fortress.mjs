@@ -110,9 +110,22 @@ async function frames(page) {
     await orbit(15, 0.5, Math.atan2(ox, oz) + 0.6, L.bridge[0], L.bridge[1], 0.3); await shot('06-moat-bridge-day');
     const e = await eyeAt(L.bridge, Math.atan2(oz, ox) + Math.PI / 2, [9, 11, 13, 15], 1.0, 0.25); console.error('moat eye', JSON.stringify(e));
     if (e) await shot('06b-moat-bridge-eye-day');
+    // the bed under the covered bridge: from straight above and low along the water (the dig eases out inside the gap; the bed must read as one surface with the wet bed)
+    console.error('BEDPROBE', JSON.stringify(await page.evaluate(() => { const cb = window.__cb, W = cb.world, T = cb.THREE, G = cb.game.getState().game, br = G.perimeter.find(r => r.kind === 'covered_bridge'), mo = G.perimeter.find(r => r.kind === 'moat'); const a = br.pts[0], b = br.pts.at(-1), l = Math.hypot(b[0] - a[0], b[1] - a[1]), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; const rc = new T.Raycaster(); rc.camera = W._ws.camera; const out = []; for (let d = -3; d <= 3; d += 0.5) { const x = cx + nx * d, z = cz + nz * d; rc.set(new T.Vector3(x, 80, z), new T.Vector3(0, -1, 0)); out.push(d + ': ' + rc.intersectObjects([W._root, W.terrain._mesh], true).slice(0, 3).map(h => (h.object.name || h.object.userData.type || h.object.parent?.userData?.type || '?') + '/' + (h.object.material?.name || h.object.material?.type) + '@' + h.point.y.toFixed(2)).join(' | ')); } return { gates: mo.gates, bridge: [a, b], out }; })));
+    await orbit(4.2, 1.25, Math.atan2(ox, oz), L.bridge[0], L.bridge[1], 0.1); await shot('06f1-bridge-bed-top-day');
+    await orbit(3.0, 0.3, Math.atan2(ox, oz) + 1.57, L.bridge[0], L.bridge[1], 0.1); await shot('06f2-bridge-bed-low-day');
+    await orbit(3.4, 0.25, Math.atan2(ox, oz) - 1.57, L.bridge[0], L.bridge[1], 0.1); await shot('06f3-bridge-bed-low-other-day');
+    await orbit(6, 0.35, Math.atan2(ox, oz) + 1.2, L.bridge[0], L.bridge[1], 0.1); await shot('06f4-bridge-wide-low-day');
     { const mps = await page.evaluate(() => { const r = window.__cb.game.getState().game.perimeter.find(r => r.kind === 'moat'); return r ? [0.2, 0.55, 0.8].map(f => r.pts[Math.floor(r.pts.length * f)]) : []; });
-      let k = 0; for (const mp of mps) { k++; await orbit(9, 0.45, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06c${k}-moat-bank-aerial-day`); await orbit(5, 0.2, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06d${k}-moat-bank-low-day`); } }
+      let k = 0; for (const mp of mps) { k++; await orbit(9, 0.45, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06c${k}-moat-bank-aerial-day`); await orbit(5, 0.2, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06d${k}-moat-bank-low-day`);
+        // a person (0.28 tall) on the bank beside the water, for scale, and the same bank from a low aerial
+        const pb = await page.evaluate(([x, z]) => { const r = window.__cb.game.getState().game.perimeter.find(r => r.kind === 'moat'); let best = 1e9, nx = 0, nz = 1, tx = 1, tz = 0; for (let i = 1; i < r.pts.length; i++) { const dx = r.pts[i][0] - r.pts[i - 1][0], dz = r.pts[i][1] - r.pts[i - 1][1], l = Math.hypot(dx, dz) || 1, d = Math.hypot(r.pts[i][0] - x, r.pts[i][1] - z); if (d < best) { best = d; nx = -dz / l; nz = dx / l; tx = dx / l; tz = dz / l; } } return { p: [x + nx * 1.5, z + nz * 1.5], t: [tx, tz], w: [-nx, -nz] }; }, mp);
+        await person(pb.p[0], pb.p[1], mp[0], mp[1]);
+        // the eye stands on the same bank 2.6 u back along the line, 0.35 u up, looking at the person with the water beside them
+        await page.evaluate(([p, t, w]) => { const { cam } = window.__cb; window.__cb.qa.pose = null; cam.placeEye(p[0] - t[0] * 2.6 - w[0] * 0.2, p[1] - t[1] * 2.6 - w[1] * 0.2, p[0], p[1], 0.35); }, [pb.p, pb.t, pb.w]);
+        console.error('person', k, JSON.stringify(await page.evaluate(() => { const a = [...window.__cb.world.family._agents.values()][0]; return [a.x, a.z]; })), JSON.stringify(pb.p)); await shot(`06e${k}-moat-bank-person-day`); } }
   }
+  if (args.includes('--stopAfterMoat')) { await browser.close(); vite.kill(); process.exit(0); }   // (quick pass: only the moat and bridge frames)
   // a guard on a tower post (tasks 'watch' put the walkers on posts; the raid frame below shows guards on the wall deck, which the battle stands there)
   const deck = await page.evaluate(() => { const cb = window.__cb, G = cb.game, w = cb.world; const g = structuredClone(G.getState().game); g.personState.forEach(ps => { ps.task = 'watch'; ps.target = null; }); G.setState({ game: g }); for (let i = 0; i < 1500; i++) w.updatePeople(0.1, G.getState().game, 14, 1); return w.family.positions().map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y })); });
   console.error('watch people', JSON.stringify(deck));
@@ -166,7 +179,18 @@ async function frames(page) {
     if (pp) for (const [br, nm] of [[0.4, 'a'], [1.9, 'b'], [3.5, 'c'], [5.1, 'd']]) { await page.evaluate(([pp, br]) => { const cb = window.__cb, x = pp.x + Math.cos(br) * 3.2, z = pp.z + Math.sin(br) * 3.2, y = Math.max(pp.y, cb.world.groundAt(x, z)) + 0.3; cb.qa.pose = { x, y, z, lx: pp.x, ly: pp.y + 0.05, lz: pp.z, fov: 62 }; }, [pp, br]);
       await person(pp.x + Math.cos(br + 0.6) * 2.0, pp.z + Math.sin(br + 0.6) * 2.0, pp.x, pp.z); await shot(`08d${nm}-floodlight-pool-eye-night`); }
     await page.evaluate(() => { window.__cb.qa.pose = null; });
-    await orbit(10, 0.5, 2.4, fl.x, fl.z, 0.1); await shot('08e-floodlight-pool-aerial-night'); await set({ hour: 11 }); }
+    await orbit(10, 0.5, 2.4, fl.x, fl.z, 0.1); await shot('08e-floodlight-pool-aerial-night');
+    // nightfill70: the tower LIT (power on, threat or mode), framed close at the lens with bloom (use --q high): 08f from below at 3 u, 08g level with the lenses at 2 u, 08h wide from the yard
+    await set({ hour: 2 });
+    const lens = await page.evaluate(() => { const cb = window.__cb, w = cb.world, id = cb.game.getState().game.structures.find(t => t.kind === 'watchtower_flood')?.id; w.litTowers = new Set([id]); const bl = w._built.get(id), b = bl?.group.getObjectByName('bldg_interior_bulb'); if (!b) return null; b.updateWorldMatrix(true, false); const pos = b.geometry.attributes.position; let top = 0, ty = -1e9; for (let i = 0; i < pos.count; i++) if (pos.getY(i) > ty) { ty = pos.getY(i); top = i; } const v = new cb.THREE.Vector3().fromBufferAttribute(pos, top).applyMatrix4(b.matrixWorld); return { x: v.x, y: v.y, z: v.z }; });
+    console.error('lens', JSON.stringify(lens));
+    if (lens) {
+      for (const [r, pitch, yaw, nm] of [[3.2, -0.15, 0.9, 'f'], [1.3, 0.05, 2.4, 'g'], [1.3, 0.3, 4.0, 'h'], [1.0, -0.2, 5.4, 'i']]) {
+        await page.evaluate(([lens, r, pitch, yaw]) => { const { world, cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(lens.x, lens.y, lens.z); cam.radius = r; cam.pitch = pitch; cam.yaw = yaw; world.litTowers = new Set([window.__cb.game.getState().game.structures.find(t => t.kind === 'watchtower_flood')?.id]); }, [lens, r, pitch, yaw]);
+        await shot(`08${nm}-floodlight-lit-close-night`);
+      }
+    }
+    await set({ hour: 11 }); }
   await orbit(40, 0.6, 0.9, cx, cz);
   await set({ bp: true }); await page.waitForTimeout(1000); await shot('09-blueprint-aerial');
   await orbit(11, 0.85, Math.atan2(ox, oz), gx, gz); await page.waitForTimeout(500); await shot('10-blueprint-gate-closeup');

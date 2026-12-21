@@ -13,6 +13,7 @@ import { domesOf } from '../../sim/dome/standing';
 import { yardRings } from '../../sim/compounds';
 import { lengthText } from '../../sim/units';
 import { pluralize } from '../../sim/words';
+import { sentenceName } from '../../sim/kindName';
 
 const SHELL_WORD = { earthen: 'earth-covered', geodesic: 'polycarbonate', glass: 'glass', arcology: 'armored' } as const;
 type Choice = 'tunnel' | 'walkway' | 'both';
@@ -28,7 +29,7 @@ export function DomeLinksSection({ v }: { v: DomeView }) {
   const id = v.ref.st.id;
   const others = [
     ...domesOf(game).filter(d => d.id !== id).map(d => ({ id: d.id, label: nodeLabel(game, d.id) })),
-    ...game.structures.filter(st => st.id !== id && !st.kind.startsWith('dome_') && nodeOf(game, st.id)).slice(0, 12).map(st => ({ id: st.id, label: `${st.kind.replace(/_/g, ' ')} (${st.id})` })),
+    ...game.structures.filter(st => st.id !== id && !st.kind.startsWith('dome_') && nodeOf(game, st.id)).slice(0, 12).map(st => ({ id: st.id, label: `${sentenceName(st.kind)} (${st.id})` })),
     ...yardRings(game).map(r => ({ id: r.id, label: `walled yard ${r.id}` })),
   ];
   const [to, setTo] = useState<string>(''), [how, setHow] = useState<Choice>('walkway'), [depthPick, setDepth] = useState<number | null>(null);

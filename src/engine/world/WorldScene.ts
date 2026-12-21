@@ -568,7 +568,7 @@ export class WorldScene {
     this._rimLight.intensity = R.day.rim * wd + R.golden.rim * wg + R.night.rim * wn;
     blend(this._rimLight.color, R.day.rimColor, R.golden.rimColor, R.night.rimColor);
 
-    this._sunLight.shadow.intensity = wn < 0.5 ? 1 : 0.75;
+    this._sunLight.shadow.intensity = wn < 0.5 ? 1 : 0.62;   // (a night shadow keeps 38 percent of the moon's light: the lee of a trunk or a crown was a black void on a moonless night)
     if (col.dim < 0.999) {
       // the sun is a dim disc: less direct light and a flatter, softer shadow; the sky's own light holds up better than the sun
       this._sunLight.intensity *= col.dim; this._rimLight.intensity *= col.dim;
@@ -589,10 +589,10 @@ export class WorldScene {
       this._sunLight.intensity *= dim;
       this._sunLight.shadow.intensity *= 1 - overcast * 0.72;
       this._rimLight.intensity *= dim;
-      this._fillLight.intensity *= 1 - overcast * 0.35;
+      this._fillLight.intensity *= 1 - overcast * 0.35 * (1 - 0.7 * wn);   // (a storm night keeps most of the sky fill: the ground was near black, median luma 16 of 255)
       const lum = (this._hemiLight.color.r + this._hemiLight.color.g + this._hemiLight.color.b) / 3;
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
-      this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
+      this._hemiLight.intensity *= (1 - overcast * 0.12 * (1 - 0.6 * wn)) * (1 - wx.storm * 0.35 * (1 - 0.85 * wn));
       if (wx.flash > 0.001) {
         this._hemiLight.intensity += wx.flash * (0.95 + 0.75 * wn);   // (at night the dark ground has room: a strike must visibly light the yard, not just the cloud)   // (1.7 clipped the warm grass's red and green channels first: the ground went yellow at full strength)
         this._hemiLight.color.lerp(tmp.setRGB(0.84, 0.9, 1.0), wx.flash * 0.9);
@@ -706,6 +706,8 @@ export class WorldScene {
 
       let dh = Math.abs(timeOfDay - this._lastEnvUpdateHour);
       dh = Math.min(dh, 24 - dh);
+      // (-999 means "never baked": the min() above goes negative for it, so the first call must bake by itself, at the start, not at the first weather change)
+      if (this._lastEnvUpdateHour === -999) dh = 24;
       const cloudMoved = Math.abs(overcast - this._envBakeCloud) > 0.12 || Math.abs(tintAmt - this._envBakeTint) > 0.12;
       if ((dh >= 0.5 || cloudMoved) && this._pmremGenerator && this._quality !== 'low') {
         this._lastEnvUpdateHour = timeOfDay;
@@ -1094,6 +1096,12 @@ export class WorldScene {
   }
 
   /** Whether the first sky-environment bake is still to come (a lit-material recompile waiting for the first weather change). Never at Low. */
+  /** Bake the sky's environment now for this hour (boot, behind the loading screen) so the first frames are lit as every settled frame is. No-op at Low or once baked. */
+  bakeEnvironmentNow(timeOfDay: number): void {
+    if (this._quality === 'low' || !this._pmremGenerator || this.scene.environment) return;
+    this.updateDayNight(timeOfDay);
+  }
+
   get envBakePending(): boolean { return this._quality !== 'low' && !!this._pmremGenerator && !this.scene.environment; }
 
   /** Force the next frame to redraw shadows (after the world changed). */

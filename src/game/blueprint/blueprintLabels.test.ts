@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BP_FAR, BP_NEAR, labelFade } from './BlueprintOverlay';
 import { weakLegend } from '../WeakSpotOverlay';
-import { declutter } from './blueprintPlan';
+import { declutter, labelCentre } from './blueprintPlan';
 import { towerWords } from './blueprintPlan';
 
 describe('blueprint compact labels', () => {
@@ -20,6 +20,16 @@ describe('blueprint compact labels', () => {
     expect(towerWords({ kind: 'watchtower_flood' }, 'sensor')).toMatch(/wake on a threat/);
     expect(towerWords({ kind: 'watchtower_flood' }, 'on')).toMatch(/lit all night/);
     expect(towerWords({ kind: 'watchtower_flood' }, 'off')).toMatch(/switched off/);
+  });
+});
+
+describe('blueprint label boxes', () => {
+  it('a label drawn above its anchor is tested as the box it covers, so a tall card and a short one above it cannot overlap', () => {
+    const a = { id: 'a', x: 300, y: 300, prio: 9, w: 120, h: 60 }, b = { id: 'b', x: 310, y: 250, prio: 5, w: 120, h: 20 };   // a covers y 240..300, b covers 230..250
+    expect(declutter([a, b])).toEqual(['a', 'b']);   // (testing the anchors: 50 px apart on boxes 40 px apart in half-heights, so both were drawn, on top of each other)
+    const c = (m: typeof a) => ({ ...m, ...labelCentre(m) });
+    expect(declutter([c(a), c(b)])).toEqual(['a']);
+    expect(labelCentre(a)).toEqual({ x: 300, y: 270 });
   });
 });
 

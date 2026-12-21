@@ -145,6 +145,24 @@ describe('in the engine', () => {
   });
 });
 
+describe('ritual caption after a death (playthru 82)', () => {
+  it('does not say dinner steadies everyone for a month after a loss, and offers no photo', async () => {
+    const { ritualCaption, ritualsOf, ritualPhotoPrompt } = await import('./rituals');
+    const { newGame } = await import('./state');
+    const { lossesOf } = await import('./grief');
+    const g = newGame(4);
+    g.stock.staples = 200; ritualsOf(g).calm = 1; ritualsOf(g).streak = 9; g.clock.t = Math.floor(g.clock.t) + 18.5;
+    expect(ritualCaption(g)!.text).toMatch(/Dinner together/);
+    const kid = g.people.find(p => p.kid) ?? g.people[g.people.length - 1];
+    g.personState.find(ps => ps.id === kid.id)!.needs.died = g.clock.t - 3;
+    lossesOf(g).push({ id: kid.id, at: g.clock.t - 3, mourned: false });
+    expect(ritualCaption(g)!.text).toMatch(/empty chair/);
+    expect(ritualPhotoPrompt(g)).toBeNull();
+    g.clock.t += 40;
+    expect(ritualCaption(g)!.text).toMatch(/Dinner together/);
+  });
+});
+
 describe('ritual caption (People panel)', () => {
   it('says dinner together when calm and fed, eating in shifts after a breach, and nothing with nobody home', async () => {
     const { ritualCaption, ritualsOf } = await import('./rituals');

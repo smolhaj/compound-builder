@@ -1,16 +1,20 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { KIT } from './kit';
-import { DOME_BUILDERS } from './domeBuildings';
-import { boxWorld, findClips, routeBattle } from '../../sim/cutNav';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { KIT } = await import('./kit');
+const { DOME_BUILDERS } = await import('./domeBuildings');
+const { boxWorld, findClips, routeBattle } = await import('../../sim/cutNav');
+const { airlocksOf } = await import('../../sim/dome/standing');
+const { DEFAULT_BEARING, choosePortAngle, portFrame } = await import('../../sim/dome/vehiclePort');
+const { kindOfCells, parseDomeKind, shellFt, tierOfKind, TIER } = await import('../../sim/dome/tiers');
+
 import type { Battle, BattleUnit } from '../../sim/battleTypes';
-import { airlocksOf } from '../../sim/dome/standing';
-import { DEFAULT_BEARING, choosePortAngle, portFrame } from '../../sim/dome/vehiclePort';
-import { kindOfCells, parseDomeKind, shellFt, tierOfKind, TIER } from '../../sim/dome/tiers';
 import type { Collider } from './interior';
 
 const unit = (id: string, side: 'home' | 'raider', x: number, z: number): BattleUnit => ({ id, side, x, z, post: 'open' });

@@ -1,12 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 // materials paint canvases (no DOM in tests): plain materials stand in
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildRun } from './perimeterGeometry';
-import { PERIMETER, type PerimeterKind, type PerimeterRun, type Pt } from '../../sim/perimeter';
-import { DECK_W } from '../../sim/walkway';
+import type { PerimeterKind, PerimeterRun, Pt } from '../../sim/perimeter';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildRun } = await import('./perimeterGeometry');
+const { PERIMETER } = await import('../../sim/perimeter');
+const { DECK_W } = await import('../../sim/walkway');
+
 
 const M = 1 / 6;
 const sq: Pt[] = [[0, 0], [24, 0], [24, 24], [0, 24], [0, 0]];
@@ -25,6 +30,26 @@ function allFinite(g: THREE.Group): boolean {
   g.traverse(o => { const m = o as THREE.Mesh; const a = m.geometry?.getAttribute('position'); if (a) for (let i = 0; i < a.array.length; i++) if (!Number.isFinite(a.array[i])) ok = false; });
   return ok;
 }
+
+describe('the wall-top walkway lamp pools (night readability)', () => {
+  const pools = (g: THREE.Group) => g.getObjectByName('lamppool') as THREE.Mesh | undefined;
+  it('a lit deck has one merged pool mesh (a pool at the stair foot and under the deck lamps), hidden until the world shows it, casting nothing', () => {
+    const g = buildRun(run('wp1', 'wall_walk', [], 'h'), flat, 0, () => false, { hostKind: 'container_wall', lit: true });
+    const m = pools(g)!;
+    expect(m).toBeTruthy();
+    expect(m.visible).toBe(false);
+    expect(m.castShadow).toBe(false);
+    expect(m.geometry.getAttribute('position').count % 4).toBe(0);
+    expect(m.geometry.getAttribute('position').count).toBeGreaterThanOrEqual(8);   // at least a deck pool and a stair-foot pool
+    expect(allFinite(g)).toBe(true);
+  });
+  it('an unpowered deck has no pools, and every pool lies in the deck or stair foot (flat, within the wall run)', () => {
+    expect(pools(buildRun(run('wp2', 'wall_walk', [], 'h'), flat, 0, () => false, { hostKind: 'container_wall', lit: false }))).toBeUndefined();
+    const m = pools(buildRun(run('wp3', 'wall_walk', [], 'h'), flat, 0, () => false, { hostKind: 'steel_wall', lit: true }))!;
+    const p = m.geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { expect(p.getY(i)).toBeGreaterThan(0); expect(p.getX(i)).toBeGreaterThan(-3); expect(p.getX(i)).toBeLessThan(27); }
+  });
+});
 
 describe('the wall-top walkway geometry', () => {
   for (const host of ['container_wall', 'steel_wall', 'concrete_wall'] as PerimeterKind[]) {

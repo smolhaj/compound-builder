@@ -98,19 +98,30 @@ function motorhome(p: Parts): void {
   // cab (truck cab, nose forward)
   p.body.push(box(W - 0.02, 0.2, 0.36, 0, 0.2, L / 2 - 0.2));
   p.body.push(box(W - 0.06, 0.12, 0.25, 0, 0.4, L / 2 - 0.23));
-  p.glass.push(box(W - 0.05, 0.085, 0.24, 0, 0.405, L / 2 - 0.225));
+  p.glass.push(box(W - 0.05, 0.085, 0.262, 0, 0.405, L / 2 - 0.225));                      // windshield and cab windows (proud of the cab on every side)
   p.body.push(box(W - 0.02, 0.14, 0.14, 0, 0.2, L / 2 - 0.02));                            // hood
-  // box camper
+  // box camper: a pale upper body over a dark-blue lower band that closes the gap down to the frame (two-tone, not a pale box on a chassis)
   p.body.push(box(W, 0.4, L - 0.44, 0, 0.2, -0.22));
-  p.accent.push(box(W + 0.004, 0.025, L - 0.44, 0, 0.34, -0.22));                          // stripe
+  p.accent.push(box(W + 0.012, 0.11, L - 0.44, 0, 0.12, -0.22));                           // lower body band, camper
+  p.accent.push(box(W - 0.016, 0.1, 0.36, 0, 0.12, L / 2 - 0.2));                          // lower body band, cab
+  p.accent.push(box(W + 0.012, 0.025, L - 0.44, 0, 0.34, -0.22));                          // stripe
+  p.body.push(box(W, 0.08, 0.37, 0, 0.52, L / 2 - 0.255));                                  // cab-over bunk
   for (const s of [-1, 1]) {
     p.glass.push(box(0.006, 0.09, 0.28, s * (W / 2 + 0.002), 0.43, -0.12));
     p.glass.push(box(0.006, 0.09, 0.2, s * (W / 2 + 0.002), 0.43, -0.5));
     p.accent.push(box(0.006, 0.2, 0.1, s * (W / 2 + 0.003), 0.28, -0.7));                  // locker door
+    p.trim.push(box(0.004, 0.06, 0.2, s * (W / 2 + 0.001), 0.2, L * 0.32 - 0.02));                  // wheel arch lip over the front tire
+    p.trim.push(box(0.004, 0.06, 0.44, s * (W / 2 + 0.001), 0.2, -0.34));                          // and over the rear tandem
   }
   p.accent.push(box(0.2, 0.025, 0.32, 0, 0.6, -0.2));                                      // roof vent / solar
   p.accent.push(box(0.3, 0.02, 0.5, 0, 0.605, -0.45));
-  p.trim.push(box(0.03, 0.2, 0.03, W / 2 - 0.03, 0.4, -L / 2 + 0.02));                     // rear ladder
+  // the patio awning rolled out on the door side: canvas sloping out and down from the wall (y 0.53) to its rail (0.49), on two stout poles that reach the rail
+  // (the poles were 0.014 thick and ended 0.03 short of the canvas, so the awning seemed to hang with a notch above each one)
+  p.accent.push(new THREE.BoxGeometry(0.1, 0.01, 0.5).rotateZ(-0.4).translate(W / 2 + 0.045, 0.51, -0.2));
+  p.trim.push(box(0.016, 0.016, 0.52, W / 2 + 0.088, 0.472, -0.2));                          // front rail
+  for (const z of [-0.42, 0.02]) p.trim.push(box(0.02, 0.476, 0.02, W / 2 + 0.088, 0, z));
+  for (const sx of [-1, 1]) p.trim.push(box(0.012, 0.36, 0.012, W / 2 - 0.03 + sx * 0.035, 0.22, -L / 2 - 0.006));   // rear ladder rails
+  for (let i = 0; i < 6; i++) p.trim.push(box(0.082, 0.008, 0.008, W / 2 - 0.03, 0.26 + i * 0.06, -L / 2 - 0.006));  // and rungs
   p.trim.push(box(0.02, 0.4, 0.02, -0.12, 0.2, L / 2 + 0.0));                              // snorkel pipe
   p.chrome.push(box(W, 0.04, 0.025, 0, 0.1, L / 2)); p.chrome.push(box(W, 0.04, 0.025, 0, 0.1, -L / 2));
   p.light.push(box(0.05, 0.03, 0.01, W / 2 - 0.05, 0.22, L / 2 + 0.012)); p.light.push(box(0.05, 0.03, 0.01, -W / 2 + 0.05, 0.22, L / 2 + 0.012));
@@ -200,6 +211,8 @@ export function setVehicleNight(night: number, ash = 0): void {
   // a pale paint under the moon's cool light still read as the brightest thing in the yard: the albedo itself eases down to about half by full dark
   // (ash: smoke and fallout over the place dull the paint and cut its daytime self-glow, so a pale truck is not the one bright thing in a burned yard)
   for (const [hex, m] of matCache) { m.emissiveIntensity = k * (1 - 0.7 * a); m.color.setHex(hex).multiplyScalar((1 - 0.5 * n) * (1 - 0.42 * a)); }
+  if (_solid) _solid.color.setScalar((1 - 0.5 * n) * (1 - 0.42 * a));
+  _lift.value = k * (1 - 0.7 * a);
   for (const m of [_trim, _chrome]) if (m) m.color.setHex(m === _trim ? 0x34363a : 0xb8bcc0).multiplyScalar(1 - 0.35 * n);
 }
 let _trim: THREE.MeshStandardMaterial | null = null, _chrome: THREE.MeshStandardMaterial | null = null, _light: THREE.MeshStandardMaterial | null = null;
@@ -215,8 +228,53 @@ export function paintFor(kind: VehicleKind, id: string): number {
   return list[h % list.length];
 }
 
-/** A vehicle of this kind, front toward +z, wheels on y = 0. `fried`: dull and dead. */
-export function buildVehicle(kind: VehicleKind, color = PAINT[kind][0]): THREE.Group {
+/**
+ * One solid material for a whole batched vehicle (paint, trim, tires, chrome, lamps in vertex colors): the painted parts get the same weathering and
+ * daytime lift as `paint()`, the rest stays plain. `setVehicleNight` dims it with the paints.
+ */
+const _lift = { value: 1 };
+let _solid: THREE.MeshStandardMaterial | null = null;
+const solidMat = (): THREE.MeshStandardMaterial => {
+  if (_solid) return _solid;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLift = _lift;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPaint;\nvarying float vPaint;\nvarying vec3 vVehP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = aPaint; vVehP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float uLift;
+      varying float vPaint;
+      varying vec3 vVehP;
+      float vhash(vec3 p) { return fract(sin(dot(floor(p), vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        if (vPaint > 0.5 && vPaint < 1.5) {                                          // (weathering is for the painted parts only: tires, hubs and trim stay clean)
+          float lo = smoothstep(0.22, 0.0, vVehP.y);                                // mud and road film up the lower body
+          float cake = lo * (0.55 + 0.45 * vhash(vVehP * 70.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.15, 0.1), cake * 0.75);
+          float streak = smoothstep(0.55, 1.0, vhash(vec3(floor(vVehP.x * 90.0), 0.0, floor(vVehP.z * 40.0)))) * smoothstep(0.1, 0.3, vVehP.y) * 0.18;
+          float fade = smoothstep(0.24, 0.34, vVehP.y) * 0.12;
+          float chip = step(0.985, vhash(vVehP * 160.0)) * smoothstep(0.14, 0.04, vVehP.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.8 + 0.05, streak);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85), fade * 0.35);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.35, 0.16, 0.07), chip * 0.8);
+        }
+      }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (vPaint > 0.5 && vPaint < 1.5) totalEmissiveRadiance += diffuseColor.rgb * 0.14 * (1.0 - 0.45 * dot(diffuseColor.rgb, vec3(0.333))) * uLift;
+      if (vPaint > 1.5) totalEmissiveRadiance += vec3(0.13, 0.125, 0.06);`);
+  };
+  m.customProgramCacheKey = () => 'vehicle-solid-v2';
+  m.color.setScalar((1 - 0.5 * _vehNight.n) * (1 - 0.42 * _vehNight.a)); _lift.value = _vehNight.k * (1 - 0.7 * _vehNight.a);
+  return (_solid = m);
+};
+
+/**
+ * A vehicle of this kind, front toward +z, wheels on y = 0. `fried`: dull and dead.
+ * `batched` (the fleet's parked and driving vehicles): one solid mesh (vertex colors) plus the glass, two draw calls instead of five or six; the
+ * default keeps one mesh and one material per part, which other code reads the colors of (traffic geometry, battle props).
+ */
+export function buildVehicle(kind: VehicleKind, color = PAINT[kind][0], batched = false): THREE.Group {
   const p = parts();
   switch (kind) {
     case 'pickup': pickup(p, false); break;
@@ -237,12 +295,30 @@ export function buildVehicle(kind: VehicleKind, color = PAINT[kind][0]): THREE.G
     g.add(m);
   };
   const accentColor = kind === 'tractor' || kind === 'atv' ? 0xd8d4c8 : kind === 'motorhome' ? 0x3f6a8c : kind === 'old_pickup' ? 0xf0ead2 : 0x303236;
-  add(p.body, paint(color));
-  add(p.trim, trimMat());
-  add(p.glass, kitMaterial('glass'));
-  add(p.chrome, chromeMat());
-  add(p.accent, paint(accentColor));
-  add(p.light, lightMat());
+  if (batched) {
+    const solid: G[] = [];
+    const tint = (list: G[], hex: number, flag: number) => {
+      const c = new THREE.Color(hex);
+      for (const x of list) {
+        const ng = x.toNonIndexed(), n = ng.attributes.position.count, col = new Float32Array(n * 3), fl = new Float32Array(n).fill(flag);
+        for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+        ng.deleteAttribute('uv');
+        ng.setAttribute('color', new THREE.BufferAttribute(col, 3)); ng.setAttribute('aPaint', new THREE.BufferAttribute(fl, 1));
+        solid.push(ng);
+      }
+    };
+    tint(p.body, color, 1); tint(p.accent, accentColor, 1); tint(p.trim, 0x34363a, 0); tint(p.chrome, 0x5a5e62, 0)   // (the chrome material is metal and reads dark; a plain vertex color has to be dark itself); tint(p.light, 0xf2ecc8, 2);
+    const geo = mergeGeometries(solid);
+    if (geo) { const m = new THREE.Mesh(geo, solidMat()); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+    add(p.glass, kitMaterial('glass'));
+  } else {
+    add(p.body, paint(color));
+    add(p.trim, trimMat());
+    add(p.glass, kitMaterial('glass'));
+    add(p.chrome, chromeMat());
+    add(p.accent, paint(accentColor));
+    add(p.light, lightMat());
+  }
   g.userData = { type: 'vehicle', kind };
   return g;
 }

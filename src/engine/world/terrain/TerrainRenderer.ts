@@ -20,6 +20,7 @@ import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
 import { seasonState } from '../season/seasonState';
 import type { Quality } from '../WorldScene';
+import { VEG_NIGHT } from '../trees/treeGeometry';
 
 /** Anything the terrain mesh can draw. */
 export interface TerrainSource {
@@ -78,6 +79,7 @@ uniform vec3 uForest;
 uniform vec3 uRock;
 uniform vec3 uScree;
 uniform vec3 uSnow;
+uniform float uSnowNight;
 uniform vec3 uFloorDuff;
 uniform vec3 uFloorLitter;
 uniform vec3 uFloorMoss;
@@ -164,6 +166,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uRock: { value: lin(look.rock) },
     uScree: { value: lin(0x9a948a) },
     uSnow: { value: new THREE.Color(0.77, 0.82, 0.89) },
+    uSnowNight: VEG_NIGHT,   // (the shared night weight, 0 by day: a snow field or a volcano's cap is the palest thing in the scene, so at night its albedo drops to about half and it stops outshining the sky)
     // forest floor (regionalLandscape RegionLook.floor): x litter share, y moss share, z open-meadow dulling; all 0 = this region has none
     uFloorDuff: { value: lin(look.floor?.duff ?? 0x3a3020) },
     uFloorLitter: { value: lin(look.floor?.litter ?? 0x5a4630) },
@@ -322,6 +325,14 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               float rr = length(qf - 67.5);
               float inC = 1.0 - smoothstep(63.0, 64.5, rr);
               vec3 pc = rCrop(rHash(qi + 9.1)) * (0.94 + 0.06 * sin(rr * 0.9) * rowsK);
+              // region paint 79: a pivot circle was one flat saturated green. Wedges the arm has watered unevenly, a fresh-cut and a rank sector, soft blotches, and warmth toward the dry grass in dry regions.
+              {
+                float pa = atan(qf.y - 67.5, qf.x - 67.5);
+                float wedge = rNoise(vec2(cos(pa), sin(pa)) * 2.6 + qi * 7.3 + rr * 0.03);   // soft sectors that drift outward
+                float blot = rNoise((qf + qi * 135.0) * 0.05 + 3.0);
+                pc *= (0.78 + 0.36 * wedge) * (0.86 + 0.28 * blot);
+                pc = mix(pc, uDryGrass * (0.8 + 0.25 * blot), (0.2 + 0.3 * uDry) * smoothstep(0.25, 0.8, wedge));
+              }
               crop = mix(uDryGrass * (0.8 + 0.2 * nb), pc, inC);
               border = 0.6 * (1.0 - smoothstep(0.3, 1.0, abs(rr - 64.0)));
               rowC = 0.0;
@@ -413,7 +424,12 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // blotches across the hillside (QA, Mega Campus by the station)
         float camDcF = length(vRPos - cameraPosition);
         float nearFo = 1.0 - smoothstep(110.0, 340.0, camDcF);
-        col = mix(col, uForest * mix((0.7 + 0.55 * nc) * (0.85 + 0.3 * na), 0.8 + 0.12 * nb, nearFo), fo);
+        // region paint 79: the mask is wider than the planted crowns, so near and mid range the hard dark oval (Hill Country on open ground, the desert's olive stains under mesquite)
+        // is only a weak shade with a tighter edge; the trees themselves carry the wood. Far away the full canopy tint stays.
+        // Only dry regions (look.dry above 0.5: Hill Country, Desert Southwest, coast) where woodland stands scattered; dense-forest regions keep the full dark mass (frames showed New England losing it).
+        float foNear = nearFo * ${look.dry > 0.5 ? '1.0' : '0.0'};
+        float foPaint = fo * mix(1.0, 0.42 + 0.16 * (1.0 - uDry), foNear) * mix(1.0, smoothstep(0.42, 0.78, vForest + (nb - 0.5) * 0.35), 0.65 * foNear);
+        col = mix(col, uForest * mix((0.7 + 0.55 * nc) * (0.85 + 0.3 * na), 0.8 + 0.12 * nb, nearFo), foPaint);
         // Far field (beyond the planted trees and the fine noise): the wood reads as a canopy of crowns lit from the sun side, not a flat tint,
         // and open ground gets large-scale patches so it is never a clean sheet. Both fade out where a pixel spans several crowns (no shimmer).
         {
@@ -518,6 +534,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float sbr = 0.84 + 0.26 * sdr - 0.07 * smoothstep(0.62, 0.9, srl) * (0.4 + 0.6 * sdist);
           vec3 snowShade = col * sbr * mix(vec3(1.0), vec3(0.78, 0.86, 1.0) * 0.86, shd);
           col = mix(col, snowShade, snow);
+          col *= 1.0 - 0.5 * uSnowNight * snow;
         }
         // The weather's lying-snow patch (weather/WeatherRenderer.ts) runs on this ground too, and it carries its own mottle: cool gray-blue hollows (-20% bright) and wind-stretched
         // sastrugi streaks. Laid over the ground's own white they were the gray-blue 'footprint' blobs at eye level and the parallel streaks from the air. Where this shader has already
@@ -731,6 +748,12 @@ export class TerrainRenderer {
     this._mesh!.renderOrder = see ? 2 : 0;
   }
 
+  /** Pre-warm: run `fn` (a shader compile) with the ground see-through, so the underground view's terrain program is linked before it is first used; the ground is put back as it was. */
+  withSeeThrough(fn: () => void): void {
+    if (!this._mesh || this._opacity < 0.999) return;
+    try { this.setOpacity(0.3); fn(); } finally { this.setOpacity(1); }
+  }
+
   build(o: TerrainBuildOptions): void {
     this.dispose();
     const look = regionLookFor(o.kind);
@@ -876,7 +899,8 @@ export class TerrainRenderer {
     const hi = Math.min(look.snowLine, 2000);
     const lo = Math.min(look.snowLineWinter, 2000);
     u['uSnowLine'].value = hi + (lo - hi) * p.cold;
-    u['uSnowCover'].value = look.snowLineWinter < 60 ? Math.min(0.9, p.snow) : 0;
+    // (crownfix80: a thin pack is a patchwork where the dormant olive ground showed through and read cream; the cover curve lifts the low end: 0.3 -> 0.55, 0.4 -> 0.71, 0.88 -> 0.9, capped at 0.9 as before)
+    u['uSnowCover'].value = look.snowLineWinter < 60 ? Math.min(0.9, 1 - Math.pow(1 - p.snow, 2.4)) : 0;
     const doy = Math.round(seasonState.doy);
     const cc = u['uCropC'].value as THREE.Vector3[], ct = u['uCropT'].value as number[];
     if (doy !== this._cropDoy || this._cropEase > 0) {

@@ -143,7 +143,7 @@ export function regionLookFor(kind: RegionKind): RegionLook {
       floor: { duff: 0x44412a, litter: 0x62503a, moss: 0x437a34, litterK: 0.3, mossK: 0.75, meadow: 0.8 } };
     case 'drumlin': return { ...base, snowLine: 1e9, snowLineWinter: -8, forest: 0x34492a, farm: 0.6, fieldSize: 26, stoneWalls: true, evergreen: 0.35, rockSlope: 0.62 };
     // Great Plains: wheat, sorghum and native grass on the section grid, cottonwoods only on the creeks; center pivots
-    case 'plains': return { ...base, snowLineWinter: -15, forest: 0x34502c, farm: 1, fieldSize: 52, evergreen: 0.05, fieldMode: 'plss', pivots: true, dry: 0.3, grass: 0x6f7a44, dryGrass: 0xa39a68 };
+    case 'plains': return { ...base, snowLineWinter: -15, forest: 0x34502c, farm: 1, fieldSize: 52, evergreen: 0.05, fieldMode: 'plss', pivots: true, dry: 0.3, grass: 0x6f7a44, dryGrass: 0x8c7f46 };
     case 'bayou': return { ...base, forest: 0x2f4426, farm: 0.45, fieldSize: 40, evergreen: 0.35, longLots: true, kudzu: true };
     case 'city': return { ...base, farm: 0.2, fieldSize: 40, fieldMode: 'plss' };
     // oak–hickory / tulip-poplar cove forest, hay in the bottoms, sandstone ledges on the steep faces

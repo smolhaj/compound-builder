@@ -26,6 +26,8 @@ import { ShellFx } from './ShellFx';
 import { HeavyFx, buildTank, buildBombTruck, buildWeapon } from './HeavyFx';
 import { SceneProps } from './SceneProps';
 
+/** How long (battle seconds) a scouting crew's scouts lie flat at the start of their scene. */
+export const SCOUT_PRONE_SECS = 5;
 const RUN = 1.1;          // world units / s (≈ 6.5 m/s)
 const FLEE = 1.6;
 const MAX_TRACERS = 64;
@@ -57,7 +59,8 @@ function dressRaider(w: Wear, look: NonNullable<BattleUnit['look']>, dark: boole
   const k = dark ? 0.62 : 1;
   const pick = <T,>(xs: readonly T[]): T => xs[look.tone % xs.length];
   switch (look.role) {
-    case 'scout': w.shirt = 0x16181a; w.pants = 0x121315; w.coat = 2; w.hat = 0x101112; w.hasPack = false; return 0.96;
+    // (a scout is dressed dark so he is hard to spot, but not black: by night a slate shirt and charcoal pants hold a mid-dark value the moon rim can edge, so he is a figure and not a hole in the grass)
+    case 'scout': w.shirt = dark ? 0x3a424b : 0x16181a; w.pants = dark ? 0x2b3138 : 0x121315; w.coat = 2; w.hat = dark ? 0x232a31 : 0x101112; w.hasPack = false; return 0.96;
     case 'shouter': case 'rabble': w.shirt = dim(pick(CROWD_COATS), k); w.pants = dark ? 0x1b1d20 : 0x3d3a2e; w.coat = look.role === 'shouter' ? 2 : 1; w.hat = r() < 0.4 ? dim(0xb04030, k) : -1; return 1.02;
     case 'leader': case 'soldier': {
       // one crew, one palette, but no two men alike: the shade, the headgear, the kit and the build vary per man (hash of his id)
@@ -389,7 +392,9 @@ export class BattleRenderer {
       const y = def.y ?? 0;
       const start = def.side === 'raider' && !def.machine ? this._clearOfCover(def.x, def.z) : { x: def.x, z: def.z };
       this._units.set(def.id, { scale, def, x: start.x, y, z: start.z, tx: start.x, ty: y, tz: start.z, rot: def.side === 'raider' ? Math.atan2(this._center.x - def.x, this._center.z - def.z) : 0,
-        phase: r() * 6, speed: RUN, wear, armed, relaxed: !!b.sealed && def.side === 'home' && !def.machine, wound: 0, dead: false, crouch: false, gone: false });
+        phase: r() * 6, speed: RUN, wear, armed, relaxed: !!b.sealed && def.side === 'home' && !def.machine, wound: 0, dead: false, crouch: false, gone: false,
+        // (the scouts' lead-in caption says they lie in the ditch: the figure rig's prone pose, held for the first seconds, then they get up and work the fence)
+        ...(def.side === 'raider' && def.look?.style === 'scouts' && def.look.role === 'scout' && !b.scene ? { proneUntil: SCOUT_PRONE_SECS } : {}) });
     }
     if (b.vehicle) {
       // (the opportunists' pickup: one small group of merged parts, only while this scene plays)

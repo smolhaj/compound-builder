@@ -18,19 +18,20 @@
 12. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
 13. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
 14. Family, skills and courses: Jobs, skills, courses
-15. The armory: Guns, calibers and the law
-16. Disasters and threats: Every disaster, the storms, and the yearly threats
-17. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
-18. Raids: Gate cards, parleys, orders and the wave clock
-19. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-20. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-21. The long game: Eras, family, and a world that stays broken
-22. Strategy tips: What experienced players do
-23. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
-24. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
-25. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
-26. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
-27. Glossary: Terms used in the game
+15. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
+16. The armory: Guns, calibers and the law
+17. Disasters and threats: Every disaster, the storms, and the yearly threats
+18. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
+19. Raids: Gate cards, parleys, orders and the wave clock
+20. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+21. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+22. The long game: Eras, family, and a world that stays broken
+23. Strategy tips: What experienced players do
+24. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
+25. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
+26. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+27. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
+28. Glossary: Terms used in the game
 
 ## Children, elders and the old dog
 
@@ -199,7 +200,7 @@ Each line is something a player in trouble might say, and the entry that answers
 
 The new-game screen has three steps, each with a one-line note at the top. **1. Region** sets the weather, the storms and what land costs. **2. Land** is how the family lives (it sets your savings) and, further down the same page, the parcels for sale: acreage, water, soil and whether a house stands on it. **3. Family & play** is the family (a job sets each adult's skills and pay), a mode and a difficulty (see *Starting out* below). In Surprise mode you get several years of peace. In Scenario mode you pick the disaster and the time to prepare.
 
-The game starts **paused** on day 0. A small card gives three short tips (the welcome, the top bar, the bottom bar); press **Start** or **Space** when you are ready, or the **x** to skip the tips. Nothing happens while the clock is paused, so look around and read the goal card first. Switching to another browser tab pauses the clock too; press **Space** when you are back.
+The game starts **paused** on day 0. A small card gives three short steps (a roof, a look at the food, the clock). The first two have a button that opens the panel the step is about (Build, then Supplies); only the third has **Start**, which runs the clock. **Space** starts it any time, and the **x** skips the tips. Nothing happens while the clock is paused, so look around and read the goal card first. Switching to another browser tab pauses the clock too; press **Space** when you are back.
 
 ### Read the goal card
 
@@ -226,7 +227,7 @@ Once the house is ordered or going up, the What-to-do card says when it should b
 
 Some lines are nags: people sleeping outside with a motel offered, only a few days of food put by, a stuck order, the permit runner. Each has a **Snooze 7 days** link that hides it for a week. They also hide on their own while something you already set going covers them: a home with a permit in review, supplies on order or a crew on it covers the people-outside line, and food on order covers the thin-shelf line. With plenty in the bank the thin-shelf line offers a one-tap order of a month of staples (the price is on the button; nothing is bought until you press it), and if you leave it alone it folds itself after ten days with one line in the Log: the Board and Supplies keep the count. With a house under way the people-outside line stays quiet unless the wait is ten days or more and the cash covers the motel for the whole wait twice over; then the rent card comes back, and again nothing is rented until you press a button. Hunger that is already hurting is never hidden. A repair on a building that came with the land is not listed as a stuck order, and a stuck count over 60 days reads "over 60 days".
 
-**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of staples for the shelf when under two weeks are put by (what is already on order counts), the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
+**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of staples for the shelf when under two weeks are put by (what is already on order counts), the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. When the card already offers the same staples order as its own button, this one is not shown a second time. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
 
 ### After that: Settle in
 
@@ -294,7 +295,7 @@ Once the place is **Established** (year 12) the card moves on to **Elder years**
 
 ### Learn the screen
 
-The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing. Press **?** for a small card of every key, or **I** or **F1** to open this Field Guide. When two or more things go wrong at once (no food, someone hurt, water short), the goal card turns red and reads **Do this first**: one numbered list, worst first, each with its own button. To move the view, drag to turn it, use the wheel to zoom and right-drag to pan.
+The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays; **1** to **4** pick 1x to 4x) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing. Press **?** for a small card of every key, or **I** or **F1** to open this Field Guide. When two or more things go wrong at once (no food, someone hurt, water short), the goal card turns red and reads **Do this first**: one numbered list, worst first, each with its own button. To move the view, drag to turn it, use the wheel to zoom and right-drag to pan.
 
 ### Before the warning signs
 
@@ -309,7 +310,7 @@ The checklist rows, as the game words them:
 | Water | No water on the place |
 | Power | Power on the place |
 | Food | Nothing growing; 1 day of food on hand |
-| Defense | Exposed, 22 of 100 |
+| Defense | Exposed, 22 of 100: no fence yet |
 <!-- /gen:operational -->
 
 ## The four pillars
@@ -551,6 +552,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | Esc | Close the top thing that is up: a tool, a card, a window or menu (the Save menu, the Save / Load window and a photo too), the Walk, Fly or Tour camera, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
 | Space | Pause or play the clock (Diorama camera, when no button has focus). |
+| 1 2 3 4 | Set the clock to 1x, 2x, 3x or 4x speed (Diorama camera, when no button has focus; Space pauses). |
 | M | Open or close the Shop and money. |
 | V | Cycle the building view: Walls, Cutaway, X-ray. |
 | U | Underground view: see-through ground, bunker rooms cut open. |
@@ -1787,6 +1789,8 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes round again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
+
 ### Habits and household stories
 
 Each person also has one small **habit** (about one in five have none), shown in italics under their traits: a **tinkerer** learns mechanics and electrical work about 25 percent faster, a **bookworm** learns about 20 percent faster while the shelf has a manual or a medical book, a **storyteller** lifts everyone else's mood a little, and someone who **likes quiet** needs an afternoon to themselves and finds a house of eight or more wearing.
@@ -1960,6 +1964,18 @@ Each course can be taken with a teacher at home, from the book set or online. A 
 | Hunter safety | Hunting and tracking | 12 hours | $40 online; $25 for the book set | age 10+ | level 2 | Firearm handling in the field, shot placement, tracking, game laws and field dressing. The hunter skill, and the game on the table, run on it. |
 | Canning and cooking | Cooking | 20 hours | $65 online; $30 for the book set | age 10+ | level 2 | Putting food by safely and cooking from scratch with what the place gives. |
 <!-- /gen:courses -->
+
+## Children, elders and the old dog
+
+On Standard, the youngest and the oldest on the place have a daily life of their own. None of it kills anyone outright; it spends an adult's evening or a few points of rest, and the log tells you what helps.
+
+**Children (5 to 15)** have a chore that fits their age and, from 8, it slowly builds gardening or animal skill. Their games echo what they saw lately: a fight, a death, the season. A child under 13 who was badly shaken (a raid, a death seen, a storm) picks up a named **fear**. It shows as an italic line in their Family row. A grown-up or an elder sitting with them in the evening (about an hour of the sitter's rest) ends it in about two weeks, a grandparent fastest. Alone it takes about two months and adds a little strain every day. Someone who is already strained or worn out will not be sent.
+
+**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
+
+**Glasses and canes** are cheap goods on the Household shelf ($15 and $30). An elder with failing eyes who has a pair of reading glasses does not carry the extra fall risk of poor sight; a cane cuts the fall risk by 40 percent for an elder who walks slowly (about 74 and up, sooner when hurt or on a daily medicine). Stock counts, one per elder, given to whoever needs it most; nothing wears out. The Family row says what each elder is missing.
+
+**Letting an old dog go**: when a dog is old and failing (unwell, sick or hurt) the Dogs tab offers *Let (name) go...*. It opens a short card: a vet's last visit costs $90 while the clinic is open, or a dose from the medicine shelf when it is not. The family says goodbye first and the grief is shorter than after a neglected death. You can always choose *Not yet*; nothing forces it.
 
 ## The armory
 

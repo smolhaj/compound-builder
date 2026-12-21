@@ -13,7 +13,7 @@ import { emptyStock, type Stock } from '../sim/materials';
 import type { OrderLine } from '../sim/state';
 import { lineLength, type Pt } from './region/access';
 import { inCorridorAt, sampleRoute } from './paths/deckWalk';
-import { surfacePitch } from './paths/driveHeight';
+import { fitVehiclePose } from './props/vehiclePose';
 import type { Wp } from './paths/linkRoute';
 import { drivablePrefix } from './paths/groundMovers';
 
@@ -51,6 +51,9 @@ export function parkClear(route: readonly Wp[], solid: (x: number, z: number) =>
   for (let b = 0.3; b <= PARK_BACK_MAX; b += 0.3) { const r = pullBack(route, b); if (!truckHits(r, solid)) return r; }
   return route.slice();
 }
+
+/** Wheel contact points of the truck (props/truckGeometry): half the track and half the axle spread, front axle to the rear tandem. */
+const TRUCK_WHEEL_HX = 0.165, TRUCK_WHEEL_HZ = 0.445;
 
 export class DeliveryTruck {
   private readonly _truck: THREE.Group;
@@ -155,6 +158,13 @@ export class DeliveryTruck {
   /** Where the truck is now (x, z), or null when it is not on the road. */
   get at(): [number, number] | null { return this._cur && this._truck.visible ? [this._truck.position.x, this._truck.position.z] : null; }
 
+  /** The truck's footprint for its ground shadow (game/HomesteadWorld `endContact`): where it stands, its heading and half sizes; null while it is away. */
+  get contactPose(): { x: number; y: number; z: number; rot: number; hw: number; hl: number } | null {
+    const t = this._truck;
+    if (!t.visible) return null;
+    return { x: t.position.x, y: t.position.y, z: t.position.z, rot: t.rotation.y, hw: 0.2, hl: 0.63 };
+  }
+
   get busy(): boolean { return this._cur !== null; }
 
   /** Materials still on the truck (not yet in the stockpile). */
@@ -169,15 +179,25 @@ export class DeliveryTruck {
 
   enqueue(lines: OrderLine[]): void { this._queue.push(lines); }
 
+  /**
+   * Seat the truck on `p`: on a deck or in a bore the route's own height and pitch; on the road and the driveway the plane through the surface under its
+   * wheels (`props/vehiclePose`: pitch and roll, lifted until no wheel is below the road, so it neither hangs a wheel over a cut edge nor sinks one into the bank).
+   */
+  private _place(p: { x: number; y: number | null; z: number; rot: number; pitch: number }): void {
+    this._truck.rotation.order = 'YXZ';
+    if (p.y !== null) { this._truck.position.set(p.x, p.y, p.z); this._truck.rotation.set(-p.pitch, p.rot, 0); return; }
+    const f = fitVehiclePose(this._ground, p.x, p.z, p.rot, TRUCK_WHEEL_HX, TRUCK_WHEEL_HZ);
+    this._truck.position.set(p.x, f.y, p.z);
+    this._truck.rotation.set(f.pitch, p.rot, f.roll);
+  }
+
   /** QA: freeze the truck with a load, `d` units along the way in (or at the yard with d < 0). */
   qaHold(lines: OrderLine[], d: number): void {
     this._held = true;
     this._cur = { lines, phase: d < 0 ? 'unload' : 'in', d: Math.max(0, d), t: 1 };
     this._setLoad(lines);
     const p = sampleRoute(this._in, d < 0 ? this._inLen : Math.min(d, this._inLen));
-    this._truck.position.set(p.x, p.y ?? this._ground(p.x, p.z), p.z);
-    this._truck.rotation.order = 'YXZ';
-    this._truck.rotation.set(-p.pitch, p.rot, 0);
+    this._place(p);
     this._truck.visible = true;
   }
 
@@ -212,9 +232,7 @@ export class DeliveryTruck {
       if (this._lock && gate !== Infinity && !c.waited && c.d >= gate - 0.05 && c.d <= gate + 1.5) { c.wait = this._lock.s; c.waited = true; return; }
       c.d += dt * k * (inside ? 1.2 : onDrive ? 1.4 : 5) * yieldK;
       const p = sampleRoute(path, Math.min(c.d, len));
-      this._truck.position.set(p.x, p.y ?? this._ground(p.x, p.z), p.z);
-      this._truck.rotation.order = 'YXZ';
-      this._truck.rotation.set(-(p.y !== null ? p.pitch : surfacePitch(this._ground, p.x, p.z, p.rot)), p.rot, 0);   // (on a deck the route's own pitch; on the road, and in a bore, the surface it drives)
+      this._place(p);
       this._truck.visible = true;
       if (c.d >= len) {
         if (c.phase === 'in') { c.phase = 'unload'; c.t = 0; }

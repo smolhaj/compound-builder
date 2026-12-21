@@ -15,7 +15,7 @@ export const LIFT_FULL = 40;
  * a flat black. About a quarter of the full lift (hemi x1.7, fill x2.4, a faint cool floor in the grade) lets the ground and the tree line read as
  * moonlit shapes while lamps and windows still carry the night. Daylight is unaffected (the lift is scaled by the night weight).
  */
-export const NIGHT_EYE_LIFT = 0.25;
+export const NIGHT_EYE_LIFT = 0.4;
 
 /** Smoothstep 0-1 of camera height between LIFT_START and LIFT_FULL. */
 export function heightLift(h: number): number {

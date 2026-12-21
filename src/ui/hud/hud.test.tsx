@@ -101,6 +101,13 @@ describe('the guided HUD (server-rendered)', () => {
     expect(t).toContain('Lay the power cable');
   });
 
+  it('starts the to-do line under a not-working-yet house with a capital (playthru 82)', () => {
+    withGame(g => { g.utilities.grid = true; const st = planStructure(g, 'cottage', 5, 5, 0); st.stage = 99; st.finishedAt = 0; st.fixes = [{ part: 'wiring', cond: 'poor', hours: 10, done: 0, supplied: false } as never]; });
+    const t = text(renderToStaticMarkup(<ProjectsTab />));
+    expect(t).toContain('The old wiring is unsafe: rewire the house first');
+    expect(t).not.toContain(' the old wiring is unsafe');
+  });
+
   it('shows the work queue with "Work on this first" and the focused project marked', () => {
     withGame(g => { planStructure(g, 'cottage', 5, 5, 0); const r = planRun(g, 'split_rail', [[0, 0], [30, 0]], []); setFocus(g, r.id); });
     const t = text(renderToStaticMarkup(<ProjectsTab />));
@@ -259,10 +266,11 @@ describe('decision cards beside an open drawer', () => {
   it('a card docks in the free part of the screen while a drawer is open and stays centered otherwise', async () => {
     const { cardDock, drawerWidth, EDGE } = await import('./drawerRegistry');
     expect(cardDock(1280, 1, false)).toBeNull();
-    const d = cardDock(1280, 1, true)!, free = 1280 - 2 * EDGE - drawerWidth(1280);
-    expect(d.left).toBe(Math.round(EDGE + free / 2));
+    const d = cardDock(1280, 1, true)!;
     expect(d.left + Math.min(520, d.maxWidth) / 2).toBeLessThanOrEqual(1280 - EDGE - drawerWidth(1280));   // the card's right edge stays left of the drawer
-    expect(d.left - Math.min(520, d.maxWidth) / 2).toBeGreaterThanOrEqual(0);
+    expect(d.left - Math.min(520, d.maxWidth) / 2).toBeGreaterThanOrEqual(16 + 320);   // and clear of the What-to-do card on the left (playthru 82)
+    const narrow = cardDock(1100, 1, true)!, free = 1100 - 2 * EDGE - drawerWidth(1100);
+    expect(narrow.left).toBe(Math.round(EDGE + free / 2));   // too narrow to dock beside both: old rule (centered in the free part)
   });
   it('the Shop will not open while a decision is up, and closes itself when one arrives', async () => {
     const { decisionPending } = await import('../../sim/felt/state');

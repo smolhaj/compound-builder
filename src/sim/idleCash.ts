@@ -18,6 +18,7 @@ import { structureNeedLines } from './structureNeed';
 import { committedCrewWages, livingReserve } from './spendGuard';
 import { sinkOffers, type SinkOffer } from './richSinks';
 import type { GameState, OrderLine } from './state';
+import { sentenceName } from './kindName';
 
 /** Cash beyond the living reserve, the wages already committed and the materials the open plans lack must pass this before anything is offered. */
 export const IDLE_MIN = 60_000;
@@ -97,7 +98,7 @@ export function idleCash(s: GameState): IdleCash | null {
     for (const st of open) {
       const q = crewQuote(st), lines = structureNeedLines(s, st), total = q.usd + orderCost(lines, prices(s));
       if (total > spare * IDLE_CREW_SHARE) continue;
-      crew = { id: st.id, name: st.kind.replace(/_/g, ' '), weeks: q.weeks, usd: q.usd, totalUsd: total, lines };
+      crew = { id: st.id, name: sentenceName(st.kind), weeks: q.weeks, usd: q.usd, totalUsd: total, lines };
       break;
     }
   }

@@ -11,7 +11,7 @@ import { DistantRidges } from '../engine/world/terrain/DistantRidges';
 import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/terrain/regionalLandscape';
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
 import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
-import { trunkIndex } from './parcel/shrubClear';
+import { trunkIndex, crownIndex } from './parcel/shrubClear';
 import { CROWN_OVER, crownRadius, planParcelTrees, planUnderstory, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
@@ -39,6 +39,7 @@ import { PathLayer } from './paths/PathLayer';
 import { LivedLayer } from './lived/LivedLayer';
 import { NightBeacons } from '../engine/world/fx/NightBeacons';
 import { yardLamp } from './lived/LivedRenderer';
+import { LAMP_POOL_NAME, LAMP_POOL_OPACITY, lampPoolMaterial } from './fx/lampPool';
 import type { Mode } from './lived/livedPlan';
 import { lightsOutNow } from '../sim/blackout';
 import type { NetWorld } from './paths/pathNet';
@@ -159,6 +160,7 @@ import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbo
 import { gravelMaterial, roadMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
+import { sageDensity, sageSatellites, sageScale } from './parcel/shrubScatter';
 import { vnoise, type CoverSample, type CoverSampler } from '../engine/world/ground/groundCoverPlan';
 import { regionFor } from '../sim/climate';
 import type { RegionId } from '../sim/regions';
@@ -166,7 +168,8 @@ import { buildLineFences, buildPowerline, planLineFences } from './region/lineFe
 import type { RegionWorld } from './region/regionWorld';
 import { buildGate } from './props/gateGeometry';
 import { buildGateHouse } from './props/gateHouseGeometry';
-import { buildVehicle, setVehicleNight } from './props/vehicleGeometry';
+import { buildVehicle, setVehicleNight, VEHICLE_SIZE } from './props/vehicleGeometry';
+import type { VehicleKind } from '../sim/vehicles';
 import { setTruckNight } from './props/truckGeometry';
 import { parkedCars } from '../sim/guards';
 import { buildStockpile } from './props/stockpileGeometry';
@@ -609,6 +612,13 @@ export class HomesteadWorld {
     this._beacons.set(spots, lift);
   }
 
+  /** The wall-top deck's and stair foot's lamp pools (fx/lampPool.ts) show on a dark night with power, as the yard lamps do. */
+  private _deckPools(night: number): void {
+    const on = yardLamp(night, this._blackout) > 0.4;
+    for (const g of this._runGroups.values()) { const m = g.group.getObjectByName(LAMP_POOL_NAME); if (m) m.visible = on; }
+    if (on) lampPoolMaterial().opacity = LAMP_POOL_OPACITY * (0.6 + 0.4 * Math.min(1, night));
+  }
+
   /** Night life, weathering, mud, frost, drifts (after tick, once the season is eased). */
   updateAtmosphere(f: AtmosFrame, game: GameState, doy: number): void {
     this.atmos.update(f, game, doy);
@@ -616,6 +626,7 @@ export class HomesteadWorld {
     this._blackout = lightsOutNow(game);
     this.lived.update(game, performance.now(), { night: f.night, lightsOut: this._blackout, cutaway: this._view === 'cutaway' && !this._under });
     this._updateBeacons(f.night);
+    this._deckPools(f.night);
     this._domeAir(game);
     this._syncLinks(game);
     this._syncPorts(game);
@@ -1089,7 +1100,7 @@ export class HomesteadWorld {
     road.receiveShadow = true; this._roads.add(road);
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 1.8 }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 3.2 }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -1440,7 +1451,7 @@ export class HomesteadWorld {
     const keep = q === 'low' ? 0.35 : q === 'medium' ? 0.7 : 1;
     const creek = this.parcel.creek, rw = this.regionWorld;
     const rocks: RockSpec[] = [];
-    const trunkClear = trunkIndex(this.treeSpecs);   // (collide-18: no clump or sage stands inside a trunk)
+    const trunkClear = trunkIndex(this.treeSpecs), underCrown = crownIndex(this.treeSpecs);   // (collide-18: no clump or sage stands inside a trunk)
     rects.forEach((r, k) => {
       const rnd = mulberry32(this.parcel.seed * 7703 + k * 97 + 5);
       const C = 0.75;
@@ -1454,7 +1465,7 @@ export class HomesteadWorld {
         if (dz > hw + 0.25 && dz < hw + 2.6) {
           // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
           const ws = 0.8 + sR * 0.6;
-          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
+          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !underCrown(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
           continue;
         }
         // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
@@ -1464,14 +1475,29 @@ export class HomesteadWorld {
         }
         // understory under the timber (laurel / fern / huckleberry, by region): in the sage field's instances
         if (rw.understory && s.forest > 0.45 && dz > hw + 1.2 && roll / keep < 0.045 * rw.understory * Math.min(1, s.forest + 0.2) && !blocked(px, pz)) {
-          if (!trunkClear(px, pz, 0.9 + sR * 0.9)) continue;
+          if (!trunkClear(px, pz, 0.9 + sR * 0.9) || underCrown(px, pz)) continue;
           sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
           continue;
         }
-        // sage on the open benches, thinning into the timber's edge, in patches (a flat roll gave an even grid of dark dots on snow and pasture: broad noise gathers it into stands with bare gaps; same average count)
+        // sage on the open benches, thinning into the timber's edge, in stands with bare gaps (broad noise), thicker in swales and along the drainage, thinner on steep ground,
+        // a heavy tail of big old shrubs among many small ones, and young plants crowded round an old one (scatter54: one size on a flat roll read as polka dots)
         if (s.forest > 0.25 || dz < hw + 5) continue;
         const stand = smoothstepJs(0.36, 0.64, vnoise(px * 0.06, pz * 0.06, 41) * 0.65 + vnoise(px * 0.23, pz * 0.23, 43) * 0.35);
-        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && trunkClear(px, pz, 0.8 + sR * 0.45) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
+        const forestFade = 1 - s.forest / 0.25;
+        if (roll / keep >= 0.3 * rw.sage * 2.9 * forestFade) continue;   // (the most any site can give: skip the slope and swale reads for the rest)
+        const slope = this.parcel.lot ? this.parcel.lotSlope(px, pz) : this.parcel.region.slope(px, pz);
+        const swale = smoothstepJs(-0.005, 0.05, (this.parcel.natural(px + 1.4, pz).h + this.parcel.natural(px - 1.4, pz).h + this.parcel.natural(px, pz + 1.4).h + this.parcel.natural(px, pz - 1.4).h) / 4 - s.h);
+        const site = { stand, slope, moist: Math.min(1, 0.65 * (1 - smoothstepJs(0, 18, dz - hw)) + 0.5 * swale) };
+        if (roll / keep >= 0.3 * rw.sage * sageDensity(site) * forestFade) continue;
+        const ss = sageScale(sR, site);
+        if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || this.onPerimeterLine(px, pz, 0.5)) continue;
+        sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: ss, rot, tone });
+        const sr = mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
+        for (const t of sageSatellites(ss, sr)) {
+          const qx = px + t.dx, qz = pz + t.dz, qh = this.parcel.natural(qx, qz);
+          if (qh.forest > 0.25 || qh.h < creek.waterY(qx) + 0.05 || Math.abs(qz - creek.zAt(qx)) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5)) continue;
+          sage.push({ x: qx, y: this.groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
+        }
       }
     });
     this.sage.build(sage, q);
@@ -1752,6 +1778,8 @@ export class HomesteadWorld {
 
   private _channels = new Map<string, { key: string; ch: MoatChannel }>();
   private _moatCuts = new Map<string, { key: string; pieces: PerimeterRun[] }>();
+  /** Per moat piece id: [its start, its end] is a rock cut (the water closes in a rounded pool there). */
+  private _moatCaps = new Map<string, readonly [boolean, boolean]>();
   /** The runs as drawn: a moat that crosses a rock face is cut into the wet pieces either side of it (ids `<id>~<n>`; the other kinds pass through). */
   private _wetMoats(runs: readonly PerimeterRun[]): readonly PerimeterRun[] {
     if (!this.parcel.lot || !runs.some(r => r.kind === 'moat')) return runs;
@@ -1762,10 +1790,13 @@ export class HomesteadWorld {
       let pieces = hit?.key === key ? hit.pieces : null;
       if (!pieces) {
         const dry = moatDryRanges(r.pts, (x, z) => this.parcel.cliffAt(x, z));
-        pieces = dry.length === 0 ? [r] : splitMoat(r.pts, dry).map((pc, k) => ({
+        const total = polyLength(r.pts);
+        pieces = dry.length === 0 ? [r] : splitMoat(r.pts, dry).map((pc, k) => {
+          this._moatCaps.set(`${r.id}~${k}`, [pc.from > 1e-6, pc.from + polyLength(pc.pts) < total - 1e-3]);
+          return {
           ...r, id: `${r.id}~${k}`, pts: pc.pts.map(p => [p[0], p[1]] as [number, number]),
           gates: r.gates.filter(g => g.at >= pc.from && g.at <= pc.from + polyLength(pc.pts)).map(g => ({ ...g, at: g.at - pc.from })),
-        }));
+        }; });
         this._moatCuts.set(r.id, { key, pieces });
       }
       out.push(...pieces);
@@ -1800,26 +1831,35 @@ export class HomesteadWorld {
     const domeSig = [...this._built.values()].filter(b => b.cover).map(b => `${b.placed.id}@${b.placed.x},${b.placed.z}`).join(';');
     const deckOn = (r: PerimeterRun) => !PERIMETER[r.kind].wallTop && runs.some(x => x.hostId === r.id);
     const ids = runs.map(r => r.id).join(',');
+    // a covered bridge stands over a moat: the water runs on under it (the gap in the line is the bridge's footing, not a dam), so a moat gate that a bridge covers is not a gap in the dig or the water
+    const bridges = runs.filter(b => b.kind === 'covered_bridge' && b.pts.length > 0).map(b => [b.pts.reduce((a, p) => a + p[0], 0) / b.pts.length, b.pts.reduce((a, p) => a + p[1], 0) / b.pts.length] as const);
+    const openGates = (r: PerimeterRun) => r.kind !== 'moat' || !bridges.length ? r.gates : r.gates.filter(g => {
+      let acc = 0, gx = r.pts[0][0], gz = r.pts[0][1];
+      for (let i = 1; i < r.pts.length; i++) { const l = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]); if (g.at <= acc + l || i === r.pts.length - 1) { const t = l > 0 ? Math.max(0, Math.min(1, (g.at - acc) / l)) : 0; gx = r.pts[i - 1][0] + (r.pts[i][0] - r.pts[i - 1][0]) * t; gz = r.pts[i - 1][1] + (r.pts[i][1] - r.pts[i - 1][1]) * t; break; } acc += l; }
+      return !bridges.some(b => Math.hypot(b[0] - gx, b[1] - gz) < g.w / 2 + 1.5);
+    });
     const channelOf = (r: PerimeterRun): MoatChannel | undefined => {
       if (r.kind !== 'moat') return undefined;
-      const key = JSON.stringify(r.pts), hit = this._channels.get(r.id);
+      const open = openGates(r), spans = r.gates.filter(g => !open.includes(g)).map(g => ({ at: g.at, w: g.w }));   // (the gates a bridge covers: the water runs level through them)
+      const key = JSON.stringify(r.pts) + (spans.length ? JSON.stringify(spans) : ''), hit = this._channels.get(r.id);
       if (hit?.key === key) return hit.ch;
-      const ch = planMoatChannel(r.pts, (x, z) => this.parcel.natural(x, z).h);
+      const ch = planMoatChannel(r.pts, (x, z) => this.parcel.natural(x, z).h, spans);
       this._channels.set(r.id, { key, ch });
       return ch;
     };
     for (const r of runs) {
       // old posts lean and rails sag (atmosphere/aging): rebuilt as the lean steps
       const lean = LEANS.has(r.kind) && r.finishedAt !== null ? Math.round(fenceLean((t - r.finishedAt) / 365) * 10) / 10 : 0;
-      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
+      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${this._moatCaps.get(r.id)?.map(Number).join('') ?? ''}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
       const cur = this._runGroups.get(r.id);
       if (cur?.key === key) continue;
       if (cur) { this._root.remove(cur.group); cur.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
       const tunnel = r.kind === 'escape_tunnel' || r.kind === 'underground_passage';
       let runRig: LeafSink | null = null;
+      const rg = r.kind === 'moat' ? { ...r, gates: openGates(r) } : r;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
+        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
@@ -1828,7 +1868,7 @@ export class HomesteadWorld {
       this._ws.invalidateShadows();
     }
     // earthworks (berms raise, ditches cut) as they are dug
-    const works: Earthwork[] = runs.filter(r => r.kind === 'earth_berm' || r.kind === 'ditch' || r.kind === 'moat').map(r => ({ pts: r.pts, gates: r.gates, height: PERIMETER[r.kind].height, ...(r.kind === 'moat' ? { wide: 2.2, creekSkip: true, channel: channelOf(r) } : {}), k: r.finishedAt !== null ? 1 : runProgress(r) }));
+    const works: Earthwork[] = runs.filter(r => r.kind === 'earth_berm' || r.kind === 'ditch' || r.kind === 'moat').map(r => ({ pts: r.pts, gates: openGates(r), height: PERIMETER[r.kind].height, ...(r.kind === 'moat' ? { wide: 2.2, creekSkip: true, channel: channelOf(r) } : {}), k: r.finishedAt !== null ? 1 : runProgress(r) }));
     // a tunnel is cut and covered: an open trench along it while the culvert goes in
     for (const r of runs) if ((r.kind === 'escape_tunnel' || r.kind === 'underground_passage') && r.finishedAt === null && (r.supplied || r.done > 0)) works.push({ pts: r.pts.slice(), gates: [], height: -0.33, k: 1 });
     const wk = works.map(w => `${w.pts.length}:${Math.round(w.k * 20)}`).join('|');
@@ -2194,9 +2234,24 @@ export class HomesteadWorld {
     return this._treeCells.cells;
   }
 
-  /** Where a body of radius `r` at (x, z) is eased to when it overlaps a parcel tree's trunk (collide-18; null: clear of every trunk). */
+  /** Dense sage and willow clumps (body radius 0.6 u or more), hashed by cell: animals slide off them as off a trunk (soft30; people and the camera keep their own rules). */
+  private _softCells: { for: unknown; cells: Map<number, Array<[number, number, number]>> } | null = null;
+  private _soft(): Map<number, Array<[number, number, number]>> {
+    if (this._softCells?.for !== this._lowObstacles) {
+      const cells = new Map<number, Array<[number, number, number]>>();
+      for (const o of this._lowObstacles) if (o.h !== undefined && o.h > 0.15 && o.r >= 0.6) { const k = Math.floor(o.x) * 4099 + Math.floor(o.z); (cells.get(k) ?? cells.set(k, []).get(k)!).push([o.x, o.z, o.r * 0.75]); }
+      this._softCells = { for: this._lowObstacles, cells };
+    }
+    return this._softCells.cells;
+  }
+
+  /** Where a body of radius `r` at (x, z) is eased to when it overlaps a parcel tree's trunk or a dense clump (collide-18, soft30; null: clear). */
   private _trunkPush(x: number, z: number, r: number): [number, number] | null {
     const cells = this._trunks(), cx = Math.floor(x), cz = Math.floor(z);
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, tr] of this._soft().get(i * 4099 + j) ?? []) {
+      const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
+      if (d < need) return d > 1e-4 ? [tx + dx / d * (need + 0.005), tz + dz / d * (need + 0.005)] : [tx + need + 0.005, tz];
+    }
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, tr] of cells.get(i * 4099 + j) ?? []) {
       const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
       if (d < need) return d > 1e-4 ? [tx + dx / d * (need + 0.005), tz + dz / d * (need + 0.005)] : [tx + need + 0.005, tz];
@@ -3308,6 +3363,8 @@ export class HomesteadWorld {
     // the boats in a pier's slips are shown by the life pass, not the build: a drawn-again pier keeps the ones that were showing (it flashed empty until the next pass)
     const oldBoats = b.group.userData.boats as Array<{ g: THREE.Group }> | undefined, newBoats = g.userData.boats as Array<{ g: THREE.Group }> | undefined;
     if (oldBoats && newBoats) newBoats.forEach((nb, i) => { if (oldBoats[i]) nb.g.visible = oldBoats[i].g.visible; });
+    const oh = b.group.userData.harbor as { g: THREE.Group } | undefined, nh = g.userData.harbor as { g: THREE.Group } | undefined;
+    if (oh && nh) nh.g.visible = oh.g.visible;
     this._ws.scene.remove(b.group);
     b.group.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     b.group = g;
@@ -3528,6 +3585,8 @@ export class HomesteadWorld {
   /** QA: vehicles parked somewhere other than the parking plan puts them (id -> spot). */
   qaPark = new Map<string, { x: number; z: number; rot: number }>();
   private _cars: CarBox[] = [];
+  /** The vehicles standing in the open yard, as boxes (the cutscene camera keeps out of them). */
+  parkedCars(): readonly CarBox[] { return this._cars; }
   private _carKey = '';
 
   /** Life on the county road: ambient traffic by the collapse clock, and the parties that are real encounters on their way (game/RoadTraffic.ts). */
@@ -3621,7 +3680,6 @@ export class HomesteadWorld {
   }
 
   private _bandKey = '';
-  private readonly _fleetSize = new WeakMap<THREE.Object3D, { rx: number; rz: number }>();
   private readonly _cN = new THREE.Vector3();
 
   /** Start the frame's contact shadows (people, dogs, animals and vehicles add theirs through the frame; `endContact` uploads them). */
@@ -3674,19 +3732,16 @@ export class HomesteadWorld {
   /** Close the frame's contact shadows: vehicles, then upload. */
   endContact(): void {
     const c = this.contact;
-    // vehicles: a blob the size of the body
+    // vehicles: a rounded-box shade the size of the body plus a hand's breadth, on the plane the wheels stand on (so the wheels sit in it, on a slope too)
     for (const g of this.fleet.group.children) {
       if (!g.visible) continue;
-      let sz = this._fleetSize.get(g);
-      if (!sz) {
-        const ry = g.rotation.y; g.rotation.y = 0; g.updateMatrixWorld(true);
-        const bx = new THREE.Box3().setFromObject(g); g.rotation.y = ry; g.updateMatrixWorld(true);
-        sz = { rx: Math.max(0.15, (bx.max.x - bx.min.x) * 0.5), rz: Math.max(0.2, (bx.max.z - bx.min.z) * 0.5) };
-        this._fleetSize.set(g, sz);
-      }
-      const p = g.position;
-      c.blob(p.x, p.y, p.z, groundNormal(this.groundAt, p.x, p.z, this._cN), sz.rx * 1.02, sz.rz * 1.02, g.rotation.y, 0.3, 0.85);
+      const sz = VEHICLE_SIZE[g.userData.kind as VehicleKind];
+      if (!sz) continue;
+      this._cN.set(0, 1, 0).applyQuaternion(g.quaternion);
+      c.box(g.position.x, g.position.y, g.position.z, this._cN, sz.w / 2, sz.l / 2, g.rotation.y, 1);
     }
+    const dt = this.truck.contactPose;
+    if (dt) { this._cN.set(0, 1, 0); c.box(dt.x, dt.y, dt.z, groundNormal(this.groundAt, dt.x, dt.z, this._cN), dt.hw, dt.hl, dt.rot, 1); }
     c.end();
     if (this._view !== 'full' || this._under) c.mesh.visible = false;
   }
@@ -3808,7 +3863,7 @@ export class HomesteadWorld {
       camp: this.camp, site, home: homeB ? site(homeB.placed.id) : null, tree, yard: this.access.yard, sleepAt: i => sleepSpotFor(game, i), tentAt: n => this._tentPos[n],
       entry: this.access.drive.length ? { x: this.access.drive[0][0], z: this.access.drive[0][1] } : undefined, today: dayIndex(game.clock.t),
       footing: (x, z) => walkFactor(this.paths.surfaceAt(x, z), this._underfoot), via: (fx, fz, tx, tz) => this._walkVia(fx, fz, tx, tz), doorWait: tag => this.doorWait(tag),
-      ...dailyCtx(refs, game, this.access.yard, seasonState.params.cold < 0.35),
+      ...dailyCtx(refs, game, this.access.yard, seasonState.params.cold < 0.35, (x, z) => this.onDome(x, z, 0.6)),
     };
     // the family's evening (sim/rituals.ts): the calm is the lower of the sim's and the live safety level, so a raid stops the table at once
     this._safetyAcc += dt;
@@ -3915,11 +3970,40 @@ export class HomesteadWorld {
     setWaterPiles(pts);
   }
 
+  /** The harbor boat lies 12 ft off the T-head, past the declared lot: it stays out of sight when anything else built (a second pier, a wall) reaches its box. Checked again only when the set of structures changes. */
+  private _harborClear(b: Built, h: { g: THREE.Group; clearKey?: string; clear?: boolean }): boolean {
+    const key = this._built.size + ':' + b.group.position.x.toFixed(2) + ':' + b.group.position.z.toFixed(2) + ':' + b.group.rotation.y.toFixed(2);
+    if (h.clearKey === key && h.clear !== undefined) return h.clear;
+    h.clearKey = key;
+    b.group.updateMatrixWorld(true);
+    const mine = new THREE.Box3().setFromObject(h.g);
+    mine.min.y = -50; mine.max.y = 50;   // (plan view: a hull over a deck is a clip whatever the height)
+    const tmp = new THREE.Box3();
+    let clear = true;
+    for (const o of this._built.values()) {
+      if (o === b) continue;
+      for (const c of o.group.children) {
+        const m = c as THREE.Mesh;
+        if (!m.isMesh || !m.geometry) continue;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        tmp.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld);
+        tmp.min.y = -50; tmp.max.y = 50;
+        if (tmp.intersectsBox(mine)) { clear = false; break; }
+      }
+      if (!clear) break;
+    }
+    h.clear = clear;
+    return clear;
+  }
+
   /** The boats at a dock: the stockpile's boats in the slips, nearest dock first, hidden when the water is skimmed over (the family hauls them out). */
   private _dockLife(b: Built, game: GameState): void {
     const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet?: boolean }> | undefined;
     if (!boats) return;
     const open = b.finished && lakeIce(game) === 'open', want = open ? boatsAtDock(game) : { jon_boat: 0, skiff: 0 };
+    // the marina's harbor boat is scenery that a busy harbor draws (three or more boats afloat); it is not a stockpile good and changes no rule
+    const harbor = b.group.userData.harbor as { g: THREE.Group; wet: boolean; clearKey?: string; clear?: boolean } | undefined;
+    if (harbor) harbor.g.visible = open && harbor.wet && want.jon_boat + want.skiff >= 3 && this._harborClear(b, harbor);
     // earlier docks take their slips first
     let taken: Record<string, number> = { jon_boat: 0, skiff: 0 };
     for (const o of this._built.values()) {

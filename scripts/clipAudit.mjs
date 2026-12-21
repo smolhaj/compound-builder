@@ -18,7 +18,11 @@ const port = Number(opt('--port', 4196));
 const budget = JSON.parse(readFileSync(new URL('./perfBudget.json', import.meta.url), 'utf8'));
 const only = opt('--scenes', '') ? opt('--scenes', '').split(',') : ['mountain'];
 // (scenes that are not perf-budget scenes: the fortress showcase, two rings of stone wall on the shelf layout)
-const EXTRA = { fortress: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&rings=2&wall=stone&layout=shelf' } };
+const MOAT_SETUP = `{ const G = window.__cb.game, c = window.__cb.world.camp, R = 13;
+  G.getState().planRun('moat', [[c.x - R, c.z - R], [c.x + R, c.z - R], [c.x + R, c.z + R], [c.x - R, c.z + R], [c.x - R, c.z - R]], []);
+  G.getState().planRun('covered_bridge', [[c.x - 2, c.z + R + 1], [c.x - 2, c.z + R - 1]], []);
+  G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 10; } return { game: g }; }); }`;
+const EXTRA = { moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', setup: MOAT_SETUP }, fortress: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&rings=2&wall=stone&layout=shelf' } };
 const scenes = Object.entries({ ...budget.scenes, ...EXTRA }).filter(([k]) => only.includes(k));
 /** Named exceptions: `kind|detail` fragments with the reason they stay. Empty on purpose. */
 const CLIP_OK = {};
@@ -34,6 +38,7 @@ try {
     await page.goto(`http://localhost:${port}/?${sc.query}&lowrender&looktier=medium`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__cb?.qa?.frames > 2, null, { polling: 100 });
     if (sc.query.includes('showcase=')) await page.waitForFunction(() => window.__showcase, null, { polling: 200 });
+    if (sc.setup) { await page.evaluate(sc.setup); await page.evaluate(() => new Promise(ok => { const f0 = window.__cb.qa.frames; const w = () => (window.__cb.qa.frames >= f0 + 12 ? ok() : setTimeout(w, 30)); w(); })); }
     const found = await page.evaluate(() => {
       const cb = window.__cb, w = cb.world, g = cb.game.getState().game, out = [];
       const on = (x, z, pad = 0, porch = false) => w.onBuilding(x, z, pad, porch, true);

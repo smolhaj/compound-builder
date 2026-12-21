@@ -213,6 +213,12 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
 export interface ScreenMark { id: string; x: number; y: number; prio: number }
 
 /**
+ * The point `declutter` should test for a label drawn with `translate(-50%, -100%)` at (x, y): the box sits above its anchor, so its centre is half a
+ * box higher. Testing the anchor itself let two labels a half-box apart overlap on screen (Lanes overlay, small compound).
+ */
+export const labelCentre = (m: { x: number; y: number; h: number }): { x: number; y: number } => ({ x: m.x, y: m.y - m.h / 2 });
+
+/**
  * Greedy declutter: highest priority first, a label stays when it clears every label already placed (a box of w × h around the point).
  * Marks off screen (`x`/`y` null) are dropped. At most `max` labels so a crowded compound stays readable.
  */

@@ -27,7 +27,7 @@ const RAIL = [0xcfc7b0, 0xcfc7b0, 0xd9d0b8, 0x4a3a28];
  */
 export function boatGroup(kind: 'jon_boat' | 'skiff', variant = 0): THREE.Group {
   const g = new THREE.Group();
-  const L = (kind === 'skiff' ? 4.9 : 3.7) * M, B = (kind === 'skiff' ? 1.9 : 1.3) * M, D = 0.45 * M;
+  const L = (kind === 'skiff' ? 5.2 : 4.0) * M, B = (kind === 'skiff' ? 1.9 : 1.3) * M, D = 0.45 * M;
   const v = ((variant % HULLS.length) + HULLS.length) % HULLS.length;
   const hull = new THREE.Color(HULLS[v]), bottom = hull.clone().multiplyScalar(0.5), floorC = new THREE.Color(INSIDE[v]), inside = hull.clone().multiplyScalar(0.62), rail = new THREE.Color(RAIL[v]);
   const wood = new THREE.Color(0x7a5a38), dark = new THREE.Color(0x24272b), steel = new THREE.Color(0x4a5056), glass = new THREE.Color(0x7f98a6);
@@ -91,6 +91,17 @@ export function boatGroup(kind: 'jon_boat' | 'skiff', variant = 0): THREE.Group 
     box(0.2 * M, 0.26 * M, 0.2 * M, -hl - 0.03 * M, yTop - 0.02 * M, 0, dark);                    // a little kicker motor on the transom
     box(0.08 * M, 0.4 * M, 0.08 * M, -hl - 0.03 * M, yKeel - 0.06 * M, 0, steel);
   }
+  // a pale foam collar at the waterline and a short wake aft: opaque vertex color in the same mesh (no extra draw call or shadow caster), so a hull reads from the air as a bright shape on the water, not a dark speck
+  const foam = new THREE.Color(0xdde8e8), foamFar = new THREE.Color(0x8aa4ac), fy = 0.025 * M, up0 = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < secs.length - 1; i++) {
+    const a = ST[i], c = ST[i + 1], xa = a[0] * hl, xc = c[0] * hl, ia = hb * a[1], ic = hb * c[1], oa = ia + 0.2 * M, oc = ic + 0.14 * M;
+    for (const s of [-1, 1]) quad(new THREE.Vector3(xa, fy, s * ia * 0.9), new THREE.Vector3(xc, fy, s * ic * 0.9), new THREE.Vector3(xc, fy, s * oc), new THREE.Vector3(xa, fy, s * oa), foam, up0);
+  }
+  const wl = L * 0.55, w0 = hb * 0.6;
+  for (const s of [-1, 1]) {
+    quad(new THREE.Vector3(-hl, fy, s * w0 * 0.4), new THREE.Vector3(-hl - wl, fy, s * (w0 + 0.22 * M)), new THREE.Vector3(-hl - wl, fy, s * (w0 + 0.1 * M)), new THREE.Vector3(-hl, fy, s * w0 * 0.25), foamFar, up0);
+  }
+  quad(new THREE.Vector3(-hl, fy, -w0 * 0.4), new THREE.Vector3(-hl, fy, w0 * 0.4), new THREE.Vector3(-hl - wl * 0.5, fy, w0 * 0.45), new THREE.Vector3(-hl - wl * 0.5, fy, -w0 * 0.45), foamFar, up0);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -100,6 +111,93 @@ export function boatGroup(kind: 'jon_boat' | 'skiff', variant = 0): THREE.Group 
   mesh.castShadow = true; mesh.receiveShadow = true;
   g.add(mesh);
   g.userData.kind = kind;
+  return g;
+}
+
+/** Hull paint of the harbor boat: deep red, navy and bottle green, all against a white house so it reads from the air on blue-green water. */
+const HARBOR_HULLS = [0xa83228, 0x1f3f78, 0x1f5a45];
+
+/**
+ * The harbor boat: a 32 ft cabin cruiser (9.8 m long, 3.4 m beam), the one big hull at a marina. Local origin at the waterline, bow at +x. One vertex-colored
+ * mesh on `boat_paint` (hull with a white stripe and dark bottom paint, teak deck, white house with dark windows and a hardtop, mast with a radar bar,
+ * swim platform, fenders, a pale foam collar and a little wash astern lying at the waterline), so it is one draw call and one shadow caster like any other boat. Presentation only.
+ */
+export function harborBoatGroup(variant = 0): THREE.Group {
+  const g = new THREE.Group();
+  const L = 9.8 * M, B = 3.4 * M, hl = L / 2, hb = B / 2;
+  const v = ((variant % HARBOR_HULLS.length) + HARBOR_HULLS.length) % HARBOR_HULLS.length;
+  const hull = new THREE.Color(HARBOR_HULLS[v]), bottom = hull.clone().multiplyScalar(0.42), stripe = new THREE.Color(0xf1efe6), deck = new THREE.Color(0xc9b48a);
+  const house = new THREE.Color(0xf4f2ea), roofC = new THREE.Color(0xdfe3e0), glass = new THREE.Color(0x24394a), steel = new THREE.Color(0x6b7378), seat = new THREE.Color(0x9a8660), fender = new THREE.Color(0xfafafa);
+  const pos: number[] = [], col: number[] = [];
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, k: THREE.Color, hint: THREE.Vector3) => {
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+    if (n.dot(hint) < 0) { const t = b; b = c; c = t; }
+    for (const q of [a, b, c]) { pos.push(q.x, q.y, q.z); col.push(k.r, k.g, k.b); }
+  };
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, k: THREE.Color, hint: THREE.Vector3) => { tri(a, b, c, k, hint); tri(a, c, d, k, hint); };
+  const bx = (w: number, h: number, d: number, cx: number, cy: number, cz: number, k: THREE.Color) => {
+    const bg = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    bg.translate(cx, cy, cz);
+    const p = bg.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); col.push(k.r, k.g, k.b); }
+    bg.dispose();
+  };
+  const yTop = 1.0 * M, yChine = -0.3 * M, yKeel = -0.65 * M;
+  // stations from the transom (-1) to the stem (+1): x share of the half length, beam share, the sheer's rise toward the bow
+  const ST: Array<[number, number, number]> = [[-1, 0.88, 0], [-0.55, 0.98, 0.02], [-0.05, 1, 0.08], [0.4, 0.92, 0.2], [0.7, 0.66, 0.36], [0.9, 0.34, 0.5], [1, 0.03, 0.58]];
+  const wlK = (top: number) => 1 - 0.3 * (top / (top - yChine));   // hull half beam at the waterline, as a share of the sheer's (the side is a straight line gunwale to chine)
+  type Sec = { x: number; w: number; top: number; gt: THREE.Vector3[]; gs: THREE.Vector3[]; wl: THREE.Vector3[]; ch: THREE.Vector3[]; kl: THREE.Vector3 };
+  const secs: Sec[] = ST.map(([sx, bf, rise]) => {
+    const x = sx * hl, w = hb * bf, top = yTop + rise * M, ts = 0.2 * M / (top - yChine), tw = top / (top - yChine);
+    const at = (t: number, s: number) => V(x, top + (yChine - top) * t, s * w * (1 - 0.3 * t));
+    return { x, w, top, gt: [at(0, -1), at(0, 1)], gs: [at(ts, -1), at(ts, 1)], wl: [at(tw, -1), at(tw, 1)], ch: [at(1, -1), at(1, 1)], kl: V(x, yKeel, 0) };
+  });
+  for (let i = 0; i < secs.length - 1; i++) {
+    const A = secs[i], C = secs[i + 1];
+    for (const s of [0, 1]) {
+      const out = V(0, 0, s ? 1 : -1), outLow = V(0, -0.8, s ? 1 : -1);
+      quad(A.gt[s], C.gt[s], C.gs[s], A.gs[s], stripe, out);        // the white cove stripe under the rail
+      quad(A.gs[s], C.gs[s], C.wl[s], A.wl[s], hull, out);          // topsides
+      quad(A.wl[s], C.wl[s], C.ch[s], A.ch[s], bottom, outLow);     // bottom paint, above the chine
+      quad(A.ch[s], C.ch[s], C.kl, A.kl, bottom, outLow);
+    }
+    quad(A.gt[0], C.gt[0], C.gt[1], A.gt[1], deck, V(0, 1, 0));     // the deck, closed from rail to rail
+  }
+  const T = secs[0], back = V(-1, 0, 0);
+  quad(T.gt[0], T.gt[1], T.gs[1], T.gs[0], stripe, back); quad(T.gs[0], T.gs[1], T.wl[1], T.wl[0], hull, back);
+  quad(T.wl[0], T.wl[1], T.ch[1], T.ch[0], bottom, back); tri(T.ch[0], T.ch[1], T.kl, bottom, back);   // the transom
+  const yd = yTop, cabX0 = -0.3 * hl, cabX1 = 0.38 * hl, cabW = B * 0.66, cabH = 1.55 * M;
+  // the house: white walls, a band of dark windows on each side and across the front, a hardtop that runs aft over the cockpit on four posts
+  bx(cabX1 - cabX0, cabH, cabW, (cabX0 + cabX1) / 2, yd + cabH / 2, 0, house);
+  for (const s of [-1, 1]) bx((cabX1 - cabX0) * 0.8, 0.5 * M, 0.04 * M, (cabX0 + cabX1) / 2 - 0.05 * M, yd + 1.0 * M, s * (cabW / 2 + 0.015 * M), glass);
+  bx(0.04 * M, 0.5 * M, cabW * 0.86, cabX1 + 0.015 * M, yd + 1.0 * M, 0, glass);
+  const roofX0 = -0.62 * hl, roofX1 = cabX1 + 0.25 * M, roofW = B * 0.8;
+  bx(roofX1 - roofX0, 0.1 * M, roofW, (roofX0 + roofX1) / 2, yd + cabH + 0.05 * M, 0, roofC);
+  for (const s of [-1, 1]) bx(0.08 * M, cabH, 0.08 * M, roofX0 + 0.12 * M, yd + cabH / 2, s * (roofW / 2 - 0.1 * M), house);
+  bx(0.06 * M, 2.4 * M, 0.06 * M, 0.0, yd + cabH + 0.1 * M + 1.2 * M, 0, steel);                 // mast
+  bx(0.06 * M, 0.06 * M, 1.1 * M, 0.0, yd + cabH + 0.1 * M + 1.8 * M, 0, steel);                 // radar bar
+  bx(1.3 * M, 0.34 * M, 2.1 * M, -hl + 1.0 * M + 0.35 * M, yd + 0.17 * M, 0, seat);              // the cockpit's bench across the transom
+  bx(0.9 * M, 0.06 * M, B * 0.8, -hl - 0.45 * M, 0.02 * M, 0, deck);                              // swim platform, just above the water
+  for (const s of [-1, 1]) for (const fx of [-0.5, 0.0, 0.5]) bx(0.16 * M, 0.5 * M, 0.16 * M, fx * hl, yd - 0.15 * M, s * (secs[2].w * 0.83 + 0.16 * M), fender);   // fenders on both flanks
+  bx(0.05 * M, 0.5 * M, 0.05 * M, 0.78 * hl, yd + 0.25 * M, 0, steel);                            // bow pulpit post
+  // a pale foam collar at the waterline, opaque vertex color in the same mesh (no extra draw call or shadow caster)
+  const foam = new THREE.Color(0xe4eeee), foamFar = new THREE.Color(0x93aab2), fy = 0.03 * M, up0 = V(0, 1, 0);
+  for (let i = 0; i < ST.length - 1; i++) {
+    const a = secs[i], c = secs[i + 1], ia = a.w * wlK(a.top), ic = c.w * wlK(c.top);
+    for (const s of [-1, 1]) quad(V(a.x, fy, s * ia * 0.95), V(c.x, fy, s * ic * 0.95), V(c.x, fy, s * (ic + 0.3 * M)), V(a.x, fy, s * (ia + 0.35 * M)), foam, up0);
+  }
+  // (moored: no long wake, only a little wash astern where the propellers idle)
+  const w0 = hb * 0.55;
+  quad(V(-hl, fy, -w0), V(-hl, fy, w0), V(-hl - 1.3 * M, fy, w0 * 1.05), V(-hl - 1.3 * M, fy, -w0 * 1.05), foamFar, up0);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, kitMaterial('boat_paint'));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  g.add(mesh);
+  g.userData.kind = 'harbor_boat';
   return g;
 }
 
@@ -173,7 +271,7 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
   const g = p.finish();
   g.userData.chimneyTop = null;
   g.userData.keep = ['frame', 'foundation', 'deck'];
-  // boats: one per slip, alongside the deck on both sides near the water end (the marina's along the finger berths, bigger ones on the T-head)
+  // boats: one per slip, alongside the deck on both sides near the water end (the marina's along the finger berths; its harbor boat lies along the T-head)
   const boats: Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet: boolean }> = [];
   const slips = marina ? 6 : 2;
   for (let i = 0; i < slips; i++) {
@@ -185,11 +283,20 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
     b.visible = false;
     g.add(b);
     // a berth whose water is too shallow to float the hull (the bed under it is within a hand of the surface) is dry: its boat is in the shed, not drawn on the sand
-    const L = (kind === 'skiff' ? 4.9 : 3.7) * M, bx = b.position.x;
+    const L = (kind === 'skiff' ? 5.2 : 4.0) * M, bx = b.position.x;
     const wet = [-0.5, 0, 0.5].every(k => gnd(bx, z + k * L) < -0.3 * M);
     boats.push({ g: b, kind, wet });
   }
   g.userData.boats = boats;
+  // the marina's harbor boat: a 32 ft cruiser moored along the T-head's water face (parallel to it, a fender's width off the deck edge); the world shows it when the harbor is busy
+  if (marina) {
+    const hb = harborBoatGroup(Math.floor(seed)), bz = -hd - 2.15 * M, hbL = 9.8 * M;
+    hb.position.set(0, -0.02 * M, bz);
+    hb.visible = false;
+    g.add(hb);
+    const wet = [-0.5, 0, 0.5].every(k => [-1.5 * M, 0, 1.5 * M].every(dz => gnd(k * hbL, bz + dz) < -0.9 * M));
+    g.userData.harbor = { g: hb, wet };
+  }
   g.userData.wetPiles = wetPiles;   // (pier-local x, z of every pile standing in water: the water shader rings them)
   return g;
 }
