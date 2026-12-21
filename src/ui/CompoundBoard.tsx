@@ -8,6 +8,7 @@ import { Clamp, Group, Hint } from './hud/common';
 import { WaveCard } from './WaveClock';
 import { useSpendGuard } from './hud/useSpendGuard';
 import { orderCost, prices } from '../sim/economy';
+import { AgingPanel } from './AgingPanel';
 import { FeedCard } from './felt/FeedCard';
 import { DIM, FS, LINE, TONE, btn, miniBtn } from './hud/style';
 
@@ -72,6 +73,7 @@ export function BoardBody({ page = 'all', onClose, onSide }: { page?: BoardPage;
       <div style={{ fontSize: FS.fine, color: DIM, paddingTop: 2 }}>Only what is on the place now: nothing grown, bought or delivered. Hover a row for what it counts.</div>
     </Group>
     {b.allClear && <Hint more="Power, water, food, defense and morale are all fine, nothing threatens the place and nothing waits on you. The board looks again each day.">Nothing needs you today.</Hint>}
+    <AgingPanel />
     {b.size && <Group id="board.size" title="Size of the place" extra={b.size.stage} defaultOpen={b.size.tone !== 'good'}>{item({ id: 'size', text: b.size.text, tone: b.size.tone })}</Group>}
     {b.threats.length > 0 && <Group id="board.threats" title="Threats" extra={String(b.threats.length)}>{b.threats.map(item)}</Group>}
     {b.decisions.length > 0 && <Group id="board.decisions" title="Waiting on you" extra={String(b.decisions.length)}>{b.decisions.map(item)}</Group>}

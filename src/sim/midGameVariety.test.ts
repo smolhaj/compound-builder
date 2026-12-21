@@ -80,7 +80,7 @@ describe('a kind that came lately is rolled far less often', () => {
   it('sets `last` when it rolls, and a recent peddler is outweighed', () => {
     const picks = (recent: boolean): number => {
       let peddler = 0, n = 0;
-      for (let d = 0; d < 60; d++) {
+      for (let d = 0; d < 240; d++) { // a wider sweep: one more all-season card (the stray cat) moved the 60-seed sample across its line by chance
         const g = world(); g.site = { ...g.site, region: 'appalachia' };
         const base = Math.floor(g.disaster.hitAt) + 100; g.clock.t = base + 0.5;
         for (let k = 0; k < 400 && calendarOf(g.clock).doy !== 215; k++) g.clock.t += 1;
@@ -152,9 +152,9 @@ describe('save', () => {
 });
 
 describe('the quiet between eras', () => {
-  it('seasonal cards come once the first era has closed and the next hit is still ahead; never before the first hit', () => {
-    const count = (era: number, afterHit: boolean): number => {
-      const g = newGame(4, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', difficulty: 'standard' }); stocked(g);
+  it('seasonal cards come once the first era has closed and the next hit is still ahead; never before the first hit on Hardcore', () => {
+    const count = (era: number, afterHit: boolean, diff: 'standard' | 'hardcore' = 'standard'): number => {
+      const g = newGame(4, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', difficulty: diff }); stocked(g);
       g.lineage.era = era; g.disaster.tracks.law = 1;
       if (afterHit) { g.disaster.hitAt = 100; g.disaster.warnAt = 90; g.clock.t = 100; }
       else { g.disaster.hitAt = 100 + 4 * 365; g.disaster.warnAt = g.disaster.hitAt - 30; g.clock.t = 100 + 200; }
@@ -162,7 +162,8 @@ describe('the quiet between eras', () => {
       for (let d = 0; d < 400; d++) { g.clock.t += 1; const e = gateDay(g); if (e || g.gate.pending) { n++; g.gate.pending = null; stocked(g); } }
       return n;
     };
-    expect(count(1, false)).toBe(0);
+    // (Cozy and Standard get the slow, friendly peace-year road visits since docs/depth/cozy_years.md; Hardcore stays silent before the first hit)
+    expect(count(1, false, 'hardcore')).toBe(0);
     expect(count(2, false)).toBeGreaterThanOrEqual(6);
   });
 });

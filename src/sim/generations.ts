@@ -19,6 +19,8 @@ import type { Person } from './family';
 import { closeness, mindOf, psyOf } from './mind';
 import { levelFor, practice, SKILL_NAME, type Practiced } from './skills';
 import { mulberry32, pick } from './rng';
+import { familyLabel } from './words';
+import { ledgerOf, recordFavor } from './neighborLedger';
 import { ageYears, allDogs, canLetGo, stageOf, type Dog } from './pets';
 
 export const GEN = {
@@ -26,6 +28,7 @@ export const GEN = {
   chorePractice: 0.25, choreFrom: 8, choreSay: 40,
   fearBelow: 13, fearLeft: 40, fearCalm: 2.5, fearElder: 3.2, fearAlone: 0.7, fearAloneStress: 1, fearFatigue: 1.5, fearStrainMax: 60, fearTiredMax: 65, fearCooldown: 60,
   eyesFrom: 68, eyesSpan: 10, frailFrom: 66, frailPerYear: 5, frailSick: 15, fallPerDay: 0.004, carerCut: 0.25, carerFatigue: 1.5, carerAge: 14, carerStressMax: 60, carerTiredMax: 65, aloneSay: 30,
+  loneDisp: 20, loneBase: 0.4, loneDispGain: 0.4, loneMaxKm: 4, loneFavor: 30, loneSevCut: 0.5,
   caneAt: 40, caneCut: 0.6, sayAids: 3650,
   dogLetGoSay: 60,
   teachHours: 0.4, teachSay: 90, teachLevel: 5,
@@ -54,6 +57,17 @@ const here = (s: GameState, id: string): boolean => { const n = s.personState.fi
 const stateOf = (s: GameState, id: string) => s.personState.find(x => x.id === id);
 const standard = (s: GameState): boolean => (s.disaster.difficulty ?? 'standard') === 'standard';
 const hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+/** An elder with nobody else in the household (the whole place is just them). */
+export const livesAlone = (s: GameState, e: Person): boolean => !s.people.some(q => q.id !== e.id && here(s, q.id));
+/** The neighbor most likely to look in on a lone elder: home, within a short drive, on speaking terms and with no grudge; the warmest and nearest first. */
+export function lookoutFor(s: GameState): { id: string; name: string; p: number } | null {
+  const L = ledgerOf(s);
+  const c = s.neighbors.filter(n => n.status === 'home' && n.members > 0 && n.km <= GEN.loneMaxKm && n.disposition >= GEN.loneDisp && (L.houses[n.id]?.grudge ?? 0) === 0)
+    .sort((a, b) => (b.disposition - b.km * 5) - (a.disposition - a.km * 5) || (a.id < b.id ? -1 : 1));
+  const n = c[0]; if (!n) return null;
+  const p = Math.min(0.9, GEN.loneBase + GEN.loneDispGain * (n.disposition / 100) + ((L.houses[n.id]?.credit ?? 0) >= 60 ? 0.1 : 0));
+  return { id: n.id, name: n.name, p };
+}
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
 /** Year in the chronicle, at most a few lines a year from this module. */
@@ -134,15 +148,23 @@ function eldersDay(s: GameState, G: Generations, day: number, r: () => number, o
       practice(s, carer.id, 'medic', 0.15);
       G.cared[e.id] = { day, by: carer.id };
     } else if (quiet(G, `alone:${e.id}`, day, GEN.aloneSay)) {
-      say(s, G, out, `Nobody has had an hour for ${name} this month, and the steps are steep. A fall now would be a long one.`, null);
+      say(s, G, out, livesAlone(s, e) ? (lookoutFor(s) ? `${name} is on their own out here. ${familyLabel(lookoutFor(s)!.name).replace(/^the/, 'The')} down the road might look in if you keep on good terms.` : `${name} is on their own out here with no neighbor near enough to look in. A fall now would be a long one.`) : `Nobody has had an hour for ${name} this month, and the steps are steep. A fall now would be a long one.`, null);
     }
     // a fall
     const near = (G.cared[e.id]?.day ?? -9) === day;
     const odds = GEN.fallPerDay * (frailty(s, e) / 100) * (eyesFailing(e) && !aid.glasses ? 1.5 : 1) * (aid.cane ? GEN.caneCut : 1) * (near ? GEN.carerCut : 1);
     if (r() < odds) {
-      const hard = frailty(s, e) >= 60 && r() < 0.3;
-      stateOf(s, e.id)!.needs.hurt.push({ what: hard ? 'a fall (hip)' : 'a fall', sev: hard ? 45 : 18 });
-      say(s, G, out, near ? `${name} went down on the porch step, and ${s.people.find(q => q.id === G.cared[e.id].by)?.first ?? 'someone'} was there to catch most of it.` : `${name} fell in the yard and lay there a while before anyone came.`, 'home');
+      let hard = frailty(s, e) >= 60 && r() < 0.3;
+      // a lone elder: a neighbor may happen by (own seeded draw, so households that are not alone draw nothing new)
+      const alone = !near && livesAlone(s, e);
+      const look = alone ? lookoutFor(s) : null;
+      const found = !!look && mulberry32((hash(`${e.id}:fall:${day}`) ^ s.seed) >>> 0)() < look.p;
+      if (found) hard = false;
+      const sev = hard ? 45 : 18;
+      stateOf(s, e.id)!.needs.hurt.push({ what: hard ? 'a fall (hip)' : 'a fall', sev: found ? Math.round(sev * GEN.loneSevCut) : sev });
+      if (found) { recordFavor(s, look!.id, -GEN.loneFavor); say(s, G, out, `${name} fell in the yard. ${familyLabel(look!.name).replace(/^the/, 'The')} happened by within the hour, got ${name} up and sat a while. The family owes them one.`, 'home'); }
+      else if (alone) say(s, G, out, `${name} fell in the yard and lay there until evening with nobody to call.${look ? '' : ' No neighbor close enough or friendly enough to look in.'}`, 'home');
+      else say(s, G, out, near ? `${name} went down on the porch step, and ${s.people.find(q => q.id === G.cared[e.id].by)?.first ?? 'someone'} was there to catch most of it.` : `${name} fell in the yard and lay there a while before anyone came.`, 'home');
     }
     // what they know goes down a generation
     const known = bestKnown(s, e);
@@ -302,7 +324,8 @@ export function generationNote(s: GameState, p: Person): string | null {
     const near = (G?.cared[p.id]?.day ?? -9) >= dayIndex(s.clock.t) - 1;
     const a = aidsOf(s)[p.id];
     const needs = [eyesFailing(p) ? (a?.glasses ? 'reads with glasses' : 'eyes failing, no glasses') : '', frailty(s, p) >= GEN.caneAt ? (a?.cane ? 'uses a cane' : 'no cane') : ''].filter(Boolean);
-    return `${needs.length ? needs.join(', ') + ' · ' : ''}${near ? 'someone is near' : 'nobody near'}`;
+    const lone = livesAlone(s, p) ? (lookoutFor(s) ? 'lives alone, a neighbor may look in' : 'lives alone, nobody to call') : '';
+    return `${needs.length ? needs.join(', ') + ' · ' : ''}${lone || (near ? 'someone is near' : 'nobody near')}`;
   }
   return null;
 }

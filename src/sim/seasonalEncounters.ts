@@ -27,6 +27,7 @@ import { recordFavor } from './neighborLedger';
 import { familyLabel } from './words';
 import { diffOf } from './difficulty';
 import { readKit } from './tools';
+import { CATS, resolveLetGo, resolveStray, strayWelcome } from './catCare';
 import { buildFolk, folkOpts, folkWeights, isFolk, resolveFolk, type FolkId } from './folkChains';
 
 export type SeasonalId =
@@ -36,6 +37,8 @@ export type SeasonalId =
   | 'seed_swap' | 'wandering_smith' | 'barn_raising' | 'ice_cutters' | 'bee_swarm' | 'smith_returns'
   // mid-game variety (2026-12-05): six more cards so a year of peace does not show the same four twice
   | 'stray_heifer' | 'canning_bee' | 'woodcutters' | 'first_frost' | 'road_fiddlers' | 'stuck_truck'
+  // cats (2026-12-09): a stray at the barn, and the hard card for a pet that is suffering (sim/catCare.ts)
+  | 'stray_cat' | 'pet_letgo'
   // neighbor and stranger chains (2026-12-08, sim/folkChains.ts, Standard only)
   | FolkId;
 
@@ -78,6 +81,8 @@ export const SEASONAL = {
   SETTLE: 45,
   /** A kind that came within this many days is rolled at RECENT_K of its weight (it still comes when it is the only kind in season). */
   RECENT_DAYS: 300, RECENT_K: 0.15,
+  /** Peace-year road visits (docs/depth/cozy_years.md): the first is no sooner than this day, and the gap between visits is this many times longer than after the hit. */
+  PEACE_FROM: 30, PEACE_GAP_K: 2.2,
 } as const;
 /** The switch the before/after harnesses flip (SEASONAL_OFF=1 in a Node run turns the new cards off). */
 export const SEASONAL_SWITCH = { on: !((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SEASONAL_OFF === '1') };
@@ -88,6 +93,18 @@ export const SEASONAL_SWITCH = { on: !((globalThis as { process?: { env?: Record
  * (never a raid, a wave or a threat) come through that quiet too. Before the first hit nothing changes.
  */
 export const quietBetweenEras = (s: GameState): boolean => (s.lineage?.era ?? 1) >= 2 && (!s.disaster.kind || s.clock.t < s.disaster.hitAt);
+
+/**
+ * Peace-year road visits (docs/depth/cozy_years.md). The gate used to be shut to every seasonal card until the collapse (or era 2), so years 1 to 3
+ * of a Cozy or Standard game brought no trader, no stranger and no work crew up the road. Now the low-stakes ones come, slowly (never a hostile
+ * party, never the neighbor and stranger chains), while the law works and the warning signs are not up. Hardcore keeps its silence.
+ */
+export const PEACE_SAFE: ReadonlySet<SeasonalId> = new Set<SeasonalId>([
+  'peddler', 'peddler_returns', 'seed_swap', 'wandering_smith', 'smith_returns', 'harvest_hands', 'hands_return', 'canning_bee', 'woodcutters',
+  'road_fiddlers', 'stuck_truck', 'bee_swarm', 'ice_cutters', 'first_frost',
+]);
+export const peaceRoadOpen = (s: GameState): boolean =>
+  (s.disaster.difficulty ?? 'standard') !== 'hardcore' && s.disaster.phase === 'peace' && s.disaster.tracks.law >= 0.5 && dayIndex(s.clock.t) >= SEASONAL.PEACE_FROM && !quietBetweenEras(s);
 
 export const STANCE_OF_OPT: readonly Stance[] = ['opt_a', 'opt_b', 'opt_c'];
 /** The answer an encounter's stance picks (the last answer is `turn_away`). */
@@ -111,11 +128,11 @@ const CROP: Partial<Record<RegionId, string>> = { plains: 'the wheat', upper_mid
 const FLOOD: Partial<Record<RegionId, string>> = { desert: 'a flash flood took out the dip in the road', hill_country: 'a flash flood took out the low-water crossing', pnw: 'the rain took out the culvert', appalachia: 'the creek took the road at the ford', mountain_west: 'the snowmelt took out the culvert' };
 
 type BaseId = 'harvest_hands' | 'winter_walkers' | 'washout' | 'peddler' | 'fall_hunters';
-type ExtraId = 'seed_swap' | 'wandering_smith' | 'barn_raising' | 'ice_cutters' | 'bee_swarm' | 'stray_heifer' | 'canning_bee' | 'woodcutters' | 'first_frost' | 'road_fiddlers' | 'stuck_truck';
+type ExtraId = 'seed_swap' | 'wandering_smith' | 'barn_raising' | 'ice_cutters' | 'bee_swarm' | 'stray_heifer' | 'canning_bee' | 'woodcutters' | 'first_frost' | 'road_fiddlers' | 'stuck_truck' | 'stray_cat';
 const DAY_RANGE: Record<BaseId | ExtraId, [number, number]> = {
   harvest_hands: [240, 320], winter_walkers: [335, 424], washout: [60, 150], peddler: [190, 262], fall_hunters: [268, 345],
   seed_swap: [40, 100], wandering_smith: [275, 335], barn_raising: [150, 205], ice_cutters: [366, 425], bee_swarm: [125, 175],
-  stray_heifer: [95, 150], canning_bee: [205, 262], woodcutters: [262, 320], first_frost: [255, 300], road_fiddlers: [352, 425], stuck_truck: [50, 100],
+  stray_heifer: [95, 150], canning_bee: [205, 262], woodcutters: [262, 320], first_frost: [255, 300], road_fiddlers: [352, 425], stuck_truck: [50, 100], stray_cat: [0, 400],
 };
 /** How much each region sees of each extra card (1 where unlisted). Ice is cut where ponds freeze hard; swarms and barn-raisings are everywhere. */
 const EXTRA_WEIGHT: Record<ExtraId, Partial<Record<RegionId, number>>> = {
@@ -129,9 +146,10 @@ const EXTRA_WEIGHT: Record<ExtraId, Partial<Record<RegionId, number>>> = {
   woodcutters: { north_woods: 1.6, appalachia: 1.3, mountain_west: 1.3, new_england: 1.3, pnw: 1.3, upper_midwest: 1.2, plains: 0.4, desert: 0.2 },
   first_frost: { desert: 0.2, hill_country: 0.4, pnw: 0.7, north_woods: 1.3, upper_midwest: 1.2, mountain_west: 1.2 },
   road_fiddlers: { appalachia: 1.5, ozarks: 1.4, hill_country: 1.2, new_england: 1.1, rust_belt: 0.8 },
+  stray_cat: {},
   stuck_truck: { mountain_west: 1.3, north_woods: 1.3, upper_midwest: 1.3, new_england: 1.3, pnw: 1.2, hill_country: 0.3, desert: 0 },
 };
-const EXTRA: readonly ExtraId[] = ['seed_swap', 'wandering_smith', 'barn_raising', 'ice_cutters', 'bee_swarm', 'stray_heifer', 'canning_bee', 'woodcutters', 'first_frost', 'road_fiddlers', 'stuck_truck'];
+const EXTRA: readonly ExtraId[] = ['seed_swap', 'wandering_smith', 'barn_raising', 'ice_cutters', 'bee_swarm', 'stray_heifer', 'canning_bee', 'woodcutters', 'first_frost', 'road_fiddlers', 'stuck_truck', 'stray_cat'];
 const inRange = (doy: number, [a, b]: [number, number]) => (doy >= a && doy <= b) || (b > 365 && doy + 365 <= b);
 
 /** Trouble costs more on a harder level; Cozy has none (no theft, no hurt). */
@@ -300,6 +318,17 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
           ['Box it and hive it', 'Costs an afternoon and a cardboard box. Gets a nucleus colony of bees (free).'],
           ['Call a beekeeper neighbor', 'Costs nothing. They come and take it, and think well of you.'],
           ['Let it go', 'Costs nothing. They leave by evening.'],
+        ],
+      });
+    }
+    case 'pet_letgo': throw new Error('the let-go card is made by sim/catCare.letGoCard, not rolled');
+    case 'stray_cat': {
+      return base('A thin cat in the barn', ['A gray-and-white cat is sitting on a hay bale watching the door, ribs showing under the fur, one ear notched. It has been here a while; there are tracks in the dust.', 'It is not asking for much. It will not be vaccinated, wormed or fixed, and nobody will tell you what it has had.'], 1, {
+        kicker: 'Something small and hungry', foot: false,
+        opts: [
+          ['Take it in', 'Costs nothing now. Gets a cat that keeps mice off the sacks (a third fewer losses), and a pet to feed and doctor: it arrives unvaccinated, may be sick, and ages like any pet.'],
+          ['Set out a dish and see', 'Costs 1 canned. About half the time it stays; otherwise it moves on.'],
+          ['Shoo it off', 'Costs nothing.'],
         ],
       });
     }
@@ -621,6 +650,16 @@ const ANSWERS: Record<Exclude<SeasonalId, FolkId>, Answer[]> = {
     (s) => { for (const n of homeNeighbors(s)) disp(s, n.id, 2); return out('The beekeeper comes', 'A neighbor in a veil takes it in ten minutes and says it is a good clean swarm.', 'good', ['A neighbor is glad you called.']); },
     () => out('Gone by evening', 'The beard thins, lifts and drifts over the ridge.', 'mixed'),
   ],
+  stray_cat: [
+    (s, _e, _c, r) => resolveStray(s, 0, r),
+    (s, _e, _c, r) => resolveStray(s, 1, r),
+    (s, _e, _c, r) => resolveStray(s, 2, r),
+  ],
+  pet_letgo: [
+    (s, _e, c, r) => resolveLetGo(s, c.who ?? '', 0, r),
+    (s, _e, c, r) => resolveLetGo(s, c.who ?? '', 1, r),
+    (s, _e, c, r) => resolveLetGo(s, c.who ?? '', 2, r),
+  ],
   stray_heifer: [
     (s, _e, c, r) => {
       disp(s, c.nid, 9); if (c.nid) recordFavor(s, c.nid, 60);
@@ -799,6 +838,7 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
   const hit = !!s.disaster.kind && s.clock.t >= s.disaster.hitAt;
   const crowd = hit ? 1 + 0.6 * (1 - s.disaster.tracks.law) : 1;
   const out: Array<[SeasonalId, number]> = [];
+  const peace = peaceRoadOpen(s);
   BASE.forEach((id, k) => {
     if (!inRange(doy, DAY_RANGE[id as BaseId])) return;
     let x = w[k];
@@ -812,10 +852,11 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
     let x = EXTRA_WEIGHT[id][s.site.region] ?? 1;
     if (id === 'barn_raising' && !homeNeighbors(s).length) x = 0;
     if (id === 'bee_swarm' && hit) x *= 0.8;
+    if (id === 'stray_cat') { if (!strayWelcome(s)) continue; x *= CATS.STRAY_WEIGHT / 0.7; }
     if (x > 0) out.push([id, x * 0.7]);
   }
-  out.push(...folkWeights(s, doy));
-  return out;
+  if (!peace) out.push(...folkWeights(s, doy));
+  return peace ? out.filter(([id]) => PEACE_SAFE.has(id)) : out;
 }
 
 /**
@@ -825,7 +866,8 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
  */
 export function seasonalDay(s: GameState, day: number): Encounter | null {
   if (!SEASONAL_SWITCH.on || !SEASONAL.enabled) return null;
-  if (!quietBetweenEras(s) && day < Math.floor(s.disaster.hitAt) + SEASONAL.SETTLE) return null;
+  const peace = peaceRoadOpen(s);
+  if (!quietBetweenEras(s) && !peace && day < Math.floor(s.disaster.hitAt) + SEASONAL.SETTLE) return null;
   const st = seasonalOf(s);
   st.chains = st.chains.filter(c => day <= c.due + SEASONAL.STALE);
   const r = rngFor(s, day, 1);
@@ -838,7 +880,7 @@ export function seasonalDay(s: GameState, day: number): Encounter | null {
     (st.last ??= {})[c.id] = day;
     return build(s, c.id, day, c, r);
   }
-  const k = diffOf(s.disaster).cadence;
+  const k = diffOf(s.disaster).cadence * (peace ? SEASONAL.PEACE_GAP_K : 1);
   if (st.next < 0) { st.next = day + Math.round(SEASONAL.GAP * k * (0.5 + r())); return null; }
   if (day < st.next) return null;
   const { doy } = calendarOf(s.clock);
@@ -866,10 +908,13 @@ export const SEASONAL_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['Neighbors cutting ice', 'Deep winter, in the north.', 'Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road.'],
   ['A swarm in the orchard', 'Late spring.', 'Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go.'],
   ['A strange heifer in the pasture', 'Spring, most often on plains and farm country, if a neighbor is home.', 'Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes round), or let her wander. A neighbor remembers it later.'],
+  ['A thin cat in the barn', 'Any season, Standard only, while the place keeps fewer than four cats.', 'Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off.'],
+  ['A pet that is suffering', 'Standard only, after five days of a dog or a cat (not old) badly sick or hurt.', 'Let it go (a vet\'s bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier).'],
   ['A canning bee on the porch', 'Late summer, most often in the hills and the South.', 'Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck.'],
   ['Woodcutters with a splitter', 'Fall, most often in timber country.', 'Buy a cord, work the splitter for a share, trade 2 hardware for two cords, or wave them on.'],
   ['Frost tonight', 'Fall, before the first hard freeze.', 'Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come.'],
   ['A fiddle and a banjo on the road', 'Deep winter, most often in the hills.', 'A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on.'],
   ['A truck buried to the axles', 'Late winter, in the north and the mountains, in mud season.', 'Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it.'],
+  ['Visitors in the quiet years', 'Cozy and Standard, from the second month of peace, a few times a year, before the warning signs.', 'The friendly ones only (a peddler, a smith, hands for the harvest, a canning bee, woodcutters, fiddlers, a truck in the mud, a swarm, ice, a frost) come up the county road, about three or four a year, each with its cost stated and a free way to decline. Hunters, strangers on foot and neighbor chains wait for the collapse. Hardcore has none.'],
   ['Cards that come back', 'A season or a year later.', 'The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell.'],
 ];
