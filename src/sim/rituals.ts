@@ -30,6 +30,7 @@ import { FOOD_CATS, pantryKcal } from './pantry';
 import { hostileAtGate } from '../game/livestock/livestockPlan';
 import { collapseProgress, homeSafety, homeSafetyInput } from '../game/atmosphere/homeSafety';
 import { isMark, openDamage } from './raidDamage';
+import { lossesOf } from './grief';
 
 export type RitualKind = 'dinner' | 'fireside' | 'play';
 export const RITUAL_KINDS: readonly RitualKind[] = ['dinner', 'fireside', 'play'];
@@ -255,9 +256,14 @@ export function ritualCaption(s: GameState): { text: string; tone: 'good' | 'war
   const r = ritualsOf(s);
   if (r.calm < ALERT_BELOW) return { text: 'Eating in shifts after the breach: nobody sits down together while the place feels unsafe.', tone: 'warn' };
   if (r.calm < CALM_MIN) return { text: 'The family is wary: dinner is quick and quiet, and the evenings are short.', tone: 'warn' };
+  // (playthru 82) two teenagers died in the first weeks of a Hardcore start and the panel still said "it steadies everyone" and offered a photo of "everyone"
+  if (lossesOf(s).some(l => s.clock.t - l.at < GRIEF_TABLE_DAYS && s.personState.find(q => q.id === l.id)?.needs.left !== true)) return { text: 'There is an empty chair at the table. Nobody feels like a fireside tonight; sit together anyway.', tone: 'warn' };
   if (!tableSet(s)) return { text: 'No plate for everyone tonight: the table is bare, so the family eats where it can.', tone: 'warn' };
   return { text: r.streak >= 3 ? `Dinner together tonight, ${r.streak} days running. Fireside and play after: it steadies everyone.` : 'Dinner together tonight. Fireside and play after: it steadies everyone.', tone: 'good' };
 }
+
+/** Days after a death the table stays quiet (no "steadies everyone" line, no photo offer). */
+const GRIEF_TABLE_DAYS = 30;
 
 /** Dusk, when the table is lit and the family is in (hours, clock time). */
 export const DUSK_HOURS: readonly [number, number] = [17, 21];

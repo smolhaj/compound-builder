@@ -40,6 +40,7 @@ export async function play(A) {
     const prim = page.locator('[data-testid=todo-primary]');
     if (await prim.count()) { const t = await prim.first().innerText().catch(() => ''); if (await prim.first().isEnabled().catch(() => false)) { await prim.first().click({ timeout: 2000 }).catch(() => {}); note(`d${s.day} PRIMARY: ${t.replace(/\n/g, ' ')}`); await page.waitForTimeout(500); } }
     await click(/^Place all$/);
+    if (await page.evaluate(() => !!window.__cb.game.getState().tool)) { note(`d${s.day} TOOL still armed after the card's button: Esc (a player cancels it)`); await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
     if (await page.getByText(/Esc to cancel/).count()) { note(`d${s.day} TOOL ARMED after primary: ${(await txt()).slice(0, 120)}; pressing Esc (a player would finish the line or cancel)`); await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
     for (const re of [/Order what the plans need|Order and hire a crew/, /^Hire a crew/, /^Fix the basics/]) {
       const b = page.getByRole('button', { name: re });
@@ -51,12 +52,14 @@ export async function play(A) {
     }
     const wa = page.locator('[data-testid=week-ask]'); if (await wa.count()) { const t = (await wa.first().innerText()).replace(/\n+/g, ' | '); if (!seen.has(t)) { seen.add(t); note(`d${s.day} WEEKASK: ${t.slice(0, 400)}`); } }
   };
+  let lastDead = 0;
   const marks = [1, 7, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 365, 400, 450, 500, 550, 600, 650, 700, 730, 780, 830, 880, 930, 980, 1030, 1095]; let mi = 0, lastLog = -1;
-  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Take them in/, /^Open the house/] : c.pendKind === 'trader' ? [/^Trade/] : [/^Hold on/, /^Open the house/, /^Parley/, /^Warn off/, /^Defend/], shotGate: () => true };
+  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Take them in/, /^Open the house/] : c.pendKind === 'trader' ? [/^Trade/] : c.pendKind === 'gang' ? [/^Defend/, /^Parley/] : [/^Hold on/, /^Open the house/, /^Let them stay/, /^Send them on/, /^Parley/, /^Warn off/, /^Defend/], shotGate: () => true };
   await page.evaluate(() => window.__cb.game.getState().setSpeed(0));
   for (let it = 0; it < 500; it++) {
     const s = await st(); if (s.day >= 365 * YEARS + 1 || (s.ending && !s.continued)) break;
     await player(s);
+    if (s.dead > lastDead) { lastDead = s.dead; note(`DEATH d${s.day} (dead ${s.dead}): LOG ` + (await page.evaluate(() => (window.__cb.game.getState().game.log ?? []).slice(-8).map(l => l.text).join(' // ')))); await shot(`d${s.day}-death`); }
     if (s.day - lastLog >= 21) {
       lastLog = s.day; await page.mouse.move(640, 300);
       note(`STATE d${s.day} $${s.money} built ${s.built}/${s.planned} alive ${s.alive}/${s.total} morale ${s.morale} health ${s.health} hunger ${s.hunger} dead ${s.dead} left ${s.left} gate ${s.pendKind}`);
@@ -66,14 +69,14 @@ export async function play(A) {
     if (s.day >= 40 && !globalThis.__pk1) { globalThis.__pk1 = 1; for (const [id, k] of [['Supplies', 's'], ['Family', 'f'], ['Projects', 'p']]) { await page.keyboard.press(k); await page.waitForTimeout(600); await shot(`d${s.day}-${id}`); note(`d${s.day} ${id.toUpperCase()}: ` + (await txt()).slice(0, 1100)); await clipLint('open-' + id); await page.keyboard.press('Escape'); await page.waitForTimeout(300); } }
     if (s.day >= 120 && !globalThis.__fort) { globalThis.__fort = 1;
       const r = await page.evaluate(() => { const cb = window.__cb, G = cb.game, c = cb.world.camp, out = {};
-        for (const [kind, pts] of [['wood_fence', [[c.x - 18, c.z - 14], [c.x + 18, c.z - 14], [c.x + 18, c.z + 16], [c.x - 18, c.z + 16], [c.x - 18, c.z - 14]]], ['moat', [[c.x - 24, c.z + 22], [c.x + 24, c.z + 22]]]]) {
+        for (const [kind, pts] of [['woven_wire', [[c.x - 16, c.z - 12], [c.x + 16, c.z - 12], [c.x + 16, c.z + 14], [c.x - 16, c.z + 14], [c.x - 16, c.z - 12]]], ['moat', [[c.x - 10, c.z + 20], [c.x + 10, c.z + 20]]]]) {
           const before = G.getState().game.perimeter.length;
           try { cb.fence.setKind(kind); for (const p of pts) cb.fence.addPoint(p[0], p[1]); cb.fence.finish(); cb.fence.setKind(null); } catch (e) { out[kind + 'Err'] = String(e).slice(0, 160); }
           out[kind] = G.getState().game.perimeter.length - before; out[kind + 'Problem'] = G.getState().toolProblem; }
         return out; });
       note('DEFENSE ' + JSON.stringify(r)); await frameCamp(); await shot('d' + s.day + '-defense'); }
     if (s.day >= 420 && !globalThis.__law) { globalThis.__law = 1; await page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.disaster.tracks.law = 0.05; g.gate.next = Math.floor(g.clock.t) + 3; return { game: g }; })); note('QA LEVER: law track 0.05 so raids come'); }
-    if (false) { globalThis.__raid = 1;
+    if (process.env.RAID && s.day >= Number(process.env.RAID) && !globalThis.__raid) { globalThis.__raid = 1;
       await page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.clock.speed = 0; g.gate.pending = { id: 'qaR', kind: 'gang', day: Math.floor(g.clock.t), title: 'QA armed gang', dossier: ['Armed men at the gate.'], size: 3, armed: true, strength: 8, wants: { canned: 2 }, stances: ['hide', 'parley', 'warn', 'defend', 'pay'] }; return { game: g, cutscene: null }; }));
       await page.evaluate(() => window.__cb.game.getState().advance(0.001)); note('RAID PROMPT: ' + (await txt()).slice(0, 900)); }
     if (mi < marks.length && s.day >= marks[mi]) { mi++; await page.mouse.move(640, 300); await frameCamp(); await shot(`d${s.day}`); note(`d${s.day} FULLTEXT ${(await txt()).slice(0, 1000)}`); }
