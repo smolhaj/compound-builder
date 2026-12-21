@@ -71,6 +71,7 @@ function footing(q: PlantPart, bot: number, color: number): THREE.BufferGeometry
   return f;
 }
 
+
 /** How far a wall run's foot reaches below the lowest ground under it: the graded pad's edge falls away faster than the sampled ground, so a shallow foot showed as a gap under the downhill corner. */
 const WALL_DEEP = 0.4;
 
@@ -174,7 +175,8 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   const level = yardLevel(plant.yard, ground);
   const canvas = typeof document !== 'undefined';      // (no canvas in the node tests: the armored parts then join the machinery mesh)
   const geos: THREE.BufferGeometry[] = [], steelGeos: THREE.BufferGeometry[] = [];
-  for (const q of plant.parts) { const st = !!(q.steel && canvas); (st ? steelGeos : geos).push(partGeometry(q, ground, stem, tint(q.color, q.unit ? hurt[q.unit] : undefined), level, st ? f => geos.push(f) : undefined)); }   // (a steel wall's dark footing joins the colored machinery mesh: in the steel mesh it lost its color and gave no contact cue)
+  for (const q of plant.parts) { if (plant.yard && (q.plinth || (q.gat && q.gat[0] === plant.yard.towerSlot[0] && q.gat[1] === plant.yard.towerSlot[1]))) continue;   // (the empty tower slot's pad and anchor pegs are not drawn: the pad stood as a stray wedge on the bank away from the wall, and a fitted tower brings its own basin)
+     const st = !!(q.steel && canvas); (st ? steelGeos : geos).push(partGeometry(q, ground, stem, tint(q.color, q.unit ? hurt[q.unit] : undefined), level, st ? f => geos.push(f) : undefined)); }   // (a steel wall's dark footing joins the colored machinery mesh: in the steel mesh it lost its color and gave no contact cue)
   // the service airlock is fitted out (tools, PPE, spare parts for the yard machinery): colored low-poly pieces in the same merged mesh
   if (plant.yard) { const d = airlockDims(plant.yard), [cx, cz] = airlockLoc(d.fr, 0, d.cz); group.userData.airHi = detailTier(); for (const g of airlockPieces(plant.yard, ground(cx, cz) + 0.012, detailTier() === 'high')) geos.push(g); }
   // a unit that is out burns and smokes: stylized flames and a plume in the same merged mesh (no extra draw call)
