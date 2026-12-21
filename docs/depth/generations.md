@@ -22,3 +22,5 @@ Cats (the sim has none; adding one is a pet-sized change), a "put the old dog do
 
 ## Part 2 (#633)
 Reading glasses and a cane (Household shelf, stock-counted, one per elder, given to whoever needs it most; nothing wears out) and the *Let (name) go* card for an old, failing dog (always skippable). The folded Family line shows an elder's missing aid. Barn cats were dropped to leave cats to #655.
+
+Lone elders (2026-12-18): an elder with nobody else at home who falls may be found by a warm neighbor (see DECISIONS); no neighbor means the wound stands.

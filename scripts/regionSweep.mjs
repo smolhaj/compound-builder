@@ -60,8 +60,8 @@ try {
       await page.evaluate(([m, T, tod]) => { const cb = window.__cb; Object.assign(cb.weather.outputs, T[m]); cb.valley.snap(); }, [L.mode, TARGET, L.tod]);
       await page.waitForTimeout(1500);
       for (const v of views) {
-        if (v === 'aerial') await page.evaluate(() => { const { world, cam } = window.__cb, h = world.home, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2; cam.target.set(cx, world.groundAt(cx, cz), cz); cam.radius = Math.max(h.x1 - h.x0, h.z1 - h.z0) * 0.95 + 18; cam.pitch = 0.78; cam.yaw = 0.5; });
-        else await page.evaluate(() => { const { world, cam } = window.__cb, c = world.camp; const p = world.family.positions()[0] ?? { x: c.x, z: c.z }; const [ex, ez] = world.openSpotNear(p.x - 2.6, p.z + 1.4, 0.8); cam.placeEye(ex, ez, p.x, p.z, 0.45); });
+        if (v === 'aerial') await page.evaluate(() => { const { world, cam } = window.__cb, c = world.camp; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 30; cam.pitch = 0.78; cam.yaw = 0.5;   /* (the camp, close enough to read the tent and a person; the old whole-lot framing left the camp a speck) */ });
+        else await page.evaluate(() => { const { world, cam } = window.__cb, c = world.camp; const p = world.family.positions()[0] ?? { x: c.x, z: c.z }; const [ex, ez] = world.openSpotNear(p.x - 4.5, p.z + 2.5, 3); cam.placeEye(ex, ez, p.x, p.z, 0.45); });
         await page.evaluate(q => window.__cb.qa.renderFull(q), quality);
         await page.waitForTimeout(250);
         const f = `${outDir}/${region}-${ln}-${v}.png`;

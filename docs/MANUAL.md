@@ -5,32 +5,33 @@
 ## Contents
 
 1. Welcome: What the game is and how to use this manual
-2. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
-3. Find it by need: Say what is wrong in plain words and see what to read
-4. Your first hour: A walkthrough from an empty lot to an operational compound
-5. The four pillars: Food, water, power and defense
-6. Reading the screen: The top bar, the bottom bar, the drawers and every key
-7. Where things are: An index of what lives in which panel
-8. Starting out: Modes, difficulty, regions and the money you begin with
-9. The Shop: Every good for sale, its unit, price and buying advice
-10. The build kit: Every building, wall and line with its cost
-11. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
-12. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
-13. Family, skills and courses: Jobs, skills, courses
-14. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
-15. The armory: Guns, calibers and the law
-16. Disasters and threats: Every disaster, the storms, and the yearly threats
-17. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
-18. Raids: Gate cards, parleys, orders and the wave clock
-19. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-20. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-21. The long game: Eras, family, and a world that stays broken
-22. Strategy tips: What experienced players do
-23. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
-24. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
-25. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
-26. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
-27. Glossary: Terms used in the game
+2. Things wear out, and the people get old: Roofs, pumps, the generator, fences and trucks wear on Standard; the yearly patch or replace choice; who carries the place in ten years
+3. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
+4. Find it by need: Say what is wrong in plain words and see what to read
+5. Your first hour: A walkthrough from an empty lot to an operational compound
+6. The four pillars: Food, water, power and defense
+7. Reading the screen: The top bar, the bottom bar, the drawers and every key
+8. Where things are: An index of what lives in which panel
+9. Starting out: Modes, difficulty, regions and the money you begin with
+10. The Shop: Every good for sale, its unit, price and buying advice
+11. The build kit: Every building, wall and line with its cost
+12. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
+13. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
+14. Family, skills and courses: Jobs, skills, courses
+15. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
+16. The armory: Guns, calibers and the law
+17. Disasters and threats: Every disaster, the storms, and the yearly threats
+18. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
+19. Raids: Gate cards, parleys, orders and the wave clock
+20. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+21. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+22. The long game: Eras, family, and a world that stays broken
+23. Strategy tips: What experienced players do
+24. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
+25. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
+26. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+27. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
+28. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -41,6 +42,14 @@ A run has phases. **Peacetime** is a few years of cozy building under money, job
 Fights are not twitch combat. A raid plays out from your walls, your sightlines, your people and your orders. The design is your skill.
 
 This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I). The game is built for desktop browsers (a window of about 1280 by 800 or larger); phones and tablets are not supported.
+
+## Things wear out, and the people get old
+
+On **Standard**, the things you built get old. A roof lasts 20 to 30 years, a well pump 10 to 15, a generator 12 to 18, a wood or wire fence 15 to 25, a truck 8 to 12. Each has a wear bar on the Board under **What is wearing out**. A warning line comes at about 70 percent of its life and another when it is tired; nothing fails before that.
+
+Each spring the family walks the place and lists what is wearing out. For each you can **Patch** (cheaper, takes about a quarter of a life off, less each time), **Replace** (as new), or wait. Waiting costs nothing now, but the Board prints the chance it fails this year, and every spring you put it off raises that chance by half again. A failure is always a specific thing: a leaking roof (a repair job), a pump that quits, a generator that will not start, a rotted gap in the fence, a truck that breaks down. After the shops close, patching and replacing use hardware, roofing, lumber and vehicle parts from the stockpile.
+
+The Board also asks **Who carries this place in 10 years**: who is still working then, which trades only an older hand knows, and who the heir is. The heir learns from the best older hand a little every day, so a founder's trade is passed on before it is lost. Cozy and Hardcore do not wear out.
 
 ## How this game teaches you
 
@@ -1029,9 +1038,10 @@ Prices are at the start of a game on Standard.
 | Traps & bait stations | snap traps, bait stations and bait: about two months | $35 | Quick-buy keeps a recommended stock. |
 | Dome tent | 4-person dome tent with a rain fly and a footprint: sleeps 3 (fine in mild weather, miserable in a storm or a freeze) | $180 | One per 3 people. |
 | Sleeping bag | 20°F bag and a foam pad: for the floor, a couch or a tent | $70 | One per person. |
-| Dog food | 40 lb bag of kibble (≈ 63,000 Calories: two months for one dog) | $45 | Buy as much as the plans need. |
+| Dog food | 40 lb bag of kibble (≈ 63,000 Calories: two months for one dog, or most of a year for a cat) | $45 | Buy as much as the plans need. |
 | Dog bed | a cheap bed or a folded blanket for a dog kept outside or with no home yet (inside a furnished home dogs use the beds, sofa and rugs) | $20 | Buy as much as the plans need. |
 | Doghouse | an insulated doghouse for a dog kept outside in the cold | $140 | Buy as much as the plans need. |
+| Cat | an adult cat from the shelter or a neighbor: vaccinated, wormed and fixed. Lives in the house or the barn, keeps mice off the sacks (Standard rules: it needs a bag of kibble a year or the scraps, a yearly vet visit, and it will age and sicken like any pet) | $45 | Up to 4. Never added by "everything": a family member; adopt on purpose. |
 | Reading glasses | a drugstore pair for an elder whose eyes are failing (Standard rules: one pair per elder, set aside for the one who needs it most) | $15 | Buy as much as the plans need. |
 | Walking cane | a sturdy cane for an elder who walks slowly (Standard rules: one per elder; cuts the risk of a fall) | $30 | Buy as much as the plans need. |
 
@@ -1766,6 +1776,14 @@ Standard only: Cozy and Hardcore keep the older hunting and water rules.
 
 The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
 
+### Cats, and letting a pet go
+
+A cat ($45 in the Shop, Medical & household) lives in the house or the barn (the Dogs page, under the dogs). A working cat (grown, well, fed) cuts the mouse losses in the sacks, the seed, the fresh food and the feed: one by about a third, two by half, three by 58 percent. A house cat counts for 0.7 of a barn cat. A cat eats about 250 Calories a day: a 40 lb bag of kibble lasts about a year, or it eats the family's scraps. Strays sometimes turn up at the barn (Standard): take one in, put out a dish for a can, or send it on.
+
+On Standard a cat is a pet, not a tool. The yearly vet visit (a clinic bill while the town is open, otherwise a dose of the vet kit or the medicine shelf; vaccines need the clinic or the medicine shelf) keeps the flu and worms away. An unvaccinated stray gets sick far more often. Barn cats get hurt and are lost to owls, coyotes and the road about 7 percent of the time a year (half with a guard dog). From ten years old a cat may get kidney disease: fluids and a diet hold it for about three months at a time, and nothing cures it. On Cozy and Hardcore a cat is a comfort and a mouser only.
+
+When a dog or a cat that is not old has been badly sick or hurt for five days running, one card asks what to do: **let it go** (a vet's bill or a dose from the medicine shelf; it is quick and gentle, and the family says goodbye first), **try one more treatment** (the card states the vet's honest chance and the price; if it fails the card returns in a week), or **wait** (nothing now; the card returns in two weeks, and a pet that has hurt for two weeks and more weighs heavier when it dies). Standard only.
+
 ### Temperament, friends and rivals
 
 Everyone has two visible traits under their name (hover for the details). Each does one concrete thing: **cheerful** lifts their own mood a little every day; **worrier** weighs on them more under threat or just after a fight; **night owl** and **early bird** make the roster prefer them for, or off, the night watch; **steady hands** freeze about 15 percent less at the alarm; **tender-hearted** feel a loss about 20 percent more. The same person always has the same two.
@@ -1958,7 +1976,7 @@ On Standard, the youngest and the oldest on the place have a daily life of their
 
 **Children (5 to 15)** have a chore that fits their age and, from 8, it slowly builds gardening or animal skill. Their games echo what they saw lately: a fight, a death, the season. A child under 13 who was badly shaken (a raid, a death seen, a storm) picks up a named **fear**. It shows as an italic line in their Family row. A grown-up or an elder sitting with them in the evening (about an hour of the sitter's rest) ends it in about two weeks, a grandparent fastest. Alone it takes about two months and adds a little strain every day. Someone who is already strained or worn out will not be sent.
 
-**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
+**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. **An elder who lives entirely alone** has one hope: a neighbor on speaking terms (warm, close by, no grudge) may happen by after a fall. The warmer the neighbor, the likelier (about two in five to four in five); they get the elder up, the hurt is half as bad and a hip break becomes a bruise, and the family owes them a small favor in the ledger. With nobody to call the elder lies there until evening and the usual wound stands. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
 
 **Glasses and canes** are cheap goods on the Household shelf ($15 and $30). An elder with failing eyes who has a pair of reading glasses does not carry the extra fall risk of poor sight; a cane cuts the fall risk by 40 percent for an elder who walks slowly (about 74 and up, sooner when hurt or on a daily medicine). Stock counts, one per elder, given to whoever needs it most; nothing wears out. The Family row says what each elder is missing.
 
@@ -2362,11 +2380,14 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road. |
 | A swarm in the orchard | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
 | A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes round), or let her wander. A neighbor remembers it later. |
+| A thin cat in the barn | Any season, Standard only, while the place keeps fewer than four cats. | Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off. |
+| A pet that is suffering | Standard only, after five days of a dog or a cat (not old) badly sick or hurt. | Let it go (a vet's bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier). |
 | A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck. |
 | Woodcutters with a splitter | Fall, most often in timber country. | Buy a cord, work the splitter for a share, trade 2 hardware for two cords, or wave them on. |
 | Frost tonight | Fall, before the first hard freeze. | Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come. |
 | A fiddle and a banjo on the road | Deep winter, most often in the hills. | A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on. |
 | A truck buried to the axles | Late winter, in the north and the mountains, in mud season. | Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it. |
+| Visitors in the quiet years | Cozy and Standard, from the second month of peace, a few times a year, before the warning signs. | The friendly ones only (a peddler, a smith, hands for the harvest, a canning bee, woodcutters, fiddlers, a truck in the mud, a swarm, ice, a frost) come up the county road, about three or four a year, each with its cost stated and a free way to decline. Hunters, strangers on foot and neighbor chains wait for the collapse. Hardcore has none. |
 | Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
 | Three people asking for work | Spring to fall, Standard only. | A week on trial, one night in the barn, food at the gate, or send them on. If the week goes well the man asks to stay the season, and then the winter; sent away, they may come back for the tool shed. |
 | A car at the end of the lane | Spring to fall, Standard only. | Let them park by the pond (3 canned, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them. |
