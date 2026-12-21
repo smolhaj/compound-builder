@@ -14,6 +14,7 @@ import { KIT, footprint } from '../game/buildkit/kit';
 import { isFinished } from './construction';
 import { pushDamage, openDamage, type RaidDamage } from './raidDamage';
 import type { GameState, Structure } from './state';
+import { sentenceName } from './kindName';
 
 type Add = (d: Omit<RaidDamage, 'id' | 'day' | 'done' | 'supplied'>) => void;
 
@@ -48,7 +49,7 @@ export function faceToward(box: Box, px: number, pz: number, full: Box = box): {
   return (faces.find(f => f.ok) ?? faces[0]).f();
 }
 
-const nameOf = (st: Structure): string => `the ${st.kind.replace(/_/g, ' ')}`;
+const nameOf = (st: Structure): string => `the ${sentenceName(st.kind)}`;
 const nearestStructure = (s: GameState, x: number, z: number, within: number): Structure | null => {
   let best: Structure | null = null, bd = within;
   for (const st of s.structures) {

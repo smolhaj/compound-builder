@@ -34,5 +34,6 @@ export default defineConfig({
     // the sim tests loop over many seeded raids/years: several sit near the 5 s default and time out on a loaded CI runner
     // (they passed locally and on re-run). A generous default is not a skip: a hung test still fails, just later.
     testTimeout: 30_000,
+    setupFiles: ['./src/threeGuard.ts'],
   },
 })

@@ -1,12 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterAll, describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { DOME_TIERS, TIER, cellsOfKind, DOME_KIND } from '../../sim/dome/tiers';
-import { digState, pitShape, skirtParams } from '../../sim/dome/dig';
-import { buildBuried, buildDigSite, buildSection, depthAtRadius, pitSkin, showBuried } from './domeDig';
-import { pitProfile } from '../../sim/dome/dig';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { DOME_TIERS, TIER, cellsOfKind, DOME_KIND } = await import('../../sim/dome/tiers');
+const { digState, pitShape, skirtParams } = await import('../../sim/dome/dig');
+const { buildBuried, buildDigSite, buildSection, depthAtRadius, pitSkin, showBuried } = await import('./domeDig');
+const { pitProfile } = await import('../../sim/dome/dig');
+
 
 const cellsOf = (t: (typeof DOME_TIERS)[number]) => cellsOfKind(DOME_KIND[t]) ?? TIER[t].cells;
 const flat = () => 0;

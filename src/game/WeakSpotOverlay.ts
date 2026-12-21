@@ -5,6 +5,12 @@ import type { WeakSpot } from '../sim/wallTops';
 /** Marker colors: a building a climber steps from (red), a tree reaching over (orange), brush against the wall (olive). */
 const COLOR: Record<WeakSpot['kind'], number> = { building: 0xe5483a, tree: 0xff9a2e, brush: 0xb9c23a };
 
+/** The legend of the marker colors, one row per kind that is on the map (so the key never lists a mark you cannot see). Pure. */
+export function weakLegend(spots: readonly Pick<WeakSpot, 'kind'>[]): Array<{ kind: WeakSpot['kind']; color: string; n: number; text: string }> {
+  const WORDS: Record<WeakSpot['kind'], string> = { building: 'a building a climber steps from', tree: 'a tree that reaches over the wall', brush: 'overgrown brush against the wall' };
+  return (['building', 'tree', 'brush'] as const).map(kind => ({ kind, color: '#' + COLOR[kind].toString(16).padStart(6, '0'), n: spots.filter(s => s.kind === kind).length, text: WORDS[kind] })).filter(r => r.n > 0);
+}
+
 /**
  * The Weak-spots overlay (sim/wallTops.ts `weakSpots`): a ground ring and a tall beam on every place a climber can bypass a wall.
  * One merged mesh, one draw call, drawn over the scene with no depth test so it reads from the air and at eye level. Rebuilt only when the list changes.

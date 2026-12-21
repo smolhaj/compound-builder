@@ -12,10 +12,11 @@
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
 import { KIT, CELL } from '../game/buildkit/kit';
-import { FURNISH_SETS, SET_DEF, type FurnishSet, type FurnishSetDef } from './furnishSetDefs';
+import { ALL_SETS, FURNISH_SETS, ROOM_KITS, SET_DEF, type FurnishSet, type FurnishSetDef } from './furnishSetDefs';
+import { setOrderFor } from './roomJobs';
 import type { GameState, Structure } from './state';
 
-export { FURNISH_SETS, SET_DEF, type FurnishSet, type FurnishSetDef };
+export { ALL_SETS, FURNISH_SETS, ROOM_KITS, SET_DEF, type FurnishSet, type FurnishSetDef };
 
 /** Per set: lumber bundles it takes, and the strain points of comfort it gives (adult and child alike). */
 export const SET_COST = { lumber: 1 } as const;
@@ -26,7 +27,7 @@ export const SET_COMFORT_MAX = 0.4;
 export const takesSets = (kind: string): boolean => !!KIT[kind] && KIT[kind].sleeps > 0 && isHome(kind) && !KIT[kind].level;
 
 /** The sets a structure has (only the real ones, once each). */
-export const setsOf = (st: Pick<Structure, 'furnish'>): FurnishSet[] => FURNISH_SETS.filter(f => st.furnish?.includes(f));
+export const setsOf = (st: Pick<Structure, 'furnish'>): FurnishSet[] => ALL_SETS.filter(f => st.furnish?.includes(f));
 
 /** Floor, in square meters, a set takes by itself. */
 const areaM2 = (f: FurnishSet): number => SET_DEF[f].wM * SET_DEF[f].dM;
@@ -72,12 +73,15 @@ export function removeSet(s: GameState, id: string, set: FurnishSet): void {
   if (left.length) st.furnish = left; else delete st.furnish;
 }
 
-/** Furnish what fits and what the lumber covers, in the order of the list. Returns how many went in. */
+/**
+ * Furnish what fits and what the lumber covers, in the order the home's job asks for (sim/roomJobs.ts: a family with children
+ * gets the schoolroom corner early, a place with guns the gun room, a crowded home the bunk room). Returns how many went in.
+ */
 export function autoFurnish(s: GameState, id: string): number {
   const st = s.structures.find(x => x.id === id);
   if (!st) return 0;
   let n = 0;
-  for (const f of FURNISH_SETS) if (!furnishProblem(s, st, f)) { installSet(s, id, f); n++; }
+  for (const f of setOrderFor(s, st)) if (!furnishProblem(s, st, f)) { installSet(s, id, f); n++; }
   return n;
 }
 

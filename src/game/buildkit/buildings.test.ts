@@ -1,14 +1,21 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 // materials paint canvases (no DOM in tests): plain materials stand in
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers, buildGhost } from './buildings';
-import { KIT, KIT_ORDER, RIG_ORDER } from './kit';
-import { hitsColliders, type Collider } from './interior';
-import { showStage } from './shell';
-import { BLUEPRINTS } from '../../sim/blueprints';
+import type { Collider } from './interior';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers, buildGhost } = await import('./buildings');
+const { KIT, KIT_ORDER, RIG_ORDER } = await import('./kit');
+const { hitsColliders } = await import('./interior');
+const { showStage } = await import('./shell');
+const { BLUEPRINTS } = await import('../../sim/blueprints');
+const { SPEC_PROBLEMS, gableWindowPoly } = await import('./shell');
+const { UTILITY_ORDER } = await import('./kit');
+
 
 describe('building registry', () => {
   for (const kind of [...KIT_ORDER, ...RIG_ORDER, 'farmhouse', 'trailer']) {
@@ -66,6 +73,21 @@ describe('building registry', () => {
     expect(vc(withHatch)).not.toBe(vc(g));
   });
 
+  it('the lodge: the main floor has a stairwell cut over the cellar stair, and no other floor is cut', () => {
+    const floorHits = (kind: string, x: number, z: number): number => {
+      const g = buildLayers(KIT[kind]);
+      g.updateMatrixWorld(true);
+      const meshes = g.children.filter(m => m.userData.layer === 'deck');
+      const ray = new THREE.Raycaster(new THREE.Vector3(x, 2, z), new THREE.Vector3(0, -1, 0));
+      const y0 = KIT[kind].floorY;
+      return ray.intersectObjects(meshes, false).filter(h => h.point.y > y0 - 0.03 && h.point.y < y0 + 0.01).length;
+    };
+    expect(floorHits('lodge', 0.78, 0.4), 'over the cellar stair').toBe(0);
+    expect(floorHits('lodge', -0.5, 0.0), 'a plain stretch of floor').toBeGreaterThan(0);
+    // a lodge on a plinth has no cellar and keeps its floor whole
+    expect(floorHits('lodge_plinth', 0.78, 0.4)).toBeGreaterThan(0);
+  });
+
   it('the lodge builds in construction stages: a basement first, then the frame, the deck, the roof', () => {
     const g = buildLayers(KIT.lodge);
     showStage(g, 1, 1);
@@ -96,8 +118,6 @@ describe('building registry', () => {
   });
 });
 
-import { SPEC_PROBLEMS, gableWindowPoly } from './shell';
-import { UTILITY_ORDER } from './kit';
 
 describe('procedural geometry stays sound', () => {
   it('no building has openings through corners, past the eaves, or gable glass through the roof line', () => {

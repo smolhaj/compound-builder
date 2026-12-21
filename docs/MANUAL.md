@@ -17,17 +17,20 @@
 11. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
 12. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
 13. Family, skills and courses: Jobs, skills, courses
-14. The armory: Guns, calibers and the law
-15. Disasters and threats: Every disaster, the storms, and the yearly threats
-16. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
-17. Raids: Gate cards, parleys, orders and the wave clock
-18. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-19. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-20. The long game: Eras, family, and a world that stays broken
-21. Strategy tips: What experienced players do
-22. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
-23. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
-24. Glossary: Terms used in the game
+14. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
+15. The armory: Guns, calibers and the law
+16. Disasters and threats: Every disaster, the storms, and the yearly threats
+17. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
+18. Raids: Gate cards, parleys, orders and the wave clock
+19. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+20. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+21. The long game: Eras, family, and a world that stays broken
+22. Strategy tips: What experienced players do
+23. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
+24. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
+25. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+26. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
+27. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -184,7 +187,7 @@ Each line is something a player in trouble might say, and the entry that answers
 
 The new-game screen has three steps, each with a one-line note at the top. **1. Region** sets the weather, the storms and what land costs. **2. Land** is how the family lives (it sets your savings) and, further down the same page, the parcels for sale: acreage, water, soil and whether a house stands on it. **3. Family & play** is the family (a job sets each adult's skills and pay), a mode and a difficulty (see *Starting out* below). In Surprise mode you get several years of peace. In Scenario mode you pick the disaster and the time to prepare.
 
-The game starts **paused** on day 0. A small card gives three short tips (the welcome, the top bar, the bottom bar); press **Start** or **Space** when you are ready, or the **x** to skip the tips. Nothing happens while the clock is paused, so look around and read the goal card first. Switching to another browser tab pauses the clock too; press **Space** when you are back.
+The game starts **paused** on day 0. A small card gives three short steps (a roof, a look at the food, the clock). The first two have a button that opens the panel the step is about (Build, then Supplies); only the third has **Start**, which runs the clock. **Space** starts it any time, and the **x** skips the tips. Nothing happens while the clock is paused, so look around and read the goal card first. Switching to another browser tab pauses the clock too; press **Space** when you are back.
 
 ### Read the goal card
 
@@ -211,7 +214,7 @@ Once the house is ordered or going up, the What-to-do card says when it should b
 
 Some lines are nags: people sleeping outside with a motel offered, only a few days of food put by, a stuck order, the permit runner. Each has a **Snooze 7 days** link that hides it for a week. They also hide on their own while something you already set going covers them: a home with a permit in review, supplies on order or a crew on it covers the people-outside line, and food on order covers the thin-shelf line. With plenty in the bank the thin-shelf line offers a one-tap order of a month of staples (the price is on the button; nothing is bought until you press it), and if you leave it alone it folds itself after ten days with one line in the Log: the Board and Supplies keep the count. With a house under way the people-outside line stays quiet unless the wait is ten days or more and the cash covers the motel for the whole wait twice over; then the rent card comes back, and again nothing is rented until you press a button. Hunger that is already hurting is never hidden. A repair on a building that came with the land is not listed as a stuck order, and a stuck count over 60 days reads "over 60 days".
 
-**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of staples for the shelf when under two weeks are put by (what is already on order counts), the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
+**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of staples for the shelf when under two weeks are put by (what is already on order counts), the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. When the card already offers the same staples order as its own button, this one is not shown a second time. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
 
 ### After that: Settle in
 
@@ -254,6 +257,21 @@ When "Settle in" is finished, a year or more in and in peacetime, the card moves
 | A dynasty | 1,000 | A cache set aside for the next generation: $10,000, a year of staples and a stack of hardware. |
 <!-- /gen:peace-projects -->
 
+### Elder years
+
+<!-- gen:elder-years -->
+Once the place is **Established** (year 12) the card moves on to **Elder years**, six more long jobs for the years before the Founded mark. They are on Standard only, nothing is required, and each pays dynasty points and a one-time perk. The card shows them when at most two peace-year projects are left.
+
+| Project | Why it matters | Reward |
+| --- | --- | --- |
+| A child of the place grown | The first child to come of age on the land is the proof a place is a home and not a camp. Children, a couple and years do it. | +40 points; A child of the place is a grown hand now: two more seasons of heirloom seed come out of the family chest. |
+| A table of 8 | More hands carry more fields, more watches and more winters. Take in the people who ask and are vetted, and let the children grow. | +35 points; A table of 8: neighbors bring work and goods to a place that big, worth $3,000. |
+| Someone at level 7 in a craft | Skill grows slowly and only by doing and by teaching. A master at the bench lifts every child who learns beside them. | +30 points; A master of the craft teaches at the bench; the county sends two medical kits for the lessons. |
+| $25,000 sold on the road | Flour, wool, soap and iron made here and sold along the road turn spare cash and spare hours into a name. Open routes in the trade panel. | +30 points; The standing routes pay a year-end bonus: $2,500. |
+| 3 rings of wall | An old place is a known place. A third line behind the second makes every crew pay twice more for the same yard. | +40 points; Three rings of wall: the crews that built the third leave fifteen bundles of hardware. |
+| 5 households that stand with you | In the long years the neighbors are the second wall. Fair swaps, kept favors and barn raisings earn it. | +30 points; Five households stand with you; one of them settles an old account: $2,000. |
+<!-- /gen:elder-years -->
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
@@ -264,7 +282,7 @@ When "Settle in" is finished, a year or more in and in peacetime, the card moves
 
 ### Learn the screen
 
-The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing. Press **?** or **F1** to open this Field Guide. To move the view, drag to turn it, use the wheel to zoom and right-drag to pan.
+The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays; **1** to **4** pick 1x to 4x) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing. Press **?** for a small card of every key, or **I** or **F1** to open this Field Guide. When two or more things go wrong at once (no food, someone hurt, water short), the goal card turns red and reads **Do this first**: one numbered list, worst first, each with its own button. To move the view, drag to turn it, use the wheel to zoom and right-drag to pan.
 
 ### Before the warning signs
 
@@ -279,7 +297,7 @@ The checklist rows, as the game words them:
 | Water | No water on the place |
 | Power | Power on the place |
 | Food | Nothing growing; 1 day of food on hand |
-| Defense | Exposed, 22 of 100 |
+| Defense | Exposed, 22 of 100: no fence yet |
 <!-- /gen:operational -->
 
 ## The four pillars
@@ -321,6 +339,8 @@ Hauled creek water, a well too near the privy or the barn, and rain off a roof c
 | Do not treat | 0 % | Your choice. The chance of dysentery is whatever the source gives. |
 
 A finished filtration shed treats all of it. When nothing can be done today the log warns that the family is drinking it as it is, and the Water page shows the chance of dysentery a day. Keep two methods stocked: a family with only firewood is one cold, wet week from untreated water.
+
+**Toilets and trash when the pipes stop (Standard).** Nothing needs doing while the toilets flush. After the disaster hits, if the septic is gone or the water ran short, the family uses the privy (one seat serves six people), or a bucket and bags if there is none. When the county stops taking the trash they burn it in a barrel or bury it in a pit. A plan that keeps up costs nothing. A plan that does not builds up over days, and the log and the Most-pressing list warn you at a quarter of the way to bad, well before anything happens: after that come flies and rats at the sacks, a little more dysentery risk and a low mood, never a hard fail, and all of it eases once you fix the plan. Two choices on the **Water page** of Utilities, under *Toilets and trash*: a **pit privy** (free, but it seeps toward any well within 100 ft) or a **compost toilet** (a bucket seat and a bin; it needs about a bale of hay or straw for cover per 50 person-days, seeps a fifth as much toward a well, and works at half strength with no cover); and **burn trash** (handles most of it, but not during a wildfire) or a **trash pit** (always works, handles a little less). Traps and a concrete storeroom keep the rats out of the food. Where the privy stands, 100 ft or more from the well, is still the biggest choice.
 
 The buildings that make and store water and power:
 
@@ -519,6 +539,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | Esc | Close the top thing that is up: a tool, a card, a window or menu (the Save menu, the Save / Load window and a photo too), the Walk, Fly or Tour camera, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
 | Space | Pause or play the clock (Diorama camera, when no button has focus). |
+| 1 2 3 4 | Set the clock to 1x, 2x, 3x or 4x speed (Diorama camera, when no button has focus; Space pauses). |
 | M | Open or close the Shop and money. |
 | V | Cycle the building view: Walls, Cutaway, X-ray. |
 | U | Underground view: see-through ground, bunker rooms cut open. |
@@ -529,6 +550,8 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | + and - (or [ and ]) | Make the dome you are placing one step bigger or smaller. |
 | Enter, Backspace, Shift-click | While drawing a wall, fence or line: Enter (or a double-click) lays it out for the family to build, Backspace takes back the last point, and Shift-click on the line leaves a gate there. Esc or a right-click cancels. |
 | / | With the Build drawer open: jump to its search box. |
+| Task button on a Family row, or a click on a person in the world | Give that person a task in two clicks: a small menu lists the jobs they can do, what each needs and what it would take them off, with their last choice and three most used first (1-9 or the arrows pick, Esc closes). It pins them to the task; Back to the planner unpins. Remembered per person in this browser only. |
+| ? (Shift and /) | The key cheat sheet: every panel key and the other keys on one card; it links to the Field Guide. F1 opens the Field Guide itself. |
 | Alt+L | Switch between the new layout and Classic. |
 | W A S D, Space or E, C or Q | In the Walk and Fly cameras: move, rise, descend. |
 <!-- /gen:hotkeys -->
@@ -568,9 +591,9 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 ### Overlays
 
 <!-- gen:overlays -->
-- **Sightlines** (View box): **Road** shows how exposed each spot is to people on the county road (red-orange in plain view, blue-green hidden by trees, walls or the lie of the land). **Ridge** shows what is seen from the high ground to the west. **Night** shows which lit windows can be seen from the road after dark; with nothing lit there is nothing to draw. **View from...** asks you to click a spot and shows what can be seen from there (Shift-click for the view from a 33 ft tower). The maps fill in over a few seconds after a change.
-- **Blueprint:** names and roles over the buildings, the defensive rings, gates, towers and tunnels, with the defense readouts.
-- **Weak spots:** marks only where a climber can bypass a wall: something that stands within a step of it, a tree that reaches over it, or overgrown brush. With no marks, it tells you why.
+- **Sightlines** (View box): **Road** shows how exposed each spot is to people on the county road (red-orange in plain view, a light green wash where trees, walls or the lie of the land hide it). **Ridge** shows what is seen from the high ground to the west. **Night** shows which lit windows can be seen from the road after dark; with nothing lit there is nothing to draw. **View from...** asks you to click a spot and shows what can be seen from there (Shift-click for the view from a 33 ft tower). The maps fill in over a few seconds after a change.
+- **Blueprint:** names and roles over the buildings, the defensive rings, gates, towers and tunnels, with the defense readouts. Far from the compound the labels shrink to names only (the cursor on a name opens its card); up close each shows its role and state.
+- **Weak spots:** marks only where a climber can bypass a wall: something that stands within a step of it, a tree that reaches over it, or overgrown brush. A key at the bottom of the screen names each color (red a building, orange a tree, olive brush) and counts the marks; with none, it says so and why.
 - **Boundary:** draws the property line on the ground; it also shows while you draw a fence or a wall.
 - **Terrain:** one wash at a time, with a one-line legend at the bottom of the screen:
 
@@ -581,7 +604,7 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 | Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
 | Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
 | Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
-| Hazards | Amber: ground a slide, rockfall, avalanche, ice jam or flash flood can reach (about 1 chance in 30 a year or worse where the tint is solid). Red: 1 in 14 or worse. A ring on each building shows its worst ground risk; the note below names it and the price of the fix. Moving the pad is free. |
+| Hazards | Green: ground a slide, rockfall, avalanche, ice jam or flash flood is unlikely to reach. Amber: ground they can reach (about 1 chance in 30 a year or worse, solid where it is worst). Red: 1 in 14 or worse. A ring on every building shows its worst ground risk (green: none); the note below names it and the price of the fix. Moving the pad is free. |
 | Sun | Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers). |
 <!-- /gen:overlays -->
 
@@ -658,7 +681,7 @@ If the frame rate stays low, the game steps down one tier by itself. It never st
 | --- | --- |
 | Surprise | 3 to 6 years of peace; you don't know what is coming. Watch the news, the prices, the neighbors. |
 | Scenario | You pick the disaster and the time to prepare. |
-| Free build | Nothing happens until you say so. Trigger any disaster from the side panel. |
+| Free build | Nothing happens until you say so. Trigger any disaster from Outside, under Sandbox tools. |
 | God Mode | Free build with unlimited money. Marked as a sandbox run: the report card is not graded. |
 <!-- /gen:modes -->
 
@@ -751,6 +774,11 @@ The lot you are offered has a shape: <!-- gen:lots -->
 | Lakeshore bluff | A flat upland ending in a steep bluff over a lake: water and a view, and a drop to keep children from. | Mountain West, Appalachia, Pacific Northwest, North Woods |
 | Island | An island or peninsula in a lake, reached by a causeway: one way on, one way out. | Mountain West, Pacific Northwest, North Woods |
 | Plateau & valley | A sheer plateau wall to the north and a flat, open valley floor in front of it: the sheltered place to build, backed by rock and out of the north wind. | Mountain West, Appalachia, Pacific Northwest |
+| Canyon mouth | Where a creek leaves its canyon: rock walls on three sides, a flat bench above the creek at the mouth, and open land running out to the road. | Mountain West, Appalachia, Pacific Northwest |
+| Alpine bowl | A high horseshoe bowl under a rock headwall with a small tarn on its floor, open on the road side: cold, snowy, sheltered from the north and west. | Mountain West, Pacific Northwest |
+| River bend meadow | A broad meadow on a terrace inside a bend of a river, a steep bluff behind it on the north and the flood plain below: rich bottom land, and the water close. | Mountain West, Appalachia, Pacific Northwest |
+| Lake cove | A sheltered cove of a lake: a gently shelving beach and meadow between two rocky headlands, the water to the west and the road to the east. | Mountain West, Appalachia, Pacific Northwest, North Woods |
+| Forest clearing | An open glade ringed by dense forest, a small creek crossing it: sheltered from the wind, short sightlines, strong lumber, and little ground for a field. | Appalachia, Pacific Northwest, North Woods |
 
 One ridge or valley bench in six, and one dry hillside in eight, has a rock scarp to the north over a level shelf: the compound sits at its foot.
 <!-- /gen:lots -->.
@@ -1004,6 +1032,8 @@ Prices are at the start of a game on Standard.
 | Dog food | 40 lb bag of kibble (≈ 63,000 Calories: two months for one dog) | $45 | Buy as much as the plans need. |
 | Dog bed | a cheap bed or a folded blanket for a dog kept outside or with no home yet (inside a furnished home dogs use the beds, sofa and rugs) | $20 | Buy as much as the plans need. |
 | Doghouse | an insulated doghouse for a dog kept outside in the cold | $140 | Buy as much as the plans need. |
+| Reading glasses | a drugstore pair for an elder whose eyes are failing (Standard rules: one pair per elder, set aside for the one who needs it most) | $15 | Buy as much as the plans need. |
+| Walking cane | a sturdy cane for an elder who walks slowly (Standard rules: one per elder; cuts the risk of a fall) | $30 | Buy as much as the plans need. |
 
 ### Courses & evenings
 
@@ -1173,9 +1203,19 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 **Walls and roof looks.** Houses (cabin, log house, cottage, guest house, mom's house, farmhouse, modular home) and wooden outbuildings (outhouse, coop, sheep barn, barn, schoolroom, grain mill, trade post, meeting hall, clinic) let you pick how they look when you place them. A card with swatches appears while the piece is armed: walls in board and batten, lap siding, painted lap siding, log, fieldstone, stucco or cedar shingles (outbuildings skip stucco), and a roof in standing-seam metal, asphalt shingles, cedar shakes or sod. It is a look only: price, hours, fire, cover and heat do not change, and a stone house, adobe house, lodge or container house keeps its own walls. Select the building later (Projects tab, Look and furnishing) to change it for nothing.
 
+**Watching it go up.** A building shows its stage as it is built: lime and stakes, the foundation and slab, the floor deck, the wall frame, rafters, roofing, siding and the finish, then the finished look you chose. While work goes on, a stack of lumber sits by the site and shrinks as the stages use it up, a ladder leans on the wall from framing to the last of the siding, and up to four workers appear while people are on the job: the family hands building it, or a hired crew in its weekday hours (8 to 5). It is a look only: it costs nothing and changes no rule.
+
 **Furnishing sets.** A finished home takes four sets from the same section: Dining and pantry, Bedroom, Sitting room and Workroom. Beds and the stove already come with the house and are what the game counts; a set adds the table, chairs, shelves, dresser, armchairs or workbench against a free wall (it never blocks a door). Each costs one bundle of lumber, the main home (the biggest finished one) gets a tenth of a point of mood relief per set (four sets, 0.4 together), and a small house has room for only some of them. Take them out any time; the lumber is not returned. They show in the cutaway (**V**) view. *Furnish what fits* puts in as many as the floor and the lumber allow.
 
-**Reading a base in Blueprint.** The Blueprint overlay (View box) labels each wall with how much of a crew it stops and whether a crew needs a ladder or a charge to get over it, each tower with its type, how far it sees and any floodlights, gun or turret, and the drive's gate with its kit: double gate, intercom and camera, caged motor, gate house.
+**Room kits by use.** Six more kits join the four furnishing sets in a finished home's Look and furnishing section: Kitchen (a counter run with a sink, an icebox, jar shelves and a work island with stools), Bunk room (two bunk beds and a trunk), Workshop (a bench with a vise, a pegboard tool wall and a table saw), Sick room (two cots, a washstand, a supply cabinet and an exam lamp), Gun room (two steel racks, ammo cans and a cleaning bench) and Schoolroom corner (a chalkboard, a teacher's table and two school desks). A kit costs one bundle of lumber and gives the same tenth of a point of mood as a set (the four-set cap holds), shows in the cutaway (**V**) and x-ray views, and goes against a free wall clear of doors, walls and the house's own furniture; where no wall run is long enough it stands free in the room with a walkway behind it, or takes a smaller form, and a very full home may still have room for only one or two. *Furnish what fits* now picks by the home's job: a kitchen first, the bunk room when more people live there than there are beds, the schoolroom corner when children live there and no schoolroom stands, the sick room when someone is hurt, the gun room only when the place owns guns. The card lists what the home suggests.
+
+**No two homesteads alike.** Houses and wooden outbuildings are not stamped from one mold. Each building gets its own look from its place on your land and the region you bought in, and keeps it for good, through save and load and rebuilds. The roof is a little steeper or lower (snow country and New England steeper, the desert and Hill Country flatter), the eaves deeper or shallower, with bare rafter tails or small brackets under them. Farmhouses may carry dormers, barns a cupola, and sheds and barns a louvered or round vent in the gable. Porch posts are square, chamfered, turned or plain logs, with picket, cross-braced or rail guards; windows have four, six or no panes, plain or pedimented heads, shutters and flower boxes where there is room; a door may have a small hood and its own color. Chimneys come straight, slim or shouldered, in fieldstone, brick or stucco, with a crown, a rain hood or clay pots; a stovepipe takes a cone, a flat hat or a cowl. Paint follows region and age: clapboard in white, sage, butter, blue or barn red, vinyl and gray on newer houses, stucco in the Southwest, shake roofs in the Northwest and New England. A wall or roof finish you choose (Walls and roof looks) always wins, and the chimney, porch posts and trim follow it: a stone wall gets a fieldstone chimney, a log wall log posts and dark trim. It is a look only: price, hours, cover, heat and fire do not change.
+
+**How old a building looks.** A finished house or outbuilding shows its age: new (under two years), lived-in (two to eight) or worn (eight and over), counting each repair still owed as a year and a half more weather and a lost roof as three. The game's weathering already grays wood and rusts and fades roofs; the age state adds patches on the walls (grime and, when worn, moss at the foot, faded chalky paint and rust streaks under the eaves and windowsills), a slight sag to the eaves, gutters and porch beam, and, when worn, a few roof sheets replaced in a different metal. It is a look only. The selected building's Look and furnishing section has an Age line, for example "Worn: 12 years old, repairs owed".
+
+**What damage looks like.** A building shows what happened to it, and the repair stages. A fire soots the walls and burns a hole in the roof with the charred rafters showing (embers glow there for the first days); wind, a quake or a blast under an open roof job puts a **blue tarp** on the damaged slope; broken windows are boarded up, worst ones first; a house whose windows were shot out and whose crew broke in has its **door forced**, then boarded over once the family starts work. A flood leaves a muddy **waterline** on every wall at the height the water reached, for more than a year; a retaining wall that let go leaves a **heap of earth and stones** against the back wall; a quake cracks the walls. While the family works a repair the tarp shrinks and **pale new boards** go on; they stay bright for about five months and then weather. A building that was destroyed shows its wreck until it is rebuilt. This is how the place looks, not a new rule: what it costs and how long it takes is in Projects. The soot and bullet holes a raid leaves on walls are drawn the same way. In the Cutaway and X-ray views these marks are hidden with the walls.
+
+**Reading a base in Blueprint.** The Blueprint overlay (View box) labels each wall with how much of a crew it stops and whether a crew needs a ladder or a charge to get over it, each tower with its type, how far it sees and any floodlights, gun or turret, and the drive's gate with its kit: double gate, intercom and camera, caged motor, gate house. A floodlight tower says when its lamps come on (at a threat, all night, or switched off); at rest it shows only a faint glow at night. From far away the labels shrink to names and fade so the plan stays readable; bring the cursor near a name, or fly in, to open its full card.
 
 <!-- gen:build-kit -->
 ### Shelter
@@ -1736,6 +1776,8 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes round again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
+
 ### Habits and household stories
 
 Each person also has one small **habit** (about one in five have none), shown in italics under their traits: a **tinkerer** learns mechanics and electrical work about 25 percent faster, a **bookworm** learns about 20 percent faster while the shelf has a manual or a medical book, a **storyteller** lifts everyone else's mood a little, and someone who **likes quiet** needs an afternoon to themselves and finds a house of eight or more wearing.
@@ -1858,6 +1900,12 @@ A hand at level 4 or better who leads a youth (12 to 30) by two levels can take 
 
 Past level 5 a hand with no book, no better hand on the place and no course learns 30 percent slower: a master needs a book, a course or a rival to keep rising. The same card lists what each person has practiced lately and how many hours are left to the next level. Cozy and Hardcore keep none of these rules.
 
+### Practice runs and who can use what
+
+Standard difficulty only. In the Projects tab, **Practice runs** offers five optional drills: fire and shelter-in-place, a water-out day, a power-out night, gate and watch, and a bug-out bag check. A drill costs each adult at home an hour or two (a little tiredness) and no money, runs at once and shows the gaps in the plan: a missing good, nobody trained to use it, a pump with no power cable, a generator with no fuel or never started, a dead battery bank, a road drifted shut, a bag short for someone, nobody who has drilled the alarm. A gap you fix drops off the list by itself. A run that finds nothing steadies the household most; a run that finds gaps still helps a little. The steadiness is worth at most two points of mood in all, and it fades about half in six weeks, so run another when you like. Each drill can be run once a week. The power drill starts the generator under load (if it has fuel) and gives your best electrical hand an hour of practice, and the gate drill adds to the readiness the weekly Drill duty builds. With standing orders on, the household may suggest one drill, at most once a season. Nothing is ever required.
+
+Beside the Get operational marks, and above the Shop's quick-buy button, a line reads **Owned, nobody trained** when the place owns something no adult at home can run (skill under 2): medical goods with no medic, a ham rig or radio mast with no operator, a generator with no mechanic or electrician, solar and batteries with no electrical hand, guns with nobody who can shoot, a garden or animals with nobody trained. Cash buys the goods, not the skill: the Practice runs card lists each one with the fix, usually a course or a book.
+
 ### Hands for the job
 
 Some pieces want a trained hand: a log house or palisade wants a log builder (Carpentry 4), a stone house or wall a mason (Carpentry 5), an adobe house and a poured wall Carpentry 4, and a steel wall or container house a welder (Mechanics 4). If the best hand on the place is short, the family works that piece at 20 percent less pace for every level short (never under 40 percent) and learns as it goes, so the pace comes back with practice. Nothing is ever blocked. A hired crew brings its own hands and is never slowed. The Projects tab says who is missing and what the pace is.
@@ -1903,6 +1951,18 @@ Each course can be taken with a teacher at home, from the book set or online. A 
 | Hunter safety | Hunting and tracking | 12 hours | $40 online; $25 for the book set | age 10+ | level 2 | Firearm handling in the field, shot placement, tracking, game laws and field dressing. The hunter skill, and the game on the table, run on it. |
 | Canning and cooking | Cooking | 20 hours | $65 online; $30 for the book set | age 10+ | level 2 | Putting food by safely and cooking from scratch with what the place gives. |
 <!-- /gen:courses -->
+
+## Children, elders and the old dog
+
+On Standard, the youngest and the oldest on the place have a daily life of their own. None of it kills anyone outright; it spends an adult's evening or a few points of rest, and the log tells you what helps.
+
+**Children (5 to 15)** have a chore that fits their age and, from 8, it slowly builds gardening or animal skill. Their games echo what they saw lately: a fight, a death, the season. A child under 13 who was badly shaken (a raid, a death seen, a storm) picks up a named **fear**. It shows as an italic line in their Family row. A grown-up or an elder sitting with them in the evening (about an hour of the sitter's rest) ends it in about two weeks, a grandparent fastest. Alone it takes about two months and adds a little strain every day. Someone who is already strained or worn out will not be sent.
+
+**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
+
+**Glasses and canes** are cheap goods on the Household shelf ($15 and $30). An elder with failing eyes who has a pair of reading glasses does not carry the extra fall risk of poor sight; a cane cuts the fall risk by 40 percent for an elder who walks slowly (about 74 and up, sooner when hurt or on a daily medicine). Stock counts, one per elder, given to whoever needs it most; nothing wears out. The Family row says what each elder is missing.
+
+**Letting an old dog go**: when a dog is old and failing (unwell, sick or hurt) the Dogs tab offers *Let (name) go...*. It opens a short card: a vet's last visit costs $90 while the clinic is open, or a dose from the medicine shelf when it is not. The family says goodbye first and the grief is shorter than after a neglected death. You can always choose *Not yet*; nothing forces it.
 
 ## The armory
 
@@ -2129,6 +2189,12 @@ After the hit, what you know comes from the radio and from the neighbors, and so
 
 **The alarm for people outside.** Pick a code: a yard bell ($45, works in the dark), whistles ($4 a person, thin at night) or a flag code ($25, silent, useless at night and in fog). When a crew comes for the people at work outside the wall, each one is more likely to run in. A code is worth only what you have practiced it: with no drills about a third of its effect, all of it with the household drilled (Family tab, Classes and drills).
 
+**The family plan** (Standard; Family tab, folded card *Family plan*). Preppers and the agencies agree on one plan: someone out of the area everyone calls, a meeting place near the property and one far from it, and a fixed order of ways to reach each other. The card holds exactly that. *Agree on a plan* fills in sensible defaults (meet at the gate; the far place is the kept town house, else a friendly neighbor; call first, then radio, then a drop note, then send a runner; an out-of-area contact on). Two small arrows move a way up or down the order, and each shows whether it would work right now.
+
+The ways use what you already own. The **phone** works while the phone lines hold and the phones can be charged (the out-of-area contact lets calls through on a jammed line). The **radio** needs a pair of handhelds (5 miles, 10 with a mast) or a powered ham rig with an operator and a handheld (40 miles). A **drop note** needs only a rally point, and the neighborhood watch passes it along faster. A **runner** needs someone on the place and takes the drive or the walk.
+
+It pays off when it hits while someone is away. On the *Caught in town* card the plan decides how long it takes to gather the kids from school and the workers from their jobs (about two hours with a working phone and a place to meet, most of a day with no plan and nothing that reaches), and a live line to the place gives word of the roads, which trims the trouble on the way home. With no way through and no plan they scatter, the road is a little rougher and the people left on the place worry. Anyone out on a scout or a road walk is called in the same day when it hits or a crew is due, if a handheld or a phone reaches them. The card lists who is away and whether they are reachable, out of touch or overdue. An unset plan never fails the run: it only makes reunions slower and rougher.
+
 ## Raids
 
 Hostile crews arrive in **waves** on a schedule you can read: quiet, then warning signs (smoke on the horizon, chatter on the radio, an empty road), then the wave, then a lull and a bigger one. The wave clock is in the Board and the top bar's threat chip. A wave is an ordinary raid, with an arrival, a battle, an aftermath, and a cutscene you can watch.
@@ -2138,6 +2204,16 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 ### A small household and the crews
 
 On Standard, for the first two years after the hit, no hostile crew is bigger than a household could ever have had to face: at most two and a half heads for each person who can fight (adults, and teens of 15 and up), and never fewer than three. A family of four meets a crew of ten at the most, not twenty. What a wave loses to that ceiling is not forgotten: the first wave after the two years brings up to half its own size again on top. A place that grows gets bigger crews as it grows, and Cozy and Hardcore have no ceiling.
+
+### Dirty guns and damp ammunition
+
+On Standard a gun counts the rounds fired since it was last cleaned. Past about a hundred it starts to jam, and it gets worse the longer it goes: a bolt-action or a revolver shrugs off a lot of dirt, an AK-pattern rifle a fair amount, a pistol or a sub-gun less, and an AR-pattern rifle or a .22 the least. Each day a household adult cleans the dirtiest guns (a cleaning kit from the Shop, about a year of cleaning); a better shot gets more of the dirt out, and live drills give a fifth of each hour to it. With no kit nothing gets cleaned and the Defense tab says "Guns clean: fouled".
+
+Ammunition kept out of a gun safe goes bad in the damp, a little each month and faster in the wet months. A line in the log tells you when green corrosion shows; the Defense tab shows how much is bad and a **Cull** button throws out the bad share (those rounds are lost, the rest is kept). Bad rounds make the guns that fire them jam. A gun safe is the best fix; shooting the old stock first is the next. Cozy and Hardcore do not have either rule.
+
+### Night eyes, the load-out, the alarm and the wall
+
+Four more Standard rules sit on the Defense tab. **Night eyes**: how well a person sees in the dark goes with age (it starts to slip after forty) and with the person; a poor night shot loses up to two and a half points of aim after dark, floodlights take the dark away, and the night watch goes to the best eyes first. **Load-out**: in a fight a gun uses what its shooter carries (a rifle about six magazines, a revolver a handful), not everything in the safe, so a big stock does not make a small crew stronger. **Trust in the alarm**: a tired or frightened watcher sometimes wakes the house for a fox; each false alarm costs trust, and a house that has stopped believing the alarm freezes longer when a real one sounds. Rested watchers keep it up, and it comes back slowly. **Wall and gate wear**: after the hit the walls and gates wear, faster in the wet months, and a worn line is up to 40% easier to cross. **Repair the line** costs posts, wire and hardware plus the adults' hours (they come away tired). Cozy and Hardcore have none of these.
 
 ### After a wave, and word getting out
 
@@ -2292,6 +2368,18 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A fiddle and a banjo on the road | Deep winter, most often in the hills. | A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on. |
 | A truck buried to the axles | Late winter, in the north and the mountains, in mud season. | Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it. |
 | Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
+| Three people asking for work | Spring to fall, Standard only. | A week on trial, one night in the barn, food at the gate, or send them on. If the week goes well the man asks to stay the season, and then the winter; sent away, they may come back for the tool shed. |
+| A car at the end of the lane | Spring to fall, Standard only. | Let them park by the pond (3 canned, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them. |
+| A sick traveler on the road | Fall and winter, Standard only. | The barn with soup and meds (small risk of the flu in the house), the house itself (real risk), food at the fence, or send her on. She returns on her feet, or word comes that she did not make it. |
+| The county fair | Late summer, Standard only. | A table of goods (cash, morale, a rumor), the jar contest (a chance at a ribbon), the trade lot, or stay home. Later: a standing order, and what got said about your cellar. |
+| The church supper | Winter, Standard only, with a neighbor home. | The whole family with a pot (canned, morale, the neighbors), one adult with a dish, regrets and ten dollars, or stay home. Then the minister asks each house for a cord of firewood for the widows. |
+| A neighbor's barn fire | Summer and fall, Standard only, with a neighbor home. | Every bucket and the truck, the water tank, call the fire department, or stay on the ridge. A neighbor remembers who came, helps you at the raising, and brings a steer in thanks. |
+| A line and water dispute | Summer, Standard only, with a neighbor home. | Walk the line and talk (your best talker decides it), pay a surveyor, move the fence and clear the ditch, or hold the line. A written easement or a county letter follows. |
+| A lost child | Spring to fall, Standard only. | Search the creek for his father, drive him home, keep him warm and call the sheriff, or point him down the road. A neighbor's child earns a real favor. |
+| A custom harvest crew | Late summer, on grain land, Standard only. | A fifth of the crop, cash and meals, half and half, or do it yourselves. The boss is back next year with word from the road. |
+| A preacher with a tent roll | Spring to fall, most often in the hills, Standard only. | A Sunday meeting on the porch (morale, the neighbors), supper and a blessing, a plate at the gate, or send him on. Months later he asks to marry a couple in your yard. |
+| A doctor in a station wagon | Most of the year, Standard only. | Have her see everyone (wounds and illness eased, 4 canned and a medical kit), see only the worst case, trade gas for antibiotics, or wave her on. She may ask for a clinic day in your barn, which brings neighbors and some risk. |
+| An estate auction | Fall, Standard only, with a neighbor home. | Bid on the tools, the pantry lot, or run the price up so the widow gets a fair one. After, the leftover cookstove is yours for a truck and a day. |
 
 | Choice | What it does |
 | --- | --- |
@@ -2314,7 +2402,7 @@ A guard or newcomer who may be working for someone else.
 When newcomers ask to stay, the card works out the food the household would have with them inside, counting what they carry. If that is under 7 days, a red line says so ("Taking them in now means going hungry"), and no button is lit as the default. Every choice is still open to you.
 <!-- /gen:take-in-warning -->
 
-**Parties.** Now and then more than a household comes at once: a church group, a work crew or a band of travelers, four to nine people. They only come to a place with at least three free beds and about six weeks of food, so the way to grow is to build the beds and the fields first, then answer the card (Take them in, Trial, Trade, Turn away). A party brings food, tools and sometimes a truck; one of them may not be what they say, and the three questions at the gate work as they do for anyone. The hamlet stage (15 people) is where the votes and the factions start.
+**Parties.** Now and then more than a household comes at once: a church group, a work crew or a band of travelers, four to nine people. They only come to a place with at least three free beds and about a month of food, so the way to grow is to build the beds and the fields first, then answer the card (Take them in, Trial, Trade, Turn away). A party brings food, tools and sometimes a truck; one of them may not be what they say, and the three questions at the gate work as they do for anyone. The hamlet stage (15 people) is where the votes and the factions start.
 
 ### Scouts
 
@@ -2360,7 +2448,7 @@ A raid you do not skip plays as a short film in a letterboxed picture. The bars 
 
 ### Afterward
 
-The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
+The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh; each question is shown in the yard, with Skip), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
 
 ### Vetting arrivals
 
@@ -2441,7 +2529,7 @@ Some dangers come from outside and some from inside the wire. This section cover
 
 ### A neighbor at the door (Standard)
 
-On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. Cozy never lets anyone die for good, and Hardcore has none of this.
+On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). The Watch shows it: the man goes down, a second defender kneels to him, takes him up and carries him behind cover, and the report lists him as wounded, not killed. It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. Cozy never lets anyone die for good, and Hardcore has none of this.
 
 ## Neighbors and trade
 
@@ -2575,9 +2663,17 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 
 On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.
 
+## After a fire: the claim, the neighbors and the scar
+
+On Standard the insurer's check no longer arrives the morning after. A chain of cards runs over the weeks. **Smoke:** masks and a filtered fan ($40 plus $12 a person, free with a HEPA set) or wet cloths cut the coughing in the first two weeks to about a fifth or a half. **What burned:** walk the ground and list it (5 hours) or write a rough list (70 percent of the value). **The claim:** file it yourself (45 days, 80 percent if the papers burned) or hire a public adjuster (30 days, 10 percent fee, 95 percent if the papers burned). If the house is gone it also pays $60 a day for 60 days of living costs. File within 60 days or it lapses. Papers survive only in a fire-rated gun safe or an underground room (root cellar or bunker); otherwise they burn with the house. **Neighbors:** friendly ones bring tools and food (accept and owe them a favor, or pay $150 each); hostile ones circle the salvage, so watch at night (12 hours), chain it up ($90) or lose about 12 percent of the lumber, hardware and roofing for each. **Where to live:** the barn and shop (free, morale down, a chill in winter), a framing crew now (12 percent of the house's materials, at least $1,500) or rent in town for two months ($1,500 a month, and the yard is empty at night). **The scar:** after a wildfire, slides on a sloped lot are up to three times as likely, falling back over two years; mulching the slope cuts the extra by about two thirds. Burned buildings leave a charred patch to clear. Cozy and Hardcore keep the old instant check.
+
 ## Flood: what to do before the water
 
 On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
+
+## Ice storm and long blackout: what to do before
+
+On Standard the day before an ice storm, and the warning days of a grid-down, put six priced choices on the Land page. A gauge gives the forecast ice (1/4 to 1 in), the night low in degrees F and the odds in 100. **Wood:** cut deadfall (6 hours, 2 face cords) or have a rush load dropped ($140 a face cord). **One warm room:** everyone in the room with the stove burns about half the wood and halves the cold, but a closed-off house leaves the pipes colder (half again as likely to split). **Pipes:** a split line costs about $2,500 and a day's work. Draining the lines (5 hours, haul water) cuts the chance to a tenth; heat tape ($85) to a quarter, but only with a generator and fuel; a trickle at the taps to about six tenths. **Generator fuel:** the card prices the 5 gallon cans for the essentials (about 6 kWh a day) or the whole place (your usual draw, or 29.6 kWh a day) over the storm. **Animals:** stock left out loses about 4 in 100; dry bedding and a windbreak ($60, 4 hours) cut it to 1 in 100. **The neighbors:** a visit with a face cord, or a call. A heavier coat of ice also makes a tree on a roof more likely. Cozy and Hardcore keep the old, unprepared storm.
 
 ## Glossary
 
@@ -2602,6 +2698,7 @@ On Standard the siren is not the only warning: the days before a dam or levee fl
 | Fortress reputation | What the county road says about the place: a score from the look of the walls, word of raids beaten, guards and warning signs. It keeps looters and burglars away, not organized crews. |
 | Fortress score | How hard the place is to take, and how hard the county road says it is. Opportunists keep away from a hard place. See Fortress reputation. |
 | Gate card | The decision that appears when someone arrives at the gate: take in, turn away, parley, warn off, defend and more. |
+| Hard choice | A rare card (twice a year at most, Standard difficulty only, never during a raid) with a real price on every answer: the last course of antibiotics and a neighbor's sick child, a family at the gate in a hard winter, a county man counting stores, a crew that offers to trade, a child alone on the drive, a wounded raider in the ditch, a guard caught stealing, a stranger's truck, a hungry boy in the pantry, a fever next door. Each answer shows what it costs and, where chance decides, the odds. Neighbors, humanity, the word on the road and the chronicle all remember. A devout adult is eased by mercy and weighed on by a hard answer; a hardened one the other way. A card nobody answers takes the answer of doing nothing. |
 | Hardiness zone | The standard gardening rating of how cold the winters get. A lower number is colder. The Regions table lists each region's zone. |
 | Hookup | The wiring or plumbing that joins a building to the power and water networks. The game does it for you within reach. |
 | Insider | A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good. |

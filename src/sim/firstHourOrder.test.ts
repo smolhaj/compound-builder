@@ -4,7 +4,7 @@ import { planStructure } from './construction';
 import { emptyStock } from './materials';
 import { firstHour, EMPTY_MEMORY, type GoalMemory } from './firstHour';
 import { whatToDo } from './whatToDo';
-import { GUIDE_STEPS, openingStep } from '../ui/hud/firstDayGuide';
+import { GUIDE_STEPS, openingStep, stepCounter } from '../ui/hud/firstDayGuide';
 
 const bare = (): GameState => {
   const g = newGame(11); g.structures = []; g.perimeter = []; g.hardenJobs = []; g.utilities.fittings = []; g.stock = { ...emptyStock(), staples: 0.15 }; g.orders = []; g.money = 400_000;
@@ -62,4 +62,15 @@ describe('the first hour reads in a sensible order (docs/DECISIONS.md 2026-12-01
     expect(openingStep({ ...f, hasHome: true, foodDays: 30 })).toBe(2);   // plenty of food: no need to be told to look
     expect(openingStep({ ...f, running: true })).toBeNull();
   });
+});
+
+describe('the opening card counter', () => {
+  it('numbers from the first step shown: a lot that already has a house opens at Step 1 of 2', () => {
+    expect(stepCounter(0, 0)).toBe('Step 1 of 3');
+    expect(stepCounter(1, 0)).toBe('Step 2 of 3');
+    expect(stepCounter(1, 1)).toBe('Step 1 of 2');
+    expect(stepCounter(2, 1)).toBe('Step 2 of 2');
+    expect(stepCounter(2, 2)).toBe('Step 1 of 1');
+  });
+  it('the step text carries no number of its own', () => { for (const s of GUIDE_STEPS) expect(s.text).not.toMatch(/\bStep \d/); });
 });

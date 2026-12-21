@@ -2,6 +2,7 @@
 // drills), the roster's "who should do what", the goods on the family's table (from above in the cutaway, and at eye level through the
 // door with a person at the table), an evening class round the table and the firing line.
 //   flock $SP/render.lock node scripts/peopleExtrasShots.mjs <outDir> [port=5947] [only=ui|world|all]
+import { pinSeasonToClock } from './seasonQa.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -75,6 +76,7 @@ try {
     G.setState({ game: g2 });
   });
   await frames(); lap('built');
+  await pinSeasonToClock(page, { settle: 12 });   // (shots67) draw the clock's day (late August), not the new game's April 15
   console.error(JSON.stringify(await page.evaluate(() => window.__who)));
 
   if (only !== 'world' && only !== 'drill') {

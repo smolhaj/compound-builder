@@ -71,6 +71,7 @@ describe('the compound board', () => {
     g.utilities.report.shortL = 40;
     const b = compoundBoard(g);
     expect(b.threats.map(t => t.id)).toEqual(expect.arrayContaining(['disaster', 'hurt']));
+    expect(b.threats.find(t => t.id === 'hurt')!.text).toContain(`${g.people[0].first} (`);   // the line names who, never a bare count
     expect(b.threats.length).toBeLessThanOrEqual(BOARD.threats);
     expect(b.vitals.find(v => v.id === 'water')).toMatchObject({ tone: 'bad', value: 'ran short yesterday' });
     expect(b.vitals.find(v => v.id === 'morale')!.tone).toBe('bad');

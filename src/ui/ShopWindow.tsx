@@ -5,6 +5,7 @@
  */
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
+import { decisionPending } from '../sim/felt/state';
 import { Group } from './hud/common';
 import { foodRecommended, fundsOf, headroom, householdOf, ownedLabel, planPreset, planQuickBuy, PRESETS, ruleOf, shortfall, tabIds, type QuickPlan } from '../sim/shopQuickBuy';
 import { MATERIALS, billText, type MaterialId } from '../sim/materials';
@@ -26,6 +27,7 @@ import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { shopIconArt } from './shopIcons';
 import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROUP, GUNS, groupOf, ammoPrices, gunPrices, issue, NFA_STAMP, practice, shopOpen, skillOf, stateBan, takeClass, type Caliber, type GunGroup, type GunModel } from '../sim/armory';
 import { pluralize } from '../sim/words';
+import { readinessLine } from '../sim/drillsGate';
 import { DELIVERY_FEE, tripLine, tripQuote } from '../sim/deliveryTrips';
 import { caloriesShort } from '../sim/units';
 
@@ -130,6 +132,8 @@ export function Icon({ id, tint }: { id: string; tint?: number }) {
     case 'puppy': return g(<><ellipse cx="22" cy="28" rx="10" ry="6" fill="#d8b878" /><circle cx="14" cy="22" r="6" fill="#d8b878" /><ellipse cx="9" cy="18" rx="2.5" ry="4" fill="#9a7a48" /><circle cx="12" cy="21" r="1" fill="#222" /><circle cx="11" cy="25" r="1.4" fill="#222" /></>);
     case 'dogbed': return g(<><ellipse cx="22" cy="28" rx="14" ry="7" fill="#7a6a9a" /><ellipse cx="22" cy="26" rx="10" ry="4" fill="#a898c8" /></>);
     case 'kibble': return bag('#a86a3a', 'DOG');
+    case 'reading_glasses': return g(<><circle cx="14" cy="24" r="7" fill="#cfe4ea" fillOpacity="0.5" stroke="#4a3a28" strokeWidth="2" /><circle cx="30" cy="24" r="7" fill="#cfe4ea" fillOpacity="0.5" stroke="#4a3a28" strokeWidth="2" /><path d="M21 24 h2 M7 22 l-3 -4 M37 22 l3 -4" stroke="#4a3a28" strokeWidth="2" fill="none" /></>);
+    case 'cane': return g(<path d="M16 38 V16 a7 7 0 0 1 14 0 h-4 a3 3 0 0 0 -6 0 V38 z" fill="#a8774a" stroke="#4a3018" />);
     case 'doghouse': return g(<><path d="M8 34 V22 L22 10 L36 22 V34 Z" fill="#a8774a" stroke="#4a3018" /><path d="M17 34 v-9 a5 5 0 0 1 10 0 v9 z" fill="#2a1e10" /></>);
     case 'dog': return g(<path d="M10 30 v-10 l6 -6 h4 l2 -4 l4 4 v6 h10 v10 h-4 v-6 h-14 v6 z" fill="#8a6a40" />);
     case 'security_door': case 'safe_room_hardened': return g(<><rect x="10" y="5" width="24" height="34" fill="#4e5450" stroke="#222622" strokeWidth="2.5" /><rect x="14" y="10" width="16" height="24" fill="none" stroke="#2c302c" strokeWidth="1.5" />{[12, 22, 32].map(y => <rect key={y} x="8" y={y - 2} width="4" height="4" fill="#9a9e98" />)}<circle cx="29" cy="22" r="2.5" fill="#d0b060" /></>);
@@ -211,6 +215,9 @@ function useNarrow(): boolean {
 export function ShopWindow() {
   const g = useGameStore();
   const game = g.game;
+  const held = decisionPending(game);
+  // a decision card arrived: the Shop closes (the card sits above every window, so an open Shop would look blocked)
+  useEffect(() => { if (held) useGameStore.getState().openShop(false); }, [held]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') useGameStore.getState().openShop(false); };
     window.addEventListener('keydown', onKey);
@@ -278,6 +285,7 @@ export function ShopWindow() {
               <button style={btn(tabPlan.addedCost > 0, tabPlan.addedCost <= 0)} disabled={tabPlan.addedCost <= 0} title="Adds only the shortfall: singles you lack, per-person goods up to the headcount, consumables up to a 30-day stock. Anything over your budget, not for sale or a choice for you to make is skipped and listed on the right." onClick={() => applyPlan(tabPlan, "Add everything I'm missing")}>{tabPlan.addedCost > 0 ? `Add everything I'm missing (~${usdShort(tabPlan.addedCost)})` : 'Nothing missing here'}</button>
               <label style={{ display: 'flex', gap: 4, alignItems: 'center', color: C.dim, fontSize: 12 }}><input type="checkbox" checked={!!missingOnly[tab]} onChange={e => setMissingOnly(m => ({ ...m, [tab]: e.target.checked }))} />Show missing only</label>
             </div>}
+            {tabPlan && readinessLine(game) && <div data-testid="shop-untrained" title="Money buys the goods, not the skill. See Projects, Practice runs, for the fixes." style={{ color: C.dim, fontSize: 12, marginBottom: 8 }}>{readinessLine(game)}. A kit with nobody trained to use it is not ready yet.</div>}
             {tab !== 'metals' && tab !== 'money' && tab !== 'guns' && tab !== 'tools' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
               {tab === 'food' && <FoodShelves game={game} k={k} cart={foodCart} add={addFood} />}
               {(SHELVES as Record<string, MaterialId[]>)[tab].filter(m => MATERIALS[m].price !== null && !(missingOnly[tab] && ruleOf(m).kind !== 'stack' && headroom(game, m, 0, hh) === 0 && !(need[m] ?? 0))).slice().sort((a, b) => Number((need[b] ?? 0) > 0) - Number((need[a] ?? 0) > 0)).map(m => (
@@ -285,7 +293,7 @@ export function ShopWindow() {
                   <Icon id={m} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{MATERIALS[m].name}{(() => { const ol = ownedLabel(game, m, hh); return ol ? <span title={ruleOf(m).kind === 'single' ? 'You have one already (in the stockpile, on order or built); you would never need a second.' : 'What the household needs: you have this many already, counting what is on order.'} style={{ marginLeft: 6, fontSize: 12, fontWeight: 600, color: ol.owned ? '#1c1d18' : C.dim, background: ol.owned ? C.good : 'rgba(255,255,255,0.1)', borderRadius: 8, padding: '0 6px' }}>{ol.text}</span> : null; })()}</b><span style={{ color: C.gold }}>{usd((MATERIALS[m].price ?? 0) * k)}</span></div>
-                    <div title={MATERIALS[m].unit} style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{MATERIALS[m].unit}</div>
+                    <div title={MATERIALS[m].unit} style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{MATERIALS[m].unit}</div>
                     {(() => { const kn = kitNote(game, m); return kn ? <div style={{ fontSize: 12, margin: '-2px 0 5px', color: kn.urgent ? '#e0b050' : C.good }}>{kn.text}</div> : null; })()}
                     {(need[m] ?? 0) > 0 && <div style={{ fontSize: 12, margin: '-2px 0 5px' }}><span title={`The plans lack ${need[m]}`} style={{ color: '#1c1d18', background: C.gold, borderRadius: 8, padding: '0 6px', fontWeight: 600 }}>need {need[m]}</span> <button style={{ ...btn(), padding: '0 6px', fontSize: 12 }} onClick={() => setCart(c => ({ ...c, [m]: Math.max(c[m] ?? 0, need[m]!) }))}>add {need[m]}</button></div>}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

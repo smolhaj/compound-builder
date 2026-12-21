@@ -94,10 +94,22 @@ describe('blueprint fortification words', () => {
     g.stock.gate_intercom = 1; g.stock.gate_motor = 1; g.stock.sally_gate = 1; g.stock.gate_house = 1;
     const p = blueprintPlan(g);
     expect(p.marks.find(m => m.id === wall.id)?.sub).toMatch(/stops \d+% of a crew/);
-    expect(p.marks.find(m => m.id === 't1')?.sub).toMatch(/floodlights/);
+    expect(p.marks.find(m => m.id === 't1')?.sub).toMatch(/floodlights wake on a threat/);
     expect(p.marks.find(m => m.id === 't2')?.sub).toMatch(/automated turret/);
     expect(p.marks.find(m => m.id === 't1')?.sub).toMatch(/sees .* farther/);
     const gate = p.marks.find(m => m.id === `${gated.id}:g0`);
     expect(gate?.sub).toMatch(/double gate, intercom and camera, caged motor, gate house/);
+  });
+});
+
+describe('blueprint gate garage', () => {
+  it('is one label: the building says it is a drive-through gate, no second Gate garage mark', () => {
+    const g = newGame(3);
+    g.structures.push(st('gg', 'gate_garage', 12, 4));
+    ring(g, 'stone_wall', [[4, 4], [20, 4], [20, 20], [4, 20], [4, 4]], [{ at: 8, w: 0.6, garage: true } as never]);
+    const p = blueprintPlan(g);
+    expect(p.marks.filter(m => m.label === 'Gate garage')).toHaveLength(0);
+    expect(p.marks.find(m => m.id === 'gg')?.sub).toMatch(/drive-through gate/);
+    expect(p.readout.gates).toBe(1);
   });
 });

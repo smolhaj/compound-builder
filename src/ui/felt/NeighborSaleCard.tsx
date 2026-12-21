@@ -6,6 +6,7 @@ import type { CSSProperties } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { answerSale, offerText, saleProblem, salePrice } from '../../sim/neighborSale';
 import { yearlyCostOf } from '../../sim/landDeals';
+import { useCardDock } from '../hud/drawerHooks';
 
 const box: CSSProperties = {
   position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 520, maxWidth: 'calc(100vw - 32px)',
@@ -16,6 +17,7 @@ const row = (on: boolean): CSSProperties => ({ padding: '8px 12px', borderRadius
 const chip: CSSProperties = { display: 'inline-block', padding: '1px 7px', borderRadius: 9, background: '#5a3a30', color: '#f4c8b8', fontSize: 12, marginRight: 5, marginTop: 4 };
 
 export function NeighborSaleCard() {
+  const dock = useCardDock();
   const game = useGameStore(s => s.game), money = useGameStore(s => s.money);
   const o = game.neighborSale?.card;
   if (!o) return null;
@@ -24,7 +26,7 @@ export function NeighborSaleCard() {
   const why = saleProblem(game, n, p), q = salePrice(game, n, p), yearly = yearlyCostOf(game, p, q.price);
   const answer = (how: 'buy' | 'decline' | 'later') => money(d => answerSale(d, how));
   return (
-    <div style={box} role="dialog" aria-label="A neighbor is selling up" data-testid="neighbor-sale-card">
+    <div style={{ ...box, ...dock }} role="dialog" aria-label="A neighbor is selling up" data-testid="neighbor-sale-card">
       <div style={{ height: 4, background: '#b8c890', borderRadius: 2, marginBottom: 10 }} />
       <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 6 }}>A neighbor is selling up</div>
       <div style={{ marginBottom: 10, opacity: 0.9 }}>{offerText(game, o)}</div>

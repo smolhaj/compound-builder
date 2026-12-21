@@ -3,13 +3,17 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { installCameraHud } from './useCameraHud';
 import { useWorldStore } from '../../store/worldStore';
 import { useGameStore } from '../../store/gameStore';
+import { useFeelStore } from '../../store/feelStore';
+import { newGame } from '../../sim/state';
 import { useDrawerStore } from '../../store/drawerStore';
 
 let stop: () => void;
 beforeEach(() => {
   useWorldStore.setState({ cameraMode: 'diorama', hudHidden: false, viewOpen: true, boardOpen: false });
   useDrawerStore.setState({ open: 'projects' });
-  useGameStore.setState({ shopOpen: true, welcome: true });
+  // a fresh game and no card or recap: one left up by another file in a shared worker (a disaster warning, a recap) would send the camera home
+  useGameStore.setState({ game: newGame(1), shopOpen: true, welcome: true, dayCard: null });
+  useFeelStore.setState({ recap: null });
   stop = installCameraHud();
 });
 afterEach(() => { stop(); useWorldStore.setState({ cameraMode: 'diorama' }); });

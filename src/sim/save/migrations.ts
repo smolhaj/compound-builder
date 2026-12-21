@@ -147,6 +147,26 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   146: s => ({ ...s, version: 147 }),
   // 147 to 148: GameState.hazards (sim/terrainHazards.ts) is optional and lazily made; nothing to back-fill
   147: s => ({ ...s, version: 148 }),
+  // 148 to 149: Site.lot.kind may be 'canyon_mouth', 'alpine_bowl', 'river_bend' or 'lake_cove' (sim/lots.ts); an old save holds none of them, nothing to back-fill
+  148: s => ({ ...s, version: 149 }),
+  // 149 to 150: Site.lot.kind may be 'forest_clearing' (sim/lots.ts) and LotField gains a derived `open`; an old save holds none of them, nothing to back-fill
+  149: s => ({ ...s, version: 150 }),
+  // 150 to 151: optional Gun.dirty and Armory.damp (Standard only, sim/armsKeeping.ts): absent means clean and dry; nothing to back-fill
+  150: s => ({ ...s, version: 151 }),
+  // 151 to 152: neighbor and stranger chains (sim/folkChains.ts) reuse the optional gate.seasonal queue and add no field; pass-through, nothing to back-fill
+  151: s => ({ ...s, version: 152 }),
+  // 152 to 153: optional Armory.trust and Armory.wear (Standard only, sim/watchcraft.ts): absent means trust 80 and a new wall; nothing to back-fill
+  152: s => ({ ...s, version: 153 }),
+  // 153 to 154: optional GameState.waste (toilet and trash plan, Standard only, sim/wastePlan.ts): absent means the default plan and no fouling; nothing to back-fill
+  153: s => ({ ...s, version: 154 }),
+  // 154 to 155: optional GameState.dryRuns (practice runs, sim/drills.ts, Standard only): absent means none; nothing to back-fill
+  154: s => ({ ...s, version: 155 }),
+  // 155 to 156: optional GameState.commsPlan and Stranded.comms (sim/commsPlan.ts, Standard only): absent means no plan agreed; nothing to back-fill
+  155: s => ({ ...s, version: 156 }),
+  // 156 to 157: optional GameState.generations (sim/generations.ts): absent means none; nothing to back-fill
+  156: s => ({ ...s, version: 157 }),
+  // 157 to 158: kids, pets and elders part 2 adds reading_glasses and cane to the stock record (read with ?? 0 in sim/generations.ts); nothing to back-fill
+  157: s => ({ ...s, version: 158 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
@@ -376,11 +396,11 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   // 19 → 20: how the world comes out of it (old runs: all the way back)
   19: s => ({ ...s, version: 20, disaster: { fate: 'full', ceiling: {}, ...(s.disaster as object) } }),
   // 18 → 19: what came with the land (old places: raw land, power and a drive at the road), hookups, deliveries left at the road
-  18: s => ({ ...s, version: 19, site: { ...(s.site as object), improvements: CLASSIC_IMPROVEMENTS }, siteJobs: { power: null, drive: null }, roadside: [] }),
+  18: s => ({ ...s, version: 19, site: { ...(s.site as object), improvements: { ...CLASSIC_IMPROVEMENTS } }, siteJobs: { power: null, drive: null }, roadside: [] }),
   // 17 → 18: hired crews
   17: s => ({ ...s, version: 18, crews: [] }),
   // 16 → 17: the place is a listing (old saves: the 40 with the creek through it)
-  16: s => ({ ...s, version: 17, site: CLASSIC, lifestyle: 'fulltime' }),
+  16: s => ({ ...s, version: 17, site: structuredClone(CLASSIC), lifestyle: 'fulltime' }),
   // 15 → 16: field seed and canning jars; the rolling year of food grown vs needed
   15: s => ({ ...s, version: 16, stock: { seed: 0, lids: 0, ...(s.stock as object) }, stats: { grownYear: 0, needYear: 0, ...(s.stats as object) } }),
   // 14 → 15: neighbor land

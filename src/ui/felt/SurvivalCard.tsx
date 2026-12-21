@@ -8,6 +8,7 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { cardKind, closeCard, famineFacts, famineText, smallFamilyCardText, survivalOf } from '../../sim/survivalCards';
 import { famineLevers, takeLever } from '../../sim/survivalLevers';
 import { ableAdults } from '../../sim/smallFamily';
+import { useCardDock } from '../hud/drawerHooks';
 
 const box: CSSProperties = {
   position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 520, maxWidth: 'calc(100vw - 32px)',
@@ -17,6 +18,7 @@ const box: CSSProperties = {
 const row = (on: boolean): CSSProperties => ({ padding: '8px 12px', borderRadius: 7, border: 0, cursor: on ? 'pointer' : 'not-allowed', background: on ? '#3a3d34' : '#2a2b26', color: on ? '#eee' : '#8a8a80', textAlign: 'left', fontSize: 13, display: 'block', width: '100%' });
 
 export function SurvivalCard() {
+  const dock = useCardDock();
   const game = useGameStore(s => s.game), money = useGameStore(s => s.money);
   const kind = cardKind(game);
   if (!kind) return null;
@@ -24,7 +26,7 @@ export function SurvivalCard() {
   if (kind === 'small') {
     const text = smallFamilyCardText(game) ?? `${ableAdults(game)} adults cannot hold a place with no defense.`;
     return (
-      <div style={box} role="dialog" aria-label="A small family" data-testid="survival-card">
+      <div style={{ ...box, ...dock }} role="dialog" aria-label="A small family" data-testid="survival-card">
         <div style={{ height: 4, background: '#e0a090', borderRadius: 2, marginBottom: 10 }} />
         <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 6 }}>A small family</div>
         <div style={{ marginBottom: 12, opacity: 0.9 }}>{text}</div>
@@ -38,7 +40,7 @@ export function SurvivalCard() {
   }
   const f = famineFacts(game), taken = survivalOf(game)?.card?.taken ?? [];
   return (
-    <div style={box} role="dialog" aria-label="A lean year" data-testid="survival-card">
+    <div style={{ ...box, ...dock }} role="dialog" aria-label="A lean year" data-testid="survival-card">
       <div style={{ height: 4, background: '#e8c880', borderRadius: 2, marginBottom: 10 }} />
       <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 6 }}>A lean year</div>
       <div style={{ marginBottom: 10, opacity: 0.9 }}>{f ? famineText(game, f) : 'The harvest looks poor. Pick what you will do now.'}</div>

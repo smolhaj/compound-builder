@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { triggerDisaster } from './disaster';
-import { compoundBoard } from './compoundBoard';
-import { actKey, TODO_ROWS, whatToDo } from './whatToDo';
+import { boardCache, compoundBoard } from './compoundBoard';
+import type { GameState } from './state';
+import { drawLabel, needsHookup } from './hookups';
+import { planStructure } from './construction';
+import { issueOf } from './issueIds';
+import { suppliesAlert, suppliesAlertWhy } from './farmPlan';
+import { actKey, CRISIS_ROWS, TODO_ROWS, todoKey, whatToDo } from './whatToDo';
 
 describe('whatToDo', () => {
   it('shows at most three rows, first an alarm when food runs out', () => {
@@ -92,5 +97,95 @@ describe('whatToDo', () => {
       const w = whatToDo(g, { goalsClosed: 'dismissed' });
       expect(w.rows.filter(r => r.act?.act.type === 'order' && r.tone !== 'bad').length).toBeLessThanOrEqual(1);
     }
+  });
+  describe('crisis list', () => {
+    const hurtGame = () => {
+      const g = newGame(7);
+      g.clock.t += 3; g.structures = []; g.stock = { ...g.stock, food: 0 } as typeof g.stock;
+      g.personState[0].needs.health = 20;
+      return g;
+    };
+    it('two live alarms make one ranked list: red first, each with a click, up to four rows', () => {
+      const w = whatToDo(hurtGame());
+      expect(w.crisis).toBeGreaterThanOrEqual(2);
+      expect(w.rows.length).toBeLessThanOrEqual(CRISIS_ROWS);
+      const lead = w.rows.slice(0, w.crisis);
+      expect(lead.every(r => r.kind === 'alarm' && !!r.act)).toBe(true);
+      expect(lead.map(r => r.tone)).toEqual([...lead.map(r => r.tone)].sort((a, b) => (a === b ? 0 : a === 'bad' ? -1 : 1)));
+    });
+    it('a calm game has no crisis flag', () => { expect(whatToDo(newGame(3)).crisis).toBeUndefined(); });
+  });
+  describe('a scratch on day 0', () => {
+    const ids = (g: ReturnType<typeof newGame>) => whatToDo(g).rows.map(r => r.id);
+    it('a small knock on day 0 is not a red alarm; a real wound is', () => {
+      const g = newGame(3);
+      g.personState[0].needs.hurt.push({ what: 'a sprain from a fall in the dark', sev: 10 });
+      expect(ids(g)).not.toContain('alarm:hurt');
+      g.personState[0].needs.hurt.push({ what: 'a deep cut', sev: 30 });
+      expect(ids(g)).toContain('alarm:hurt');
+    });
+    it('after day 0 even a scratch is listed', () => {
+      const g = newGame(3); g.clock.t = 2.3;
+      g.personState[0].needs.hurt.push({ what: 'a sprain', sev: 10 });
+      expect(ids(g)).toContain('alarm:hurt');
+    });
+  });
+  it('a wound within the same game day reaches the cached board and the card key', () => {
+    const g = newGame(3), cache = boardCache(), k0 = todoKey(g);
+    expect(cache(g).threats.some(x => x.id === 'hurt')).toBe(false);
+    g.personState[0].needs.hurt.push({ what: 'a deep cut', sev: 30 });
+    expect(cache(g).threats.some(x => x.id === 'hurt')).toBe(true);
+    expect(todoKey(g)).not.toBe(k0);
+  });
+  it('out of firewood on a cold night shows on the card even while a goal row is up', () => {
+    const g = newGame(5, 20);
+    g.clock.t = 3; g.stock.firewood = 0;
+    const w = whatToDo(g);
+    const row = w.rows.find(r => r.title === 'Firewood');
+    expect(row).toBeTruthy();
+    expect(row?.tone).toBe('bad');
+    expect(row?.act?.act.type).toBe('order');
+  });
+});
+
+describe('whatToDo: the card carries the click the chips imply (playthru 74)', () => {
+  const peace = (): GameState => { const g = newGame(5, 20); g.clock.t = 5.5; g.disaster.phase = 'peace'; g.money = 300_000; return g; };
+  const mem = { seen: ['roof', 'water', 'food', 'power', 'drive', 'fence'] as never, done: ['roof', 'water', 'food', 'power', 'drive', 'fence'] as never };
+  it('no medical kit and someone ill: the illness alarm orders one', () => {
+    const g = peace(); g.stock.meds = 0;
+    g.personState[0].needs.hurt.push({ what: 'the flu', sev: 30 });
+    const row = whatToDo(g).rows.find(r => r.id === 'alarm:hurt');
+    expect(row?.act?.act.type).toBe('order');
+    expect(row?.act?.label).toMatch(/^Order a medical kit \(\$/);
+  });
+  it('with a kit on the shelf the illness alarm still opens People', () => {
+    const g = peace(); g.stock.meds = 2;
+    g.personState[0].needs.hurt.push({ what: 'the flu', sev: 30 });
+    expect(whatToDo(g).rows.find(r => r.id === 'alarm:hurt')?.act?.act).toEqual({ type: 'open', right: 'family' });
+  });
+  it('the year-of-food goal orders a month of staples while the pantry falls and the bank can pay', () => {
+    const g = peace(); g.stock.canned = 0; g.stock.staples = 3;   // about 58 days
+    const goal = whatToDo(g, { goalMem: mem }).rows.find(r => r.id === 'goal:mid_year_food');
+    expect(goal?.act?.act.type).toBe('order');
+    expect(goal?.act?.label).toMatch(/^Stock a month of staples \(\$/);
+  });
+  it('the year-of-food goal only opens the pantry while the shelf holds plenty', () => {
+    const g = peace(); g.stock.canned = 0; g.stock.staples = 8;   // well over 75 days
+    expect(whatToDo(g, { goalMem: mem }).rows.find(r => r.id === 'goal:mid_year_food')?.act?.act.type).toBe('open');
+  });
+  it('a loose-wiring row draws the cable, as the Projects page does', () => {
+    const g = newGame(11); g.structures = []; g.utilities.grid = false; g.clock.t = 5.5; g.disaster.phase = 'peace';
+    const st = planStructure(g, 'cottage', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
+    const first = needsHookup(g)[0];
+    expect(first.tool).toBe('fence:power_cable');
+    const row = whatToDo(g, { goalsClosed: 'dismissed' }).rows.find(r => issueOf(r.id) === 'hookups');
+    expect(row?.act).toEqual({ label: drawLabel(first.tool), act: { type: 'tool', tool: first.tool } });
+  });
+  it('the Supplies tab mark says why: the shelf first, else the farm plan', () => {
+    const g = peace();
+    expect(suppliesAlertWhy(g, 'bad')).toMatch(/not getting enough to eat/);
+    expect(suppliesAlertWhy(g, 'warn')).toMatch(/will not last long/);
+    const farm = suppliesAlert(g, undefined);
+    if (farm) expect(suppliesAlertWhy(g, undefined)).toMatch(/^Farm plan: /); else expect(suppliesAlertWhy(g, undefined)).toBeUndefined();
   });
 });

@@ -13,11 +13,47 @@ import { emptyStock, type Stock } from '../sim/materials';
 import type { OrderLine } from '../sim/state';
 import { lineLength, type Pt } from './region/access';
 import { inCorridorAt, sampleRoute } from './paths/deckWalk';
-import { surfacePitch } from './paths/driveHeight';
+import { fitVehiclePose } from './props/vehiclePose';
 import type { Wp } from './paths/linkRoute';
 import { drivablePrefix } from './paths/groundMovers';
 
 type Phase = 'in' | 'unload' | 'out';
+
+/** Truck body in its own frame (front +z): half width and the rear and front reach, with a small margin (props/truckGeometry). */
+const T_HW = 0.24, T_BACK = -0.55, T_FRONT = 0.7;
+/** The furthest the stop is pulled back from the end of the drive to clear a building, a porch or a deck (world units). */
+const PARK_BACK_MAX = 6;
+
+/** Does a truck standing at the end of `route`, facing along its last leg, overlap anything `solid` calls solid (nose, tail, and the corners between)? */
+export function truckHits(route: readonly Wp[], solid: (x: number, z: number) => boolean): boolean {
+  const n = route.length;
+  if (n < 2) return false;
+  const [x, z] = route[n - 1], dx0 = x - route[n - 2][0], dz0 = z - route[n - 2][1], l = Math.hypot(dx0, dz0) || 1, fx = dx0 / l, fz = dz0 / l;
+  for (let a = T_BACK; a <= T_FRONT + 1e-6; a += 0.15) for (const side of [-T_HW, 0, T_HW]) if (solid(x + fx * a - fz * side, z + fz * a + fx * side)) return true;
+  return false;
+}
+
+/** The route with its last `back` units cut off (the last point moves back along the way). */
+export function pullBack(route: readonly Wp[], back: number): Wp[] {
+  const out = route.map(p => [...p] as unknown as Wp);
+  let left = back;
+  while (out.length > 2) {
+    const a = out[out.length - 1], b = out[out.length - 2], seg = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (seg > left) { const k = left / seg; out[out.length - 1] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, ...(a.length > 2 ? [a[2]] : [])] as unknown as Wp; return out; }
+    left -= seg; out.pop();
+  }
+  return out;
+}
+
+/** Park the truck clear: pull the stop back along the drive until its body touches nothing solid (it stays at the end when nothing helps within `PARK_BACK_MAX`). */
+export function parkClear(route: readonly Wp[], solid: (x: number, z: number) => boolean): Wp[] {
+  if (!truckHits(route, solid)) return route.slice();
+  for (let b = 0.3; b <= PARK_BACK_MAX; b += 0.3) { const r = pullBack(route, b); if (!truckHits(r, solid)) return r; }
+  return route.slice();
+}
+
+/** Wheel contact points of the truck (props/truckGeometry): half the track and half the axle spread, front axle to the rear tandem. */
+const TRUCK_WHEEL_HX = 0.165, TRUCK_WHEEL_HZ = 0.445;
 
 export class DeliveryTruck {
   private readonly _truck: THREE.Group;
@@ -42,6 +78,12 @@ export class DeliveryTruck {
       if (e < best) { best = e; at = d; }
     }
     return best < 0.6 ? at : Infinity;
+  }
+  private _solid: ((x: number, z: number) => boolean) | null = null;
+  /** What the parked truck must stay clear of (buildings with their porches and decks): the stop is pulled back along the drive. Re-laid between deliveries. */
+  setSolid(f: ((x: number, z: number) => boolean) | null): void {
+    this._solid = f;
+    if (!this._cur && !this._held) this._lay();
   }
   private _in: Wp[] = [];
   private _out: Wp[] = [];
@@ -93,7 +135,7 @@ export class DeliveryTruck {
     const full: Wp[] = [...this._south, ...this._driveWay, ...this._tail];
     const dp = drivablePrefix(full, this._ground, this._winter);
     this._short = !dp.ok;
-    this._in = dp.route;
+    this._in = this._solid ? parkClear(dp.route, this._solid) : dp.route;
     const onYard = dp.route.slice(this._south.length);
     this._out = [...onYard.reverse(), ...this._north];
     this._inLen = lineLength(this._in as unknown as Pt[]);
@@ -116,6 +158,13 @@ export class DeliveryTruck {
   /** Where the truck is now (x, z), or null when it is not on the road. */
   get at(): [number, number] | null { return this._cur && this._truck.visible ? [this._truck.position.x, this._truck.position.z] : null; }
 
+  /** The truck's footprint for its ground shadow (game/HomesteadWorld `endContact`): where it stands, its heading and half sizes; null while it is away. */
+  get contactPose(): { x: number; y: number; z: number; rot: number; hw: number; hl: number } | null {
+    const t = this._truck;
+    if (!t.visible) return null;
+    return { x: t.position.x, y: t.position.y, z: t.position.z, rot: t.rotation.y, hw: 0.2, hl: 0.63 };
+  }
+
   get busy(): boolean { return this._cur !== null; }
 
   /** Materials still on the truck (not yet in the stockpile). */
@@ -130,15 +179,25 @@ export class DeliveryTruck {
 
   enqueue(lines: OrderLine[]): void { this._queue.push(lines); }
 
+  /**
+   * Seat the truck on `p`: on a deck or in a bore the route's own height and pitch; on the road and the driveway the plane through the surface under its
+   * wheels (`props/vehiclePose`: pitch and roll, lifted until no wheel is below the road, so it neither hangs a wheel over a cut edge nor sinks one into the bank).
+   */
+  private _place(p: { x: number; y: number | null; z: number; rot: number; pitch: number }): void {
+    this._truck.rotation.order = 'YXZ';
+    if (p.y !== null) { this._truck.position.set(p.x, p.y, p.z); this._truck.rotation.set(-p.pitch, p.rot, 0); return; }
+    const f = fitVehiclePose(this._ground, p.x, p.z, p.rot, TRUCK_WHEEL_HX, TRUCK_WHEEL_HZ);
+    this._truck.position.set(p.x, f.y, p.z);
+    this._truck.rotation.set(f.pitch, p.rot, f.roll);
+  }
+
   /** QA: freeze the truck with a load, `d` units along the way in (or at the yard with d < 0). */
   qaHold(lines: OrderLine[], d: number): void {
     this._held = true;
     this._cur = { lines, phase: d < 0 ? 'unload' : 'in', d: Math.max(0, d), t: 1 };
     this._setLoad(lines);
     const p = sampleRoute(this._in, d < 0 ? this._inLen : Math.min(d, this._inLen));
-    this._truck.position.set(p.x, p.y ?? this._ground(p.x, p.z), p.z);
-    this._truck.rotation.order = 'YXZ';
-    this._truck.rotation.set(-p.pitch, p.rot, 0);
+    this._place(p);
     this._truck.visible = true;
   }
 
@@ -173,9 +232,7 @@ export class DeliveryTruck {
       if (this._lock && gate !== Infinity && !c.waited && c.d >= gate - 0.05 && c.d <= gate + 1.5) { c.wait = this._lock.s; c.waited = true; return; }
       c.d += dt * k * (inside ? 1.2 : onDrive ? 1.4 : 5) * yieldK;
       const p = sampleRoute(path, Math.min(c.d, len));
-      this._truck.position.set(p.x, p.y ?? this._ground(p.x, p.z), p.z);
-      this._truck.rotation.order = 'YXZ';
-      this._truck.rotation.set(-(p.y !== null ? p.pitch : surfacePitch(this._ground, p.x, p.z, p.rot)), p.rot, 0);   // (on a deck the route's own pitch; on the road, and in a bore, the surface it drives)
+      this._place(p);
       this._truck.visible = true;
       if (c.d >= len) {
         if (c.phase === 'in') { c.phase = 'unload'; c.t = 0; }

@@ -14,16 +14,17 @@ export function ToastStack({ blocked }: { blocked: boolean }) {
   const scale = useWorldStore(w => w.uiScale);
   const list = useToasts(s => s.list);
   const viewOpen = useWorldStore(w => w.viewOpen);
-  // the View box sits bottom-left over the action bar too: stack the toasts above it, not under it
+  // the View box and the look picker (FinishPicker, shown while a piece is being placed) sit bottom-left over the action bar too: stack the toasts above them, not under them (QA 39: a refusal toast hid behind the picker)
   const [lift, setLift] = useState(0);
+  const anyToast = list.length > 0;
   useEffect(() => {
-    if (!viewOpen) return;
-    const read = () => { const el = document.querySelector('[data-view-box]'); setLift(el ? Math.max(0, window.innerHeight - el.getBoundingClientRect().top + 8) : 0); };
+    if (!viewOpen && !anyToast) return;
+    const read = () => { let top = window.innerHeight; for (const el of document.querySelectorAll('[data-view-box],[data-testid=finish-card]')) top = Math.min(top, el.getBoundingClientRect().top); setLift(top < window.innerHeight ? Math.max(0, window.innerHeight - top + 8) : 0); };
     read();
     const id = setInterval(read, 400);   // (the box grows and shrinks with its sections and the window)
     window.addEventListener('resize', read);
     return () => { clearInterval(id); window.removeEventListener('resize', read); };
-  }, [viewOpen, scale]);
+  }, [viewOpen, anyToast, scale]);
   useEffect(() => startToastFeed(), []);
   // on a phone the open drawer spans under the toasts: the drawer ends above them instead
   const drawerOpen = useDrawerStore(d => d.open) !== null;
@@ -47,7 +48,7 @@ export function ToastStack({ blocked }: { blocked: boolean }) {
   const col = { good: tv.color('good'), warn: tv.color('warn'), info: tv.color('info') } as const;
   const glyph = { good: '', warn: `${T.glyph.warn} `, info: '' } as const;
   return (
-    <div ref={box} data-testid="toast-stack" role="status" aria-live="polite" style={{ position: 'fixed', left: T.edge, bottom: Math.max(hintBottom(scale, false), viewOpen ? lift : 0), zIndex: 5, width: TOAST_W, display: 'flex', flexDirection: 'column', gap: 6, pointerEvents: 'none', transform: `scale(${scale})`, transformOrigin: 'bottom left', fontFamily: tv.font('family') }}>
+    <div ref={box} data-testid="toast-stack" role="status" aria-live="polite" style={{ position: 'fixed', left: T.edge, bottom: Math.max(hintBottom(scale, false), lift), zIndex: 5, width: TOAST_W, display: 'flex', flexDirection: 'column', gap: 6, pointerEvents: 'none', transform: `scale(${scale})`, transformOrigin: 'bottom left', fontFamily: tv.font('family') }}>
       {list.map(t => <div key={t.id} data-testid="toast-a" data-tone={t.tone} style={{ pointerEvents: 'auto', display: 'flex', gap: 8, alignItems: 'flex-start', background: tv.color('panel'), color: tv.color('text'), border: `1px solid ${T.color.line}`, borderLeft: `3px solid ${col[t.tone]}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(1), padding: '6px 8px 6px 10px', fontSize: tv.font('sm'), lineHeight: 1.3 }}>
         <span style={{ flex: 1 }}><span style={{ color: col[t.tone] }}>{glyph[t.tone]}</span>{t.text}</span>
         <button type="button" aria-label="Dismiss" onMouseDown={e => e.preventDefault()} onClick={() => { useToasts.getState().remove(t.id); if (t.id.startsWith('p')) useWorldStore.getState().setPerfNotice(null); }} style={{ all: 'unset', cursor: 'pointer', color: tv.color('dim'), padding: '0 2px' }}>{'×'}</button>

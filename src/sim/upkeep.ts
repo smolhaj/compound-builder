@@ -29,6 +29,7 @@ import { muddyDay } from './dailyWeather';
 import { regionFor } from './climate';
 import { ROAD_CLOSED_TEXT, roadClosedFor } from './slope';
 import { CROSSING_OUT_TEXT, crossingOutFor, structureDelay } from './roadFx';
+import { sentenceName } from './kindName';
 
 /** Days green wood takes to season. */
 export const SEASON_DAYS = 270;
@@ -103,7 +104,7 @@ export function upkeepDay(s: GameState, demand: number, warm: boolean): string[]
     if (r() < 0.3) {
       const h = homes[0];
       knockBack(s, h, 3);
-      out.push(`Chimney fire! It got into the roof of the ${h.kind.replace(/_/g, ' ')}: the roof has to be rebuilt.`);
+      out.push(`Chimney fire! It got into the roof of the ${sentenceName(h.kind)}: the roof has to be rebuilt.`);
       const paid = insuranceClaim(s, h, 0.35);
       if (paid) out.push(paid);
     } else {
@@ -119,7 +120,7 @@ export function upkeepDay(s: GameState, demand: number, warm: boolean): string[]
       s.utilities.fittings = s.utilities.fittings.filter(f => f !== plumbed);
       const fix: Fix = { part: 'plumbing', cond: 'fair', done: 0, hours: 20, supplied: false };
       addFix(h, fix);
-      out.push(`The pipes froze and burst in the ${h.kind.replace(/_/g, ' ')}: no running water until they're fixed.`);
+      out.push(`The pipes froze and burst in the ${sentenceName(h.kind)}: no running water until they're fixed.`);
     }
   }
   return out;

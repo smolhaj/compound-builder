@@ -147,7 +147,7 @@ export function* mountainShowcaseSteps(io: ShowcaseIO, opts: ShowcaseOptions = {
   // ── the ring: wall, towers, gate garage, motor court, inner rings ──
   const concrete = opts.wall === 'concrete';
   yield 'Terraces';
-  const fr = io.fortify({ scope: 'core', shape: 'irregular', wall: concrete ? 'concrete_wall' : 'stone_wall', towers: 5, towerKind: concrete ? 'watchtower_hex' : 'watchtower_octagon', passage: false, rings: opts.rings ?? 1, ringWall: 'stone_wall', ringSally: true, motorCourt: true });
+  const fr = io.fortify({ scope: 'core', shape: 'irregular', wall: concrete ? 'concrete_wall' : 'stone_wall', towers: 5, towerKind: concrete ? 'watchtower_hex' : 'watchtower_octagon', passage: false, rings: opts.rings ?? 1, ringWall: 'stone_wall', ringSally: true, motorCourt: true, keepClear: [P(dFace + 7.5, 5)] });   // (the solar array is staked there next: no ring tower takes its ground)
   steps.push({ step: `Fortify my ring (${concrete ? 'concrete wall, hexagon towers' : 'stone wall, octagon towers'}, motor court, ${opts.rings ?? 1} ring${(opts.rings ?? 1) > 1 ? 's' : ''})`, ok: fr.runs + fr.structures > 0, note: `${pluralize(fr.runs, 'run')}, ${pluralize(fr.structures, 'structure')}` });
   io.finishAll();
   yield 'Finishing';

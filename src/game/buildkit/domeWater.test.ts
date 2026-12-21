@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: (m: string) => { const x = new THREE.MeshStandardMaterial(); x.name = `kit_${m}`; return x; }, setWindowGlow: () => {} }));
 
-import { CELL, DOME_WATER_MARGIN, KIT, placementProblem, PROBLEM_TEXT, type SiteQuery } from './kit';
+import type { SiteQuery } from './kit';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { CELL, DOME_WATER_MARGIN, KIT, placementProblem, PROBLEM_TEXT } = await import('./kit');
+
 
 const river = (zEdge: number): SiteQuery => ({ height: () => 0, owned: () => true, water: (_x, z) => z > zEdge });
 

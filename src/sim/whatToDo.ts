@@ -7,21 +7,24 @@
  * Each row has one click (`act`, the same actions the Build tab's buttons run). A row never repeats another's action. Pure (tested).
  */
 import type { Pt } from './perimeter';
-import { compoundBoard, type BoardItem, type CompoundBoard } from './compoundBoard';
+import { compoundBoard, hurtSig, type BoardItem, type CompoundBoard } from './compoundBoard';
 import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firstHour';
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
 import { issueOf } from './issueIds';
-import { orderProblem, orderShortfall } from './economy';
-import { foodNudge, usdShort } from './spendGuard';
+import { orderCost, orderProblem, orderShortfall, prices } from './economy';
+import { foodNudge, monthOfStaples, spendCheck, usdShort } from './spendGuard';
+import { drawLabel, needsHookup } from './hookups';
 import { KIT } from '../game/buildkit/kit';
-import { dayIndex, type GameState } from './state';
+import { dayIndex, type GameState, type OrderLine } from './state';
 import { pluralize } from './words';
 import { roadNote } from './stalls';
 import { midGoals, midOpen } from './midGoals';
 import { foundedClose, foundedRow } from './founded';
 import { peaceGoals, peaceOpen } from './peaceProjects';
+import { elderGoals, elderOpen } from './elderYears';
 import { pantryLow, spendItPlan, spendItText } from './spendIt';
+import { foodDaysAhead } from './foodAhead';
 import { homeEta } from './homeEta';
 import { nagHidden, snoozable, type NagId } from './nagSnooze';
 import { OP_COVERED, operational, operationalCount } from './operational';
@@ -48,6 +51,8 @@ export interface WhatToDo {
   more: number;
   /** "Goal 2 of 6" while a goal row is on the card. */
   progress?: { heading: string; done: number; total: number };
+  /** Two or more real alarms are up at once (food out, someone hurt, water short ...): the number of them. The card then reads "Do this first", numbers the rows and shows up to `CRISIS_ROWS`. */
+  crisis?: number;
 }
 
 export interface TodoCtx {
@@ -65,6 +70,10 @@ export interface TodoCtx {
 
 /** Rows on the card: the top one and two follow-ups. */
 export const TODO_ROWS = 3;
+/** Rows on the card while two or more alarms are up at once (the ranked "do this first" list). */
+export const CRISIS_ROWS = 4;
+/** The standing food goal offers the order when the shelf (and what is on order) holds under this many days. */
+const FALLING_DAYS = 75;
 /** While a goal is up, a Next-steps row shows only at or above this urgency (the Build tab's rule). */
 const GUIDED_URGENT = 90;
 
@@ -89,6 +98,11 @@ export function actKey(a: GoalAct | undefined): string {
 const fix = (a: GoalAct | undefined, s: GameState, label: string): TodoRow['act'] =>
   a ? { label, act: a, ...(a.type === 'order' && orderProblem(s, a.lines) ? { off: orderProblem(s, a.lines) === 'cannot_afford' ? `Need ${usdShort(orderShortfall(s, a.lines))} more` : 'Cannot order that now (nobody is delivering)' } : {}) } : undefined;
 
+/** Everyone hurt is only scratched (no wound at severity 20 or more, nobody under 70 health): on day 0 that is not a red alarm on the very first card; the board still lists it and the Family tab has it. */
+function scratchesOnly(s: GameState): boolean {
+  return s.personState.every(p => p.needs.died != null || (p.needs.health >= 70 && p.needs.hurt.every(h => h.sev < 20)));
+}
+
 function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   const out: TodoRow[] = [];
   const v = (id: string) => b.vitals.find(x => x.id === id);
@@ -109,7 +123,14 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   const power = v('power');
   if (power?.tone === 'bad') out.push({ id: 'alarm:power', kind: 'alarm', tone: 'bad', title: 'Power is short', sub: 'More is used than made. Cut the load or add supply.', act: { label: 'Open Utilities', act: { type: 'open', right: 'utilities' } } });
   const hurt = b.threats.find(t => t.id === 'hurt');
-  if (hurt) out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`, sub: 'Dressings, rest and medicine help most.', act: { label: 'Open People', act: { type: 'open', right: 'family' } } });
+  if (hurt && !(openingHour(s) && scratchesOnly(s))) {
+    // no medical kit on the shelf and someone hurt or ill: the chip's problem gets its one tap (playthru 74: flu on five of six, meds 0, the only button was "Open People")
+    const kit: OrderLine[] = [{ material: 'meds', qty: 1 }], noKit = (s.stock.meds ?? 0) < 0.1, prob = noKit ? orderProblem(s, kit) : null;
+    const order = noKit && (prob === null || prob === 'cannot_afford') ? fix({ type: 'order', lines: kit }, s, `Order a medical kit (${usdShort(orderCost(kit, prices(s)))})`) : undefined;
+    out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`,
+      sub: order ? 'No medical kit on the shelf. Dressings and medicine help most.' : 'Dressings, rest and medicine help most.',
+      act: order ?? { label: 'Open People', act: { type: 'open', right: 'family' } } });
+  }
   const air = b.threats.find(t => t.id === 'dome_air');
   if (air) out.push({ id: 'alarm:dome', kind: 'alarm', tone: air.tone === 'bad' ? 'bad' : 'warn', title: air.text, sub: 'Open the vents, restore power, or buy filtering.', act: { label: 'Open the Dome page', act: { type: 'open', right: 'utilities' } } });
   const stuck = b.decisions.find(d => d.id === 'stalled' && d.tone === 'bad');   // (the calm "waiting on you to order" line is a next-step row below)
@@ -117,15 +138,24 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   return out;
 }
 
+/** The loose-wiring row's one click: the line to draw (or the piece to stake) the Projects page offers, else the board's own button (Utilities). */
+function hookupAct(s: GameState): TodoRow['act'] | undefined {
+  const first = needsHookup(s)[0];
+  if (first?.tool) return { label: drawLabel(first.tool), act: { type: 'tool', tool: first.tool } };
+  return undefined;
+}
+
 const waiting = (x: BoardItem, s: GameState): TodoRow | null => {
   if (!x.act) return null;
+  if (x.id === 'hookups') { const h = hookupAct(s); if (h) return { id: `next:${x.id}`, kind: 'next', tone: 'warn', title: x.text[0].toUpperCase() + x.text.slice(1), act: h }; }
   // one line each: "1 project is stuck: waiting for plumbing", "Well drilled: needs a pump line" (the card clamps it to two lines)
   const text = x.text.replace(/^(\d+) projects are stuck/, '$1 projects are stuck');
   return { id: `next:${x.id}`, kind: 'next', tone: 'warn', title: text[0].toUpperCase() + text.slice(1), act: fix(x.act.act, s, x.act.label) };
 };
 
 function suggestionRow(x: Suggestion, s: GameState): TodoRow | null {
-  const a = x.acts?.[0];
+  // a "Show me" button beside a line to draw (the loose-wiring card): the line is the real fix, one click (the Projects page has both)
+  const a = x.acts?.find(y => y.act.type === 'tool') ?? x.acts?.[0];
   const title = x.title ?? (x.kind && KIT[x.kind] ? `Stake a ${KIT[x.kind].name.toLowerCase()}` : x.kind);
   if (!a && !x.kind) return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: x.why };
   const act = a ? fix(a.act, s, a.label) : { label: 'Stake it', act: { type: 'stake' as const, kind: x.kind } };
@@ -158,12 +188,22 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   // "Get operational" all ticked: the second tier ("Settle in", sim/midGoals.ts) leads, unless the player dismissed the goals
   const mid = !chainUp && first.complete && ctx.goalsClosed !== 'dismissed' && midOpen(s) ? midGoals(s) : null;
   const peace = mid && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
-  const fh: FirstHour = peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
-  const goalUp = peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
+  const elder = mid && ctx.goalsClosed !== 'dismissed' && elderOpen(s) && (!peace || peace.done >= peace.total - 2) ? elderGoals(s) : null;
+  const fh: FirstHour = elder && !elder.complete ? elder : peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
+  const goalUp = elder && !elder.complete ? !!elder.current : peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
+  // the food goal wears the same tone as the top-bar food chip (one threshold, the board's), and says why it is calm when nobody is hungry yet
+  const foodV = fh.current?.id === 'food' ? board.vitals.find(x => x.id === 'food') : undefined;
+  const foodThin = !!foodV && foodV.tone !== 'good', hungryNow = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
   const goal: TodoRow | null = goalUp ? {
-    id: `goal:${fh.current!.id}`, kind: 'goal', tone: 'info', title: fh.current!.title, sub: fh.current!.line,
+    id: `goal:${fh.current!.id}`, kind: 'goal', tone: foodThin ? foodV!.tone as TodoTone : 'info', title: fh.current!.title, sub: foodThin && foodV!.tone === 'warn' && !hungryNow && !/nobody is hungry/i.test(fh.current!.line) ? `${fh.current!.line}. Nobody is hungry yet.` : fh.current!.line,
     ...(fh.current!.act ? { act: { label: fh.current!.act.label, act: fh.current!.act.act, ...(fh.current!.act.off ? { off: fh.current!.act.off } : {}), ...(fh.current!.act.note ? { note: fh.current!.act.note } : {}) } } : {}),
   } : null;
+
+  // the standing "A year of food put by" goal only opens a panel: while the pantry is falling and the bank can pay, it carries the order too (a month of staples, the same one-tap as the calm food row)
+  if (goal && fh.current?.id === 'mid_year_food' && goal.act?.act.type === 'open' && (pantryLow(s) || foodDaysAhead(s) < FALLING_DAYS) && !alarms.some(a => a.act?.act.type === 'order')) {
+    const m = monthOfStaples(s);
+    if (m && !spendCheck(s.money, m.cost).below) goal.act = { ...fix({ type: 'order', lines: m.lines }, s, `Stock a month of staples (${usdShort(m.cost)})`)!, note: 'The pantry is falling: a month on the shelf buys time. The pantry page has the rest.' };
+  }
 
   // next steps: what the board says waits on the player, then the suggestions; while a goal is up only the urgent ones
   const nextRows: Array<{ row: TodoRow; urgency: number }> = [];
@@ -218,8 +258,12 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const tail = rows.slice(1), ordered = rows.length > 1 ? [rows[0], ...tail.filter(r => r.kind !== 'next'), ...tail.filter(r => r.kind === 'next' && tap(r)), ...tail.filter(r => r.kind === 'next' && !tap(r))] : rows;
   let snoozeShown = false;
   const capped = ordered.map(r => { if (!r.snooze) return r; if (snoozeShown) { const { snooze: _s, ...rest } = r; void _s; return rest as TodoRow; } snoozeShown = true; return r; });
-  const shown = capped.slice(0, TODO_ROWS);
-  const out: WhatToDo = { rows: shown, more: Math.max(0, capped.length - shown.length) };
+  // two or more live alarms at once: one ranked list, red before amber, every alarm with its own click, nothing else ahead of them
+  const leadIds = new Set(lead.map(a => a.id)), isLead = (r: TodoRow) => leadIds.has(r.id) && !!r.act;
+  const nLead = capped.filter(isLead).length, crisis = nLead >= 2;
+  const ranked = crisis ? [...capped.filter(isLead).sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'bad' ? -1 : 1)), ...capped.filter(r => !isLead(r))] : capped;
+  const shown = ranked.slice(0, crisis ? CRISIS_ROWS : TODO_ROWS);
+  const out: WhatToDo = { rows: shown, more: Math.max(0, ranked.length - shown.length), ...(crisis ? { crisis: nLead } : {}) };
   // "Get operational: N of M" counts the same five things as the chips under it (sim/operational.ts); the other tiers have their own heading
   if (shown.some(r => r.kind === 'goal')) out.progress = fh.heading ? { heading: fh.heading, done: fh.done, total: fh.total } : { heading: 'Get operational', ...operationalCount(operational(s, ctx.drive)) };
   void dropped;
@@ -229,5 +273,5 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
 /** A cheap key: the card is worked out again only when one of these changes (the day, a build, a card, a person, the cash in 50 steps). */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  return `${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
+  return `${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }

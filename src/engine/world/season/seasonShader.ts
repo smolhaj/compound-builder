@@ -150,7 +150,11 @@ vec3 seaLeaf(vec3 base, vec4 h) {
   c = mix(c, vec3(0.16, 0.29, 0.055) * k, (uSeaA * (1.0 - seaDomeKv)).z * 0.55);
   // Blossom on the flowering trees (cherry / crabapple pink, pear / dogwood white)
   float bl = (uSeaA * (1.0 - seaDomeKv)).w * step(h.x, 0.17);
-  c = mix(c, h.y < 0.55 ? vec3(0.82, 0.42, 0.52) : vec3(0.80, 0.79, 0.74), bl * 0.92);
+  // seasons46: the white crowns read as snow (flat, near-white): both kinds are now a pink to blush-cream with a per-tree depth (darker, warmer
+  // pink in the crown), and a share of the leaf green shows through, so a crown is blossom, not a cut-out of snow
+  vec3 blC = h.y < 0.55 ? vec3(0.62, 0.30, 0.40) : vec3(0.66, 0.46, 0.46);
+  blC *= 0.82 + 0.3 * h.z;
+  c = mix(c, blC * (0.6 + 0.4 * k), bl * 0.86);
   // Fall: each tree turns on its own schedule, to its own color; the region
   // caps how far it goes (blaze: New England 1 … SoCal 0.15)
   float ever = seaEverFor(h);

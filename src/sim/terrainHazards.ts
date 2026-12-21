@@ -19,6 +19,7 @@ import { rainStormOn, weatherOf } from './weatherThreats';
 import { HAZARD_KINDS, HAZARD_NAME, RIDER, WORKS, groundFor, risksAt, riskLine, type HazardKind, type HazardRisk, type HazardGround, type Mitigation, type RiskBand } from './terrainHazardRisk';
 export * from './terrainHazardRisk';
 import { EVENTS, LOT_K, hazardRegionWords } from './terrainHazardRisk';
+import { scarMult } from './fireAftermath';
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 const LABEL = (k: string) => k.replace(/_/g, ' ');
@@ -176,7 +177,7 @@ export function hazardDay(s: GameState): string[] {
   if (!built.length) return out;
   for (let i = 0; i < HAZARD_KINDS.length; i++) {
     const kind = HAZARD_KINDS[i];
-    const ev = eventsOf(g, kind);
+    const ev = eventsOf(g, kind) * (kind === 'slump' ? scarMult(s) : 1);   // a burn scar sheds slides (sim/fireAftermath.ts)
     if (ev <= 0) continue;
     const wt = dayWeight(s, kind, doy, day);
     if (wt <= 0) continue;
@@ -265,6 +266,7 @@ export function hazardLines(s: GameState): string[] {
   const rows = allRisks(s);
   const out: string[] = [];
   for (const { st, risks } of rows.slice(0, 6)) for (const r of risks.slice(0, 2)) out.push(riskLine(r, st.kind));
+  if (scarMult(s) > 1.05) out.push(`The burn scar above the place makes slides about ${scarMult(s).toFixed(1)} times as likely until the slope greens over (mulch or check dams cut it).`);
   if (rows.length > 6) out.push(`${rows.length - 6} more buildings have a ground risk (Terrain overlay: Hazards).`);
   const H = s.hazards;
   if (H?.pending.length) out.push(`Watch: ${H.pending.map(p => HAZARD_NAME[p.kind].toLowerCase()).join(', ')} expected within days.`);

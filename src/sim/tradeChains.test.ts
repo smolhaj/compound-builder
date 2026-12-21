@@ -4,7 +4,7 @@ import { addFood, foodUnits } from './pantry';
 import { BLUEPRINTS } from './blueprints';
 import { addTool } from './tools';
 import { houseOf } from './neighborLedger';
-import { addRoute, buy, buyProblem, chainLines, chainsDay, chainsOf, holding, problem, quote, reliability, routeProblem, run, APPETITE, MAX_ROUTES, LOGS_PER_BUNDLE, ROUTE_SPARE_PER_DAY } from './tradeChains';
+import { addRoute, buy, chainsRelevant, buyProblem, chainLines, chainsDay, chainsOf, holding, problem, quote, reliability, routeProblem, run, APPETITE, MAX_ROUTES, LOGS_PER_BUNDLE, ROUTE_SPARE_PER_DAY } from './tradeChains';
 
 const fresh = (seed = 1): GameState => newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
 const homeN = (g: GameState) => g.neighbors.find(n => n.status === 'home')!;
@@ -40,6 +40,13 @@ describe('production chains', () => {
     chainsOf(g).inv.yarn = 4;
     expect(run(g, 'weave')).toBeNull();
     expect(holding(g, 'blanket')).toBe(1);
+  });
+  it('shows the panel as soon as the family owns a mill, not only when a recipe can run', () => {
+    const g = fresh();
+    expect(chainsRelevant(g)).toBe(false);
+    g.stock.grain_mill = 1;   // a hand mill from the shop, and no wheat yet: every recipe still waits, but the panel says on what
+    expect(problem(g, 'mill')).toMatch(/wheat/);
+    expect(chainsRelevant(g)).toBe(true);
   });
   it('lists every chain with its steps', () => {
     const lines = chainLines(fresh());

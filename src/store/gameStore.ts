@@ -1,5 +1,6 @@
 import { takePhoto as takePhotoRecord, dropPhoto } from '../sim/photos';
 import { fitWoodgas as fitWoodgasSim } from '../sim/woodgas';
+import { setWastePlan } from '../sim/wastePlan';
 import { putPhoto, removePhotos, syncVault } from '../sim/save/photoVault';
 import { wipeEnded } from '../sim/wipe';
 import { planProblem } from '../sim/construction';
@@ -75,6 +76,7 @@ import { compoundRegion, layFortress, planFortress, type FortressOptions } from 
 import type { RingShape } from '../sim/ringShape';
 import { fitProblem, orderFit, plant, repairPump, replaceFried } from '../sim/utilities';
 import { serviceGenerator } from '../sim/powerCare';
+import { sentenceName } from '../sim/kindName';
 
 /** Reconnection fee to get back on the grid after leaving it. */
 const GRID_RECONNECT = 250;
@@ -88,7 +90,7 @@ import { hardenProblem, orderHarden, orderHardenAll, tierOf, type HardenId } fro
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
 import { decisionOpen, planningHold, resumeSpeed } from '../sim/clockResume';
 import { retireAndContinue } from '../sim/founded';
-import { feltCardPending } from '../sim/felt/state';
+import { feltCardPending, decisionPending } from '../sim/felt/state';
 import { useFeelStore } from './feelStore';
 import { muteFeedback } from '../ui/feel/quiet';
 
@@ -160,6 +162,8 @@ export interface GameStore {
   setPlanOpen: (on: boolean) => void;
   /** Placement feedback for the HUD (null = valid or no tool). */
   toolProblem: string | null;
+  /** How the ground under the placing ghost reads (good, exposed, shaded), shown beside the placement note when nothing refuses the spot. Not saved. */
+  toolGround: { kind: 'good' | 'exposed' | 'shaded'; text: string } | null;
   /** The dome diameter the player picked, per tier (footprint cells across; absent = the tier's default). The wheel, +/- keys and the placing card's slider set it. Not saved. */
   domeCells: Partial<Record<DomeTier, number>>;
   setDomeCells: (tier: DomeTier, cells: number) => void;
@@ -193,6 +197,8 @@ export interface GameStore {
   answerSpend: (yes: boolean) => void;
   /** Selected structure (construction panel). */
   selected: string | null;
+  /** True when `selected` is the building just staked (not picked by the player): the Projects drawer stays shut for it; the staked toast points to the Projects tab. */
+  selectedByStake: boolean;
   /** A request for the HUD to open a panel (a Next-step card or a link in the text): the right-hand tab and its sub-tab. The HUD takes it and clears it. */
   hudFocus: HudFocus | null;
   /** The raid cutscene, or null. */
@@ -329,6 +335,7 @@ export interface GameStore {
   toggleMark: (t: TreeRef, haulDist: number) => void;
   setTool: (kind: string | null) => void;
   setToolProblem: (t: string | null) => void;
+  setToolGround: (t: { kind: 'good' | 'exposed' | 'shaded'; text: string } | null) => void;
   flashStaked: (text: string) => void;
   select: (id: string | null) => void;
   /** Ask the HUD to open a right-hand tab (and, for Supplies, its Stores / Farm sub-tab). */
@@ -384,6 +391,7 @@ export interface GameStore {
   sweep: () => void;
   /** Eat what you store (rotate the pantry). */
   setRotate: (on: boolean) => void;
+  setWastePlan: (what: { toilet?: 'pit' | 'compost'; trash?: 'burn' | 'pit' }) => void;
   /** OPSEC choices: pick deliveries up in town; blackout curtains. */
   setOpsec: (k: 'quietDeliveries' | 'blackout', on: boolean) => void;
   /** The family's lights-out routine (sim/blackout.ts). */
@@ -432,6 +440,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   planOpen: false,
   setPlanOpen: (planOpen) => set({ planOpen }),
   toolProblem: null,
+  toolGround: null,
   domeCells: {},
   setDomeCells: (tier, cells) => set(st => ({ domeCells: { ...st.domeCells, [tier]: clampCells(tier, cells) } })),
   finishPick: {},
@@ -483,9 +492,10 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     get().plan(a.kind, a.x, a.z, a.rot);
     set({ tool: null });
     if (get().game.structures.length <= before) return;
-    get().flashStaked(`Staked out the ${a.kind.replace(/_/g, ' ')}. The family will start when the materials are in (Projects tab).`);
+    get().flashStaked(`Staked out the ${sentenceName(a.kind)}. The family will start when the materials are in (Projects tab).`);
   },
   selected: null,
+  selectedByStake: false,
   hudFocus: null,
   cutscene: null,
   dayCard: null, dayCardSeen: -1,
@@ -496,7 +506,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (c?.phase !== 'prompt' || !g.gate.pending) return;
     const stance = c.stance ?? defaultStance(g.gate.pending.stances, postureOf(g));
     const st = stageRaid(g, stance, undefined, c.orders, c.scoutPlan);
-    set({ tool: null, toolProblem: null, shopOpen: false, selected: null, cutscene: { ...c, phase: 'playing', stance, ...fromRaid(st), offer: null, changed: false } });
+    set({ tool: null, toolProblem: null, toolGround: null, shopOpen: false, selected: null, cutscene: { ...c, phase: 'playing', stance, ...fromRaid(st), offer: null, changed: false } });
   },
   setRaidOrder: (order) => {
     const c = get().cutscene, g = get().game;
@@ -595,7 +605,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
       claimForWaiting(g, st, kinOf(g).waiting);
       applyForPermit(g, st);
     }
-    set({ game: g, selected: st.id });
+    set({ game: g, selected: st.id, selectedByStake: true });
     void saveGame(AUTOSAVE, g);
   },
   setStay: (stay, placeRig = false) => {
@@ -886,13 +896,14 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const changed = isMarked(g, t.id) ? unmarkTree(g, t.id) : markTree(g, t, haulDist) !== null;
     if (changed) set({ game: g });
   },
-  setTool: (tool) => { if (!locked()) set({ tool, toolProblem: null, domeSite: null, bunkerSite: null, spendAsk: null, ...(tool ? { stakedNote: null } : {}) }); },
+  setTool: (tool) => { if (!locked()) set({ tool, toolProblem: null, toolGround: null, domeSite: null, bunkerSite: null, spendAsk: null, ...(tool ? { stakedNote: null } : {}) }); },
   setToolProblem: (toolProblem) => set({ toolProblem }),
+  setToolGround: (toolGround) => set({ toolGround }),
   flashStaked: (text) => {
     set({ stakedNote: text });
     setTimeout(() => { if (useGameStore.getState().stakedNote === text) useGameStore.setState({ stakedNote: null }); }, 9000);
   },
-  select: (selected) => { if (!locked()) set({ selected }); },
+  select: (selected) => { if (!locked()) set({ selected, selectedByStake: false }); },
   focusHud: (hudFocus) => set({ hudFocus }),
   hire: (id, count = 1) => {
     if (locked()) return LOCKED_WHY;
@@ -990,6 +1001,13 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     set({ game: g });
   },
   setLightsOutAuto: (m) => { if (locked()) return; const g = structuredClone(get().game); opsecOf(g).auto = m; log(g, `Lights-out routine: ${AUTO_NAME[m].toLowerCase()}.`); set({ game: g }); },
+  setWastePlan: (what) => {
+    if (locked()) return;
+    const g = structuredClone(get().game);
+    setWastePlan(g, what);
+    log(g, `Waste plan: ${what.toilet ? (what.toilet === 'compost' ? 'a compost toilet with hay or straw for cover' : 'the pit privy') : (what.trash === 'burn' ? 'burn the trash in a barrel' : 'bury the trash in a pit')}.`);
+    set({ game: g });
+  },
   setRotate: (on) => {
     if (locked()) return;
     const g = structuredClone(get().game);
@@ -1213,7 +1231,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   setupOpen: false,
   shopOpen: false,
   shopTab: null,
-  openShop: (shopOpen, tab) => { if (!locked() || !shopOpen) set({ shopOpen, shopTab: shopOpen ? tab ?? null : null }); },
+  openShop: (shopOpen, tab) => { if (shopOpen && decisionPending(useGameStore.getState().game)) return; if (!locked() || !shopOpen) set({ shopOpen, shopTab: shopOpen ? tab ?? null : null }); },
   scheduleOpen: false,
   openSchedule: (scheduleOpen) => set({ scheduleOpen }),
   daily: (op) => {

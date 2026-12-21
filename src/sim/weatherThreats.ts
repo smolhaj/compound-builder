@@ -50,6 +50,7 @@ import { regionFor } from './climate';
 import { roadClosedFor } from './slope';
 import { hasSafeRoom } from './houseHardening';
 import { isHome } from './blueprints';
+import { iceDepthOn, iceStormHit, iceTreeK, stormWoodK } from './iceStormPrep';
 
 export type WeatherKind = StormKind;
 
@@ -257,11 +258,11 @@ function hit(s: GameState, e: WeatherEvent, r: () => number, out: string[]): voi
       const low = floodCandidates(s, fin, LOW);
       if (low.length && r() < 0.6) damage(s, pick(r, low), 0.5, 'The creek came up over the bottom.', out);
     }
-    if (e.kind === 'ice_storm') cracksGlass(s, r, 0.3, 'The ice', out);
+    if (e.kind === 'ice_storm') { cracksGlass(s, r, 0.3, 'The ice', out); out.push(...iceStormHit(s, e.at, 'storm')); }
     // trees down: on a building if the timber stands close (the ground cleared round the place spares it)
     const cleared = s.forestry.cleared.length >= 20;
     const struck = fin.filter(st => !st.kind.startsWith('bunker_') && !['garden', 'field', 'root_cellar', 'well_hand'].includes(st.kind));
-    if (!cleared && struck.length && r() < 0.3 * Math.min(1.5, s.site.timber)) damage(s, pick(r, struck), 0.4, 'A tree came down across a roof.', out);
+    if (!cleared && struck.length && r() < 0.3 * Math.min(1.5, s.site.timber) * (e.kind === 'ice_storm' ? iceTreeK(s, e.at) : 1)) damage(s, pick(r, struck), 0.4, 'A tree came down across a roof.', out);
     else out.push(cleared ? 'Trees are down in the woods, but none near the buildings.' : 'Trees are down all over, none on us.');
   } else if (e.kind === 'flash_flood') {
     const low = floodCandidates(s, fin, LOW);
@@ -287,7 +288,7 @@ export function weatherDay(s: GameState): string[] {
   if (a) {
     if (day === a.at) hit(s, a, r, out);
     if (day >= a.at && day <= a.until) {
-      if (a.kind === 'blizzard' || a.kind === 'ice_storm') if (s.stock.firewood >= 1) s.stock.firewood--;
+      if (a.kind === 'blizzard' || a.kind === 'ice_storm') { const k = stormWoodK(s, a.kind); if (s.stock.firewood >= k) s.stock.firewood -= k; }
       if (snowedIn(s, day)) for (const o of s.orders) if (o.status === 'ordered' && o.dueAt < s.clock.t + 1) o.dueAt += 1;
       if (a.kind === 'heat_wave') {
         s.utilities.storedL = Math.max(0, s.utilities.storedL - 40 * s.personState.filter(ps => ps.needs?.died == null).length);
@@ -313,6 +314,7 @@ export function weatherDay(s: GameState): string[] {
     w.active = { kind, at, until };
     news(s, WARN[kind], kind === 'heat_wave' || kind === 'hail' ? 1 : 2);
     out.push(WARN[kind]);
+    if (kind === 'ice_storm' && iceDepthOn(s) && at > day) out.push('Wood, pipes, fuel, the animals and the neighbors: decisions are waiting on the Land page.');
     if (at === day) hit(s, w.active, r, out);
     break;
   }

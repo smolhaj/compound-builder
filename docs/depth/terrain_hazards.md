@@ -53,5 +53,5 @@ Plain homeowner's insurance does not cover earth movement; the rider does. Works
 ## Not done here / honest limits
 
 - Lots exist only in mountain_west, appalachia, pnw and north_woods, so lot geometry drives slump, rockfall, avalanche, ice jam and canyon flood there; the other regions get quake and sinkhole (region level, no lot geometry) only.
-- The new lot kinds from the lots-2 draft (canyon mouth, alpine bowl, river bend, lake cove) are weighted by name in the tables and have no effect until that PR merges.
+- The new lot kinds from the lots-2 draft (canyon mouth, alpine bowl, river bend, lake cove) are weighted by name in the tables (a test checks every name is a real lot kind and that the four get hazard rows).
 - Effects are numbers and log lines, a map tint and rings; a slump scar and fallen rock props are not drawn.

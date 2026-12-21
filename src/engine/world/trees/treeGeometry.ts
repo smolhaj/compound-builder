@@ -19,6 +19,7 @@
  *
  * No external assets — all shapes are generated here from seeded noise.
  */
+import { nightFillGlsl } from '../materials/nightFill';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SEASON_UNIFORMS, SEA_VEG_FRAG_PARS, SEA_VEG_TREE, SEA_VEG_VERT_PARS } from '../season/seasonShader';
@@ -117,9 +118,21 @@ function ensureCard(g: THREE.BufferGeometry, kind = 0): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * canopy59: baked ambient occlusion of a conifer tier, one float per vertex: 0 = no bake (every other vegetation part), otherwise
+ * 0.02 + 0.98 * occlusion (so a baked vertex is never exactly 0). The shader reads it as the near-LOD shade form of the crown.
+ */
+const AO_BAKE = 0.02;
+function ensureAO(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (g.getAttribute('aAO')) return g;
+  const n = (g.getAttribute('position') as THREE.BufferAttribute).count;
+  g.setAttribute('aAO', new THREE.BufferAttribute(new Float32Array(n), 1));
+  return g;
+}
+
 /** Merge vegetation parts (every part gets the aCard attribute first). */
 function mergeVeg(parts: THREE.BufferGeometry[], what: string): THREE.BufferGeometry {
-  for (const p of parts) ensureCard(p);
+  for (const p of parts) { ensureCard(p); ensureAO(p); }
   const merged = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   if (!merged) throw new Error(`treeGeometry: ${what} merge failed`);
@@ -945,8 +958,10 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
   const nrmArr: number[] = [];
   const colArr: number[] = [];
   const lobeArr: number[] = [];
+  const aoArr: number[] = [];
   let tint = 1, warm = 0;
-  const push = (p: THREE.Vector3, n: THREE.Vector3, c: number, cool: number, lobe: THREE.Vector3): void => {
+  const push = (p: THREE.Vector3, n: THREE.Vector3, c: number, cool: number, lobe: THREE.Vector3, occ = 0): void => {
+    aoArr.push(AO_BAKE + (1 - AO_BAKE) * Math.max(0, Math.min(1, occ)));
     posArr.push(p.x, p.y, p.z);
     nrmArr.push(n.x, n.y, n.z);
     const cc = c * tint;
@@ -982,6 +997,9 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
       tipFlag.push(tip);
     }
     const shadeTier = 0.74 + 0.26 * f; // lower tiers are shaded by those above
+    // canopy59 baked AO: lower tiers sit under every tier above them; the underside is darkest at the hub (the trunk side), softer along
+    // each branch (the valleys between branches hold more shade than the ridges under a branch tip) and open at the rim
+    const stack = 0.3 * (1 - f);
     // r15 near: a feathery sprig (pinnate cut-out) off every branch tip, so
     // the tier edges read as boughs instead of hard-edged flat triangles
     if (lod === 0) {
@@ -1021,23 +1039,23 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
       // clockwise seen from above, and apex → a → b faced the triangle
       // inward — the sunlit upper surface was back-face culled and every
       // conifer showed only its dark underside, i.e. rendered black.
-      push(apex, n.clone().setY(n.y + 0.6).normalize(), 1.02 * shadeTier + 0.08, -0.1, lobe);
-      push(b, nb, (tipFlag[(i + 1) % ring.length] ? 0.98 : 0.68) * shadeTier, tipFlag[(i + 1) % ring.length] ? 0 : 0.3, lobe);
-      push(a, na, (tipFlag[i] ? 0.98 : 0.68) * shadeTier, tipFlag[i] ? 0 : 0.3, lobe);
+      push(apex, n.clone().setY(n.y + 0.6).normalize(), 1.02 * shadeTier + 0.08, -0.1, lobe, 0.05 + stack * 0.4);
+      push(b, nb, (tipFlag[(i + 1) % ring.length] ? 0.98 : 0.68) * shadeTier, tipFlag[(i + 1) % ring.length] ? 0 : 0.3, lobe, (tipFlag[(i + 1) % ring.length] ? 0 : 0.35) + stack * 0.5);
+      push(a, na, (tipFlag[i] ? 0.98 : 0.68) * shadeTier, tipFlag[i] ? 0 : 0.3, lobe, (tipFlag[i] ? 0 : 0.35) + stack * 0.5);
       // Underside (ring edge → hub), dark and cool. Far LOD: one triangle
       // per branch tip pair (half the fan) — it is only seen as a dark rim.
       const down = new THREE.Vector3(0, -1, 0);
       if (lod === 2) {
         if (!tipFlag[i]) continue;
         const c2 = ring[(i + 2) % ring.length];
-        push(hub, down, 0.34, 0.4, lobe);
-        push(a, down, 0.48 * shadeTier, 0.3, lobe);
-        push(c2, down, 0.48 * shadeTier, 0.3, lobe);
+        push(hub, down, 0.34, 0.4, lobe, 0.95);
+        push(a, down, 0.48 * shadeTier, 0.3, lobe, 0.1 + stack);
+        push(c2, down, 0.48 * shadeTier, 0.3, lobe, 0.1 + stack);
         continue;
       }
-      push(hub, down, 0.34, 0.4, lobe);
-      push(a, down, 0.48 * shadeTier, 0.3, lobe);
-      push(b, down, 0.48 * shadeTier, 0.3, lobe);
+      push(hub, down, 0.34, 0.4, lobe, 0.95);
+      push(a, down, 0.48 * shadeTier, 0.3, lobe, (tipFlag[i] ? 0.08 : 0.5) + stack);
+      push(b, down, 0.48 * shadeTier, 0.3, lobe, (tipFlag[(i + 1) % ring.length] ? 0.08 : 0.5) + stack);
     }
   }
   if (sprigs.length) {
@@ -1051,6 +1069,7 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
   foliage.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
   foliage.setAttribute('aLeaf', new THREE.Float32BufferAttribute(new Array(posArr.length / 3).fill(1), 1));
   foliage.setAttribute('aLobe', new THREE.Float32BufferAttribute(lobeArr, 3));
+  foliage.setAttribute('aAO', new THREE.Float32BufferAttribute(aoArr, 1));
   parts.push(foliage);
 
   const barkShade = (p: THREE.Vector3): number => Math.min(1, 0.55 + p.y * 0.35);
@@ -1301,12 +1320,13 @@ export function buildDesertScrub(seed: number, cards = true): THREE.BufferGeomet
     const g = new THREE.ConeGeometry(0.011, 0.14, 3, 1, true).translate(0, 0.07, 0).rotateZ(0.35 + rng() * 0.9).rotateY(i / n * Math.PI * 2 + rng() * 0.4).translate(yx, 0.01, yz);
     parts.push(finalize(g, 1, new THREE.Vector3(yx, 0.04, yz), () => pale));
   }
-  parts.push(finalize(new THREE.CylinderGeometry(0.004, 0.007, 0.3, 4, 1, true).translate(yx, 0.15, yz), 0, new THREE.Vector3(yx, 0.1, yz), () => [1.1, 1.0, 0.8]));
+  // region paint 79: the stalk was drawn as bark (flag 0), so it read as a thin black pole standing over every desert clump; it is a dry straw stalk (leaf flag, warm tint), shorter and a little thicker
+  parts.push(finalize(new THREE.CylinderGeometry(0.005, 0.008, 0.2, 4, 1, true).translate(yx, 0.1, yz), 1, new THREE.Vector3(yx, 0.1, yz), () => [1.35, 1.15, 0.72]));
   // prickly pear: flattened pads stacked and leaning, each the size of a hand
   let x = 0.3, y = 0.035, z = -0.1;
   for (let i = 0; i < 5; i++) {
-    const g = new THREE.SphereGeometry(1, 7, 5).scale(0.05, 0.062, 0.011).rotateZ((rng() - 0.5) * 1.1).rotateY(rng() * 3).translate(x, y, z);
-    parts.push(finalize(g, 1, new THREE.Vector3(x, y, z), () => [0.85, 1.05, 0.85]));
+    const g = new THREE.SphereGeometry(1, 7, 5).scale(0.05, 0.062, 0.017).rotateZ((rng() - 0.5) * 1.1).rotateY(rng() * 3).translate(x, y, z);
+    parts.push(finalize(g, 1, new THREE.Vector3(x, y, z), () => [0.6, 0.92, 0.72]));
     x += (rng() - 0.5) * 0.07; z += (rng() - 0.5) * 0.07; y += 0.03 + rng() * 0.03;
     if (y > 0.18) { y = 0.04 + rng() * 0.03; x += (rng() - 0.5) * 0.1; }
   }
@@ -1369,6 +1389,7 @@ uniform float uGust;
 uniform float uLeafFill;
 uniform vec3 uBarkColor;
 attribute float aLeaf;
+attribute float aAO;
 attribute vec3 aLobe;
 attribute vec3 aCard;
 varying float vLeaf;
@@ -1376,6 +1397,7 @@ varying vec3 vLeafP;
 varying float vVegUp;
 varying vec3 vCard;
 varying float vLeafDown;
+varying float vTierAO;
 `;
 
 const VEG_FRAG_PARS = /* glsl */`
@@ -1385,6 +1407,7 @@ varying vec3 vLeafP;
 varying float vVegUp;
 varying vec3 vCard;
 varying float vLeafDown;
+varying float vTierAO;
 float vegCardShade = 1.0;
 // r21: share of the lying snow a card holds (conifer boughs: along the twig only)
 float vegCardSnow = 1.0;
@@ -1579,6 +1602,12 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
         if (wn > vegFill * 0.78) discard;
       }`;
 
+/** Linear RGB of the moon-blue floor under a near conifer crown at full night (nightfill70). */
+const NIGHT_CONIFER_FLOOR = ['0.0085', '0.0150', '0.0260'] as const;
+
+/** The sky's night weight (0 day, 1 night), written once a frame by WorldScene.updateDayNight; read by a material built with `nightDim`. */
+export const VEG_NIGHT = { value: 0 };
+
 export interface VegetationMaterialOptions {
   detail: VegDetail;
   /** Winter crown thinning (1 = full crown). */
@@ -1589,6 +1618,8 @@ export interface VegetationMaterialOptions {
   wind?: { value: number };
   /** Evergreen foliage (conifers, shrubs): no fall color / leaf drop. */
   evergreen?: boolean;
+  /** 0-1: how far the crown's color is dimmed on a moonlit night (a low, smooth shrub clump catches the moon head-on and reads as a pale blob beside the dark trees). */
+  nightDim?: number;
 }
 
 /**
@@ -1601,6 +1632,16 @@ export interface VegetationMaterialOptions {
  *              (season/seasonShader.ts): per-tree fall color + timing,
  *              spring flush / blossom, leaf drop to a see-through twig shell
  */
+/** Share of albedo a deciduous crown keeps as sky-bounce light in shade (r20). */
+export const CROWN_FLOOR = 0.3;
+/** Share of albedo the far (mid and far LOD) evergreen crowns keep as a soft floor (r24; the regional far shells use the same figure). */
+export const CONIFER_SHELL_FLOOR = 0.85;
+/** canopy35: the close-up conifer LOD's floor under the lit result in shade: a share of albedo plus a small green lift (linear). */
+export const CONIFER_NEAR_SHARE = 0.50;
+/** canopy59: share of the lit result the baked tier occlusion removes at its darkest (near LOD). */
+export const CONIFER_AO_LIT = 0.35;
+export const CONIFER_NEAR_LIFT = '0.0110, 0.0300, 0.0140';
+
 export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.88, metalness: 0, vertexColors: true,
@@ -1608,6 +1649,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
   const detail = o.detail;
   const wind = o.wind ?? VEG_WIND;
   const evergreen = !!o.evergreen;
+  const nightDim = Math.max(0, Math.min(0.9, o.nightDim ?? 0));
   mat.defines = { SEA_VEG: '', ...(evergreen ? {} : { SEA_DECID: '' }) };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, SEASON_UNIFORMS);
@@ -1638,6 +1680,10 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       vCard = aCard;
       vLeafDown = aLeaf * max(0.0, -normalize(normal).y);
       vLeaf = aLeaf;
+      // canopy41: radial shade of a conifer tier (hub 0.34 dark, rim up to 0.48): the shade floor reads it as tier form
+      // canopy59: a conifer tier carries a baked occlusion (aAO > 0: hub and stacked tiers dark, branch valleys mid, rims open); parts without
+      // the bake (shrubs, desert trees) keep the radial read of the vertex color
+      vTierAO = aLeaf * (aAO > 0.0 ? 1.0 - clamp((aAO - ${AO_BAKE.toFixed(2)}) / ${(1 - AO_BAKE).toFixed(2)}, 0.0, 1.0) : smoothstep(0.345, 0.46, color.g));
       // How much a foliage vertex faces the sky (conifer tiers: 1 at the
       // apex of each tier, 0 at the drooping branch tips and undersides)
       vVegUp = aLeaf * smoothstep(0.72, 0.9, normalize(normal).y);
@@ -1657,12 +1703,81 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       '#include <clipping_planes_fragment>',
       VEG_DISCARD,
     );
+    if (nightDim > 0) {
+      // the night weight of the sky (WorldScene.updateDayNight): full in the dark, none by day
+      // (the dim is a uniform, not a literal in the source: the forest and the shrubs share one program per kind)
+      shader.uniforms['uVegNight'] = VEG_NIGHT;
+      shader.uniforms['uVegDim'] = { value: Number(nightDim.toFixed(2)) };
+      shader.fragmentShader = 'uniform float uVegNight;\nuniform float uVegDim;\n' + shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb *= 1.0 - uVegDim * smoothstep(0.3, 0.85, uVegNight);
+        // nightfill70: blossom cards (white and pink trusses keep their own vertex color) read as snow-like caps in the moon even after the dim above: take a
+        // further 45 percent off them at night (fruit and leaves untouched)
+        if (vCard.z < -2.5 && vCard.z > -3.0) diffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.3, 0.85, uVegNight);`,
+      ).replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        // night42 moon fill: the albedo dim above (kept: it stops crowns going pale and snow-like) leaves the shaded crowns, the trunks and the
+        // wood's floor at pure black. A faint cool sky-bounce floor, scaled by the (dimmed) albedo so a crown stays above a trunk, brings them
+        // up to separable dark blue-greens. Flat emissive: no light, no pass, nothing for the shadow map.
+        ${nightFillGlsl()}`,
+      );
+    }
+    // r20 crown floor: a deciduous crown's shaded faces (undersides, the
+    // side away from the sun, faces inside the crown's own shadow) never fall
+    // below a green sky-bounce share of their albedo. Emissive, so no new
+    // pass: lit faces gain little, shaded ones are lifted from near black.
+    // Fades out with the night weight (night dim stays as it was).
+    if (!evergreen) {
+      if (nightDim <= 0) shader.uniforms['uVegNight'] = VEG_NIGHT;
+      shader.fragmentShader = (nightDim <= 0 ? 'uniform float uVegNight;\n' : '') + shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * ${CROWN_FLOOR.toFixed(3)} * (0.45 + 0.55 * vLeaf) * (1.0 - smoothstep(0.3, 0.85, uVegNight));`,
+      );
+    }
+    // r24 far conifer shells: an evergreen crown beyond the close-up LOD (the mid and far tiers, from about 16 to 34 u out) gets a soft floor under
+    // its lit result (shaded tiers pulled up toward a share of their albedo, lit ones untouched), scaled by the sky light and gone by night;
+    // the close-up LOD keeps its own shading. Same floor as the regional far-tree shells (FarTreeRenderer SHELL_FLOOR_*).
+    if (evergreen) {
+      if (nightDim <= 0) shader.uniforms['uVegNight'] = VEG_NIGHT;
+      shader.fragmentShader = (nightDim <= 0 ? 'uniform float uVegNight;\n' : '') + shader.fragmentShader
+        .replace('#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          vec3 vfSkyC = hemisphereLights[0].skyColor;
+          float vfSkyL = dot(vfSkyC, vec3(0.2126, 0.7152, 0.0722));
+          float vfFar = vLeaf * smoothstep(16.0, 34.0, length(vViewPosition)) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
+          // far conifer palettes read teal-gray: a deep-green lift on the crown cells (less blue, more green), gone by night
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 1.4, 0.9), vfFar);
+          vec3 vfFloor = diffuseColor.rgb * ${CONIFER_SHELL_FLOOR.toFixed(3)} + vec3(0.0018, 0.0052, 0.0021);
+          vfFloor *= mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35);
+          vfFloor *= vfFar * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));
+          // canopy35: standing under the crowns, the tiers above are in their own and their neighbors' shade and the deep-green albedo times a
+          // sub-ambient light grades to pure black (wedges of black where sky should show). The close-up LOD gets a small cool-green floor too:
+          // only shaded cells move (the lit result wins through the max), a crown stays darker than its sunlit side
+          float vfNear = vLeaf * (1.0 - smoothstep(16.0, 34.0, length(vViewPosition))) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
+          vfFloor += (diffuseColor.rgb * ${CONIFER_NEAR_SHARE.toFixed(2)} + vec3(${CONIFER_NEAR_LIFT})) * mix(0.7, 1.7, vTierAO) * mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35) * vfNear * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));
+          // nightfill70: the same near-LOD floor at night, in moon-blue (the day floor above fades out with the night weight and left a wood's crowns
+          // and undersides near black); AO-weighted so tiers still separate, flat, no light. Zero by day.
+          float vfNearN = vLeaf * (1.0 - smoothstep(16.0, 34.0, length(vViewPosition))) * smoothstep(0.3, 0.85, uVegNight);
+          vfFloor += vec3(${NIGHT_CONIFER_FLOOR[0]}, ${NIGHT_CONIFER_FLOOR[1]}, ${NIGHT_CONIFER_FLOOR[2]}) * mix(0.6, 1.6, vTierAO) * vfNearN;`)
+        .replace('#include <opaque_fragment>',
+          `// canopy59: the baked tier occlusion also darkens the lit result a little (up close only), so a crown's hub and stacked tiers
+          // read as form even where the light is not already sub-ambient; the floor below keeps pure black from returning
+          outgoingLight *= 1.0 - ${CONIFER_AO_LIT.toFixed(2)} * (1.0 - vTierAO) * vfNear;
+          outgoingLight += max(vfFloor - outgoingLight, vec3(0.0)) * 0.9;
+          #include <opaque_fragment>`);
+    }
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <lights_physical_fragment>',
       `#ifndef SEA_DECID
       // Evergreen foliage holds snow on the upper faces of its tiers only,
       // in soft clumps: green shows on the sides, tips and undersides.
       seaSnowMul = mix(1.0, vVegUp * smoothstep(0.25, 0.75, vegNoise(vLeafP * 0.7) * 0.7 + vVegUp * 0.45), vLeaf) * vegCardSnow;
+      // seasons46: where little snow lies (the Pacific NW and other rime regions, uSeaD.w) the conifer tiers still take a light frost dusting on
+      // their upper faces, in the same soft clumps as snow: pale cool gray-blue, never white, gone as real cover builds (the rime term fades with it)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.58, 0.66), clamp(uSeaD.w, 0.0, 1.0) * vLeaf * vVegUp * smoothstep(0.3, 0.7, vegNoise(vLeafP * 0.9 + 4.0)) * vegCardSnow * 0.6);
       #endif
       #include <lights_physical_fragment>`,
     );
@@ -1694,8 +1809,9 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
           float fur = vegNoise(vec3(vLeafP.x * 4.5, vLeafP.y * 0.55, vLeafP.z * 4.5));
           float fin = vegNoise(vLeafP * vec3(11.0, 2.5, 11.0) + 3.0);
           diffuseColor.rgb *= 0.58 + 0.62 * smoothstep(0.28, 0.72, fur * 0.7 + fin * 0.3);
-          float lic = smoothstep(0.62, 0.8, vegNoise(vLeafP * 1.3 + 9.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.22, 0.17), lic * 0.35);
+          // canopy41: fine, soft lichen flecks (the old coarse hard-edged patches read as pale vertical bands down a lower trunk)
+          float lic = smoothstep(0.55, 0.95, vegNoise(vLeafP * vec3(5.0, 2.2, 5.0) + 9.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.22, 0.17), lic * 0.2);
         }`,
       );
       if (detail === 'high') {
@@ -1708,7 +1824,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v9-${detail}-${evergreen ? 'e' : 'd'}`;
+  mat.customProgramCacheKey = () => `campus-veg-v12-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {

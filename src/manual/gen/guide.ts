@@ -1,5 +1,6 @@
 import { GOAL_IDS, firstHour } from '../../sim/firstHour';
 import { MID_HEADING, midGoals } from '../../sim/midGoals';
+import { ELDER_HEADING, ELDER_PROJECTS, elderGoals } from '../../sim/elderYears';
 import { DYNASTY_TIERS, PEACE_HEADING, PROJECTS, peaceGoals } from '../../sim/peaceProjects';
 import { DRAWERS, type DrawerId } from '../../ui/hud/drawerRegistry';
 import { PAGES } from '../../ui/hud/subPages';
@@ -30,6 +31,13 @@ export function peaceProjects(): string {
   const m = peaceGoals(baseline());
   const rows = m.goals.map(g => { const d = PROJECTS.find(x => x.id === g.id)!; return [g.title, g.why, `+${d.points} points; ${d.perk.line}`]; });
   return `When "${MID_HEADING}" is finished, a year or more in and in peacetime, the card moves on to **${PEACE_HEADING}**: long jobs for the quiet years. Nothing is required. Each project gives dynasty points and a one-time perk the first time it is finished.\n\n${table(['Project', 'Why it matters', 'Reward'], rows)}\n\n**Dynasty tiers.** The dynasty score (Family tab) names three targets. Each pays out once, the day it is reached. A rich start has no score and no tiers.\n\n${table(['Tier', 'Score', 'Boon'], DYNASTY_TIERS.map(t => [t.name, t.points.toLocaleString('en-US'), t.perk]))}`;
+}
+
+/** The fourth tier (Standard only). */
+export function elderYears(): string {
+  const m = elderGoals(baseline());
+  const rows = m.goals.map(g => { const d = ELDER_PROJECTS.find(x => x.id === g.id)!; return [g.title, g.why, `+${d.points} points; ${d.perk.line}`]; });
+  return `Once the place is **Established** (year 12) the card moves on to **${ELDER_HEADING}**, six more long jobs for the years before the Founded mark. They are on Standard only, nothing is required, and each pays dynasty points and a one-time perk. The card shows them when at most two peace-year projects are left.\n\n${table(['Project', 'Why it matters', 'Reward'], rows)}`;
 }
 
 /** Food chip colors: the thresholds and the calm first-days rule. */

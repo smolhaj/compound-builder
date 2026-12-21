@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { createRef } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { useGameStore } from '../../store/gameStore';
-import { useWorldStore } from '../../store/worldStore';
 import { newGame } from '../../sim/state';
 import { triggerDisaster } from '../../sim/disaster';
+import { savedLayout, savedUiScale } from '../../store/worldStore';
 import { TopBar } from './TopBar';
 import { cardShift } from './cardLayout';
 
@@ -32,8 +32,10 @@ describe('layout A top bar (server-rendered)', () => {
     expect(html).toMatch(/data-chip="threat" data-tone="(warn|bad)"/);
     expect(html).toMatch(/[▲✕]/);
   });
-  it('the layout defaults to layout A and the scale to 100 percent', () => {
-    const w = useWorldStore.getInitialState(); expect(w.layout).toBe('a'); expect(w.uiScale).toBe(1);
+  it('the layout defaults to layout A and the scale to 100 percent when nothing is remembered', () => {
+    // the defaults, read with an empty storage: the store's own initial state may hold what another file in a shared worker set
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
+    try { expect(savedLayout()).toBe('a'); expect(savedUiScale()).toBe(1); } finally { vi.unstubAllGlobals(); }
   });
 });
 
