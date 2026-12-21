@@ -125,10 +125,11 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   const hurt = b.threats.find(t => t.id === 'hurt');
   if (hurt && !(openingHour(s) && scratchesOnly(s))) {
     // no medical kit on the shelf and someone hurt or ill: the chip's problem gets its one tap (playthru 74: flu on five of six, meds 0, the only button was "Open People")
-    const kit: OrderLine[] = [{ material: 'meds', qty: 1 }], noKit = (s.stock.meds ?? 0) < 0.1, prob = noKit ? orderProblem(s, kit) : null;
+    const kit: OrderLine[] = [{ material: 'meds', qty: 1 }], kitDue = Math.min(...s.orders.filter(o => o.status === 'ordered' && o.lines.some(l => l.material === 'meds')).map(o => o.dueAt)), kitOnOrder = Number.isFinite(kitDue), noKit = (s.stock.meds ?? 0) < 0.1 && !kitOnOrder, prob = noKit ? orderProblem(s, kit) : null;
     const order = noKit && (prob === null || prob === 'cannot_afford') ? fix({ type: 'order', lines: kit }, s, `Order a medical kit (${usdShort(orderCost(kit, prices(s)))})`) : undefined;
     out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`,
-      sub: order ? 'No medical kit on the shelf. Dressings and medicine help most.' : 'Dressings, rest and medicine help most.',
+      // (playthru 92: the row offered the same kit again on every card for a month while one was already on order)
+      sub: order ? 'No medical kit on the shelf. Dressings and medicine help most.' : kitOnOrder && (s.stock.meds ?? 0) < 0.1 ? `A medical kit is on order${kitDue > s.clock.t ? `, due in ${pluralize(Math.max(1, Math.ceil(kitDue - s.clock.t)), 'day')}` : ', late'}. Dressings and rest help meanwhile.` : 'Dressings, rest and medicine help most.',
       act: order ?? { label: 'Open People', act: { type: 'open', right: 'family' } } });
   }
   const air = b.threats.find(t => t.id === 'dome_air');
