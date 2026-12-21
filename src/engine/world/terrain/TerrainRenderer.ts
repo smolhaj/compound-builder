@@ -486,7 +486,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             if (abs(lp.x) > 45.0 || lp.y < -12.0 || lp.y > 32.0) continue;
             float flatF = 1.0 - smoothstep(0.08, 0.2, slope);
             float yardK = (1.0 - smoothstep(7.8, 10.0, max(abs(lp.x), abs(lp.y - 1.0)))) * flatF;
-            col = mix(col, vec3(0.5, 0.41, 0.27) * (0.92 + 0.16 * nb), yardK * (uFarm >= 0.01 ? 0.3 : 0.6));
+            col *= mix(vec3(1.0), vec3(1.04, 0.97, 0.88) * (0.9 + 0.2 * nb), yardK * (uFarm >= 0.01 ? 0.5 : 0.8));
             float flatD = 1.0 - smoothstep(0.16, 0.36, slope);
             if (uFarm >= 0.01) {
               // regions with crop fields: the home paddock inside the farm's fence (x +-18, z -2 to 24) is hay and pasture, mown in bands with a worn strip along the wire and a rank headland outside it
@@ -507,7 +507,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             if (uFarm >= 0.01) continue;
             vec2 sp = lp - vec2(15.0, 5.0);
             float stripK = (1.0 - smoothstep(3.4, 3.9, abs(sp.x))) * (1.0 - smoothstep(4.4, 4.9, abs(sp.y))) * flatF;
-            vec3 alf = vec3(0.2, 0.33, 0.11) * (0.82 + 0.3 * rNoise(xz * 0.9)) * (0.9 + 0.1 * sin(sp.x * 5.2));
+            vec3 alf = vec3(0.12, 0.23, 0.06) * (0.82 + 0.3 * rNoise(xz * 0.9)) * (0.9 + 0.1 * sin(sp.x * 5.2));
             col = mix(col, alf, stripK * 0.92);
             float ditch = (1.0 - smoothstep(0.25, 0.5, abs(lp.x - 10.6))) * (1.0 - smoothstep(4.4, 4.9, abs(sp.y))) * flatF;
             col = mix(col, vec3(0.34, 0.26, 0.16), ditch * 0.7);
@@ -516,8 +516,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             float endK = 1.0 - smoothstep(30.0, 38.0, abs(lp.x));
             float wash = (1.0 - smoothstep(0.7, 1.0, wcd)) * endK * flatF;
             float rim = (1.0 - smoothstep(1.0, 1.35, wcd)) * endK - wash;
-            col = mix(col, vec3(0.52, 0.44, 0.31) * (0.9 + 0.2 * rNoise(xz * 1.7)), wash * 0.7);
-            col *= 1.0 - 0.1 * rim * flatF;
+            col = mix(col, col * vec3(1.26, 1.2, 1.08) * (0.88 + 0.24 * rNoise(xz * 1.7)), wash * 0.85);
+            col *= 1.0 - 0.2 * rim * flatF;
           }
         }
         // r15: the campus lawn's grass-blade texture at eye level (two scales,

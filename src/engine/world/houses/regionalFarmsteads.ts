@@ -87,6 +87,7 @@ export function buildFarmstead(
   f: Farmstead, kind: RegionKind, props: RegionalProps,
   ground: (x: number, z: number) => number, slope: (x: number, z: number) => number,
   tree: (t: FarmTree) => void,
+  blocked: (x: number, z: number) => boolean = () => false,
 ): void {
   const pal = f.burned ? CHARRED : FARM_PALETTE[kind];
   const c = Math.cos(f.rot), sn = Math.sin(f.rot);
@@ -417,7 +418,7 @@ export function buildFarmstead(
     }
   }
 
-  fieldDress(f, kind, props, W, ground, slope, tree);
+  fieldDress(f, kind, props, W, ground, slope, tree, blocked);
 
   // Hog confinement barns (Corn Belt annex): two long low barns, curtain sides, feed bins
   if (f.annex?.kind === 'hog') {
@@ -455,22 +456,27 @@ function fieldDress(
   W: (lx: number, lz: number) => [number, number],
   ground: (x: number, z: number) => number, slope: (x: number, z: number) => number,
   tree: (t: FarmTree) => void,
+  blocked: (x: number, z: number) => boolean,
 ): void {
   if (f.burned) return;
   const hh = (a: number, b: number) => hash(a + f.x * 0.37, b + f.z * 0.53);
-  const sl = (lx: number, lz: number): number => { const [x, z] = W(lx, lz); return slope(x, z); };
+  const sl = (lx: number, lz: number): number => { const [x, z] = W(lx, lz); return blocked(x, z) ? 9 : slope(x, z); };   // (a blocked spot, the county road or the creek, reads as too steep: no fence, tree, bale or tank stands on it)
   const box = (lx: number, lz: number, rot: number, w: number, ht: number, d: number, col: number, dy = 0): void => {
     const [x, z] = W(lx, lz); props.box(x, ground(x, z) + dy, z, f.rot + rot, w, ht, d, col);
   };
   if (kind === 'desert') {
     // scrub clumps in the yard's surround, an irrigated alfalfa strip, a dry wash
-    for (let k = 0; k < 64; k++) {
+    for (let k = 0; k < 80; k++) {
       const a = hh(k, 1) * Math.PI * 2, r = 11 + hh(k, 2) * 26;
       const lx = Math.cos(a) * r, lz = Math.sin(a) * r;
       if (Math.abs(lz + 5) < 2 && Math.abs(lx) < 2.5) continue;   // the lane
-      const [x, z] = W(lx, lz);
-      const rr = 0.1 + hh(k, 3) * 0.2;
-      props.shrub(x, ground(x, z), z, rr, rr * (0.5 + hh(k, 4) * 0.4), [0x7e8058, 0x8a8a60, 0x6f7550, 0x948a5e, 0x7a7a52][Math.floor(hh(k, 5) * 5)]);
+      // a creosote / sage clump: two or three overlapping humps of slightly different green-gray
+      const n = 2 + Math.floor(hh(k, 6) * 2);
+      for (let j = 0; j < n; j++) {
+        const [x, z] = W(lx + (hh(k, 20 + j) - 0.5) * 0.5, lz + (hh(k, 30 + j) - 0.5) * 0.5);
+        const rr = 0.09 + hh(k, 3 + j) * 0.16;
+        props.shrub(x, ground(x, z), z, rr, rr * (0.6 + hh(k, 4 + j) * 0.5), [0x5f6a45, 0x6b7350, 0x77794f, 0x65704a, 0x7d7c54][Math.floor(hh(k, 5 + j * 7) * 5)]);
+      }
     }
     // (the irrigated alfalfa strip, its head ditch, the trodden yard and the dry wash are painted on the ground: TerrainRenderer.setFarmsteads)
     return;
