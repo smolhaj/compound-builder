@@ -19,7 +19,7 @@ import { batchMaterialOf } from '../atmosphere/weathering';
 /** The layer a batched source mesh is moved to (the camera draws layer 0 only). */
 export const BATCH_LAYER = 3;
 /** Cell size in world units (1 unit ≈ 20 ft): a homestead is one or two cells, a town a few. */
-export const BATCH_CELL = 64;
+export const BATCH_CELL = 96;
 /**
  * A place with fewer finished buildings than this keeps drawing each on its own (a baked copy costs memory, and under this a place is inside the draw-call
  * budget anyway: the budgeted mountain showcase holds 15); once it has this many the batches start, and they stay until it is down to BATCH_KEEP.
@@ -51,7 +51,6 @@ export function whyNot(m: THREE.Mesh, group: THREE.Group): string | null {
   if (m.layers.mask !== 1 && m.layers.mask !== 1 << BATCH_LAYER) return 'on another layer';
   const mat = m.material;
   if (Array.isArray(mat)) return 'material list';
-  if (mat.transparent) return 'transparent';
   if (mat.clippingPlanes && mat.clippingPlanes.length) return 'clipped';
   if (!mat.name.startsWith('kit_')) return 'not a kit material';
   const base = m.userData.baseMat as THREE.Material | undefined;
@@ -70,6 +69,8 @@ export function whyNot(m: THREE.Mesh, group: THREE.Group): string | null {
 }
 const takeable = (m: THREE.Mesh, group: THREE.Group): boolean => whyNot(m, group) === null;
 
+function freeArray(this: THREE.BufferAttribute): void { (this as unknown as { array: unknown }).array = null; }
+
 const wearOf = (g: THREE.BufferGeometry): number[] => { const a = g.getAttribute('aWear') as THREE.BufferAttribute | undefined; return a ? [a.array[0], a.array[1], a.array[2], a.array[3]] : [0, 0, 0, 0]; };
 const attrKey = (g: THREE.BufferGeometry): string => Object.keys(g.attributes).filter(k => k !== 'aWear').sort().map(k => { const a = g.attributes[k] as THREE.BufferAttribute; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.array.constructor.name[0]}`; }).join(',') + (g.index ? '' : '|ni');
 
@@ -87,7 +88,7 @@ function itemsOf(group: THREE.Group): Item[] {
 }
 
 /** Bake meshes (all one material and attribute set) into one world-space non-indexed geometry. */
-export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }>, wear: boolean): THREE.BufferGeometry {
+export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }>, wear: boolean, at0 = new THREE.Vector3()): THREE.BufferGeometry {
   const first = items[0].m.geometry;
   const names = Object.keys(first.attributes).filter(k => k !== 'aWear');
   let n = 0;
@@ -106,7 +107,7 @@ export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }
       if (k === 'position') {
         for (let i = 0; i < cnt; i++) {
           const v = (ix ? ix.getX(i) : i) * 3, o = (at + i) * 3, x = arr[v], y = arr[v + 1], z = arr[v + 2];
-          dst[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; dst[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; dst[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          dst[o] = e[0] * x + e[4] * y + e[8] * z + e[12] - at0.x; dst[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13] - at0.y; dst[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14] - at0.z;
         }
       } else if (k === 'normal') {
         const q = sa.normalized ? 127 : 1, int = sa.normalized;
@@ -122,7 +123,7 @@ export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }
     }
     if (aw && abd) {
       const w = wearOf(g);
-      for (let i = 0; i < cnt; i++) { const o = at + i; aw[o * 4] = w[0]; aw[o * 4 + 1] = w[1]; aw[o * 4 + 2] = w[2]; aw[o * 4 + 3] = w[3]; abd[o * 3] = ox; abd[o * 3 + 1] = oz; abd[o * 3 + 2] = oy; }
+      for (let i = 0; i < cnt; i++) { const o = at + i; aw[o * 4] = w[0]; aw[o * 4 + 1] = w[1]; aw[o * 4 + 2] = w[2]; aw[o * 4 + 3] = w[3]; abd[o * 3] = ox; abd[o * 3 + 1] = oz; abd[o * 3 + 2] = oy - at0.y; }
     }
     at += cnt;
   }
@@ -130,6 +131,8 @@ export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }
   for (const [k, d] of out) geo.setAttribute(k, new THREE.BufferAttribute(d.arr, d.size, d.norm));
   if (aw && abd) { geo.setAttribute('aWear', new THREE.BufferAttribute(aw, 4)); geo.setAttribute('aBd', new THREE.BufferAttribute(abd, 3)); }
   geo.computeBoundingSphere(); geo.computeBoundingBox();
+  // the copy lives on the GPU once it is drawn: the arrays are let go after the upload (the world bakes it again if the context is lost, see `BuildingBatch.dispose`)
+  for (const a of Object.values(geo.attributes)) (a as THREE.BufferAttribute).onUpload(freeArray);
   return geo;
 }
 
@@ -199,13 +202,17 @@ export class BuildingBatch {
       }
     }
     const meshes: THREE.Mesh[] = [];
+    // the copies sit at the centroid of the cell's buildings (baked relative to it): the renderer sorts transparent parts by an object's origin, and that keeps it among its buildings
+    const at0 = new THREE.Vector3();
+    for (const { e } of list) at0.add(e.group.position);
+    at0.divideScalar(list.length);
     for (const [, l] of groups) {
-      const geo = bake(l, l[0].wear);
+      const geo = bake(l, l[0].wear, at0);
       const mat = l[0].wear ? batchMaterialOf(l[0].mat) : l[0].mat;
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = l[0].m.castShadow; mesh.receiveShadow = l[0].m.receiveShadow;
       mesh.name = 'bldg_batch_' + l[0].mat.name.replace(/^kit_/, '');
-      mesh.matrixAutoUpdate = false;
+      mesh.position.copy(at0); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
       this.group.add(mesh); meshes.push(mesh);
     }
     for (const l of sources.values()) for (const m of l) { m.layers.set(BATCH_LAYER); m.userData.batched = true; }

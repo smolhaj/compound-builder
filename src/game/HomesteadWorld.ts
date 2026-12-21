@@ -544,6 +544,7 @@ export class HomesteadWorld {
     this._root.add(scaleFigure(this.center.x + 3, zc + 4, this.parcel.height(this.center.x + 3, zc + 4)));
     ws.scene.add(this._root);
     ws.scene.add(this._batch.group);
+    if (typeof document !== 'undefined') document.addEventListener('webglcontextrestored', this._onCtxRestored, true);
     this._ensureTunnelLights();
     this.atmos = new Atmosphere({
       scene: ws.scene, groundAt: this.groundAt, camp: this.camp, family: this.family,
@@ -3472,6 +3473,8 @@ export class HomesteadWorld {
   /** QA: batching on or off at run time (off gives every mesh back at once), for same-state before / after frames. */
   setBatching(on: boolean): void { this._batchOn = on; if (!on) { this._batch.update([]); this._ws.invalidateShadows(); } else this._batchClock = 0; }
   private _batchClock = 0;
+  /** A restored graphics context: the batches let go of their CPU copies after upload, so they are baked again. */
+  private readonly _onCtxRestored = (): void => { this._batch.dispose(); this._batchClock = 0; };
   /** What the batches draw now (QA, the perf census). */
   batchStats(): ReturnType<BuildingBatch['stats']> { return this._batch.stats(); }
   private _batchEntries(): BatchEntry[] {
@@ -4471,6 +4474,7 @@ export class HomesteadWorld {
   }
 
   dispose(): void {
+    if (typeof document !== 'undefined') document.removeEventListener('webglcontextrestored', this._onCtxRestored, true);
     this._ws.scene.remove(this._batch.group); this._batch.dispose();
     if (this._springBox) disposeSpringBox(this._springBox);
     this.terrain.dispose();

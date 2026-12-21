@@ -61,7 +61,7 @@ describe('buildingBatch', () => {
     batch.update(ents(4)); expect(batch.stats().batchMeshes).toBe(0);
   });
 
-  it('leaves transparent, moved and non-building meshes on their own, and bakes again when a material changes', () => {
+  it('takes transparent parts, leaves moved and non-building meshes on their own, and bakes again when a material changes', () => {
     const wood = Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_wood' }), glass = Object.assign(new THREE.MeshStandardMaterial({ transparent: true }), { name: 'kit_glass' });
     const g = building(0, 0, 0, wood);
     const gl = new THREE.Mesh(plain(), glass); gl.name = 'bldg_openings_glass'; g.add(gl);
@@ -69,13 +69,13 @@ describe('buildingBatch', () => {
     const other = new THREE.Mesh(plain(), wood); other.name = 'planMark'; g.add(other);
     const batch = new BuildingBatch(() => {}, 1, 1);
     batch.update([{ id: 'a', group: g, eligible: true }]);
-    expect(batch.stats().sources).toBe(1);
-    expect(gl.layers.mask).toBe(1); expect(moved.layers.mask).toBe(1); expect(other.layers.mask).toBe(1);
+    expect(batch.stats().sources).toBe(2);
+    expect(gl.layers.mask).toBe(1 << BATCH_LAYER); expect(moved.layers.mask).toBe(1); expect(other.layers.mask).toBe(1);
     const lit = Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_lit' });
-    const first = batch.group.children[0];
+    const first = batch.group.children.slice();
     (g.children[0] as THREE.Mesh).material = lit;
     batch.update([{ id: 'a', group: g, eligible: true }]);
-    expect(batch.group.children[0]).not.toBe(first);
-    expect((batch.group.children[0] as THREE.Mesh).material).toBe(lit);
+    expect(batch.group.children.some(c => first.includes(c))).toBe(false);
+    expect(batch.group.children.some(c => (c as THREE.Mesh).material === lit)).toBe(true);
   });
 });
