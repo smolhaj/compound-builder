@@ -180,6 +180,10 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - Gallery sweep: winter aerial bleaches road, track and camp to near-white; the camp cannot be found from the air in snow. Where: snow cover brightness and road/track contrast. Medium.
 - Gallery sweep: Mountain West and Upper Midwest eye frames show the tent in flat cream with no wall detail, and Upper Midwest hides half the camp behind a grass hump (eye camera aims low over a rise). Where: `regionSweep` eye pose and the camp tent material. Small.
 
+- Bare crop plots (field, garden out of season) print navy-black at dusk and in snow (the `soil` material's moon emissive, materials.ts 1052/1229): reads as a dark hole beside the grass, and the equipment-yard gravel pad is as dark. Seen in mountain_west, north_woods, plains and upper_midwest sweep frames (`/tmp/claude-0/overlap101/g/*-gate.png`, seed 21, grown). Night stack: needs a look at `nightFill`/`nightDim` before touching. Small.
+- Creek bank has a sharp V notch where a tributary or bank cut meets the main channel (mountain_west seed 21 camp2, upper_midwest seed 21 camp2 at the creek bend). Terrain/water mesh seam; small.
+- Overlap sweep 101 covered only year-1 grown compounds on the first listing per region (seed 21); years 5 to 15, domes, tunnels, docks and neighbor-house vs parcel road still need frames.
+
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [S] Blueprint overlay labels overlap each other and the What to Do Now card at 1280x800 on the fortified showcase (Gate, Tower 7, Orchard, Tower 4); the label now reads 12 px, so the layout step needs to avoid the HUD rects and stack harder (HUD sweep 2, frame 85)
