@@ -35,10 +35,39 @@ describe('cropCalendar', () => {
     expect(tan(cropColor(CROPS.rangePasture, 230))).toBe(true);
   });
 
+  it('summer fallow is disced brown soil, not a pale gray-cream block beside the wheat', () => {
+    const lum = (c: number[]) => 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2];
+    for (const doy of [150, 195, 225]) {
+      const f = cropColor(CROPS.fallow, doy);
+      expect(lum(f)).toBeLessThan(0.32);
+      expect(f[0] - f[2]).toBeGreaterThan(0.12);   // warm, not gray
+    }
+  });
+
+  it('plains prairie is a tawny olive in July, not the pale cream of the shared range pasture', () => {
+    const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const prairie = cropColor(CROPS.prairie, 196), range = cropColor(CROPS.rangePasture, 196);
+    expect(lum(prairie)).toBeLessThan(lum(range) * 0.85);
+    expect(prairie[0]).toBeGreaterThan(prairie[2] * 2);   // warm, not gray
+    expect(cropSlotsFor('plains', 196).crops).toContain('prairie');
+    expect(cropSlotsFor('plains', 196).crops).not.toContain('rangePasture');
+    expect(cropSlotsFor('mountain', 196).crops).toContain('rangePasture');   // other regions keep theirs
+  });
   it('wraps smoothly round the new year', () => {
     for (const keys of Object.values(CROPS)) {
       const a = cropColor(keys, 365), b = cropColor(keys, 1);
       for (let i = 0; i < 3; i++) expect(Math.abs(a[i] - b[i])).toBeLessThan(0.05);
     }
+  });
+});
+
+describe('cropTexture (farmland 83)', () => {
+  it('gives every crop a field-work kind the terrain shader reads', async () => {
+    const { cropTexture } = await import('./cropCalendar');
+    for (const id of Object.keys(CROPS) as Array<keyof typeof CROPS>) expect([0, 1, 2, 3, 4]).toContain(cropTexture(id));
+    expect(cropTexture('hay')).toBe(1);
+    expect(cropTexture('corn')).toBe(2);
+    expect(cropTexture('rangePasture')).toBe(3);
+    expect(cropTexture('fallow')).toBe(4);
   });
 });

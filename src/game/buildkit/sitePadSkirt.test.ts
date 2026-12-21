@@ -44,7 +44,7 @@ describe('a dome pad with no wall', () => {
     expect(pad).not.toBeNull();
     const bankGrade = (skirt: number): number => {
       let m = 0;
-      const h = (x: number): number => { const d = Math.max(pad!.x0 - x, x - pad!.x1, 0), k = d >= skirt ? 0 : 1 - ((d / skirt) ** 2) * (3 - 2 * d / skirt); return nat(x, 0) + (pad!.y - nat(x, 0)) * k; };
+      const h = (x: number): number => { const d = Math.max(pad!.x0 - x, x - pad!.x1, 0); if (pad!.slope && skirt === pad!.skirt) return d >= skirt ? nat(x, 0) : Math.min(pad!.y + pad!.slope * d, Math.max(pad!.y - pad!.slope * d, nat(x, 0))); const k = d >= skirt ? 0 : 1 - ((d / skirt) ** 2) * (3 - 2 * d / skirt); return nat(x, 0) + (pad!.y - nat(x, 0)) * k; };
       for (let x = pad!.x0 - skirt - 0.5; x < pad!.x1 + skirt; x += 0.02) m = Math.max(m, Math.abs(h(x + 0.02) - h(x)) / 0.02);
       return m;
     };
@@ -70,5 +70,28 @@ describe('a dome pad with no wall', () => {
     }
     expect(wider).toBeGreaterThan(0);
     expect(sumNow / n, 'mean steepest bank grade').toBeLessThan(sumWas / n * 0.9);
+  });
+
+  // the embankment of a graded dome pad is held to the embankment grade (3 : 1 run to rise): on the generated hill no bank (to the end of its skirt) is steeper than that, plus the soft join and the lumpy ground's own relief
+  for (const kind of ['dome_glass', 'dome_arcology'] as const) it(`${kind}: the bank beyond the pad (and its plant yard) is never steeper than the embankment grade`, () => {
+    const t = new ParcelTerrain(7), def = KIT[kind];
+    let worst = 0, n = 0, emb = 0, dbg = '';
+    for (let cx = 20; cx <= 60; cx += 5) for (let cz = 20; cz <= 60; cz += 5) {
+      const p: Placed = { id: 's', kind, x: cx, z: cz, rot: 1 } as Placed;
+      const { pad } = sitePad(def, p, { natural: (x, z) => t.natural(x, z).h, seen: t.height, padHeight: (a, b, c, d) => t.padHeight(a, b, c, d), isLot: false, touchesAccess: () => true, waterLevel: () => -9, near: [] });
+      if (!pad!.slope) continue;   // (a smaller drop keeps the old smoothstep skirt, tested above)
+      t.setPads([pad!]);
+      // only where the natural ground itself is gentler than the bank (0.3) (the bank is the steep part there, not the hill)
+      const lines: Array<(d: number) => [number, number]> = [d => [pad!.x0 - d, cz], d => [pad!.x1 + d, cz], d => [cx, pad!.z0 - d], d => [cx, pad!.z1 + d]];
+      for (const ln of lines) for (let d = 0; d < pad!.skirt * 0.75; d += 0.1) {
+        const [x0, z0] = ln(d), [x1, z1] = ln(d + 0.1), nat = Math.abs(t.natural(x1, z1).h - t.natural(x0, z0).h) / 0.1;
+        if (nat < 0.3) { const g = Math.abs(t.height(x1, z1) - t.height(x0, z0)) / 0.1; if (g > worst) { worst = g; dbg = JSON.stringify({ cx, cz, line: lines.indexOf(ln), d: +d.toFixed(2), skirt: +pad!.skirt.toFixed(2), slope: pad!.slope, y: +pad!.y.toFixed(2), nat0: +t.natural(x0, z0).h.toFixed(2), nat1: +t.natural(x1, z1).h.toFixed(2), h0: +t.height(x0, z0).toFixed(2), h1: +t.height(x1, z1).toFixed(2) }); } }
+      }
+      emb++;
+      n++;
+    }
+    expect(emb, dbg).toBeGreaterThan(0);
+    expect(n).toBeGreaterThan(0);
+    expect(worst, dbg).toBeLessThan(0.36);
   });
 });

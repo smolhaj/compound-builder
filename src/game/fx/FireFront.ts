@@ -102,14 +102,15 @@ const SMOKE_VERT = /* glsl */`
 `;
 const SMOKE_FRAG = /* glsl */`
   uniform sampler2D uPuff; uniform float uOp; varying vec3 vC; varying float vRot; varying float vK;
+  float h2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5 ); }
+  float vn( vec2 q ) { vec2 i = floor( q ), f = fract( q ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h2( i + vec2( 0.0, 1.0 ) ), h2( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
   void main() {
     vec2 q = gl_PointCoord - 0.5; float c = cos( vRot ), s = sin( vRot );
     vec2 r = vec2( c * q.x - s * q.y, s * q.x + c * q.y ) + 0.5;
     float t = texture2D( uPuff, r ).a;
-    // a torn edge: per-puff value noise eats into the round outline, so the billows are lumpy, not discs
-    vec2 nq = r * 5.0 + vC.rg * 37.0; vec2 ni = floor( nq ), nf = fract( nq ); nf = nf * nf * ( 3.0 - 2.0 * nf );
-    float nz = mix( mix( fract( sin( dot( ni, vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 0.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), mix( fract( sin( dot( ni + vec2( 0.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), nf.y );
-    t *= 0.55 + 0.9 * nz;
+    // a torn edge: two octaves of per-puff value noise erode the sprite's alpha (the outline breaks into wisps and the body is mottled), so the billows are ragged, not soft discs
+    float nz = 0.62 * vn( r * 4.0 + vC.rg * 37.0 ) + 0.38 * vn( r * 11.0 + vC.gb * 53.0 );
+    t *= 0.38 + 1.05 * nz;   // (multiplied, not thresholded: a hard cut printed the disc rims)
     float a = pow( t, 1.5 ) * uOp * vK;   // (soft edges and heavy overlap: the billows merge into one rising column that thins with height)
     if ( a < 0.01 ) discard;
     // lit from above: the top of each billow is lighter, its underside and thick middle darker

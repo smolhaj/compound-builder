@@ -78,6 +78,7 @@ import { boltPassages, passageEntry } from './compounds';
 import { resolveDigWarning } from './tunnelers';
 import { addTool, stealTools, SWAP_KINDS, TOOLS, type ToolKind } from './tools';
 import { resolveKin } from './kin';
+import { sentenceName } from './kindName';
 import type { StayKind } from './joinerHome';
 import { emptyLooting, emptyNow, resolveMoveIn, resolveStranded } from './weekender';
 import { raidTakesVehicles } from './vehicles';
@@ -97,7 +98,7 @@ import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
 import { letGoCard } from './catCare';
 import { lineFactor } from './watchcraft';
-import { quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
+import { peaceRoadOpen, quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Neighbors
@@ -571,6 +572,8 @@ export function gateDay(s: GameState): Encounter | null {
   { const lg = letGoCard(s, day); if (lg) { g.pending = lg; return lg; } }
   // the quiet between eras: only the county road's seasonal visitors (sim/seasonalEncounters.ts quietBetweenEras); no raid, wave or threat
   if (quietBetweenEras(s)) return seasonalCard(s, day, true);
+  // peace years 1 to 3 on Cozy and Standard: the low-stakes road visits only (sim/seasonalEncounters.ts peaceRoadOpen)
+  if (peaceRoadOpen(s)) return seasonalCard(s, day, true);
   if (!d.kind || s.clock.t < d.hitAt + 1) return null;   // (seasonal cards wait for the hit: peacetime stays as quiet as the tests and the owner's pacing expect)
   // the family is in town and the place stands empty (sim/weekender.ts): nobody to answer the gate, only what the strangers take
   if (emptyNow(s)) { const l = emptyLooting(s, mulberry32(s.seed * 7907 + day * 31 + 5)); if (l) log(s, l); return null; }
@@ -823,7 +826,7 @@ function stripEmpty(s: GameState, e: Encounter, p: Posture, r: () => number, los
   const burnable = s.structures.filter(st => isFinished(st) && !isHome(st.kind) && !st.kind.startsWith('bunker_') && !st.kind.startsWith('well_') && !['root_cellar', 'field', 'garden', 'septic', 'cistern', 'solar_array'].includes(st.kind));
   if (burnable.length && r() < (e.temper === 'savage' ? 0.4 : e.temper === 'hard' ? 0.2 : 0.08) + torchBonus(e.adapt ?? 0)) {
     const st = pick(r, burnable);
-    if (burnStructure(s, st)) { out.push(`They set fire to the ${st.kind.replace(/_/g, ' ')} on the way out. It burned to the ground.`); addBurnScar(s, st.x, st.z, st.kind.replace(/_/g, ' ')); }
+    if (burnStructure(s, st)) { out.push(`They set fire to the ${sentenceName(st.kind)} on the way out. It burned to the ground.`); addBurnScar(s, st.x, st.z, sentenceName(st.kind)); }
   }
   // they'll be back (once: a crew that came back and found nobody again gives the place up)
   const g = s.gate;

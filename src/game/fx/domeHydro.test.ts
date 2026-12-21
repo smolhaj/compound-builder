@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { interiorPlan, type Obstacle } from './domeInteriorPlan';
 import { hydroFootprint, hydroPlan, hydroPoint, HYDRO } from './domeHydroPlan';
 import { hydroPieces } from './domeHydro';
@@ -8,6 +8,7 @@ import { setDetailTier } from '../buildkit/buildingDetail';
 const R = 8.97, angles = [0.4, 2.5, 4.4];
 
 describe('arcology hydroponic bay', () => {
+  afterEach(() => setDetailTier('high'));
   it('an arcology floor gets a bay; glass and geodesic domes do not', () => {
     expect(interiorPlan('arcology', R, angles, []).hydro).toBeTruthy();
     expect(interiorPlan('glass', 6, angles, []).hydro).toBeUndefined();

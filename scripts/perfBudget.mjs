@@ -2,7 +2,9 @@
 // (the world is built at that tier, nothing is drawn every frame), counts what the scene would send to the GPU from the scene graph
 // (src/game/perfCensus.ts) and compares it with scripts/perfBudget.json. Exit 1 when a count is over its budget.
 //
-//   node scripts/perfBudget.mjs [--tiers low,medium,high] [--print]   (--print: just show the numbers, e.g. to set a new budget)
+//   node scripts/perfBudget.mjs [--tiers low,medium,high] [--scenes a,b] [--print] [--watchdog-min N] [--dist dir] [--json out.json]
+//   (--print: just show the numbers, e.g. to set a new budget; --watchdog-min or PERF_WATCHDOG_MIN: minutes allowed for the whole run, default 48;
+//    --dist: serve an existing build dir instead of ./dist; the port is auto-picked when 4195 is busy, so a stale preview cannot break the run)
 //   needs a built app (`npm run build`) and playwright with chromium; the budget and how to change it: docs/DECISIONS.md
 //
 // Counts are deterministic (seeded world); load time is JS-only (no GL) and noisy, so it only fails at a wide margin (`loadMsFail`).
@@ -13,11 +15,20 @@ const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const tiers = opt('--tiers', 'low,medium,high').split(','), port = Number(opt('--port', 4195)), printOnly = args.includes('--print'), showTop = args.includes('--top');
+const tiers = opt('--tiers', 'low,medium,high').split(',');
+let port = Number(opt('--port', 4195)); const printOnly = args.includes('--print'), showTop = args.includes('--top');
 const budget = JSON.parse(readFileSync(new URL('./perfBudget.json', import.meta.url), 'utf8'));
+const MOAT_SETUP = `{ const G = window.__cb.game, c = window.__cb.world.camp, R = 13;
+  G.getState().planRun('moat', [[c.x - R, c.z - R], [c.x + R, c.z - R], [c.x + R, c.z + R], [c.x - R, c.z + R], [c.x - R, c.z - R]], []);
+  G.getState().planRun('covered_bridge', [[c.x - 2, c.z + R + 1], [c.x - 2, c.z + R - 1]], []);
+  G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 10; } return { game: g }; }); }`;
 const only = opt('--scenes', '') ? opt('--scenes', '').split(',') : null;   // e.g. --scenes dome_glass,dome_arcology
-const scenes = Object.fromEntries(Object.entries(budget.scenes).filter(([k]) => !only || only.includes(k)));
-setTimeout(() => { console.error('perfBudget watchdog: over 9 minutes, giving up'); process.exit(2); }, Number(process.env.PERF_WATCHDOG_MIN || 9) * 60 * 1000).unref();
+const EXTRA = { moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', tiers: {}, setup: MOAT_SETUP } };   // (print-only: the mountain showcase with a moat ring and a covered bridge; no limits, so never over budget)
+const scenes = Object.fromEntries(Object.entries({ ...budget.scenes, ...EXTRA }).filter(([k]) => !only || only.includes(k)));
+const watchdogMin = Number(opt('--watchdog-min', process.env.PERF_WATCHDOG_MIN || 48));
+setTimeout(() => { console.error(`perfBudget watchdog: over ${watchdogMin} minutes, giving up`); process.exit(2); }, watchdogMin * 60 * 1000).unref();
+// a stale `vite preview` (or anything else) on the port must not break the run: take the next free port
+port = await (async () => { const net = await import('node:net'); for (let p = port; p < port + 40; p++) { const free = await new Promise(ok => { const s = net.createServer(); s.once('error', () => ok(false)); s.once('listening', () => s.close(() => ok(true))); s.listen(p, '127.0.0.1'); }); if (free) return p; } throw new Error('no free port near ' + port); })();
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort', ...(opt('--dist', '') ? ['--outDir', opt('--dist', '')] : [])], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, no) => { srv.stdout.on('data', d => /localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, '')) && ok()); srv.on('exit', c => no(new Error('preview exited ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
@@ -35,6 +46,7 @@ try {
     await page.goto(`http://localhost:${port}/?${sc.query}&lowrender&looktier=${tier}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__cb?.qa?.frames > 2, null, { polling: 100 });
     if (sc.query.includes('showcase=')) await page.waitForFunction(() => window.__showcase, null, { polling: 200 });
+    if (sc.setup) await page.evaluate(sc.setup);
     const loadMs = Date.now() - t0;
     // the camera the probe uses: aerial over the compound (building LOD reads the camera), a few update frames to settle
     await page.evaluate(() => { const cb = window.__cb, c = cb.world.camp; cb.qa.pose = null; cb.cam.target.set(c.x, 0, c.z + 4); cb.cam.yaw = 0.4; cb.cam.pitch = 0.75; cb.cam.radius = 34; });
@@ -47,12 +59,13 @@ try {
     const checks = ['drawCalls', 'triangles', 'shadowTriangles', 'shadowCasters', 'heapMB'].map(k => ({ k, v: m[k], max: lim[k], bad: lim[k] != null && m[k] > lim[k] }));
     if (lim.loadMsFail != null && loadMs > lim.loadMsFail) checks.push({ k: 'loadMs', v: loadMs, max: lim.loadMsFail, bad: true });
     if (m.problems) checks.push({ k: 'showcaseProblems', v: m.problems, max: 0, bad: true });
-    rows.push({ scene: sceneName, tier, loadMs, ...Object.fromEntries(checks.map(c => [c.k, Math.round(c.v)])) });
+    rows.push({ scene: sceneName, tier, loadMs, boxLoad: +(await import('node:os')).loadavg()[0].toFixed(2), ...Object.fromEntries(checks.map(c => [c.k, Math.round(c.v)])) });
     const bad = checks.filter(c => c.bad);
-    console.log(`${sceneName}/${tier}: calls ${m.drawCalls} tris ${m.triangles} (${(m.triangles / 1000).toFixed(0)}k) shadowTris ${m.shadowTriangles} (${(m.shadowTriangles / 1000).toFixed(0)}k) casters ${m.shadowCasters} heap ${m.heapMB.toFixed(2)}MB load ${loadMs}ms (script ${Math.round(m.showcaseMs)}ms)`
+    console.log(`${sceneName}/${tier}: calls ${m.drawCalls} tris ${m.triangles} (${(m.triangles / 1000).toFixed(0)}k) shadowTris ${m.shadowTriangles} (${(m.shadowTriangles / 1000).toFixed(0)}k) casters ${m.shadowCasters} heap ${m.heapMB.toFixed(2)}MB load ${loadMs}ms (box load ${(await import('node:os')).loadavg()[0].toFixed(1)}, script ${Math.round(m.showcaseMs)}ms)`
       + (bad.length ? '  OVER BUDGET: ' + bad.map(c => `${c.k} ${Math.round(c.v)} > ${c.max}`).join(', ') : '  ok'));
     if (showTop) console.log('  top: ' + (m.top ?? []).slice(0, 8).map(t => `${t.label}[${t.calls}c ${(t.tris / 1000).toFixed(0)}k]`).join(' '));
     if (bad.length && !printOnly) failed = true;
   }
 } finally { await browser.close(); srv.kill(); }
+if (opt('--json', '')) (await import('node:fs')).writeFileSync(opt('--json', ''), JSON.stringify({ when: new Date().toISOString(), rows }, null, 1));
 process.exit(failed ? 1 : 0);

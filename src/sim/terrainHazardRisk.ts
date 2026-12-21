@@ -335,7 +335,7 @@ export function hazardFacts(site: Pick<Site, 'lot' | 'home' | 'region' | 'id'>):
     }
     if (!pad || high + mod === 0) continue;
     const sh = (n: number) => Math.round(100 * n / pad);
-    out.push({ label: HAZARD_NAME[kind], value: `${sh(high + mod)}% of the flat ground is exposed${high ? ` (${sh(high)}% high)` : ''}. ${WORKS[kind].name.toLowerCase()} cuts it by ${Math.round((1 - WORKS[kind].cut) * 100)}%, or build elsewhere on the lot.`, tone: high ? 'bad' : undefined });
+    out.push({ label: HAZARD_NAME[kind], value: `${sh(high + mod)}% of the flat ground is exposed${high ? ` (${sh(high)}% high)` : ''}. ${WORKS[kind].name[0].toUpperCase() + WORKS[kind].name.slice(1)} cuts it by ${Math.round((1 - WORKS[kind].cut) * 100)}%, or build elsewhere on the lot.`, tone: high ? 'bad' : undefined });
   }
   return out;
 }

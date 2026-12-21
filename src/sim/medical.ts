@@ -43,6 +43,7 @@ import { eventK } from './difficulty';
 import { domeImmune } from './domeShelter';
 import { frostChance } from './cold';
 import { seepageChance } from './sanitation';
+import { wasteDisease } from './wastePlan';
 import { creekDaily } from './waterTreat';
 import { airliftBill, airliftCase, airliftReady } from './outposts';
 import { dayIndex, calendarOf, type GameState } from './state';
@@ -122,7 +123,7 @@ const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 const cozy = (s: GameState) => s.disaster.difficulty === 'cozy';
 /** Hardcore is realistic: untreated sepsis and dehydration kill adults too. Cozy and Standard are gentle (a healthy adult usually pulls through). */
 /** Daily chance of dysentery before the difficulty scaling: the worst of the creek water (after treatment), a house with no soap (a floor of 0.0008 that boiling the water does not lift: soap is a second, separate cause) and a well too near the privy. */
-export const dysenteryBase = (s: GameState): number => Math.max(creekDaily(s), hygieneOk(s) ? 0 : 0.0008, seepageChance(s));
+export const dysenteryBase = (s: GameState): number => Math.max(creekDaily(s), hygieneOk(s) ? 0 : 0.0008, seepageChance(s), wasteDisease(s));
 export const harsh = (s: GameState) => s.disaster.difficulty === 'hardcore';
 const hospitalOpen = (s: GameState) => s.disaster.tracks.medical >= 0.5 && s.disaster.tracks.banks >= 0.5;
 export const HOSPITAL_USD = 3500;

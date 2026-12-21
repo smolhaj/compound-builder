@@ -411,7 +411,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     const n = ps.needs, p = s.people[i];
     if (n.died == null || n.left || mourned.has(ps.id)) return;   // (people who moved away are not lost)
     mourned.add(ps.id);
-    const why = n.taken ? 'taken' : fought ? 'killed in a fight' : n.hunger > 5000 ? 'hunger' : n.hurt.some(h => h.trauma) ? 'wounds' : (n.dry ?? 0) >= 5 ? 'thirst' : n.hurt.some(h => isRadiationHurt(h.what)) ? 'radiation' : n.hurt.some(h => isColdHurt(h.what)) || (n.chill ?? 0) >= 10 ? 'cold' : n.hurt.some(h => h.what === 'fever') ? 'sickness' : (p?.age ?? 0) >= 65 ? 'old age' : 'other';
+    const why = n.taken ? 'taken' : fought ? 'killed in a fight' : n.hunger > 5000 ? 'hunger' : n.hurt.some(h => h.trauma) ? 'wounds' : (n.dry ?? 0) >= 5 ? 'thirst' : n.hurt.some(h => isRadiationHurt(h.what)) ? 'radiation' : n.hurt.some(h => isColdHurt(h.what)) || (n.chill ?? 0) >= 10 ? 'cold' : n.hurt.some(h => h.what === 'fever' || /dysentery|infect|food poisoning/.test(h.what) || h.med?.kind === 'dysentery') ? 'sickness' : (p?.age ?? 0) >= 65 ? 'old age' : 'other';
     causes.set(why, (causes.get(why) ?? 0) + 1);
   });
   const maxDays = afterHit ? s.disaster.hitAt + afterHit : years ? years * 365 : s.disaster.hitAt + 730;

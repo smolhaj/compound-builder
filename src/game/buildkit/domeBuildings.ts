@@ -351,7 +351,7 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
     p.add('lamp', place(box(v.dw + 0.08, 0.022, 0.012, 0, y0 + v.dh + 0.035, zf)), 'walls');
   }
   p.layer = 'interior';
-  p.add('concrete', place(box(v.cw * 1.1, 0.006, 0.5, 0, y0 - L.stem * 0.2 + 0.001, inner - 0.3)));   // (a steel threshold plate inside the inner door: no gravel or other brown)
+  p.add('concrete', place(box(v.cw * 1.0, 0.006, 0.5, 0, y0 - L.stem * 0.2 + 0.001, inner - 0.3)));   // (a steel threshold plate inside the inner door: no gravel or other brown)
 }
 
 /**

@@ -1,7 +1,7 @@
 /** Wall and roof finishes (sim/finishes.ts) to the kit's shared materials, and a swatch of each for the placing card and the catalog. */
 import { kitMaterial, type KitMaterialId } from './materials';
 
-export const WALL_MAT: Record<string, KitMaterialId> = { board_batten: 'board_batten', lap: 'timber_lap', painted_lap: 'lap_white', log: 'log_wall', stone: 'fieldstone', stucco: 'stucco', shake: 'shake' };
+export const WALL_MAT: Record<string, KitMaterialId> = { board_batten: 'board_batten', lap: 'timber_lap', painted_lap: 'lap_white', log: 'log_wall', stone: 'fieldstone', stucco: 'stucco', shake: 'shake', steel_rust: 'shell_rust', steel_forest: 'shell_forest', steel_navy: 'shell_navy', steel_grey: 'shell_grey' };
 export const ROOF_MAT: Record<string, KitMaterialId> = { standing_seam: 'metal_roof', asphalt: 'shingle', shake: 'shake', sod: 'sod' };
 
 const _sw = new Map<string, string>();

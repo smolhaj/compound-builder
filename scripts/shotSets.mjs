@@ -13,6 +13,12 @@ export const SETS = {
     { name: 'eye-level-morning', time: 9, cam: street },
     { name: 'aerial-night', time: 23, cam: aerial },
   ],
+  nightaerial: [
+    { name: 'night-aerial-2am', time: 2, cam: { ...aerial, pitch: 0.7, radius: 45 } },
+    { name: 'night-aerial-high-2am', time: 2, cam: { ...aerial, pitch: 0.85, radius: 95 } },
+    { name: 'night-eye-2am', time: 2, cam: { ...street, radius: 6, pitch: 0.1 } },
+    { name: 'day-aerial', time: 12, cam: { ...aerial, pitch: 0.7, radius: 45 } },
+  ],
   terrain: [
     { name: 'aerial-parcel-summer', time: 11, season: 'summer', cam: { x: C, z: C, yaw: 0.6, pitch: 0.75, radius: 110 } },
     { name: 'aerial-west-to-range', time: 15, season: 'summer', cam: { x: C, z: C, yaw: Math.PI / 2 + 0.25, pitch: 0.28, radius: 70 } },
@@ -620,6 +626,10 @@ SETS.towers = [
   { name: 'towers-aerial-chain', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(26, 0, 54); cb.cam.radius = 34; cb.cam.pitch = 0.5; cb.cam.yaw = 0.15; }`, frames: 16 },
   { name: 'towers-aerial-low-tiers', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(14, 0, 54); cb.cam.radius = 12; cb.cam.pitch = 0.45; cb.cam.yaw = 0.5; }`, frames: 14 },
   { name: 'towers-aerial-high-tiers', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(32, 0, 54); cb.cam.radius = 12; cb.cam.pitch = 0.45; cb.cam.yaw = -0.5; }`, frames: 14 },
+  // night, peace time: the faint ground pool under a floodlight tower's lenses (tower 3 of the row, x = 26), a resident for scale
+  { name: 'towers-night-pool-eye', time: 22, ...base, setup: towersSetup() + stander(27.2, 55.2) + eye(24.2, 56.6, 26, 54, 0.28, 0.08, 58), frames: 14 },
+  { name: 'towers-night-pool-eye-far', time: 22, ...base, setup: towersSetup() + stander(27.2, 55.2) + eye(21.5, 58.5, 26, 54, 0.28, 0.1, 58), frames: 14 },
+  { name: 'towers-night-pool-aerial', time: 22, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(26, 0, 54); cb.cam.radius = 7; cb.cam.pitch = 0.5; cb.cam.yaw = 0.3; }`, frames: 14 },
   { name: 'towers-eye-row', time: 11, ...base, setup: towersSetup() + stander(6.3, 54.9) + eye(4.2, 55.6, 30, 54, 0.28, 0.5, 70), frames: 14 },
   { name: 'towers-eye-rise-and-wood', time: 11, ...base, setup: towersSetup() + stander(9.3, 55.6) + eye(8.0, 58.2, 11.5, 54, 0.28, 0.45, 64), frames: 14 },
   { name: 'towers-eye-concrete-and-flood', time: 11, ...base, setup: towersSetup() + stander(22.6, 55.6) + eye(21, 58.4, 24, 54, 0.28, 0.7, 64), frames: 14 },
@@ -742,7 +752,7 @@ const farmSet = compound + `{ if (!window.__farm) { window.__farm = true;
 } }`;
 const farmAt = (kind, r, pitch, yaw, dx = 0, dz = 0) => `{ const b = window.__b['${kind}']; if (b) { cb.cam.target.set(b.x + ${dx}, 0, b.z + ${dz}); cb.cam.radius = ${r}; cb.cam.pitch = ${pitch}; cb.cam.yaw = ${yaw}; } }`;
 /** The game's calendar day (a visual season: leaves and fruit on the orchard, greens in the greenhouse). */
-const farmDoy = (d, lit = false) => `{ cb.game.setState(s => { const g = structuredClone(s.game); g.clock.startDoy = ${d}; ${lit ? "if (window.__b.greenhouse_heated) g.utilities.lit = [window.__b.greenhouse_heated.id];" : ''} return { game: g }; }); }`;
+const farmDoy = (d, lit = false) => `{ cb.game.setState(s => { const g = structuredClone(s.game); g.clock.startDoy = ${d}; ${lit ? "if (window.__b.greenhouse_heated) g.utilities.lit = [window.__b.greenhouse_heated.id];" : ''} return { game: g }; }); cb.store.getState().setDayOfYear(${d}); }`;
 /** Stand the QA scale figure (a 1.7 m person) at a point offset from a building's center. */
 const figureAt = (kind, dx, dz) => `{ const b = window.__b['${kind}'], W = cb.world; const f = W._root.children.find(o => o.userData.type === 'scale_figure'); if (b && f) f.position.set(b.x + ${dx}, W.parcel.height(b.x + ${dx}, b.z + ${dz}), b.z + ${dz}); }`;
 /** Eye level a few steps from a building (or a point off it), looking at it: the person stands in frame for scale. */
@@ -940,6 +950,9 @@ SETS.defenseExtras = [
   { name: 'bridge-close-aerial', time: 14, season: 'summer', setup: moatBridge + "{ const c = cb.world.camp; cb.cam.target.set(c.x - 2, 0, c.z + 13); cb.cam.radius = 7; cb.cam.pitch = 0.55; cb.cam.yaw = 0.9; }", cam: D, frames: 24 },
   { name: 'moat-water-low-angle', time: 15, season: 'summer', setup: moatBridge + personAt(6.5, 14.4) + "{ const c = cb.world.camp, W = cb.world; const hs = [], ms = []; for (let dz = -1.5; dz <= 1.5; dz += 0.25) { hs.push(W.parcel.height(c.x + 5, c.z + 13 + dz).toFixed(2)); ms.push(W.terrain.surfaceAt(c.x + 5, c.z + 13 + dz).toFixed(2)); } console.error('PROFILE parcel', hs.join(' '), '| mesh', ms.join(' ')); }" + "{ const c = cb.world.camp; cb.cam.target.set(c.x + 4.5, 0, c.z + 13); cb.cam.radius = 4.6; cb.cam.pitch = 0.28; cb.cam.yaw = 1.45; }", cam: D, frames: 24 },
   { name: 'moat-eye-level-bank', time: 16, season: 'summer', setup: moatBridge + personAt(3.4, 14.6) + eyeAt(1.2, 17.2, 4.0, 13.4, 0.26), cam: D, frames: 24 },
+  { name: 'bridge-bed-eye', time: 14, season: 'summer', setup: moatBridge + eyeAt(3.4, 13.6, -2.0, 13.0, 0.3), cam: D, frames: 24 },
+  { name: 'bridge-bed-aerial', time: 14, season: 'summer', setup: moatBridge + "{ const c = cb.world.camp; cb.cam.target.set(c.x - 2, 0, c.z + 13); cb.cam.radius = 4.5; cb.cam.pitch = 0.9; cb.cam.yaw = 1.57; }", cam: D, frames: 24 },
+  { name: 'bridge-bed-probe', time: 14, season: 'summer', setup: moatBridge + "{ const c = cb.world.camp, W = cb.world, T = cb.THREE, rc = new T.Raycaster(), out = []; rc.camera = W._ws.camera; const objs = [W._root, W.terrain._mesh]; for (let dx = -2.6; dx <= 2.6; dx += 0.4) { const x = c.x - 2 + dx, z = c.z + 13; rc.set(new T.Vector3(x, 60, z), new T.Vector3(0, -1, 0)); const hs = rc.intersectObjects(objs, true).slice(0, 3).map(h => (h.object.name || h.object.userData.type || h.object.parent?.userData?.type || '?') + '/' + (h.object.material?.name || h.object.material?.type) + '@' + h.point.y.toFixed(2)); out.push(dx.toFixed(1) + ': ' + hs.join(' | ')); } console.error('BEDPROBE\\n' + out.join('\\n')); }" + "{ const c = cb.world.camp; cb.cam.target.set(c.x - 2, 0, c.z + 13); cb.cam.radius = 3; cb.cam.pitch = 0.3; cb.cam.yaw = 1.57; }", cam: D, frames: 24 },
   { name: 'yard-aerial-outside-moat', time: 13, season: 'summer', setup: yardOut + atCampV(40, 0.9, 0.3) + "{ const c = cb.world.camp; cb.cam.target.set(c.x - 2, 0, c.z + 12); }", cam: D, frames: 24 },
   { name: 'yard-close-aerial', time: 13, season: 'summer', setup: yardOut + atVYard(9, 0.7, 0.5), cam: D, frames: 24 },
   { name: 'yard-eye-level-person', time: 15, season: 'summer', setup: yardOut + personVYard(1.0, -5.0) + eyeVYard(3.2, -8.2, 0.2, -1.5), cam: D, frames: 24 },
@@ -1008,4 +1021,13 @@ SETS.gfxwalls = [
   { name: 'wall-gate-eye', time: 10, season: 'summer', setup: SETS.perimeter[1].setup, cam: D, frames: 14 },
   { name: 'walled-compound-aerial', time: 11, season: 'summer', setup: SETS.perimeter[0].setup, cam: D, frames: 20 },
   { name: 'palisade-inside', time: 15, season: 'fall', setup: SETS.perimeter[4].setup, cam: D, frames: 14 },
+];
+
+/** Night frames over the finished compound with its lamps forced on (the warm beacons from above, NightBeacons); day frame beside it. Needs `compound`, so it sits last. */
+const bc = "{ const c = cb.world.camp; cb.cam.target.set(c.x, 0, c.z); cb.cam.radius = RR; cb.cam.pitch = PP; cb.cam.yaw = 2.6; cb.world.atmos.qa.lamp = 'electric'; }";
+SETS.beaconcompound = [
+  { name: 'compound-night-aerial-lit', time: 21.5, season: 'fall', setup: compound + bc.replace('RR', 34).replace('PP', 0.7), cam: D, frames: 24 },
+  { name: 'compound-night-aerial-lit-close', time: 21.5, season: 'fall', setup: bc.replace('RR', 14).replace('PP', 0.55), cam: D, frames: 12 },
+  { name: 'compound-night-eye-lit', time: 21.5, season: 'fall', setup: bc.replace('RR', 7).replace('PP', 0.12), cam: D, frames: 12 },
+  { name: 'compound-day-aerial', time: 13, season: 'fall', setup: bc.replace('RR', 34).replace('PP', 0.7) + "cb.world.atmos.qa.lamp = undefined;", cam: D, frames: 12 },
 ];

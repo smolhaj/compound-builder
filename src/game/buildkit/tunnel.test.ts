@@ -1,16 +1,23 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { KIT, type Placed } from './kit';
-import { DEPTH, MIN_COVER, tunnelDoorsOf, tunnelStart } from './underground';
-import { TUNNEL_GRADE, tunnelPath, tunnelProblem, VAULT_TOP } from './tunnelPath';
-import { buildLayers } from './buildings';
-import { hitsColliders, type Collider } from './interior';
-import { canEnter, PERIMETER, planRun, runBill, type PerimeterKind } from '../../sim/perimeter';
-import { newGame } from '../../sim/state';
-import { buildTunnel } from '../perimeter/tunnelGeometry';
+import type { Placed } from './kit';
+import type { Collider } from './interior';
+import type { PerimeterKind } from '../../sim/perimeter';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { KIT } = await import('./kit');
+const { DEPTH, MIN_COVER, tunnelDoorsOf, tunnelStart } = await import('./underground');
+const { TUNNEL_GRADE, tunnelPath, tunnelProblem, VAULT_TOP } = await import('./tunnelPath');
+const { buildLayers } = await import('./buildings');
+const { hitsColliders } = await import('./interior');
+const { canEnter, PERIMETER, planRun, runBill } = await import('../../sim/perimeter');
+const { newGame } = await import('../../sim/state');
+const { buildTunnel } = await import('../perimeter/tunnelGeometry');
+
 
 const P = (id: string, kind: string, x: number, z: number, rot = 0): Placed => ({ id, kind, x, z, rot });
 const hatch = P('s1', 'bunker_hatch', 10.25, 10.25), dorm = P('s2', 'bunker_dorm', 11, 10.5);

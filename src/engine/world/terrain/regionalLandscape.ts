@@ -135,7 +135,7 @@ export interface RegionLook {
 export function regionLookFor(kind: RegionKind): RegionLook {
   const base: RegionLook = { treeLine: 1e9, snowLine: 1e9, snowLineWinter: 1e9, dry: 0, rock: 0x7a7468, forest: 0x2f4a2a, farm: 0, fieldSize: 40, stoneWalls: false, evergreen: 0.3, fieldMode: 'irregular', rockSlope: 0.30 };
   switch (kind) {
-    case 'mountain': return { ...base, treeLine: 205, snowLine: 265, snowLineWinter: 8, rock: 0x7f6b5a, forest: 0x1f3320, evergreen: 0.95, dry: 0.22, grass: 0x6c7550, dryGrass: 0x928866, farm: 0.7, fieldSize: 44, fieldMode: 'plss', pivots: true };
+    case 'mountain': return { ...base, treeLine: 205, snowLine: 265, snowLineWinter: 8, rock: 0x7f6b5a, forest: 0x1f3320, evergreen: 0.95, dry: 0.22, grass: 0x66783f, dryGrass: 0x836f3f, farm: 0.7, fieldSize: 44, fieldMode: 'plss', pivots: true };
     // rounded chaparral-mantled ranges: rock only on the steepest sandstone faces
     case 'coast': return { ...base, dry: 0.75, rock: 0x8a7a62, forest: 0x343c22, evergreen: 0.15, grass: 0x7d7a48, dryGrass: 0xa58c5c, farm: 0.75, fieldSize: 36, fieldMode: 'orchard', rockSlope: 0.6 };
     case 'sound': return { ...base, treeLine: 260, snowLine: 210, snowLineWinter: 120, rock: 0x6a665f, forest: 0x203a26, evergreen: 0.9, farm: 0.15, fieldSize: 22,
@@ -143,7 +143,7 @@ export function regionLookFor(kind: RegionKind): RegionLook {
       floor: { duff: 0x44412a, litter: 0x62503a, moss: 0x437a34, litterK: 0.3, mossK: 0.75, meadow: 0.8 } };
     case 'drumlin': return { ...base, snowLine: 1e9, snowLineWinter: -8, forest: 0x34492a, farm: 0.6, fieldSize: 26, stoneWalls: true, evergreen: 0.35, rockSlope: 0.62 };
     // Great Plains: wheat, sorghum and native grass on the section grid, cottonwoods only on the creeks; center pivots
-    case 'plains': return { ...base, snowLineWinter: -15, forest: 0x34502c, farm: 1, fieldSize: 52, evergreen: 0.05, fieldMode: 'plss', pivots: true, dry: 0.3, grass: 0x6f7a44, dryGrass: 0xa39a68 };
+    case 'plains': return { ...base, snowLineWinter: -15, forest: 0x34502c, farm: 1, fieldSize: 52, evergreen: 0.05, fieldMode: 'plss', pivots: true, dry: 0.3, grass: 0x6f7a44, dryGrass: 0x8c7f46 };
     case 'bayou': return { ...base, forest: 0x2f4426, farm: 0.45, fieldSize: 40, evergreen: 0.35, longLots: true, kudzu: true };
     case 'city': return { ...base, farm: 0.2, fieldSize: 40, fieldMode: 'plss' };
     // oak–hickory / tulip-poplar cove forest, hay in the bottoms, sandstone ledges on the steep faces

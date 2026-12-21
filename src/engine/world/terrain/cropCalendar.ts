@@ -45,7 +45,7 @@ export type CropKey = [number, Rgb];
 
 export type CropId =
   | 'corn' | 'soy' | 'hay' | 'pasture' | 'wheat' | 'cotton' | 'grassSeed'
-  | 'alfalfa' | 'rangePasture' | 'fallow' | 'rowVeg' | 'warmPasture' | 'silage';
+  | 'alfalfa' | 'rangePasture' | 'prairie' | 'fallow' | 'rowVeg' | 'warmPasture' | 'silage';
 
 // shared colors
 const STUBBLE: Rgb = [0.44, 0.37, 0.25];
@@ -74,8 +74,8 @@ export const CROPS: Record<CropId, CropKey[]> = {
   // Cool-season hay: dormant → green → first cut (tan swaths) → regrowth → second cut
   hay: [
     [1, [0.40, 0.38, 0.25]], [95, [0.35, 0.38, 0.20]], [125, [0.28, 0.42, 0.15]],
-    [158, [0.31, 0.44, 0.16]], [163, [0.46, 0.45, 0.23]], [180, [0.29, 0.42, 0.15]],
-    [222, [0.31, 0.41, 0.16]], [227, [0.44, 0.43, 0.23]], [245, [0.30, 0.40, 0.16]],
+    [152, [0.31, 0.44, 0.16]], [164, [0.38, 0.44, 0.19]], [186, [0.29, 0.42, 0.15]],
+    [216, [0.31, 0.41, 0.16]], [228, [0.37, 0.42, 0.19]], [248, [0.30, 0.40, 0.16]],
     [300, [0.34, 0.38, 0.20]], [335, [0.40, 0.38, 0.25]],
   ],
   // Grazed pasture: never cut, a touch darker and patchier
@@ -92,8 +92,8 @@ export const CROPS: Record<CropId, CropKey[]> = {
   // Winter wheat / barley: green over winter → heading → golden → straw stubble → drilled again
   wheat: [
     [1, [0.33, 0.35, 0.19]], [80, [0.27, 0.38, 0.15]], [130, [0.23, 0.42, 0.13]],
-    [160, [0.45, 0.47, 0.20]], [182, [0.64, 0.53, 0.25]], [198, [0.66, 0.58, 0.36]],
-    [262, [0.55, 0.48, 0.31]], [280, [0.31, 0.26, 0.18]], [305, [0.28, 0.32, 0.16]], [365, [0.33, 0.35, 0.19]],
+    [160, [0.45, 0.46, 0.18]], [182, [0.58, 0.40, 0.12]], [198, [0.60, 0.41, 0.12]],
+    [262, [0.50, 0.38, 0.18]], [280, [0.31, 0.26, 0.18]], [305, [0.28, 0.32, 0.16]], [365, [0.33, 0.35, 0.19]],
   ],
   // Cotton on red / brown southern soils: open white bolls Sept–Oct
   cotton: [
@@ -107,21 +107,28 @@ export const CROPS: Record<CropId, CropKey[]> = {
     [180, [0.65, 0.56, 0.30]], [198, [0.62, 0.54, 0.33]], [225, [0.57, 0.51, 0.34]],
     [285, [0.50, 0.46, 0.30]], [305, [0.33, 0.38, 0.18]], [330, [0.24, 0.39, 0.15]], [365, [0.24, 0.40, 0.15]],
   ],
-  // Irrigated alfalfa: vivid green, three cuttings (tan windrows for a week or so)
+  // Irrigated alfalfa: vivid green, three cuttings. Fields are mown on different days, so the one slot color only leans toward tan for a few weeks (a pure tan for a week made every alfalfa field read a pale gray-cream block beside the gold wheat, scatter54)
   alfalfa: [
-    [1, [0.40, 0.36, 0.24]], [95, [0.30, 0.36, 0.17]], [122, [0.20, 0.40, 0.12]],
-    [156, [0.21, 0.42, 0.12]], [161, [0.47, 0.46, 0.24]], [176, [0.23, 0.42, 0.13]],
-    [200, [0.21, 0.42, 0.12]], [205, [0.47, 0.46, 0.24]], [220, [0.23, 0.42, 0.13]],
-    [246, [0.22, 0.41, 0.12]], [251, [0.45, 0.44, 0.24]], [266, [0.25, 0.40, 0.13]],
+    [1, [0.40, 0.36, 0.24]], [95, [0.30, 0.36, 0.17]], [122, [0.15, 0.36, 0.08]],
+    [150, [0.16, 0.38, 0.08]], [162, [0.31, 0.42, 0.14]], [184, [0.21, 0.41, 0.11]],
+    [196, [0.16, 0.38, 0.08]], [207, [0.31, 0.42, 0.14]], [226, [0.18, 0.39, 0.10]],
+    [240, [0.17, 0.37, 0.08]], [252, [0.30, 0.41, 0.14]], [270, [0.25, 0.40, 0.13]],
     [300, [0.34, 0.36, 0.20]], [335, [0.40, 0.36, 0.24]],
   ],
   // Unirrigated range / foothill pasture: brief spring green, tan from June
   rangePasture: [
     [1, [0.45, 0.40, 0.27]], [85, [0.36, 0.40, 0.20]], [130, [0.34, 0.42, 0.18]],
-    [172, [0.54, 0.48, 0.28]], [300, [0.56, 0.48, 0.31]], [335, [0.47, 0.41, 0.27]], [365, [0.45, 0.40, 0.27]],
+    [172, [0.53, 0.43, 0.22]], [300, [0.54, 0.43, 0.26]], [335, [0.47, 0.41, 0.27]], [365, [0.45, 0.40, 0.27]],
+  ],
+  // Great Plains native mixed-grass prairie (shots67: the shared range pasture, 0.53 0.43 0.22 from June to October, read as a pale cream block from the air beside the green corn and gold wheat; mid-July prairie is a tawny olive, greener in
+  // late spring, with the warm cast of cured bluestem in the fall)
+  prairie: [
+    [1, [0.42, 0.37, 0.24]], [90, [0.33, 0.36, 0.17]], [130, [0.27, 0.37, 0.13]], [172, [0.33, 0.34, 0.14]],
+    [215, [0.37, 0.32, 0.14]], [300, [0.43, 0.34, 0.18]], [335, [0.42, 0.37, 0.24]], [365, [0.42, 0.37, 0.24]],
   ],
   // Summer fallow / disced ground
-  fallow: [[1, [0.45, 0.38, 0.27]], [180, [0.47, 0.39, 0.27]], [365, [0.45, 0.38, 0.27]]],
+  // (crop block 60: held at 0.46 0.36 0.23 all summer it was a pale gray-cream block from the air, brighter and less saturated than the gold wheat beside it in Mountain West and Plains aerials; disced summer soil is a darker, warmer brown. Winter ends are unchanged)
+  fallow: [[1, [0.45, 0.37, 0.25]], [95, [0.38, 0.29, 0.19]], [140, [0.30, 0.21, 0.12]], [230, [0.30, 0.21, 0.12]], [300, [0.38, 0.30, 0.20]], [335, [0.45, 0.37, 0.25]], [365, [0.45, 0.37, 0.25]]],
   // Coastal row crops (strawberries, lettuce, celery): green most of the year, beds re-made in the fall
   rowVeg: [
     [1, [0.27, 0.36, 0.15]], [90, [0.24, 0.40, 0.14]], [200, [0.29, 0.39, 0.15]],
@@ -132,7 +139,7 @@ export const CROPS: Record<CropId, CropKey[]> = {
 /** Crop mix per region: [crop, share]. Shares need not sum to 1 (normalised). */
 export const REGION_CROPS: Record<RegionKind, Array<[CropId, number]>> = {
   // Great Plains (Kansas / Nebraska): winter wheat and summer fallow, irrigated corn under the pivots, native range
-  plains: [['wheat', 0.42], ['corn', 0.2], ['rangePasture', 0.18], ['fallow', 0.12], ['soy', 0.08]],
+  plains: [['wheat', 0.42], ['corn', 0.2], ['prairie', 0.18], ['fallow', 0.12], ['soy', 0.08]],
   city: [['corn', 0.48], ['soy', 0.36], ['hay', 0.1], ['wheat', 0.06]],
   mountain: [['alfalfa', 0.38], ['wheat', 0.27], ['rangePasture', 0.2], ['fallow', 0.08], ['silage', 0.07]],
   drumlin: [['hay', 0.48], ['pasture', 0.22], ['silage', 0.22], ['rowVeg', 0.08]],
@@ -153,6 +160,17 @@ export const REGION_CROPS: Record<RegionKind, Array<[CropId, number]>> = {
   rust_belt: [['hay', 0.35], ['corn', 0.25], ['soy', 0.25], ['fallow', 0.15]],
   upper_midwest: [['hay', 0.32], ['silage', 0.24], ['corn', 0.22], ['soy', 0.12], ['pasture', 0.1]],
 };
+
+/** How a crop's field is worked, for the terrain shader's field-level marks: 1 hay / meadow, 2 row crop, 3 pasture / range, 4 fallow, 0 plain. */
+export function cropTexture(id: CropId): number {
+  switch (id) {
+    case 'hay': case 'alfalfa': case 'grassSeed': return 1;
+    case 'corn': case 'soy': case 'wheat': case 'cotton': case 'rowVeg': case 'silage': return 2;
+    case 'pasture': case 'warmPasture': case 'rangePasture': case 'prairie': return 3;
+    case 'fallow': return 4;
+    default: return 0;
+  }
+}
 
 /** Number of crop slots the shader takes. */
 export const CROP_SLOTS = 6;

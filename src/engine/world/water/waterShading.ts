@@ -27,6 +27,8 @@ import { lazyDataTexture } from '../materials/lazyTexels';
 import { seasonIceGlsl } from '../season/seasonShader';
 
 export const MAX_WATER_LAMPS = 12;
+/** Piles standing in the water (a pier's wet piles) that the shader rings with ripples; the bound is their circle. */
+export const MAX_WATER_PILES = 48;
 
 /** Shared per-frame uniforms (plain objects so cloned uniforms keep the reference). */
 export const WATER_GLOBALS = {
@@ -45,7 +47,23 @@ export const WATER_GLOBALS = {
   uLampPos:  { value: Array.from({ length: MAX_WATER_LAMPS }, () => new THREE.Vector3(0, -1e4, 0)) },
   uLampN:    { value: 0 },
   uLampCol:  { value: new THREE.Color(1.0, 0.72, 0.42) },
+  /** Wet pier piles (x, z, 0) and their bounding circle (cx, cz, r): small ripple rings round each, and the shallows round them deepen (a pier reads as long). */
+  uWPile:    { value: Array.from({ length: MAX_WATER_PILES }, () => new THREE.Vector3(0, 0, 0)) },
+  uWPileN:   { value: 0 },
+  uWPileB:   { value: new THREE.Vector3(0, 0, 0) },
 };
+
+/** Set the wet piles (world x, z). Past the cap the extras are dropped. */
+export function setWaterPiles(xz: ReadonlyArray<readonly [number, number]>): void {
+  const G = WATER_GLOBALS, n = Math.min(xz.length, MAX_WATER_PILES);
+  let cx = 0, cz = 0;
+  for (let i = 0; i < n; i++) { G.uWPile.value[i].set(xz[i][0], xz[i][1], 0); cx += xz[i][0]; cz += xz[i][1]; }
+  if (n) { cx /= n; cz /= n; }
+  let r = 0;
+  for (let i = 0; i < n; i++) r = Math.max(r, Math.hypot(xz[i][0] - cx, xz[i][1] - cz));
+  G.uWPileN.value = n;
+  G.uWPileB.value.set(cx, cz, r + 0.3);
+}
 
 export interface WaterLook {
   shallow: THREE.Color;
@@ -112,6 +130,9 @@ uniform vec3 uWShallow;
 uniform vec3 uWDeep;
 uniform vec3 uWBed;
 uniform float uWClarity;
+uniform vec3 uWPile[${MAX_WATER_PILES}];
+uniform int uWPileN;
+uniform vec3 uWPileB;
 float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -181,7 +202,12 @@ function colorGLSL(o: WaterPatchOptions): string {
 #endif
   // the bed shows only in the first meter or so, then the water goes opaque
   float wSee = uWClarity * pow(smoothstep(0.45, 1.0, wShelf), 2.5) * (1.0 - 0.6 * wRiver * smoothstep(0.1, 0.4, wSpeed));
-  wCol = mix(wCol, wBedC * 0.4, wSee * 0.5);   // (r9: a dark, peaty margin — a bright bed read as an icy rim)
+  // round a pier's wet piles the shallows deepen: less bed showing and a darker, bluer body, so the water's edge reads against the sand and the pier reads long
+  float wPierK = 0.0;
+  if (uWPileN > 0) { vec2 pd = wp - uWPileB.xy; wPierK = 1.0 - smoothstep(uWPileB.z, uWPileB.z + 7.0, length(pd)); }
+  wSee *= 1.0 - 0.8 * wPierK;
+  wCol = mix(wCol, wBedC * 0.4, wSee * 0.5);
+  wCol = mix(wCol, mix(uWShallow, uWDeep, 0.65) * 0.8, 0.75 * wPierK * (1.0 - 0.5 * smoothstep(0.7, 1.0, wEdge)));   // (r9: a dark, peaty margin — a bright bed read as an icy rim)
 
   // ── Foam: lapping line at the waterline (still water), riffles + rock wakes (rivers)
   float wFoam = 0.0;
@@ -190,8 +216,28 @@ function colorGLSL(o: WaterPatchOptions): string {
     float edgeN = wNoise(wp * 5.0 + uWTime * vec2(0.15, -0.1));
     // a thin broken line right at the waterline — a wide band turned whole
     // narrow ponds / channels (all 'edge') into a pale gray sheet like ice
-    float band = smoothstep(0.55, 1.0, wEdge) * (0.35 + 0.65 * lap);
-    wFoam = band * smoothstep(0.4, 0.8, edgeN + 0.25 * lap) * 0.5;
+    // (a thin, soft, continuous line that follows the contour: no noise threshold, so no white patches)
+    float band = smoothstep(0.62, 0.98, wEdge) * (0.5 + 0.5 * lap) * (0.75 + 0.25 * edgeN);
+    wFoam = band * 0.27;
+    // the swash behind it: a faint soft line a little out, drawn in and out with the lap
+    float swash = smoothstep(0.34, 0.5, wEdge) * (1.0 - smoothstep(0.5, 0.66, wEdge)) * lap;
+    wFoam = max(wFoam, swash * 0.1);
+    // a small ripple ring round each wet pile, widening and fading
+    if (uWPileN > 0 && wCamD < 80.0) {
+      vec2 pc = wp - uWPileB.xy;
+      if (dot(pc, pc) < (uWPileB.z + 0.5) * (uWPileB.z + 0.5)) {
+        float rings = 0.0;
+        for (int i = 0; i < ${MAX_WATER_PILES}; i++) {
+          if (i >= uWPileN) break;
+          float r = length(wp - uWPile[i].xy);
+          if (r > 0.34) continue;
+          float ph = fract(uWTime * 0.28 + wHash(uWPile[i].xy));
+          float rr = 0.04 + ph * 0.26;
+          rings = max(rings, (1.0 - smoothstep(0.0, 0.02, abs(r - rr))) * (1.0 - ph) * (1.0 - ph) * 0.26);
+        }
+        wFoam = max(wFoam, rings);
+      }
+    }
   }
 #ifdef WATER_FLOW
   if (wRiver > 0.01) {
@@ -278,17 +324,23 @@ function outGLSL(): string {
     // Fresnel from the mean surface (ripple normals only bend the reflected ray)
     float cosT = clamp(Vw.y, 0.0, 1.0);
     float F = clamp(0.02 + 0.98 * pow(1.0 - cosT, 5.0), 0.06, 0.88);
-    F *= 1.0 - wEdge * 0.35;
+    // shallows: the bed and the dark margin show through, so less of the sky is thrown back (a pale sheet at the shore read as ice)
+    F *= (1.0 - wEdge * 0.35) * mix(1.0, 0.72, smoothstep(0.55, 1.0, 1.0 - wDepth));
     vec3 Rw = reflect(-Vw, normalize(mix(vec3(0.0, 1.0, 0.0), wNw, 0.45)));
     float ry = clamp(Rw.y, 0.0, 1.0);
     vec3 bankRefl = uSkyHor * vec3(0.26, 0.34, 0.24);
+    // at golden hour the mirrored horizon carries the sun's color (the fog blue alone read as a pale-cyan sheet under an orange sky)
+    float lowSun0 = (1.0 - smoothstep(0.12, 0.45, uSunDir.y)) * smoothstep(1.2, 2.5, uSunCol.r / max(uSunCol.b, 1e-3));   // (a warm low sun; the pale moon does not tint)
+    float horL = dot(uSkyHor, vec3(0.2126, 0.7152, 0.0722));
+    vec3 sunTint = uSunCol / max(dot(uSunCol, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
+    vec3 horW = mix(uSkyHor, sunTint * horL * 0.85, 0.6 * lowSun0);
     vec3 sky = Rw.y >= 0.0
-      ? mix(uSkyHor, uSkyTop, 0.35 + 0.65 * pow(ry, 0.45))
-      : mix(uSkyHor, bankRefl, smoothstep(0.0, 0.12, -Rw.y));
+      ? mix(horW, uSkyTop, 0.12 + 0.88 * pow(ry, 0.7))
+      : mix(horW, bankRefl, smoothstep(0.0, 0.12, -Rw.y));
     // warm glow of a low sun on the horizon behind the reflection
     vec3 sunH = normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + 1e-4);
-    float lowSun = (1.0 - uWNight) * (1.0 - smoothstep(0.12, 0.45, uSunDir.y));
-    sky += uSunCol * 0.05 * lowSun * pow(max(dot(normalize(vec3(Rw.x, 0.0, Rw.z) + 1e-4), sunH), 0.0), 6.0) * (1.0 - smoothstep(0.0, 0.5, ry));
+    float lowSun = lowSun0;
+    sky += uSunCol * 0.16 * lowSun * pow(max(dot(normalize(vec3(Rw.x, 0.0, Rw.z) + 1e-4), sunH), 0.0), 6.0) * (1.0 - smoothstep(0.0, 0.5, ry));
     // near the bank low reflected rays meet trees and grass, not sky
     float bank = (1.0 - smoothstep(0.0, 0.45, wDepth)) * (1.0 - smoothstep(0.05, 0.35, ry));
     // a creek is a few yards across: every low reflected ray ends in the willows, grass and trees on its banks (dark, green, broken into crowns and gaps), not in the pale horizon sky
@@ -298,6 +350,9 @@ function outGLSL(): string {
     bank = max(bank, streamBank * (0.55 + 0.45 * smoothstep(0.25, 0.65, bankCrown)));
     vec3 bankC = bankRefl * (0.65 + 0.8 * bankCrown) * vec3(1.0, 1.06, 0.92);
     sky = mix(sky, bankC, bank * 0.8);
+    // soft sky reflection, blue-leaning: the horizon haze is pulled toward the zenith blue and shaded darker over the shelf and near the far bank
+    sky = mix(sky, mix(sky, uSkyTop * vec3(0.85, 0.98, 1.05), 0.35 * (1.0 - 0.6 * lowSun)), 1.0 - uWNight);
+    sky *= (1.0 - 0.22 * lowSun) * mix(1.0, 0.74, smoothstep(0.35, 1.0, 1.0 - wDepth));
 #ifdef WATER_MIRROR
     {
       vec4 rc = uReflMat * vec4(vWPos + vec3(wNw.x, 0.0, wNw.z) * 0.9, 1.0);
@@ -315,6 +370,9 @@ function outGLSL(): string {
     float bodyL = dot(body, vec3(0.2126, 0.7152, 0.0722));
     // (r9: less on the shallow shelf — there the green-brown of the shallows
     // and the bed show; a blue-gray wash over the bright shelf read as ice)
+    // a low sun lights the water body only weakly (grazing light, long path): without this the dusk lake washed to pale cyan
+    body *= 0.35 + 0.65 * smoothstep(0.04, 0.5, uSunDir.y);
+    bodyL = dot(body, vec3(0.2126, 0.7152, 0.0722));
     body = mix(body, bodyL * vec3(0.42, 1.08, 1.12), 0.5 * (1.0 - wSee) * (1.0 - wFoam) * (0.35 + 0.65 * smoothstep(0.0, 0.55, wDepth)));
     // Sun / moon glitter path: sharp lobe on the full ripple normal, sparkling
     vec3 Rf = reflect(-Vw, wNw);

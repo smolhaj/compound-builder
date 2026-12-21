@@ -46,6 +46,7 @@ import { demandNow } from './heating';
 import { logGate } from './nag';
 import type { Encounter, Outcome, Stance } from './encounters';
 import { pluralize } from './words';
+import { reunion } from './commsPlan';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -91,6 +92,8 @@ export interface Stranded {
   hurt?: Array<{ who: string; what: string; sev: number }>;
   lostVehicles?: string[];
   walking?: boolean;
+  /** How word and the gathering went when it hit (sim/commsPlan.ts `reunion`, Standard only). */
+  comms?: { how: 'phone' | 'radio' | 'note' | 'runner' | null; gather: number; roadMult: number; word: boolean; lines: string[] };
 }
 
 export interface Weekend {
@@ -793,6 +796,7 @@ function strandedCard(s: GameState, id: string): Encounter {
     dossier: [
       `${s.disaster.phase === 'impact' ? 'It has happened' : 'It has hit'} and the family is at the town house, ${pluralize(w.driveMiles, 'mile')} from the place, with the kids at school and two jobs to leave. The compound stands empty${w.caretaker ? `, except for the ${CARETAKER[w.caretaker.kind].name.toLowerCase().replace(/^a /, '')}` : ''}.`,
       running ? `${running} vehicle${running === 1 ? '' : 's'} ${running === 1 ? 'runs' : 'run'} with ${gallonsText(cars.reduce((a, v) => a + (runs(v) ? v.fuel : 0), 0))} between them. Traffic out of the city is ${jam > 0.65 ? 'at a standstill' : jam > 0.4 ? 'heavy, with checkpoints reported' : 'thick but moving'}.` : 'Nothing runs. The place is a long walk up the road.',
+      ...(w.stranded?.comms?.lines ?? []),
       'Behind them the place keeps going without anybody: the animals, the garden, the doors. Every hour you lose it is open.',
     ],
     size: 0, armed: false, strength: 0,
@@ -809,7 +813,9 @@ function onHit(s: GameState, w: Weekend): string[] {
     return ['The hit comes while the family is up at the place. They are not going back to town.', ...lines];
   }
   w.stranded = { since: s.clock.t, phase: 'card' };
-  return ['It hit while the family was in town. The place is ' + w.driveMiles + ' miles away and empty.'];
+  const re = reunion(s, w.driveMiles);
+  if (re.lines.length) w.stranded.comms = { how: re.how, gather: re.gather, roadMult: re.roadMult, word: re.word, lines: re.lines };
+  return ['It hit while the family was in town. The place is ' + w.driveMiles + ' miles away and empty.', ...re.lines];
 }
 
 export function resolveStranded(s: GameState, stance: Stance): Outcome {
@@ -835,7 +841,8 @@ export function resolveStranded(s: GameState, stance: Stance): Outcome {
   const walking = running.length === 0;
   const driveDays = Math.max(1, Math.ceil(0.4 + 2.4 * jam));
   const days = walking ? Math.ceil(w.driveMiles / 14) : Math.ceil(driveDays * (how === 'back_roads' ? 1.6 : 1) + (how === 'resupply' ? 1 : 0));
-  const pDay = (how === 'back_roads' ? 0.07 : how === 'resupply' ? 0.16 : 0.12) + 0.35 * jam * (walking ? 1.4 : 1);
+  const cm = st.comms;
+  const pDay = ((how === 'back_roads' ? 0.07 : how === 'resupply' ? 0.16 : 0.12) + 0.35 * jam * (walking ? 1.4 : 1)) * (cm?.roadMult ?? 1);
   const notes: string[] = [walking ? `On foot: ${pluralize(w.driveMiles, 'mile')} at fourteen a day with the kids.` : `${how === 'back_roads' ? 'Back roads' : 'The highway'}: ${driveDays === 1 ? 'a day' : driveDays + ' days'} in the traffic.`];
   const hurt: NonNullable<Stranded['hurt']> = [];
   const lost: string[] = [];
@@ -865,9 +872,9 @@ export function resolveStranded(s: GameState, stance: Stance): Outcome {
   // the fuel the trip burns
   if (!walking) for (const v of running) v.fuel = Math.max(0, v.fuel - w.driveMiles / VEHICLES[v.kind].mpg * 3.785 * (how === 'back_roads' ? 1.3 : 1.1));
   st.phase = 'road'; st.how = how; st.walking = walking || lost.length > 0;
-  st.until = s.clock.t + days + extra; st.notes = notes; st.hurt = hurt; st.lostVehicles = lost;
+  st.until = s.clock.t + days + extra + (cm?.gather ?? 0); st.notes = notes; st.hurt = hurt; st.lostVehicles = lost;
   lines.push(...notes);
-  const total = days + extra;
+  const total = Math.ceil(days + extra + (cm?.gather ?? 0));
   return { title: how === 'resupply' ? 'Shopping first, then home' : how === 'back_roads' ? 'The back roads' : 'Straight home', text: `They load the cars and go. About ${total} day${total === 1 ? '' : 's'} on the road. Behind them the place sits empty.`, tone: 'mixed', lines };
 }
 

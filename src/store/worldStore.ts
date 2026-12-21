@@ -176,11 +176,11 @@ function savedQuality(): Quality {
   try { const q = localStorage.getItem('cb.quality'); if (q === 'high' || q === 'medium' || q === 'low') return q; } catch { /* no storage */ }
   try { return autoStartTier(); } catch { return 'medium'; }
 }
-function savedLayout(): Layout {
+export function savedLayout(): Layout {
   try { const q = new URLSearchParams(location.search).get('layout'); if (q === 'a' || q === 'classic') return q; } catch { /* no location */ }
   try { return localStorage.getItem('cb.layout') === 'classic' ? 'classic' : 'a'; } catch { return 'a'; }
 }
-function savedUiScale(): number {
+export function savedUiScale(): number {
   try { const v = Number(localStorage.getItem('cb.uiscale')); if (v) return clampScale(v); } catch { /* no storage */ }
   return 1;
 }

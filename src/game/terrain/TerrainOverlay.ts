@@ -11,7 +11,8 @@ import type { FireMark } from '../../sim/fireRisk';
 import type { HazardGrid, RiskBand } from '../../sim/terrainHazards';
 
 /** What the Hazards mode draws: the ground tint and a ring per building. */
-export interface HazardView { grid: HazardGrid | null; rings: Array<{ x: number; z: number; band: RiskBand }> }
+/** `band` null: the building has no ground risk (it still gets a green ring, so every building is marked). */
+export interface HazardView { grid: HazardGrid | null; rings: Array<{ x: number; z: number; band: RiskBand | null }> }
 import * as THREE from 'three';
 import type { ShadeGrid } from '../../sim/shade';
 import { activePalette, PALETTES, type PaletteId } from '../../ui/palette';
@@ -26,7 +27,7 @@ export const TERRAIN_LEGEND: Record<Exclude<TerrainMode, 'off'>, { label: string
   water: { label: 'Water', tip: 'Floodplain, mud, frost pockets and reservoir sites', legend: 'Deep blue: the creek\'s floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity.' },
   fire: { label: 'Fire', tip: 'How likely each building is to burn in a wildfire', legend: 'A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones.' },
   shade: { label: 'Shade', tip: 'What the low winter sun misses: noon on Dec 21', legend: 'Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded.' },
-  hazard: { label: 'Hazards', tip: 'Landslide, rockfall, avalanche, ice jam, flash flood, quake and sinkhole risk', legend: 'Amber: ground a slide, rockfall, avalanche, ice jam or flash flood can reach (about 1 chance in 30 a year or worse where the tint is solid). Red: 1 in 14 or worse. A ring on each building shows its worst ground risk; the note below names it and the price of the fix. Moving the pad is free.' },
+  hazard: { label: 'Hazards', tip: 'Landslide, rockfall, avalanche, ice jam, flash flood, quake and sinkhole risk', legend: 'Green: ground a slide, rockfall, avalanche, ice jam or flash flood is unlikely to reach. Amber: ground they can reach (about 1 chance in 30 a year or worse, solid where it is worst). Red: 1 in 14 or worse. A ring on every building shows its worst ground risk (green: none); the note below names it and the price of the fix. Moving the pad is free.' },
   sun: { label: 'Sun', tip: 'Which slopes catch the sun', legend: 'Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers).' },
 };
 
@@ -110,7 +111,7 @@ export class TerrainOverlay {
     if (this._mode === 'lanes') this._laneMarks();
     if (this._mode === 'water') this._siteMarks(['reservoir', 'hydro']);
     if (this._mode === 'high') this._siteMarks(['tower_hill', 'keep_ridge']);
-    if (this._mode === 'hazard' && this._hz) for (const r of this._hz.rings) this._marks.add(this._ring(r.x, r.z, r.band === 'high' ? 2.4 : r.band === 'moderate' ? 2 : 1.6, r.band === 'high' ? activePalette().fire.high : r.band === 'moderate' ? activePalette().fire.moderate : activePalette().fire.low));
+    if (this._mode === 'hazard' && this._hz) for (const r of this._hz.rings) this._marks.add(this._ring(r.x, r.z, r.band === 'high' ? 2.4 : r.band === 'moderate' ? 2.2 : 2, r.band === 'high' ? activePalette().fire.high : r.band === 'moderate' ? activePalette().fire.moderate : r.band === 'low' ? activePalette().fire.low : activePalette().fire.low));
     if (this._mode === 'fire') for (const f of this._fire) this._marks.add(this._ring(f.x, f.z, 1.0 + 1.6 * f.p, f.band === 'high' ? activePalette().fire.high : f.band === 'moderate' ? activePalette().fire.moderate : activePalette().fire.low));
   }
 
@@ -150,8 +151,13 @@ export class TerrainOverlay {
         const gi = Math.round((x0 + i * step - hg.x0) / hg.step), gj = Math.round((z0 + j * step - hg.z0) / hg.step);
         if (gi < 0 || gj < 0 || gi >= hg.nx || gj >= hg.nz) return [0, 0, 0, 0];
         const p = hg.worst[gj * hg.nx + gi];
-        if (p < 0.03) return [0, 0, 0, 0];
-        return p >= 0.07 ? [0.92, 0.16, 0.1, Math.min(0.68, 0.5 + (p - 0.07) * 2)] : [1, 0.55, 0.05, 0.36 + (p - 0.03) * 4];
+        // three clearly different grounds: a cool green for ground nothing can reach (about 1 in 100 a year or less), then amber that deepens with the
+        // odds (faint at 1 in 33, strong at 1 in 14) and red from there. (It was one amber wash over everything above 1 in 33.)
+        if (p < 0.03) { if (p <= 0) return [0, 0, 0, 0];
+          const lo = new THREE.Color(activePalette().fire.low);
+          return [lo.r, lo.g, lo.b, p < 0.01 ? 0.2 : 0.12];
+        }
+        return p >= 0.07 ? [0.92, 0.16, 0.1, Math.min(0.68, 0.5 + (p - 0.07) * 2)] : [1, 0.55, 0.05, 0.12 + (p - 0.03) * 7];
       }
       case 'sun': {
         // a few clear bands, not a gradient of speckle: the aspect is quantized to five steps (cool slate through a neutral gap to warm

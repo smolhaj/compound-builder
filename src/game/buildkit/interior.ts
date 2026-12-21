@@ -18,6 +18,7 @@
  */
 import * as THREE from 'three';
 import type { KitMaterialId } from './materials';
+import { CLIP, clipTag, clipZone, fitNudge, fitObb, type Obb, type Solid } from './clip';
 
 /** One meter in world units. */
 export const M = 1 / 6;
@@ -94,22 +95,61 @@ export function piece(sink: Sink, layer: string, p: Place, fn: (add: (m: KitMate
   const rot = p.rot ?? 0, y = p.y ?? 0;
   const bb = new THREE.Box3(), tmp = new THREE.Box3();
   let any = false;
-  // with floor hatches to keep clear of, collect first: a piece that would stand in one is dropped whole
+  // collect first: a piece that would stand in a floor hatch is dropped whole, and a piece that clips a wall, another piece or a doorway is nudged clear (clip.ts)
   const held: Array<[KitMaterialId, THREE.BufferGeometry]> = [];
+  const rec: Solid[] = [];
+  const cur: NonNullable<typeof CLIP.cur> | null = CLIP.on && !CLIP.skip ? { tag: layer, named: false, zones: [] } : null;
+  if (cur) { CLIP.cur = cur; CLIP.item++; }
+  const item = CLIP.item;
+  const cs = Math.cos(rot), sn = Math.sin(rot);
   fn((m, g) => {
+    if (cur && m !== 'food_slot' && m !== 'sick_slot') {
+      g.computeBoundingBox();
+      const b = g.boundingBox!, lx = (b.min.x + b.max.x) / 2, lz = (b.min.z + b.max.z) / 2;
+      if (b.max.y - b.min.y > 0.004 || b.max.x - b.min.x > 0.004) {
+        const s: Solid = { kind: 'item', owner: CLIP.owner, item, tag: layer, cx: lx * cs + lz * sn + p.x, cz: -lx * sn + lz * cs + p.z, hx: (b.max.x - b.min.x) / 2, hz: (b.max.z - b.min.z) / 2, rot, y0: y + b.min.y, y1: y + b.max.y, solid, layer };
+        // a part that is tilted or turned inside its piece (a stringer, a rail, a turned armchair) is tested by its tight oriented box
+        const ob = fitObb(g.getAttribute('position').array, g.index?.array ?? null);
+        if (ob) s.obb = turnObb(ob, cs, sn);
+        rec.push(s);
+      }
+    }
     g.rotateY(rot);
     g.translate(p.x, y, p.z);
+    held.push([m, g]);
+  });
+  let dx = 0, dz = 0;
+  // (a piece placed non-solid is neither fitted nor recorded: clutter, a hen on its roost, a rug, a lamp, a shelf hung on a wall; but an upper-floor piece is non-solid by default and is real furniture, so a named one is)
+  if (cur && !solid && !(layer === 'loft' && cur.named)) { rec.length = 0; cur.zones.length = 0; }
+  if (cur) {
+    const n = rec.length ? fitNudge(rec, solid) : { dx: 0, dz: 0 };
+    if (!n && !KEEP.has(cur.tag) && cur.tag !== layer) { held.forEach(([, g]) => g.dispose()); CLIP.cur = null; return null; }
+    if (n) { dx = n.dx; dz = n.dz; }
+  }
+  for (const [, g] of held) {
+    if (dx || dz) g.translate(dx, 0, dz);
     g.computeBoundingBox();
     tmp.copy(g.boundingBox!);
     if (any) bb.union(tmp); else { bb.copy(tmp); any = true; }
-    if (avoid.length) held.push([m, g]); else sink(layer, m, g);
-  });
-  if (avoid.length) {
-    if (any && avoid.some(a => bb.min.x < a.x1 && bb.max.x > a.x0 && bb.min.z < a.z1 && bb.max.z > a.z0)) { held.forEach(([, g]) => g.dispose()); return null; }
-    for (const [m, g] of held) sink(layer, m, g);
+  }
+  if (avoid.length && any && avoid.some(a => bb.min.x < a.x1 && bb.max.x > a.x0 && bb.min.z < a.z1 && bb.max.z > a.z0)) { held.forEach(([, g]) => g.dispose()); CLIP.cur = null; return null; }
+  for (const [m, g] of held) sink(layer, m, g);
+  if (cur) {
+    for (const r of rec) { r.tag = cur.tag; r.cx += dx; r.cz += dz; CLIP.solids.push(r); }
+    for (const z of cur.zones) CLIP.solids.push({ kind: 'clear', owner: CLIP.owner, item, tag: cur.tag, cx: z.lx * cs + z.lz * sn + p.x + dx, cz: -z.lx * sn + z.lz * cs + p.z + dz, hx: z.hx, hz: z.hz, rot, y0: y + z.y0, y1: y + z.y1, solid: false, layer });
+    CLIP.cur = null;
   }
   return solid && any ? { x0: bb.min.x, z0: bb.min.z, x1: bb.max.x, z1: bb.max.z } : null;
 }
+
+/** A part's oriented box (piece frame) turned with its piece by `rot` (three.js rotateY: x -> (cos, 0, -sin), z -> (sin, 0, cos)). */
+function turnObb(o: Obb, cs: number, sn: number): Obb {
+  const t = (v: [number, number, number]): [number, number, number] => [v[0] * cs + v[2] * sn, v[1], -v[0] * sn + v[2] * cs];
+  return { c: t(o.c), u: [t(o.u[0]), t(o.u[1]), t(o.u[2])], h: o.h };
+}
+
+/** Pieces that are never dropped for lack of room (a home needs them); they are nudged, and any clip left shows in the audit. */
+const KEEP = new Set(['bed', 'single', 'bunk', 'stairs', 'fireplace', 'woodStove', 'cookstove', 'counter', 'toilet', 'flushToilet', 'tub', 'shelfUnit', 'foodPallet', 'chestFreezer', 'fridge', 'table', 'diningTable', 'ladder']);
 
 // ─────────────────────────────────────────────────────────────────────────
 // Walls with openings
@@ -150,7 +190,10 @@ export function wallRun(sink: Sink, layer: string, mat: KitMaterialId, w: WallSp
   const emit = (u0: number, u1: number, ya: number, yb: number, m: KitMaterialId) => {
     const L = u1 - u0, [cx, cz] = at((u0 + u1) / 2);
     const g = new THREE.BoxGeometry(L, yb - ya, w.t).rotateY(angle).translate(cx, w.y0 + (ya + yb) / 2, cz);
-    sink(layer, m, g);
+    if (CLIP.on && layer !== 'cutwalls' && m !== 'cutcap') CLIP.solids.push({ kind: 'wall', owner: CLIP.owner, item: -1, tag: layer, cx, cz, hx: L / 2, hz: w.t / 2, rot: angle, y0: w.y0 + ya, y1: w.y0 + yb, solid: true, layer });
+    // the wall run is recorded above as a wall: the raw box recorder must not record the same panel again as an item
+    const was = CLIP.skip; CLIP.skip = true;
+    try { sink(layer, m, g); } finally { CLIP.skip = was; }
   };
   for (let i = 0; i < xs.length - 1; i++) {
     const u0 = xs[i], u1 = xs[i + 1], mid = (u0 + u1) / 2;
@@ -716,21 +759,25 @@ export const Furniture = {
   },
 
   /** Straight stair run rising toward -z: `rise` (m) over `run` (m), width (m), with a handrail on the +x side. */
-  stairs(add: Add, rise = 3.0, run = 3.6, wm = 0.9): void {
+  stairs(add: Add, rise = 3.0, run = 3.6, wm = 0.9, handrail = true): void {
     const n = Math.round(rise / 0.19), w = wm * M, tr = run * M / n, rr = rise * M / n;
+    clipZone(0, run * M / 2 + 0.07, wm * M / 2, 0.07, 0, 1.8 * M);   // the landing at the foot
     for (let i = 0; i < n; i++) {
       add('wood_mid', box(w, 0.04 * M, tr + 0.02 * M, 0, (i + 1) * rr - 0.04 * M, run * M / 2 - (i + 0.5) * tr));
       add('wood_dark', box(w, rr, 0.02 * M, 0, i * rr, run * M / 2 - i * tr));
     }
+    // (the stringer stops where its top corner would reach the floor above: it never pokes up through the upper floor)
     const len = Math.hypot(rise * M, run * M), ang = Math.atan2(rise * M, run * M);
-    for (const sx of [-1, 1]) add('wood_dark', box(0.05 * M, 0.25 * M, len, sx * w / 2, 0, 0).rotateX(ang).translate(0, rise * M / 2 - 0.05 * M, 0));
-    add('wood_mid', box(0.05 * M, 0.05 * M, len, w / 2, 0, 0).rotateX(ang).translate(0, rise * M / 2 + 0.85 * M, 0));
+    const sh = 0.25 * M, yc = rise * M / 2 - 0.05 * M, sn = Math.sin(ang), cs = Math.cos(ang);
+    const cut = Math.max(0, ((len / 2) * sn + (sh / 2) * cs + yc - rise * M) / sn);
+    for (const sx of [-1, 1]) add('wood_dark', box(0.05 * M, sh, len - cut, sx * w / 2, 0, 0).rotateX(ang).translate(0, yc - (cut / 2) * sn, (cut / 2) * cs));
+    if (handrail) add('wood_mid', box(0.05 * M, 0.05 * M, len, w / 2, 0, 0).rotateX(ang).translate(0, rise * M / 2 + 0.85 * M, 0));
   },
 
   /** Six-seat dining table with benches. */
-  diningTable(add: Add): void {
+  diningTable(add: Add, benchAt = 0.7): void {
     Furniture.table(add, 2.0, 0.95);
-    for (const sz of [-1, 1]) { const g: THREE.BufferGeometry[] = []; Furniture.bench((m, geo) => { g.push(geo); add(m, geo.translate(0, 0, sz * 0.7 * M)); }, 1.8); }
+    for (const sz of [-1, 1]) { const g: THREE.BufferGeometry[] = []; Furniture.bench((m, geo) => { g.push(geo); add(m, geo.translate(0, 0, sz * benchAt * M)); }, 1.8); }
     Furniture.oilLamp(add, 0, 0.76, 0);
   },
 
@@ -750,4 +797,10 @@ export const Furniture = {
 export function hitsColliders(cs: readonly Collider[], x: number, z: number, r: number): boolean {
   for (const c of cs) if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true;
   return false;
+}
+
+// while the clip audit is on, a piece is named after the furniture function that drew it (the outermost call wins)
+for (const k of Object.keys(Furniture) as Array<keyof typeof Furniture>) {
+  const f = Furniture[k] as (...a: unknown[]) => void;
+  (Furniture as Record<string, unknown>)[k] = (...a: unknown[]) => { clipTag(k); f(...a); };
 }

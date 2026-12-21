@@ -19,6 +19,7 @@ import { applyLevel, hitUnfinished, kindBag, physicalOf, reachable, retrofitsOf,
 import { resistance, rollLevel, type DamageLevel } from '../structureDamage';
 import { arcAt, blastHazard, panic, rollImpact, type Impact } from '../impactZone';
 import { coldIndex, winterAt } from '../winter';
+import { sentenceName } from '../kindName';
 
 export interface AsteroidState { impact: Impact; evacuated: boolean; deflected: boolean; shifted: boolean }
 export const asteroidOf = (s: GameState): AsteroidState => kindBag<AsteroidState>(s, 'asteroid', () => ({ impact: rollImpact(s.seed, s.site.region, s.disaster.difficulty), evacuated: false, deflected: false, shifted: false }));
@@ -67,7 +68,7 @@ export const fx: KindFx = {
       for (const st of s.structures.filter(isFinished)) {
         if (st.kind.startsWith('bunker_') || st.kind === 'root_cellar') continue;
         if (ctx.r() > burnChance(fuel[st.id] ?? 6, emberFactor(st.kind), isHome(st.kind) ? emberK(s) : 1) * (I.band === 'near' ? 1 : 0.5)) continue;
-        if (!domeImmune(s, 'impact', { structure: st }) && burnStructure(s, st)) { out.push(`The ${st.kind.replace(/_/g, ' ')} burned: the heat of the flash lit it.`); const paid = insuranceClaim(s, st, 1); if (paid) out.push(paid); }
+        if (!domeImmune(s, 'impact', { structure: st }) && burnStructure(s, st)) { out.push(`The ${sentenceName(st.kind)} burned: the heat of the flash lit it.`); const paid = insuranceClaim(s, st, 1); if (paid) out.push(paid); }
       }
     }
     void P;

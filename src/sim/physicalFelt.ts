@@ -26,12 +26,14 @@ import { floodDepthFt } from './disasters/dam_flood';
 import { fireDepthOn, fireMult, FIRE_BREAK_HAND_HOURS, FIRE_PREP_USD, stanceOf } from './fireResponse';
 import { WELL_RIG_EARLY_USD, droughtWellFix, wellWorkOf } from './droughtWell';
 import { adultsOf, charge, costProblem } from './felt/cardFx';
+import { iceCards, iceGauges, resolveIce } from './iceStormPrep';
 import { wellYield } from './effects';
 import { burnChance } from './fireRisk';
 import { emberFactor } from './housingStyles';
 import { emberK } from './houseHardening';
 import { aftermathOf, AIR_MULT, CLAIM, claimQuote, helpers, hostiles, lostValue, LOCK_USD, MASK_USD, rebuildCrewUsd, RENT_MONTH, resolveAftermath, SCAR_DAYS, scarMult, WATCH_HOURS } from './fireAftermath';
 import { dayIndex } from './state';
+import { sentenceName } from './kindName';
 
 export interface CardChoice { id: string; label: string; usd?: number }
 export interface Card { id: string; kind: DisasterKind; title: string; body: string; choices: CardChoice[] }
@@ -53,6 +55,7 @@ export function worstRoof(s: GameState, o: AshOpts): number {
 /** The open decision cards. */
 export function cardsFor(s: GameState): Card[] {
   const k = s.disaster.kind, P = physicalOf(s), out: Card[] = [];
+  out.push(...iceCards(s, k ?? 'grid_down'));
   out.push(...aftermathCards(s));
   if (!k) return out;
   const open = (id: string) => !P.cards[id]?.done;
@@ -93,7 +96,7 @@ export function aftermathCards(s: GameState): Card[] {
   const am = aftermathOf(s), P = physicalOf(s), out: Card[] = [];
   if (!am) return out;
   const k = s.disaster.kind ?? 'wildfire', d = dayIndex(s.clock.t) - am.day0, open = (id: string) => !P.cards[id]?.done;
-  const list = am.lost.map(x => x.kind.replace(/_/g, ' ')).join(', ');
+  const list = am.lost.map(x => sentenceName(x.kind)).join(', ');
   if (d >= 0 && d <= 3 && open('fa_smoke')) {
     const free = (s.stock.filter_set ?? 0) >= 1, cost = free ? 0 : MASK_USD(s.people.length);
     out.push({ id: 'fa_smoke', kind: k, title: 'Smoke and ash', body: `The burned ground is smoldering and the wind lifts the ash. Wildfire smoke can run 150 to 500 micrograms a cubic meter, which is unhealthy for everyone and worse for children. A well-fitted N95 filters about 95 percent; a wet cloth about half. Without cover, about ${Math.round(100 * (1 - Math.pow(1 - 0.06, 7)))} in 100 people cough for days in the first week; masks cut that to about ${Math.round(100 * (1 - Math.pow(1 - 0.06 * AIR_MULT.masks, 7)))}.`, choices: [{ id: 'masks', label: free ? 'Masks and the HEPA set in the sleeping room (you have the filters)' : 'N95 masks and a box fan with a furnace filter', usd: cost }, { id: 'cloth', label: 'Wet down the ash and wear wet cloths (4 hours)' }, { id: 'none', label: 'Carry on' }] });
@@ -130,6 +133,7 @@ export function aftermathLines(s: GameState): string[] {
 export function resolveCard(s: GameState, cardId: string, choice: string): string {
   const P = physicalOf(s), c = cardsFor(s).find(x => x.id === cardId);
   if (!c || !c.choices.some(x => x.id === choice)) return 'That decision has passed.';
+  if (cardId.startsWith('i_')) return resolveIce(s, cardId, choice);
   if (cardId.startsWith('fa_')) { const r = resolveAftermath(s, cardId, choice); log(s, r.line); if (r.ok) P.cards[cardId] = { t: s.clock.t, done: choice }; return r.line; }
   let line = '';
   const say = (t: string) => { line = t; log(s, t); };
@@ -225,8 +229,8 @@ export function goalChain(s: GameState): { title: string; steps: Goal[] } | null
 
 /** Short gauge chips for the HUD. */
 export function gauges(s: GameState): string[] {
-  const k = s.disaster.kind, out: string[] = [];
-  if (!k) return aftermathLines(s);
+  const k = s.disaster.kind, out: string[] = iceGauges(s);
+  if (!k) return [...out, ...aftermathLines(s)];
   const hit = hitDone(s), m = repairMarket(s);
   if (k === 'mega_quake' && hit) { const Q = quakeOf(s); out.push(`Aftershocks: ${Q.strong} strong${Q.lastMag ? `, last M${Q.lastMag.toFixed(1)}` : ''}; tonight ${Math.round(100 * omoriP(s.clock.t - s.disaster.hitAt + 1, Q.band))}%`); }
   if (k === 'dam_flood' && floodDepthOn(s) && !hit) out.push(floodOdds(s).gauge);

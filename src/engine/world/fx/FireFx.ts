@@ -36,7 +36,7 @@ export interface FireSource {
 /** Intensity of the fire's flicker light (pure): a burning building's strength 0-1 and how dark it is 0-1. */
 export function fireLightIntensity(strength: number, dark: number): number {
   const s = Math.max(0, Math.min(1, strength)), d = Math.max(0, Math.min(1, dark));
-  return 230 * s * Math.pow(d, 1.2);
+  return 175 * s * Math.pow(d, 1.2);
 }
 
 /**
@@ -45,6 +45,8 @@ export function fireLightIntensity(strength: number, dark: number): number {
  * (1.5, not 2) and twice the reach lights a pool of yard about 15 units (300 ft) wide, and the closer ground stays below the flames' own brightness.
  */
 export const FIRE_LIGHT_DECAY = 1.5;
+/** How far above the flames' middle the light sits (world units): the ground beside the building is at least this far from it, which caps the near-field peak (I / d^1.5). */
+export const FIRE_LIGHT_LIFT = 2.4;
 export function fireLightReach(radius: number): number { return 2 * (10 + 4 * Math.min(1, Math.max(0, radius) / 3)); }
 
 let _sprite: THREE.Texture | null = null;
@@ -200,7 +202,7 @@ const FIRE_FRAG = /* glsl */`
 
 const SMOKE_VERT = /* glsl */`
   ${COMMON}
-  varying float vA; varying vec3 vC; varying float vRot;
+  varying float vA; varying vec3 vC; varying float vRot; varying float vNear;
   void main() {
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
@@ -219,7 +221,8 @@ const SMOKE_VERT = /* glsl */`
     vec4 mv = modelViewMatrix * vec4( p, 1.0 );
     gl_Position = projectionMatrix * mv;
     gl_PointSize = min( uScale * size / -mv.z, 200.0 );
-    float near = smoothstep( 1.2, 5.0, -mv.z );   // (a puff close to the lens thins out instead of filling the frame with a smudge)
+    float near = smoothstep( 1.5, 8.0, -mv.z );
+    vNear = near;   // (a puff close to the lens thins out instead of filling the frame with a smudge)
     float live = aIdx < uKeep ? 1.0 : 0.0;
     vRot = aSeed * 37.0 + life * ( h1( aSeed * 3.1 ) - 0.5 ) * 2.4;
     vA = near * cap * live * smoothstep( 0.0, 0.06, life ) * ( 1.0 - smoothstep( 0.3, 1.0, life ) ) * mix( 0.45, 0.8, I ) * step( 0.02, cap );
@@ -236,20 +239,30 @@ const SMOKE_VERT = /* glsl */`
 
 const SMOKE_FRAG = /* glsl */`
   uniform sampler2D uPuff;
-  varying float vA; varying vec3 vC; varying float vRot;
+  varying float vA; varying vec3 vC; varying float vRot; varying float vNear;
   void main() {
     // each puff turns as it rises, so the lumps never line up into a column
-    vec2 q = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
-    q = vec2( q.x * cr - q.y * sr, q.x * sr + q.y * cr ) + 0.5;
+    vec2 q0 = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
+    // (vNear is 0 at the lens and 1 from about 8 units out, and the discs that read as bokeh are the mid-distance puffs at the frame's top corners) every puff is stretched into an irregular ellipse (a different way per puff) and a second, smaller lobe is laid beside it, so a puff at the
+    // top corner of the frame is a ragged billow, not one soft disc
+    q0.y *= 1.0 + 0.6 * fract( vRot * 1.7 );
+    vec2 q = vec2( q0.x * cr - q0.y * sr, q0.x * sr + q0.y * cr ) + 0.5;
     float tex = texture2D( uPuff, q ).a;
+    {
+      float c2 = cos( vRot * 2.3 + 1.3 ), s2 = sin( vRot * 2.3 + 1.3 );
+      vec2 r2 = ( gl_PointCoord - 0.5 + vec2( 0.14 * s2, -0.12 * c2 ) ) * 1.45;
+      vec2 q2 = vec2( r2.x * c2 - r2.y * s2, r2.x * s2 + r2.y * c2 ) + 0.5;
+      tex = max( tex, texture2D( uPuff, q2 ).a * 0.7 );
+    }
     // a torn edge: value noise per puff eats into the round outline (the billows read as discs, a string of bokeh, without it)
     vec2 nq = q * 5.0 + vec2( vRot * 3.7, vRot * 1.3 ); vec2 ni = floor( nq ), nf = fract( nq ); nf = nf * nf * ( 3.0 - 2.0 * nf );
     float nz = mix( mix( fract( sin( dot( ni, vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 0.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), mix( fract( sin( dot( ni + vec2( 0.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), nf.y );
-    tex *= 0.55 + 0.9 * nz;
-    float a = pow( tex, 1.3 ) * vA;   // (between the old pow 1.7, which blurred the billows together, and a hard smoothstep, which showed each one as a bead)   // (a soft falloff: a plain disc read as a row of purple coins from above)
+    tex *= 0.38 + 1.2 * nz;
+    float a = pow( tex, mix( 2.1, 1.3, vNear ) ) * vA;   // (close to the lens the puff is a feathered smudge: its torn outline read as a round bokeh ring)
+      // (between the old pow 1.7, which blurred the billows together, and a hard smoothstep, which showed each one as a bead)   // (a soft falloff: a plain disc read as a row of purple coins from above)
     if ( a < 0.004 ) discard;
     // the thick middle of a puff is darker, the thin rim lighter (self-shadowing)
-    gl_FragColor = vec4( vC * mix( 1.12, 0.82, smoothstep( 0.2, 0.9, tex ) ), a );
+    gl_FragColor = vec4( vC * mix( 1.0, mix( 1.07, 0.88, smoothstep( 0.2, 0.9, tex ) ), vNear ), a );
   }
 `;
 
@@ -348,7 +361,7 @@ export class FireFx {
     if (L.visible !== on) L.visible = on;
     if (!on || !best) { L.intensity = 0; return; }
     const f = 0.8 + 0.2 * Math.sin(time * 11.3) * Math.sin(time * 5.7 + 1.3) + 0.08 * Math.sin(time * 27);
-    L.position.set(best.x, best.y + best.height * 0.35, best.z);
+    L.position.set(best.x, best.y + best.height * 0.35 + FIRE_LIGHT_LIFT, best.z);   // (up in the flames, not at the foot: a light a yard above the ground blew a pale hot patch out of the grass beside the building; lifted a unit more so the nearest ground sits farther from the point and keeps its texture)
     L.distance = fireLightReach(best.radius);
     // strongest in the dark, a thin touch at the edge of daylight
     L.intensity = fireLightIntensity(bw, 1 - day) * f;

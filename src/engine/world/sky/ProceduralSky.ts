@@ -240,6 +240,9 @@ const FRAG = /* glsl */`
     sky += uGlow * exp(-hp * 7.0);
     // Night: a faint cool airglow band so the skyline reads against the sky from street level (the dome is otherwise near black there)
     sky += vec3(0.007, 0.011, 0.024) * uNight * exp(-hp * 9.0);
+    // ...a wider teal fall-off up the dome and a low violet band on the horizon, so the night sky is a gradient and not one flat blue
+    sky += vec3(0.002, 0.007, 0.012) * uNight * exp(-hp * 3.2);
+    sky += vec3(0.011, 0.004, 0.013) * uNight * exp(-hp * 26.0);
     // Twilight (dawn and dusk): layered bands instead of one wash. Toward the sun yellow at the horizon, orange, rose, then violet; away from it a
     // pink belt over the Earth's blue shadow. Fades to nothing by day and by night (uSkyB.y is the golden weight).
     if (uSkyB.y > 0.001) {
