@@ -58,7 +58,7 @@ export function resamplePts(p: Array<[number, number]>, step: number): Array<[nu
   return out;
 }
 
-type Shape = 'wall' | 'roof' | 'bin' | 'binCap' | 'pole' | 'tower' | 'pier' | 'gambrel' | 'cyl' | 'dome' | 'bale' | 'bush';
+type Shape = 'wall' | 'roof' | 'bin' | 'binCap' | 'pole' | 'tower' | 'pier' | 'gambrel' | 'cyl' | 'dome' | 'bale' | 'bush' | 'thin';
 
 function gableGeometry(): THREE.BufferGeometry {
   // ridge along x, base 1 × 1 at y = 0, apex at y = 1; outward winding
@@ -211,6 +211,11 @@ export class RegionalProps {
     this._push('bush', x, y - 0.03, z, 0, rx, h, rx * 0.9, color);
   }
 
+  /** Thin box that casts no shadow (paddock fence posts and rails: a shadow pass over hundreds of them cost more than they show). */
+  thin(x: number, y: number, z: number, rot: number, w: number, h: number, d: number, color: number): void {
+    this._push('thin', x, y, z, rot, w, h, d, color);
+  }
+
   /** Plain box (stacks, posts, rails, tarps): center x/z, base y. */
   box(x: number, y: number, z: number, rot: number, w: number, h: number, d: number, color: number): void {
     this._push('wall', x, y, z, rot, w, h, d, color);
@@ -236,6 +241,7 @@ export class RegionalProps {
       gambrel: gambrelGeometry,
       cyl: () => new THREE.CylinderGeometry(1, 1, 1, 14).translate(0, 0.5, 0),
       dome: () => new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2),
+      thin: () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
       bush: () => new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2),
       bale: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10).rotateZ(Math.PI / 2).translate(0, 0.5, 0),
     };

@@ -463,7 +463,7 @@ function fieldDress(
   const hh = (a: number, b: number) => hash(a + f.x * 0.37, b + f.z * 0.53);
   const sl = (lx: number, lz: number): number => { const [x, z] = W(lx, lz); return blocked(x, z) ? 9 : slope(x, z); };   // (a blocked spot, the county road or the creek, reads as too steep: no fence, tree, bale stands on it)
   const box = (lx: number, lz: number, rot: number, w: number, ht: number, d: number, col: number, dy = 0): void => {
-    const [x, z] = W(lx, lz); props.box(x, ground(x, z) + dy, z, f.rot + rot, w, ht, d, col);
+    const [x, z] = W(lx, lz); props.thin(x, ground(x, z) + dy, z, f.rot + rot, w, ht, d, col);   // (no shadow casting: perf budget)
   };
   if (kind === 'desert') {
     // scrub clumps in the yard's surround, an irrigated alfalfa strip, a dry wash

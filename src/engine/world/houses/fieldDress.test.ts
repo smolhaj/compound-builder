@@ -31,10 +31,11 @@ describe('farmland 83 field dressing', () => {
 
   it('a blocked spot (county road, creek) takes the paddock fence, bales and hedge out', () => {
     const f = { x: 40, z: -30, rot: 0.6, big: false };
-    const count = (blocked?: (x: number, z: number) => boolean) => { const s = stub(); let trees = 0; buildFarmstead(f, 'upper_midwest', s.props, () => 0, () => 0, () => { trees++; }, blocked); return { boxes: s.calls.filter(k => k.fn === 'box').length, bales: s.calls.filter(k => k.fn === 'bale').length, trees }; };
+    const count = (blocked?: (x: number, z: number) => boolean) => { const s = stub(); let trees = 0; buildFarmstead(f, 'upper_midwest', s.props, () => 0, () => 0, () => { trees++; }, blocked); return { boxes: s.calls.filter(k => k.fn === 'thin').length, bales: s.calls.filter(k => k.fn === 'bale').length, trees }; };
     const open = count(), shut = count(() => true);
     expect(open.bales).toBeGreaterThan(0);
     expect(shut.bales).toBe(0);
+    expect(open.boxes).toBeGreaterThan(100);
     expect(shut.boxes).toBeLessThan(open.boxes - 100);
     expect(shut.trees).toBeLessThan(open.trees);
   });
