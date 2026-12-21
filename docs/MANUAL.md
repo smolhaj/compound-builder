@@ -5,32 +5,33 @@
 ## Contents
 
 1. Welcome: What the game is and how to use this manual
-2. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
-3. Find it by need: Say what is wrong in plain words and see what to read
-4. Your first hour: A walkthrough from an empty lot to an operational compound
-5. The four pillars: Food, water, power and defense
-6. Reading the screen: The top bar, the bottom bar, the drawers and every key
-7. Where things are: An index of what lives in which panel
-8. Starting out: Modes, difficulty, regions and the money you begin with
-9. The Shop: Every good for sale, its unit, price and buying advice
-10. The build kit: Every building, wall and line with its cost
-11. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
-12. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
-13. Family, skills and courses: Jobs, skills, courses
-14. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
-15. The armory: Guns, calibers and the law
-16. Disasters and threats: Every disaster, the storms, and the yearly threats
-17. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
-18. Raids: Gate cards, parleys, orders and the wave clock
-19. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-20. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-21. The long game: Eras, family, and a world that stays broken
-22. Strategy tips: What experienced players do
-23. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
-24. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
-25. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
-26. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
-27. Glossary: Terms used in the game
+2. Things wear out, and the people get old: Roofs, pumps, the generator, fences and trucks wear on Standard; the yearly patch or replace choice; who carries the place in ten years
+3. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
+4. Find it by need: Say what is wrong in plain words and see what to read
+5. Your first hour: A walkthrough from an empty lot to an operational compound
+6. The four pillars: Food, water, power and defense
+7. Reading the screen: The top bar, the bottom bar, the drawers and every key
+8. Where things are: An index of what lives in which panel
+9. Starting out: Modes, difficulty, regions and the money you begin with
+10. The Shop: Every good for sale, its unit, price and buying advice
+11. The build kit: Every building, wall and line with its cost
+12. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
+13. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
+14. Family, skills and courses: Jobs, skills, courses
+15. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
+16. The armory: Guns, calibers and the law
+17. Disasters and threats: Every disaster, the storms, and the yearly threats
+18. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
+19. Raids: Gate cards, parleys, orders and the wave clock
+20. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+21. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+22. The long game: Eras, family, and a world that stays broken
+23. Strategy tips: What experienced players do
+24. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
+25. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
+26. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+27. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
+28. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -41,6 +42,14 @@ A run has phases. **Peacetime** is a few years of cozy building under money, job
 Fights are not twitch combat. A raid plays out from your walls, your sightlines, your people and your orders. The design is your skill.
 
 This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I). The game is built for desktop browsers (a window of about 1280 by 800 or larger); phones and tablets are not supported.
+
+## Things wear out, and the people get old
+
+On **Standard**, the things you built get old. A roof lasts 20 to 30 years, a well pump 10 to 15, a generator 12 to 18, a wood or wire fence 15 to 25, a truck 8 to 12. Each has a wear bar on the Board under **What is wearing out**. A warning line comes at about 70 percent of its life and another when it is tired; nothing fails before that.
+
+Each spring the family walks the place and lists what is wearing out. For each you can **Patch** (cheaper, takes about a quarter of a life off, less each time), **Replace** (as new), or wait. Waiting costs nothing now, but the Board prints the chance it fails this year, and every spring you put it off raises that chance by half again. A failure is always a specific thing: a leaking roof (a repair job), a pump that quits, a generator that will not start, a rotted gap in the fence, a truck that breaks down. After the shops close, patching and replacing use hardware, roofing, lumber and vehicle parts from the stockpile.
+
+The Board also asks **Who carries this place in 10 years**: who is still working then, which trades only an older hand knows, and who the heir is. The heir learns from the best older hand a little every day, so a founder's trade is passed on before it is lost. Cozy and Hardcore do not wear out.
 
 ## How this game teaches you
 

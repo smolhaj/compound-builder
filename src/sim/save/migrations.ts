@@ -167,6 +167,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   156: s => ({ ...s, version: 157 }),
   // 157 to 158: kids, pets and elders part 2 adds reading_glasses and cane to the stock record (read with ?? 0 in sim/generations.ts); nothing to back-fill
   157: s => ({ ...s, version: 158 }),
+  // 158 to 159: optional GameState.aging (wear on roofs, pumps, generator, fences, trucks; the heir; sim/aging.ts): absent means nothing tracked yet; nothing to back-fill
+  158: s => ({ ...s, version: 159 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
