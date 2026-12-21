@@ -4,6 +4,7 @@ import { agingDay, agingItems, agingOn, carryLine, hazard, lifeFactor, maintain,
 
 const old = (years: number): GameState => {
   const g = newGame(7, 100, 2027);
+  agingDay(g);
   g.clock.t += years * 365;
   return g;
 };
@@ -22,6 +23,7 @@ describe('aging', () => {
   });
   it('a used truck is on the list and wears with the years', () => {
     const g = newGame(7, 100, 2027);
+    agingDay(g);
     const a = agingItems(g).filter(i => i.kind === 'vehicle');
     g.clock.t += 6 * 365;
     const b = agingItems(g).filter(i => i.kind === 'vehicle');

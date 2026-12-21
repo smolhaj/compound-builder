@@ -9,7 +9,7 @@
  *            broken pump, a generator that will not start, a rotted gap in the fence, a breakdown.
  *  Heirs     `carryLine` says who carries each trade in ten years; the heir apprentices to the best old hand.
  *
- * Standard difficulty only; Cozy and Hardcore never wear out and never fail. State: optional `GameState.aging` (save v139).
+ * Standard difficulty only; Cozy and Hardcore never wear out and never fail. State: optional `GameState.aging` (save v159).
  */
 import { dayIndex, type GameState, type Structure } from './state';
 import { isFinished } from './construction';
@@ -277,8 +277,10 @@ function review(s: GameState, A: Aging, items: AgeItem[]): string[] {
 export function agingDay(s: GameState): string[] {
   if (!agingOn(s)) return [];
   const day = dayIndex(s.clock.t);
-  if (day < 365) return [];
   const A = agingOf(s), out: string[] = [];
+  // a vehicle is first seen already three years in (a used truck); fix its start day so it keeps wearing
+  for (const v of fleetOf(s)) if (v.kind !== 'trailer' && A.base[`veh:${v.id}`] === undefined) A.base[`veh:${v.id}`] = day - 3 * 365;
+  if (day < 365) return [];
   const raws = rawItems(s), byId = new Map(raws.map(r => [r.id, r]));
   const items = raws.map(r => toItem(s, A, r));
   for (const [id, d] of Object.entries(A.down)) {

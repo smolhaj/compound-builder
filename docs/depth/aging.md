@@ -28,7 +28,7 @@ Yearly choice: each spring (day 75) the walk-around lists everything at 0.6 or m
 `carryLine` answers "who carries this place in 10 years": for six tasks (building, garden, medicine, engines, animals, running things) it names the best hand now and the best hand who will still be working in ten years (alive today and 62 or younger, or a child who will be grown), and flags a task nobody under that age knows at level 3. The heir (the youngest grown or nearly grown kin; the player may pick another) apprentices to the best old hand for the skill where the gap is widest: 20 minutes a day of the existing `teach` path, about 120 hours a year, so a founder's trade passes before the founder dies. When a founder dies the existing `inheritSkills` still runs.
 
 ## State and save
-`GameState.aging` (optional, lazy): base days, patches, deferrals, warned levels, down ids, last review year, chosen heir. Save v139 is a pass-through step.
+`GameState.aging` (optional, lazy): base days, patches, deferrals, warned levels, down ids, last review year, chosen heir. Save v159 is a pass-through step.
 
 ## Measured and not done
 See the PR for the sweep numbers. Not done: tool wear tied in, solar and battery fade, bunker and dome wear (domes have their own systems), heir-specific chore assignment.
