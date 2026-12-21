@@ -57,6 +57,11 @@ const SHELTER: Partial<Record<Stance, [string, string]>> = {
   take_in: ['Open the house', 'They come in out of it and stay until it has passed. Their own place stays theirs, and they will not forget it.'],
   turn_away: ['Send them on', 'The gate stays shut. They will remember, and so will every household that hears of it.'],
 };
+/** Guests whose place is gone and whose days are up (playthru 82: this card used to say "stay until it has passed" and "their own place stays theirs"). */
+const SHELTER_SETTLE: Partial<Record<Stance, [string, string]>> = {
+  take_in: ['Let them stay', 'They unpack for good and join the household: a bed, a place at the table and their share of the work. Their farmstead is ash.'],
+  turn_away: ['Send them on', 'They have nothing to go back to. They will remember, and so will every household that hears of it.'],
+};
 /** "about 7 in 10", from a share. */
 const inTen = (x: number) => (x < 0.05 ? 'almost never' : x > 0.95 ? 'almost always' : `about ${Math.round(x * 10)} in 10`);
 
@@ -156,7 +161,7 @@ export function GateCard() {
     // honest odds: the battle sim itself, a couple of dozen times (cached per encounter)
     const odds = e.strength > 0 && e.kind !== 'break_in' && e.stances.includes('defend') ? fightOdds(g.game, e) : null;
     const extraLabels = fxStanceLabels(g.game, e);   // (an extra kind's buttons with odds and costs, sim/disasters/<kind>.ts)
-    const label = (st: Stance) => (extraLabels?.[st]) || (e.seasonal && e.seasonal.opts[optIndex(e, st)]) || (e.kind === 'kin' && st === 'take_in' && defaultStay(g.game, e) === 'player_build' && STANCE.build_first) || (e.ransom && RANSOM[st]) || (e.kind === 'trial_end' && TRIAL_END[st]) || (e.kind === 'shelter' && SHELTER[st]) || (e.kind === 'guard_stay' && GUARD_STAY[st]) || (e.kind === 'insider' && INSIDER_CARD[st]) || STANCE[st];
+    const label = (st: Stance) => (extraLabels?.[st]) || (e.seasonal && e.seasonal.opts[optIndex(e, st)]) || (e.kind === 'kin' && st === 'take_in' && defaultStay(g.game, e) === 'player_build' && STANCE.build_first) || (e.ransom && RANSOM[st]) || (e.kind === 'trial_end' && TRIAL_END[st]) || (e.kind === 'shelter' && (e.shelter?.settle ? SHELTER_SETTLE : SHELTER)[st]) || (e.kind === 'guard_stay' && GUARD_STAY[st]) || (e.kind === 'insider' && INSIDER_CARD[st]) || STANCE[st];
     const picked = cut ? cut.stance ?? defaultStance(e.stances, p) : null;
     const feed = cut ? null : takeInFood(g.game, e);   // never default to the harmful choice: thin food lights no button
     return (
