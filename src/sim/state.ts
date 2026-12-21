@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 158;
+export const SAVE_VERSION = 160;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -308,7 +308,7 @@ export interface GameState {
   rental?: import('./shelterBridge').Rental;
   /** How old the stores are, rotation, traps. */
   shelf: Shelf;
-  /** Toilet and trash plan (Standard only, sim/wastePlan.ts; save v154); made lazily. */
+  /** Toilet and trash plan (Standard only, sim/wastePlan.ts; save v159); made lazily. */
   waste?: import('./wastePlan').Waste;
   /** What the food stores are made of, item by item, and the diet's running averages (sim/pantry.ts; save v39). */
   pantry: Pantry;
@@ -364,6 +364,8 @@ export interface GameState {
   tradeDepth?: import('./tradeShocks').TradeDepth;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
   sinks?: import('./moneySinks').SinksState;
+  /** Wear on roofs, pumps, the generator, fences and trucks, and the heir (sim/aging.ts; save v139). Absent: nothing tracked yet; Standard only. */
+  aging?: import('./aging').Aging;
   /** The weight of wealth and the last resorts (sim/lastResort.ts; save v116). Absent: nothing taken or bought. */
   wealth?: import('./lastResort').WealthState;
   /** An armed-response subscription and a neighborhood watch (sim/armedResponse.ts, sim/watch.ts). Absent: neither. */
@@ -372,6 +374,8 @@ export interface GameState {
   digs?: DigState;
   /** The family's dogs, each a named pet with its own health, bonds and moods (sim/pets.ts; save v43). Replaces the old `stock.dog` count. */
   dogs: Dog[];
+  /** The family's cats and the let-go ledger (sim/catCare.ts; save v151). Absent until a cat is owned: a run without cats is unchanged. */
+  catLife?: import('./catCare').CatLife;
   /** Breaks a raid left that are still to be mended: fence gaps, a broken gate, burned wrecks (sim/raidDamage.ts; save v85). Absent: none. */
   raidDamage?: import('./raidDamage').RaidDamage[];
   /** Tunnels and enclosed walkways that join domes (sim/dome/links.ts; save v104). Absent: none. */

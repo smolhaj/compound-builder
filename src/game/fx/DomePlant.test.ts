@@ -57,19 +57,15 @@ describe('the glass yard wall on a slope', () => {
   });
 });
 
-describe('the tower pad on a bank', () => {
-  it('stands as a plinth: its downhill corner reaches the ground, it does not hover over the slope', () => {
+describe('the empty tower slot on a bank', () => {
+  it('draws no pad (it stood as a stray wedge on the bank, away from the wall)', () => {
     const slope = (x: number): number => 0.3 * x;   // a 17 degree bank rising with x
     const lay = plantLayout('glass', 6, 'closed', {}), y = lay.yard!, [tx, tz] = y.towerSlot;
     const fx = makeDomePlant('glass', 6, 'closed', slope, {});
     let mesh!: THREE.Mesh; fx.group.traverse(o => { if (o.name === 'plant_machinery') mesh = o as THREE.Mesh; });
     const pos = mesh.geometry.getAttribute('position');
-    // the slab's lowest corner in x (the downhill one), 0.23 u from its middle along its own axes
-    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([du, dv]) => [tx + (du * y.et[0] + dv * y.er[0]) * 0.23, tz + (du * y.et[1] + dv * y.er[1]) * 0.23]);
-    const [cx, cz] = corners.reduce((a, b) => (a[0] < b[0] ? a : b));
-    let lo = Infinity;
-    for (let i = 0; i < pos.count; i++) if (Math.hypot(pos.getX(i) - cx, pos.getZ(i) - cz) < 0.012) lo = Math.min(lo, pos.getY(i));
-    expect(lo).toBeLessThanOrEqual(slope(cx) + 1e-6);
+    let near = 0; for (let i = 0; i < pos.count; i++) if (Math.hypot(pos.getX(i) - tx, pos.getZ(i) - tz) < 0.08 && pos.getY(i) > slope(tx) - 0.1) near++;   // (the apron's buried foot may pass under the slot; no pad stands on the bank)
+    expect(near).toBe(0);
     fx.dispose();
   });
 });
