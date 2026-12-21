@@ -59,6 +59,8 @@ export function etaFor(s: GameState, st: Structure): HomeEta | null {
   const stage = blueprintOf(st).stages[st.stage];
   const due = s.orders.filter(o => o.status === 'ordered').map(o => o.dueAt - s.clock.t);
   const deliveryDays = !st.supplied && stage && !hasAll(s.stock, stage.materials) && due.length ? Math.max(0, Math.ceil(Math.max(...due))) : 0;
+  // goods the stage lacks with nothing on the road (logs to fell, stone to haul): no date can be told. The line used to say "ready about <date>" for years while the home waited on logs (playthru 92).
+  if (stage && !st.supplied && !hasAll(s.stock, stage.materials) && !due.length) return null;
   const days = Math.max(1, Math.ceil(Math.max(permitDays, deliveryDays) + weeks * 7));
   const date = dateAfter(s, days);
   return { id: st.id, name: sentenceName(st.kind), permitDays, deliveryDays, hoursLeft: Math.round(hours), perWeek: Math.round(perWeek), crewed, days, date,

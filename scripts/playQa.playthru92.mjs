@@ -9,7 +9,8 @@ export async function play(A) {
   const { page, st, shot, note, issue, wizard, run, click, scanText, frameCamp, stake } = A;
   let placedN = 0; page.setDefaultTimeout(4000);
   const YEARS = Number(process.env.YEARS ?? 21);
-  const RAIDS = (process.env.RAIDS ?? '1500:3,3000:6,4500:10').split(',').map(x => x.split(':').map(Number));
+  const RAIDS = (process.env.RAIDS ?? '1500:3,3000:6,4500:10').split(',').filter(Boolean).map(x => x.split(':').map(Number));
+  const FAM = new RegExp(process.env.FAMILY ?? 'two parents, two kids|a kid and both grandparents|two parents, one kid', 'i');
   const txt = () => page.evaluate(() => document.body.innerText.replace(/\n+/g, ' | '));
   const q = id => page.evaluate(i => document.querySelector(`[data-testid="${i}"]`)?.innerText.replace(/\n+/g, ' | ') ?? null, id);
   const clipLint = tag => page.evaluate(() => {
@@ -23,7 +24,7 @@ export async function play(A) {
     }
     return [...new Set(out)].slice(0, 8);
   }).then(r => { if (r.length) note(`LINT ${tag}: ` + r.join(' || ')); return r; });
-  await wizard({ region: process.env.REGION ?? 'Appalachia', difficulty: 'Standard', lotPick: process.env.LOT ?? 'first', kin: Number(process.env.KIN ?? 0), mode: process.env.MODE ?? 'Free build', extra: { family: /two parents, two kids|a kid and both grandparents|two parents, one kid/i } });
+  await wizard({ region: process.env.REGION ?? 'Appalachia', difficulty: 'Standard', lotPick: process.env.LOT ?? 'first', kin: Number(process.env.KIN ?? 0), mode: process.env.MODE ?? 'Free build', extra: { family: FAM } });
   await page.mouse.move(640, 300);
   for (let i = 0; i < 4; i++) { const nx = page.locator('[data-testid=welcome-next], [data-testid=welcome-skip]'); if (!(await nx.count())) break; await nx.first().click(); await page.waitForTimeout(300); }
   await click(/^Start( the clock)?$/); await page.evaluate(() => window.__cb.game.getState().setSpeed(0));
@@ -77,13 +78,15 @@ export async function play(A) {
     const s = await st(); if (s.day >= 365 * YEARS + 1 || (s.ending && !s.continued)) break;
     if (s.day < 30 || s.day - (globalThis.__lp ?? -99) >= 9) { globalThis.__lp = s.day; await player(s); }
     if (s.day >= 100 && !globalThis.__fence) { globalThis.__fence = 1; const r = await page.evaluate(() => { const cb = window.__cb, G = cb.game, c = cb.world.camp, out = {}; for (const [kind, pts] of [['woven_wire', [[c.x - 15, c.z - 13], [c.x + 15, c.z - 13], [c.x + 15, c.z + 15], [c.x - 15, c.z + 15], [c.x - 15, c.z - 13]]]]) { const before = G.getState().game.perimeter.length; try { cb.fence.setKind(kind); for (const p of pts) cb.fence.addPoint(p[0], p[1]); cb.fence.finish(); cb.fence.setKind(null); } catch (e) { out.err = String(e).slice(0, 160); } out[kind] = G.getState().game.perimeter.length - before; out.problem = G.getState().toolProblem; } return out; }); note('FENCE ' + JSON.stringify(r)); }
-    if (s.day >= 90 && s.day < 365 * 14 && s.money > 300000 && s.day - (globalThis.__gw ?? -999) >= 120) { globalThis.__gw = s.day;
+    if (!process.env.NOGROW && s.day >= 90 && s.day < 365 * 14 && s.money > 300000 && s.day - (globalThis.__gw ?? -999) >= 120) { globalThis.__gw = s.day;
       const kinds = ['log_house', 'modular_home', 'barn', 'greenhouse', 'workshop', 'root_cellar', 'chicken_coop', 'smokehouse', 'garden', 'field', 'stone_house', 'schoolroom', 'grain_mill', 'trade_post'];
       const pick = [kinds[(placedN) % kinds.length], kinds[(placedN + 5) % kinds.length]];
       const list = pick.map((k, j) => [k, Math.round(Math.cos(placedN * 1.7 + j * 3) * (18 + 3 * (placedN % 8))), Math.round(Math.sin(placedN * 1.7 + j * 3) * (18 + 3 * (placedN % 8))), 0]);
       placedN += 2; note(`d${s.day} GROWTH ${(await stake(list).catch(e => ['ERR ' + String(e).slice(0, 80)])).join(',')}`);
       await A.orderPlans().catch(() => {}); note(`d${s.day} hired ${await A.hireAll().catch(() => 'err')}`); await page.keyboard.press('Escape');
     }
+    if (process.env.LEVER) for (const yr of [12, 20]) if (s.day >= 365 * yr + 2 && !milestones.has('sf' + yr)) { milestones.add('sf' + yr);
+      await page.evaluate(() => window.__cb.game.setState(st => { const g = structuredClone(st.game); g.lineage.selfFedDays = Math.max(g.lineage.selfFedDays, 400); return { game: g }; })); note(`QA LEVER y${yr}: lineage.selfFedDays raised to 400 (the harness does not farm; this is the one state edit, so the Established / Founded cards can be seen)`); }
     if (!stewardDone && s.day >= 20) { stewardDone = true; await steward(); }
     if (s.dead > lastDead) { lastDead = s.dead; const lg = await page.evaluate(() => (window.__cb.game.getState().game.log ?? []).slice(-6).map(l => l.text).join(' // ')); note(`DEATH d${s.day} (dead ${s.dead}): LOG ` + lg); await shot(`d${s.day}-death`); }
     if (s.day - lastLog >= 30) {
