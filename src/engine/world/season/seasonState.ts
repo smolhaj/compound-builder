@@ -136,7 +136,7 @@ export const CLIMATES: Record<string, SeasonClimate> = {
     turnStart: 255, peak: 278, dropEnd: 300, leafOut: 112, bloomDay: 106,
     snow: 0.85, snowOn: 326, snowFull: 342, snowMelt: 72, snowGone: 92,
     // (palette85: bunchgrass on the benches cures by early July at that elevation; a ramp from day 192 left a mid-July meadow fresh green)
-    dry: 0.6, dryStart: 150, dryFull: 190, dryEnd: 330,
+    dry: 0.8, dryStart: 120, dryFull: 240, dryEnd: 330,
   },
   pacific_northwest: {
     ...BASE, id: 'pacific_northwest', blaze: 0.75, palette: [0.04, 0.18, 0.68, 0.1],
@@ -277,7 +277,7 @@ export function seasonTargets(c: SeasonClimate, d: number): SeasonParams {
   p.cold = window(d, 288, 336, 92, 136);
   // Lawns: dormant brown through the cold months, dry tan in late summer
   p.dormant = c.dormant * window(d, c.dormantOn, c.dormantOn + 28, c.greenUp - 24, c.greenUp);
-  p.dry = c.dry * (late ? sstep(c.dryStart, c.dryFull, d) * (1 - sstep(c.dryEnd - 20, c.dryEnd, d)) : 0);
+  p.dry = c.dry * (late || (d >= c.dryStart && d < 182) ? sstep(c.dryStart, c.dryFull, d) * (1 - sstep(c.dryEnd - 20, c.dryEnd, d)) : 0);   // (palette85: a climate whose grass cures before July starts its ramp earlier than day 182)
   // Fallen leaves (mostly under snow in mid-winter; matted remains after the melt)
   const leaves = Math.min(1, c.bareMax * 1.4);
   const fallen = late ? sstep(c.peak - 14, c.dropEnd - 6, d) : 0.3 * (1 - sstep(c.greenUp - 30, c.greenUp + 4, d));
