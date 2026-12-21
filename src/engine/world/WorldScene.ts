@@ -949,6 +949,7 @@ export class WorldScene {
     this._godRayPass = godRayPass;
 
     const bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.18, 0.85);
+    shareBloomBlurProgram(bloomPass);
     composer.addPass(bloomPass);
     this._bloomPass = bloomPass;
 
@@ -1174,5 +1175,22 @@ export class WorldScene {
       this._particleSystem = null;
     }
     this.renderer.dispose();
+  }
+}
+
+/**
+ * UnrealBloomPass builds one separable-blur material per mip, each with its own `KERNEL_RADIUS` define (6, 10, 14, 18 and 22 taps), so five
+ * programs link for what is one loop with a different bound. Make the bound a uniform and give all five the same define and cache key: one
+ * program, the same taps and weights (the coefficients array keeps its own length), so the picture is unchanged.
+ */
+function shareBloomBlurProgram(pass: UnrealBloomPass): void {
+  const BLUR_MAX = 22;
+  for (const m of pass.separableBlurMaterials) {
+    const n = Number(m.defines['KERNEL_RADIUS']);
+    m.defines = { KERNEL_RADIUS: BLUR_MAX };
+    m.uniforms['uKernelRadius'] = { value: n };
+    m.fragmentShader = m.fragmentShader.replace('uniform vec2 direction;', 'uniform vec2 direction;\n\t\t\t\tuniform int uKernelRadius;').replace('i < KERNEL_RADIUS', 'i < uKernelRadius');
+    m.customProgramCacheKey = () => 'bloom-blur-shared-v1';
+    m.needsUpdate = true;
   }
 }
