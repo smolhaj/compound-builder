@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 159;
+export const SAVE_VERSION = 160;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -308,7 +308,7 @@ export interface GameState {
   rental?: import('./shelterBridge').Rental;
   /** How old the stores are, rotation, traps. */
   shelf: Shelf;
-  /** Toilet and trash plan (Standard only, sim/wastePlan.ts; save v154); made lazily. */
+  /** Toilet and trash plan (Standard only, sim/wastePlan.ts; save v159); made lazily. */
   waste?: import('./wastePlan').Waste;
   /** What the food stores are made of, item by item, and the diet's running averages (sim/pantry.ts; save v39). */
   pantry: Pantry;
@@ -374,6 +374,8 @@ export interface GameState {
   digs?: DigState;
   /** The family's dogs, each a named pet with its own health, bonds and moods (sim/pets.ts; save v43). Replaces the old `stock.dog` count. */
   dogs: Dog[];
+  /** The family's cats and the let-go ledger (sim/catCare.ts; save v151). Absent until a cat is owned: a run without cats is unchanged. */
+  catLife?: import('./catCare').CatLife;
   /** Breaks a raid left that are still to be mended: fence gaps, a broken gate, burned wrecks (sim/raidDamage.ts; save v85). Absent: none. */
   raidDamage?: import('./raidDamage').RaidDamage[];
   /** Tunnels and enclosed walkways that join domes (sim/dome/links.ts; save v104). Absent: none. */

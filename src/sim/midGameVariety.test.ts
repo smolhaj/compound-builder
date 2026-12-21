@@ -80,7 +80,7 @@ describe('a kind that came lately is rolled far less often', () => {
   it('sets `last` when it rolls, and a recent peddler is outweighed', () => {
     const picks = (recent: boolean): number => {
       let peddler = 0, n = 0;
-      for (let d = 0; d < 60; d++) {
+      for (let d = 0; d < 240; d++) { // a wider sweep: one more all-season card (the stray cat) moved the 60-seed sample across its line by chance
         const g = world(); g.site = { ...g.site, region: 'appalachia' };
         const base = Math.floor(g.disaster.hitAt) + 100; g.clock.t = base + 0.5;
         for (let k = 0; k < 400 && calendarOf(g.clock).doy !== 215; k++) g.clock.t += 1;

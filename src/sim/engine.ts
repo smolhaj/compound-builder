@@ -50,6 +50,7 @@ import { armsDay } from './armsKeeping';
 import { watchcraftDay } from './watchcraft';
 import { wasteDay } from './wastePlan';
 import { petsDay } from './pets';
+import { catsDay, ailDay } from './catCare';
 import { toolsDay } from './tools';
 import { greenhouseDay, orchardDay } from './greenhouse';
 import { pondDay } from './pond';
@@ -290,6 +291,8 @@ function subStep(s: GameState): void {
     for (const line of watchcraftDay(s)) log(s, line);
     for (const line of wasteDay(s)) log(s, line);   // the toilet and trash plan when the pipes or the county stop (sim/wastePlan.ts)
     for (const line of petsDay(s)) log(s, line);
+    for (const line of catsDay(s)) log(s, line);
+    ailDay(s);
     for (const line of toolsDay(s)) log(s, line);
     for (const line of vehiclesDay(s)) log(s, line);
     for (const line of plowDay(s)) log(s, line);   // the blade goes out after a heavy snow: fuel and wear from the truck that carries it (sim/plowing.ts)
