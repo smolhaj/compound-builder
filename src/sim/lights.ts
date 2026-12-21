@@ -22,6 +22,7 @@ import { floodsOut, lightsOutReason } from './blackout';
 import { fullStealth } from './stealthState';
 import { isFinished } from './construction';
 import type { GameState } from './state';
+import { sentenceName } from './kindName';
 
 export type LightMode = 'on' | 'sensor' | 'off';
 export const LIGHT_MODES: readonly LightMode[] = ['on', 'sensor', 'off'];
@@ -146,7 +147,7 @@ export const floodlightArmed = (s: GameState, id: string): boolean => powered(s)
 export function lightList(s: GameState, floodTowerIds: readonly string[]): Array<{ id: string; name: string }> {
   const out: Array<{ id: string; name: string }> = [];
   if ((s.stock.floodlights ?? 0) > 0) out.push({ id: ARMORY_LIGHTS, name: 'Yard floodlights' });
-  for (const id of floodTowerIds) { const st = s.structures.find(x => x.id === id); if (st && isFinished(st)) out.push({ id, name: st.kind.replace(/_/g, ' ') }); }
+  for (const id of floodTowerIds) { const st = s.structures.find(x => x.id === id); if (st && isFinished(st)) out.push({ id, name: sentenceName(st.kind) }); }
   return out;
 }
 

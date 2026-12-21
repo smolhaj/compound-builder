@@ -9,7 +9,7 @@ import type { BattleEvent } from '../../sim/battleTypes';
 
 type ToolKind = 'shovel' | 'rake' | 'hammer' | 'sledge' | 'saw' | 'torch';
 const MAX_TOOLS = 3;
-interface Hooks { ground: (x: number, z: number) => number; puff: (p: THREE.Vector3, r0: number, r1: number, life: number, rise: number, color: number, o0: number, glow?: boolean) => void }
+interface Hooks { ground: (x: number, z: number) => number; glow?: (i: number, p: THREE.Vector3, k: number, color: number) => void; puff: (p: THREE.Vector3, r0: number, r1: number, life: number, rise: number, color: number, o0: number, glow?: boolean) => void }
 interface Grave { x: number; z: number; dig: { t0: number; secs: number } | null; fill: { t0: number; secs: number } | null; lowered: boolean; yaw: number }
 interface Repair { x: number; z: number; w: number; heading: number; t0: number; secs: number }
 interface Held { unit: string; what: ToolKind; t0: number; secs: number }
@@ -20,13 +20,15 @@ const part = (g: THREE.BufferGeometry, color: number): THREE.BufferGeometry => {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
 };
-const WOOD = 0x6e5233, IRON = 0x8a8d90, PIT = 0x1c130b, PLANK = 0xa98a58;
+const ROPE = 0x8a7448, ROPE_DK = 0x57462a, WOOD = 0x6e5233, IRON = 0x8a8d90, PIT = 0x1c130b, PLANK = 0xa98a58;
 
 export class AftermathProps {
   private _held: Held[] = [];
   private _meshes = new Map<ToolKind, THREE.InstancedMesh>();
   private _grave: { g: Grave; group: THREE.Group; pit: THREE.Mesh; mound: THREE.Group; spoil: THREE.Group; marker: THREE.Group } | null = null;
   private _repair: { r: Repair; group: THREE.Group; planks: THREE.Mesh[] } | null = null;
+  private _lantern: { group: THREE.Group; x: number; z: number; age: number; harsh: boolean } | null = null;
+  private _rope: THREE.Group | null = null;
   private _geo: THREE.BufferGeometry[] = [];
   private _mat: THREE.Material[] = [];
   private _t = 0;
@@ -35,12 +37,23 @@ export class AftermathProps {
   private readonly _q = new THREE.Quaternion();
   private readonly _e = new THREE.Euler();
   private readonly _p = new THREE.Vector3();
+  private readonly _up = new THREE.Vector3();
+  private readonly _ax = new THREE.Vector3();
   private readonly _s = new THREE.Vector3(1, 1, 1);
   private readonly _group: THREE.Group;
   private readonly _h: Hooks;
   constructor(group: THREE.Group, hooks: Hooks) { this._group = group; this._h = hooks; }
 
-  get live(): { tools: number; grave: boolean; repair: boolean } { return { tools: this._held.length, grave: !!this._grave, repair: !!this._repair }; }
+  /** Units holding a spade at the grave, in a stable order (two diggers take opposite sides). */
+  diggerIds(): string[] { return this._grave ? [...new Set(this._held.filter(h => h.what === 'shovel').map(h => h.unit))].sort() : []; }
+
+  /** Where a digger stands: `side` 1 or -1 is the mound's long side, 0.2 off its middle (the pit is 0.26 long and 0.14 wide, the blade goes into the edge). */
+  graveStation(side: 1 | -1): { x: number; z: number } | null {
+    const g = this._grave?.g; if (!g) return null;
+    return { x: g.x + Math.sin(g.yaw) * 0.2 * side, z: g.z + Math.cos(g.yaw) * 0.2 * side };
+  }
+
+  get live(): { tools: number; grave: boolean; repair: boolean; lantern: boolean; rope: boolean } { return { tools: this._held.length, grave: !!this._grave, repair: !!this._repair, lantern: !!this._lantern, rope: !!this._rope }; }
 
   private _mesh(what: ToolKind): THREE.InstancedMesh {
     let m = this._meshes.get(what);
@@ -98,7 +111,7 @@ export class AftermathProps {
         group.position.set(e.x, y, e.z); group.rotation.y = yaw;
         pit.position.y = 0.004; mound.position.y = 0; marker.position.set(-0.17, 0, 0);
         // (the earth thrown up beside the pit while it is dug: what makes a dark patch read as a hole)
-        spoil.position.set(0.02, 0, 0.14); spoil.scale.setScalar(0.01);
+        spoil.position.set(0.2, 0, 0.02); spoil.scale.setScalar(0.01);
         pit.visible = mound.visible = marker.visible = spoil.visible = false;
         group.add(pit, mound, spoil, marker);
         this._group.add(group);
@@ -108,6 +121,34 @@ export class AftermathProps {
       if (e.stage === 'dig') G.dig = { t0: this._t, secs: Math.max(1, e.secs) };
       else if (e.stage === 'lower') G.lowered = true;
       else G.fill = { t0: this._t, secs: Math.max(1, e.secs) };
+    } else if (e.kind === 'lantern') {
+      // a hand lantern set on the ground (the questioning at night): a dark frame, a lit glass, a handle; ONE light, from the renderer's own fixed few (no shadow, no new shader)
+      if (this._lantern) return;
+      const group = new THREE.Group();
+      const glass = new THREE.MeshBasicMaterial({ color: 0xffc46a, toneMapped: false });
+      const base = this._box(0.034, 0.008, 0.034, 0x2b2a28), top = this._box(0.034, 0.008, 0.034, 0x2b2a28), core = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.04, 0.026), glass);
+      this._geo.push(core.geometry); this._mat.push(glass);
+      base.position.y = 0.004; core.position.y = 0.028; top.position.y = 0.052;
+      const handle = this._box(0.03, 0.004, 0.004, 0x2b2a28); handle.position.y = 0.064;
+      group.add(base, core, top, handle);
+      for (const m of group.children) { m.castShadow = false; m.receiveShadow = false; m.userData.noSSAO = true; }
+      group.position.set(e.x, this._h.ground(e.x, e.z), e.z);
+      this._group.add(group);
+      this._lantern = { group, x: e.x, z: e.z, age: 0, harsh: !!e.harsh };
+    } else if (e.kind === 'rope') {
+      // the cord round a bound man's wrists: one wrap, a knot and two loose ends, a single merged mesh (no shadow, one material)
+      if (this._rope) return;
+      const wrap = part(new THREE.BoxGeometry(0.044, 0.007, 0.012), ROPE), knot = part(new THREE.BoxGeometry(0.008, 0.008, 0.008), ROPE_DK), tail = part(new THREE.BoxGeometry(0.003, 0.02, 0.003), ROPE), tail2 = part(new THREE.BoxGeometry(0.003, 0.014, 0.003), ROPE_DK);
+      knot.translate(0.008, 0, 0.007); tail.translate(0.011, -0.012, 0.009); tail2.translate(0.004, -0.009, 0.01);
+      const geo = mergeGeometries([wrap, knot, tail, tail2]);
+      wrap.dispose(); knot.dispose(); tail.dispose(); tail2.dispose();
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+      this._geo.push(geo); this._mat.push(mat);
+      const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = false; m.userData.noSSAO = true;
+      // (his hands, kneeling: a little in front of his belly, about 0.1 above the ground; the figure's own forward is +z of his heading)
+      const group = new THREE.Group();
+      group.position.set(e.x + Math.sin(e.face) * 0.045, this._h.ground(e.x, e.z) + 0.085, e.z + Math.cos(e.face) * 0.045); group.rotation.y = e.face;
+      group.add(m); this._group.add(group); this._rope = group;
     } else if (e.kind === 'repair') {
       if (this._repair) return;
       const group = new THREE.Group(), planks: THREE.Mesh[] = [];
@@ -136,6 +177,21 @@ export class AftermathProps {
       this._p.set(u.x + fx * reach + fz * 0.03, this._h.ground(u.x, u.z) + u.y + (raised ? 0.12 : level ? 0.13 : 0.1) + (level ? 0 : (1 - swing) * 0.03), u.z + fz * reach - fx * 0.03);
       this._e.set(h.what === 'sledge' ? -1.3 + swing * 1.9 : raised ? -0.9 + swing * 1.5 : level ? 0.1 : 0.35 + swing * 0.55, u.rot, 0, 'YXZ');
       this._q.setFromEuler(this._e);
+      // a spade at the grave is driven into the mound's edge from the digger's own side, leaning back toward his hands (never across the pit: two diggers' spades do not cross)
+      const gv = this._grave?.g;
+      if (h.what === 'shovel' && gv) {
+        const dx = u.x - gv.x, dz = u.z - gv.z, dl = Math.hypot(dx, dz);
+        if (dl > 0.03 && dl < 0.6) {
+          const ox = dx / dl, oz = dz / dl, edge = 0.075 + (1 - swing) * 0.03, gy = this._h.ground(gv.x, gv.z) + 0.012 + swing * 0.02;
+          // the shaft runs from the blade in the mound's edge to the digger's own hand, so two diggers on one side keep their spades side by side (a fixed lean crossed them)
+          const hx = u.x + fx * 0.05, hy = this._h.ground(u.x, u.z) + u.y + 0.1, hz = u.z + fz * 0.05, cx = gv.x + ox * edge, cz = gv.z + oz * edge;
+          let ax = hx - cx, ay = hy - gy, az = hz - cz; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+          if (ay < 0.35) { const k = Math.hypot(ax, az) || 1; ax = ax / k * 0.94; az = az / k * 0.94; ay = 0.35; }   // (never flatter than about 70 degrees off upright)
+          // (the spade's origin is the neck; its blade runs 0.055 down the handle's line)
+          this._p.set(cx + ax * 0.055, gy + ay * 0.055, cz + az * 0.055);
+          this._q.setFromUnitVectors(this._up.set(0, 1, 0), this._ax.set(ax, ay, az));
+        }
+      }
       this._m.compose(this._p, this._q, this._s);
       mesh.setMatrixAt(n, this._m); mesh.count = n + 1; mesh.instanceMatrix.needsUpdate = true;
     }
@@ -146,7 +202,7 @@ export class AftermathProps {
       const dug = g.dig ? Math.min(1, (this._t - g.dig.t0) / g.dig.secs) : 0;
       gr.pit.visible = dug > 0; gr.pit.scale.set(0.25 + 0.75 * dug, 1, 0.25 + 0.75 * dug);
       const filled = g.fill ? Math.min(1, (this._t - g.fill.t0) / g.fill.secs) : 0;
-      gr.mound.visible = filled > 0.02; gr.mound.scale.set(0.6 + 0.4 * filled, Math.max(0.05, filled), 0.6 + 0.4 * filled);
+      gr.mound.visible = filled > 0.02; gr.mound.scale.set(0.6 + 0.4 * filled, Math.max(0.2, Math.sqrt(filled)), 0.6 + 0.4 * filled);
       if (filled > 0.5) gr.pit.visible = false;   // (the earth has covered it)
       const heap = dug * (1 - filled);
       gr.spoil.visible = heap > 0.05; gr.spoil.scale.setScalar(0.25 + 0.55 * heap);
@@ -156,6 +212,13 @@ export class AftermathProps {
         this._puffAt = this._t;
         this._h.puff(new THREE.Vector3(g.x + Math.cos(this._t * 3) * 0.05, this._h.ground(g.x, g.z) + 0.04, g.z + Math.sin(this._t * 3) * 0.05), 0.012, 0.045, 0.55, 0.03, 0x6b5232, 0.7);
       }
+    }
+    // the lantern's light: steady with a slow breath (it is a flame behind glass), warm, reaching about two person-heights
+    const ln = this._lantern;
+    if (ln) {
+      // kind: a warm lantern, a little higher and fuller; harsh: low and dim, so the light comes up at the faces from below
+      ln.age += dt;
+      this._h.glow?.(0, this._p.set(ln.x, this._h.ground(ln.x, ln.z) + (ln.harsh ? 0.02 : 0.08), ln.z), (ln.harsh ? 0.6 : 0.9) + 0.06 * Math.sin(ln.age * 2.3) + 0.03 * Math.sin(ln.age * 5.1), ln.harsh ? 0xff9a3c : 0xffbb70);
     }
     // the planks across the breach, one after another
     const rp = this._repair;
@@ -167,7 +230,9 @@ export class AftermathProps {
     this._meshes.clear(); this._held = [];
     if (this._grave) this._group.remove(this._grave.group);
     if (this._repair) this._group.remove(this._repair.group);
-    this._grave = null; this._repair = null;
+    if (this._lantern) { this._group.remove(this._lantern.group); this._h.glow?.(0, this._p.set(0, -50, 0), 0, 0xffa648); }
+    if (this._rope) this._group.remove(this._rope);
+    this._grave = null; this._repair = null; this._lantern = null; this._rope = null;
     for (const g of this._geo) g.dispose();
     for (const m of this._mat) m.dispose();
     this._geo = []; this._mat = []; this._t = 0; this._puffAt = 0;

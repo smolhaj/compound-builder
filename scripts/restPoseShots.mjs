@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
-const out = process.argv[2], port = Number(process.argv[3] || 5961), quality = process.argv[4] || 'high', only = process.argv[5] || '';
+const out = process.argv[2], port = Number(process.argv[3] || 5961), quality = process.argv[4] || 'high', only = process.argv[5] || '', maxSlope = Number(process.argv[6] || 0.9);   // (argv[6]: the steepest patch the steep-cow frames may use; 0.42 is the most a cow lies on in the game)
 mkdirSync(out, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
@@ -152,16 +152,16 @@ try {
 
   // steep slope: one cow at four headings (the steepest open patch within 60 units of camp), shot from the same side
   {
-    const st = await page.evaluate(() => {
+    const st = await page.evaluate((maxSlope) => {
       const w = window.__cb.world, c = w.camp; let best = null;
       for (let dx = -60; dx <= 60; dx += 2) for (let dz = -60; dz <= 60; dz += 2) {
         const x = c.x + dx, z = c.z + dz, gx = (w.groundAt(x + 0.4, z) - w.groundAt(x - 0.4, z)) / 0.8, gz = (w.groundAt(x, z + 0.4) - w.groundAt(x, z - 0.4)) / 0.8, sl = Math.hypot(gx, gz);
         const [ox, oz] = w.openSpotNear(x, z, 0.6);
-        if (Math.hypot(ox - x, oz - z) > 0.3 || sl > 0.9) continue;
+        if (Math.hypot(ox - x, oz - z) > 0.3 || sl > maxSlope) continue;
         if (!best || sl > best.sl) best = { x, z, sl, gx, gz };
       }
       return best;
-    });
+    }, maxSlope);
     console.error('steep spot', JSON.stringify(st));
     await lieAll('cow', 1);
     for (let hI = 0; hI < 4; hI++) {

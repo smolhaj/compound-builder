@@ -42,13 +42,13 @@ function TabButton({ id, label, alert, fresh, on, set }: { id: string; label: st
 }
 
 /** A group of build items that folds away (remembered per browser). */
-export function Group({ id, title, extra, defaultOpen = true, children }: { id: string; title: string; extra?: string; /** Advanced groups start folded. */ defaultOpen?: boolean; children: ReactNode }) {
+export function Group({ id, title, extra, extraWhenOpen = true, defaultOpen = true, children }: { id: string; title: string; extra?: string; /** False: the summary shows only while the group is folded (an open group already shows what the summary says). */ extraWhenOpen?: boolean; /** Advanced groups start folded. */ defaultOpen?: boolean; children: ReactNode }) {
   const key = `cb.fold.${id}`;
   const [open, setOpen] = useState(() => { try { const v = localStorage.getItem(key); return v === null ? defaultOpen : v !== '0'; } catch { return defaultOpen; } });
   const toggle = () => { setOpen(!open); try { localStorage.setItem(key, open ? '0' : '1'); } catch { /* storage blocked */ } };
   return <div style={{ marginBottom: 4 }}>
     <button onClick={toggle} style={{ ...h3, display: 'flex', width: '100%', justifyContent: 'space-between', background: 'transparent', border: 0, color: '#eee', cursor: 'pointer', padding: '5px 2px', margin: 0 }}>
-      <span style={{ flex: 'none' }}>{open ? '▾' : '▸'} {title}</span>{extra && <span title={extra} style={{ textTransform: 'none', letterSpacing: 0, fontSize: FS.fine, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginLeft: 8 }}>{extra}</span>}
+      <span style={{ flex: 'none' }}>{open ? '▾' : '▸'} {title}</span>{extra && (extraWhenOpen || !open) && <span title={extra} style={{ textTransform: 'none', letterSpacing: 0, fontSize: FS.fine, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginLeft: 8 }}>{extra}</span>}
     </button>
     {open && <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{children}</div>}
   </div>;

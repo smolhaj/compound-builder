@@ -62,9 +62,13 @@ export class SceneProps {
   private readonly _group: THREE.Group;
   private readonly _h: PropHooks;
   private readonly _after: AftermathProps;
-  constructor(group: THREE.Group, hooks: PropHooks) { this._group = group; this._h = hooks; this._after = new AftermathProps(group, { ground: hooks.ground, puff: hooks.puff }); }
+  constructor(group: THREE.Group, hooks: PropHooks) { this._group = group; this._h = hooks; this._after = new AftermathProps(group, { ground: hooks.ground, puff: hooks.puff, glow: hooks.glow }); }
 
   /** Counts for the leak test. */
+  /** The grave's spade-holders and the two sides of the mound they stand on (AftermathProps). */
+  diggerIds(): string[] { return this._after.diggerIds(); }
+  graveStation(side: 1 | -1): { x: number; z: number } | null { return this._after.graveStation(side); }
+
   get live(): { door: boolean; packs: number; fires: number; ladders: number; /** Ladders still leaning on a wall (not tipped or picked up). */ standing: number } { return { door: !!this._door, packs: this._packOf.length, fires: this._fires.length, ladders: this._ladders.length, standing: this._ladders.filter(l => l.life.fell === null).length }; }
 
   end(): void {
@@ -85,7 +89,7 @@ export class SceneProps {
     if (e.kind === 'house_door') this._doorEvent(e);
     else if (e.kind === 'ladder') this._addLadder(e);
     else if (e.kind === 'flag') this._addFlag(e.unit);
-    else if (e.kind === 'tool' || e.kind === 'grave' || e.kind === 'repair') this._after.onEvent(e);
+    else if (e.kind === 'tool' || e.kind === 'grave' || e.kind === 'repair' || e.kind === 'lantern' || e.kind === 'rope') this._after.onEvent(e);
     else if (e.kind === 'alarm') this._addDog();
     else if (e.kind === 'flare') { if (this._flares.length < MAX_FLARES) this._flares.push({ x: e.x, z: e.z, age: 0, secs: e.secs, acc: 0 }); }
     else if (e.kind === 'loot') {

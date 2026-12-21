@@ -21,6 +21,7 @@ import { stampPort } from './dome/portSite';
 import { lengthText } from './units';
 import { reportPowerLoss } from './powerLoss';
 import { handFactor } from './hands';
+import { sentenceName } from './kindName';
 
 export function blueprintOf(st: Structure) {
   let bp = BLUEPRINTS[st.kind];
@@ -29,8 +30,12 @@ export function blueprintOf(st: Structure) {
   return st.grade ? gradedBlueprint(styledBlueprint(bp, st.mat), st.grade) : styledBlueprint(bp, st.mat);
 }
 
+const stageCount = new Map<string, number>();
 export function isFinished(st: Structure): boolean {
-  return st.stage >= blueprintOf(st).stages.length;
+  // every blueprint variant (bunker, footed, graded, styled) keeps the base stage count, so skip building one per call (this runs for every structure many times a tick)
+  let n = stageCount.get(st.kind);
+  if (n === undefined) { n = BLUEPRINTS[st.kind].stages.length; stageCount.set(st.kind, n); }
+  return st.stage >= n;
 }
 
 /** Share of the old tier's materials that comes back when its upgrade is finished (same as the walls: sim/perimeter.ts SALVAGE). */
@@ -43,8 +48,8 @@ function completeUpgrade(s: GameState, st: Structure): void {
   if (!old) return;
   for (const [k, n] of Object.entries(totalBill(blueprintOf(old))) as Array<[keyof Stock, number]>) s.stock[k] += Math.floor(n * STRUCTURE_SALVAGE);
   s.structures = s.structures.filter(x => x.id !== old.id);
-  log(s, `The old ${old.kind.replace(/_/g, ' ')} comes down; half its materials are back in the stockpile.`);
-  chronicleUpkeep(s, `The ${old.kind.replace(/_/g, ' ')} was upgraded to a ${st.kind.replace(/_/g, ' ')}.`);
+  log(s, `The old ${sentenceName(old.kind)} comes down; half its materials are back in the stockpile.`);
+  chronicleUpkeep(s, `The ${sentenceName(old.kind)} was upgraded to a ${sentenceName(st.kind)}.`);
 }
 
 /** Plan a structure at a placed spot (mutates the draft). */
@@ -160,7 +165,7 @@ export function addWork(s: GameState, st: Structure, personHours: number, own = 
         st.finishedAt = s.clock.t; delete st.roofLost; delete st.roofLostAt;
         log(s, `The ${st.kind.replace('_', ' ')} is finished!`);
         if (st.replaces) completeUpgrade(s, st);
-        else if (st.lost) chronicleUpkeep(s, `The ${st.kind.replace(/_/g, ' ')} was rebuilt.`);
+        else if (st.lost) chronicleUpkeep(s, `The ${sentenceName(st.kind)} was rebuilt.`);
         delete st.lost;
       } else log(s, `${stage.name} done — on to: ${bp.stages[st.stage].name.toLowerCase()}.`);
     }

@@ -29,6 +29,7 @@ import { HOUSING_STYLES, coverFactor, mainHome } from './housingStyles';
 import { hardenedSafeRoom, hasSafeRoom, layerTier } from './houseHardening';
 import { pluralize } from './words';
 import { lengthText } from './units';
+import { sentenceName } from './kindName';
 
 export type Tone = 'good' | 'warn' | 'bad';
 export interface Check { id: string; label: string; ok: boolean; tone: Tone; detail: string }
@@ -135,7 +136,7 @@ export function defenseReport(s: GameState, drive?: readonly Pt[]): DefenseRepor
     const covered = closed || !!ring;
     const group = ring ? linkedGroups(rings, links(s, rings)).find(g => g.includes(ring.id)) : undefined;
     const joined = group && group.length > 1 ? `, joined to ${group.length - 1} other yard${group.length > 2 ? 's' : ''} by a covered way` : '';
-    return { id: st.id, name: st.kind.replace(/_/g, ' '), covered, how: closed ? 'inside the closed property line' : ring ? `inside its own ${PERIMETER[ring.kind].name.toLowerCase()} ring${joined}` : 'not inside any closed wall' };
+    return { id: st.id, name: sentenceName(st.kind), covered, how: closed ? 'inside the closed property line' : ring ? `inside its own ${PERIMETER[ring.kind].name.toLowerCase()} ring${joined}` : 'not inside any closed wall' };
   });
 
   // ── linked yards: covered walkways and underground passages ──
@@ -223,7 +224,7 @@ export function defenseReport(s: GameState, drive?: readonly Pt[]): DefenseRepor
   const byKind = new Map<string, number>();
   for (const r of s.perimeter) if (runFinished(r) && (PERIMETER[r.kind].blocks.people > 0 || PERIMETER[r.kind].twoWay)) byKind.set(r.kind, (byKind.get(r.kind) ?? 0) + 1);
   for (const [k, c] of byKind) improvements.push(`${PERIMETER[k as keyof typeof PERIMETER].name}${c > 1 ? ` ×${c}` : ''}`);
-  for (const st of fin) if (st.kind in TOWERS) improvements.push(TOWERS[st.kind as keyof typeof TOWERS].name); else if (st.kind.includes('tower') || st.kind.startsWith('bunker_')) improvements.push(st.kind.replace(/_/g, ' '));
+  for (const st of fin) if (st.kind in TOWERS) improvements.push(TOWERS[st.kind as keyof typeof TOWERS].name); else if (st.kind.includes('tower') || st.kind.startsWith('bunker_')) improvements.push(sentenceName(st.kind));
   for (const d of livingDogs(s)) improvements.push(d.guard ? `${d.name} (dog on guard)` : `${d.name} (dog)`);
   for (const [k, lbl] of [['cameras', 'cameras'], ['floodlights', 'floodlights'], ['steel_door', 'steel door'], ['security_door', 'security door'], ['window_bars', 'window bars'], ['window_shutters', 'steel shutters'], ['ballistic_panels', 'ballistic panels'], ['sandbags', 'sandbags'], ['gate_house', 'hardened gate house'], ['clinic_suite', 'clinic suite'], ['radio_mast', 'radio mast'], ['safe_room', 'safe room'], ['safe_room_hardened', 'hardened safe room'], ['tripwire', 'tripwires'], ['driveway_alarm', 'driveway alarm']] as const) if (n(s, k) > 0) improvements.push(lbl);
 

@@ -31,6 +31,9 @@ import { lotField, treeLineM, type LotField, type LotSpec } from '../../sim/lots
 import type { RoadBed } from '../../sim/roadBed';
 import { MOAT, closestOnPolyline, moatHeight, type MoatChannel } from '../perimeter/moatChannel';
 
+/** Rise over run from which lot ground is a rock face (the same figure as game/terrain/cliffFaces). */
+export const CLIFF_CUT_SLOPE = 1.1;
+
 /** Parcel side in world units (40 acres ≈ 402 m). */
 export const PARCEL_SIZE = 67;
 
@@ -106,11 +109,41 @@ export function earthworkOffset(w: Earthwork, x: number, z: number): number {
   return w.height * w.k * f;
 }
 
+/**
+ * A portal cutting (game/terrain/portalCuts.ts): where a rock tunnel's mouth has to be opened in a hillside it meets at an angle, the hill is cut back along the
+ * bore's axis to a level road bench `half` each side of it (floor `y0` at the start, `y1` at the end, `len` along), with battered sides that widen with the cut
+ * and ease out into the natural ground; the headwall stands across the end of it, square to the axis. Past the end the cut fades over `RAMP` (buried in the headwall block).
+ */
+export interface Cutting { x: number; z: number; dx: number; dz: number; len: number; y0: number; y1: number; half: number; bbox?: [number, number, number, number] }
+export const CUT_RAMP = 0.25, CUT_HOLD = 0.5, CUT_MOUTH = 1.2, CUT_SKIRT_MAX = 2.4;
+
+/** The ground (x, z) takes in a cutting, and how far the cutting holds it (0 to 1). */
+export function cuttingApply(c: Cutting, x: number, z: number, h: number): { h: number; k: number } {
+  const px = x - c.x, pz = z - c.z, s = px * c.dx + pz * c.dz;
+  if (s < -CUT_MOUTH || s > c.len + CUT_HOLD + CUT_RAMP) return { h, k: 0 };
+  const lat = Math.abs(px * c.dz - pz * c.dx), floor = c.y0 + (c.y1 - c.y0) * Math.min(1, Math.max(0, s / c.len)) - 0.01;
+  const skirt = Math.min(CUT_SKIRT_MAX, 0.12 + 0.28 * Math.abs(h - floor));
+  let k = 1 - sstep(0, skirt, Math.max(0, lat - c.half));
+  if (s < 0) k *= 1 - sstep(0, CUT_MOUTH, -s);
+  else if (s > c.len + CUT_HOLD) k *= 1 - sstep(0, CUT_RAMP, s - c.len - CUT_HOLD);   // (the bench runs on under the headwall block, which is deeper than the hold: a mesh cell cannot make a vertical step, so the ramp up to the hill must lie inside the block, not across the arch)
+  return { h: h + (floor - h) * k, k };
+}
+/** How far a cutting's bench and batter reach from its axis (a plan box over it, units). */
+export const cuttingBox = (c: Cutting): [number, number, number, number] => {
+  const r = c.half + CUT_SKIRT_MAX + 0.1, xs = [c.x - c.dx * CUT_MOUTH, c.x + c.dx * (c.len + CUT_HOLD + CUT_RAMP)], zs = [c.z - c.dz * CUT_MOUTH, c.z + c.dz * (c.len + CUT_HOLD + CUT_RAMP)];
+  return [Math.min(...xs) - r, Math.min(...zs) - r, Math.max(...xs) + r, Math.max(...zs) + r];
+};
+
 export interface Pad {
   x0: number; z0: number; x1: number; z1: number;
   y: number;
   skirt: number;
+  /** Optional embankment grade (rise over run): the natural ground is held inside a cone of this grade round the pad's level, so the bank is never steeper than it (the smoothstep blend's steepest part is 1.5 times its mean). */
+  slope?: number;
 }
+
+/** A soft max of a and b (k is the width of the join). */
+export const softMax = (a: number, b: number, k: number): number => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + k * k));
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -310,6 +343,9 @@ export class ParcelTerrain {
   }
 
 
+  /** Is (x, z) on a rock face of the lot (rise over run past CLIFF_CUT_SLOPE)? A moat is not dug there. */
+  cliffAt(x: number, z: number): boolean { return !!this.lot && this.lotSlope(x, z) >= CLIFF_CUT_SLOPE; }
+
   /** Slope (rise over run) of the lot's relief at (x, z). */
   lotSlope(x: number, z: number): number {
     const f = this.lot;
@@ -501,6 +537,10 @@ export class ParcelTerrain {
   /** Berms (raised banks) and ditches (cut trenches) along polylines. */
   setEarthworks(works: readonly Earthwork[]): void { this._works = works.map(w => ({ ...w, bbox: polyBox(w.pts, earthworkReach(w)) })); }
   get earthworks(): readonly Earthwork[] { return this._works; }
+  private _cuts: Cutting[] = [];
+  /** Portal cuttings (a rock tunnel's mouths opened in an oblique hillside). */
+  setCuttings(cuts: readonly Cutting[]): void { this._cuts = cuts.map(c => ({ ...c, bbox: cuttingBox(c) })); }
+  get cuttings(): readonly Cutting[] { return this._cuts; }
   private _pits: Pit[] = [];
   /** Open excavations (bunker digs). */
   setPits(pits: readonly Pit[]): void { this._pits = pits.slice(); }
@@ -530,10 +570,21 @@ export class ParcelTerrain {
       if (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) { const r = cb.apply(x, z, s.h); s.h = r.h; if (r.cleared) s.forest = 0; }
     }
     for (const p of this._pads) {
-      const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1, 0);
+      let d = Math.hypot(Math.max(p.x0 - x, x - p.x1, 0), Math.max(p.z0 - z, z - p.z1, 0));   // (the distance to the rect: round corners, not a square-cornered ramp)
+      if (d > 0 && !p.slope) d /= 1 + 0.14 * (1 + Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // (a slow wobble in the foot line, so the skirt is not a ruled rectangle: it only ever widens, up to 28 percent, so no bank gets steeper; an embankment pad skips it, since its reach is long and the wobble would scale the grade with the distance; the pad itself stays flat)
       if (d >= p.skirt) continue;
-      const k = 1 - sstep(0, p.skirt, d);
-      s.h += (p.y - s.h) * k;
+      let k: number;
+      if (p.slope) {
+        // an embankment: the natural ground held inside a cone round the pad's level that opens at this grade from its edge (so the bank is never steeper than `slope`, and ground already gentler keeps its own shape), faded out over the last fifth of the skirt
+        const lim = p.slope * d, soft = 0.12, h0 = s.h;
+        const eased = -softMax(-softMax(h0, p.y - lim, soft), -(p.y + lim), soft);
+        const fade = 1 - sstep(p.skirt * 0.8, p.skirt, d);
+        s.h = h0 + (eased - h0) * fade;
+        k = Math.min(1, Math.abs(s.h - h0) / (Math.abs(p.y - h0) + 0.05));
+      } else {
+        k = 1 - sstep(0, p.skirt, d);
+        s.h += (p.y - s.h) * k;
+      }
       s.forest *= 1 - k;
     }
     // (the road's bench and banks come after the pads: a pad's skirt that reaches the road eases into the road's banks, and never re-grades the road itself, which kept its own level)
@@ -557,6 +608,12 @@ export class ParcelTerrain {
       }
       const dy = earthworkOffset(w, x, z);
       if (dy !== 0) { s.h += dy; s.forest = 0; }
+    }
+    for (const c of this._cuts) {
+      const b = c.bbox!;
+      if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
+      const r = cuttingApply(c, x, z, s.h);
+      if (r.k > 0) { s.h = r.h; s.forest *= 1 - Math.min(1, r.k * 1.5); }
     }
     for (const p of this._pits) {
       const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1, 0);

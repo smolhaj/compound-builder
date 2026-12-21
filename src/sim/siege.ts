@@ -150,6 +150,8 @@ export interface Scene {
   lock?: LockPlan;
   /** How the fight ended (the battle's own result): the tail's words and the poses at the end agree with it (sim/raidEnding.ts). */
   ending?: 'repelled' | 'fled' | 'breached' | 'overrun';
+  /** The scene is the man under the white flag at the gate (sim/parleyChoices.ts): its words and its pictures are about him, not about an assault. Presentation only. */
+  envoy?: boolean;
 }
 
 export interface SiegePlan {
@@ -183,11 +185,15 @@ export interface SiegeInput {
   armed?: boolean;
 }
 
+/** The longest the walk-up of an envoy under a white flag plays (real seconds). */
+export const ENVOY_LEAD_MAX = 9;
+
 /** How long a scene's lead-in, fight and tail take in the playback (real seconds). */
 export function playbackLengths(sc: Scene): { lead: number; fight: number; tail: number } {
   const k = sc.pace ?? 1;
   return {
-    lead: (sc.lead > 0 ? Math.min(9 * k, Math.max(3, sc.lead / 22 * k)) : 0) + beatReal(sc.lock),
+    // (the envoy scene: the lead-in is one man walking up the road, so it is held to a few seconds however slow the raid's pace; it ran 25 to 33 s on a gang)
+    lead: (sc.lead > 0 ? Math.min(sc.envoy ? ENVOY_LEAD_MAX : 9 * k, Math.max(3, sc.lead / 22 * k)) : 0) + beatReal(sc.lock),
     fight: sc.fight,
     tail: Math.max(sc.tail > 0 ? Math.min(6 * k, Math.max(2, sc.tail / 18 * k)) : 0, sc.wake ? sc.wake + 3 : 0),
   };
@@ -201,6 +207,11 @@ export const sceneGameSeconds = sceneGame;
 const SCENE_LABEL: Record<SceneKind, string> = {
   gate: 'At the gate', probe: 'Probing the line', harass: 'Harassing fire', fires: 'Night fires', assault: 'The assault',
 };
+
+/** The heading over a scene: the quiet after a death (the wake, the grave, the cleanup) is not 'The assault'. */
+export function sceneTitle(sc: Pick<Scene, 'label' | 'wake'>, part: SegmentKind): string {
+  return part === 'tail' && sc.wake ? 'The wake' : sc.label;
+}
 
 /** Chance an organized crew settles in for a night siege instead of one rush. */
 function siegeChance(kind: EncounterKind, size: number, night: boolean, temper: RaiderTemper): number {
@@ -401,6 +412,22 @@ export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail
   // (dark or light by the hour the part is on screen at, not the hour the raid began: a siege that starts at 3 AM ends in daylight)
   const seg = segments(plan).find(sg => sg.scene === scene.index && sg.kind === part);
   const night = isNight(hourAfter(plan, seg ? seg.game0 + seg.gameLen / 2 : 0));
+  if (part === 'tail' && scene.wake) {
+    // (the wake after a death: the words are about the family and the fallen, never the crew's retreat; the grave's own narration lines replace this while they play)
+    return pickOf(r, night
+      ? ['The family stays close to the lantern, around the one they lost.', 'Nobody talks. The lamp burns low over the place where he fell.']
+      : ['The family stays close, around the one they lost.', 'Nobody talks. The yard is quiet where he fell.']);
+  }
+  if (scene.envoy) {
+    // (the white-flag scene: the words are about the man at the gate, whatever the crew's style says about a fence)
+    return pickOf(r, part === 'lead'
+      ? ['One man leaves the others at the road and comes up the drive alone, a white cloth on a stick over his head.', 'A man walks toward the gate with both hands up and a white cloth tied to a stick.']
+      : part === 'tail'
+        ? ['The man at the gate has his answer. The rest of his crew waits where it stopped.', 'The gate is quiet. Nobody on the road moves yet.']
+        : night
+          ? ['The envoy stops at the gate, the white cloth raised in the lamplight, and waits for an answer.', 'A man at the gate with a white flag asks to talk. His crew stays back on one knee.']
+          : ['The envoy stops at the gate, the white cloth still raised, and waits for an answer.', 'A man at the gate with a white flag asks to talk. His crew stays back on one knee.']);
+  }
   if (plan.crew !== 'break_in' && scene.style) {
     const sl = styleCaption(scene.style, scene.tactic ?? 'rushing', part, night, seed * 53 + scene.index, scene.index, seed * 53);
     if (sl) return sl;

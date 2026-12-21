@@ -101,6 +101,12 @@ function living(s: GameState) {
   return out;
 }
 
+/** "2 projects are waiting on the county permit (2 days)": a permit wait is a wait, not "stuck"; any other hold keeps "stuck". */
+export function heldText(n: number, reason: string): string {
+  const are = n === 1 ? 'project is' : 'projects are';
+  return /^Waiting on /.test(reason) ? `${n} ${are} ${reason[0].toLowerCase()}${reason.slice(1)}` : `${n} ${are} stuck: ${reason}`;
+}
+
 /** The board for this state. `drive` as for the defense report (the road gate). Cheap, but see `boardCache` for the HUD. */
 export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoard {
   const day = dayIndex(s.clock.t);
@@ -160,8 +166,11 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     if (d.kind && s.clock.t < d.hitAt && s.clock.t >= d.warnAt) threats.push({ id: 'disaster', text: `${DISASTERS[d.kind]?.name ?? 'Trouble'} expected in ${days(Math.max(1, Math.ceil(d.hitAt - s.clock.t)))}`, tone: 'bad', act: { label: 'Outside', act: open('outside') } }); }
   { const w = s.weather?.active;
     if (w && day <= w.until) threats.push({ id: 'weather', text: `${w.kind.replace(/_/g, ' ')} ${day < w.at ? `due in ${days(w.at - day)}` : 'on now'}`, tone: day < w.at ? 'warn' : 'bad', act: { label: 'Outside', act: open('outside') } }); }
-  { const hurt = alive.filter(x => { const n = s.personState[x.i].needs; return n.health < 40 || n.hurt.length > 0; }).length;
-    if (hurt) threats.push({ id: 'hurt', text: `${hurt} hurt or ill`, tone: 'bad', act: { label: 'Family', act: open('family') } }); }
+  { const hurt = alive.filter(x => { const n = s.personState[x.i].needs; return n.health < 40 || n.hurt.length > 0; });
+    // say who and what, so the line is never a bare count (a new game can open with someone on the mend)
+    const who = hurt.slice(0, 3).map(x => { const n = s.personState[x.i].needs, w = n.hurt.length ? [...n.hurt].sort((a, b) => b.sev - a.sev)[0].what : 'weak', nm = s.people[x.i]?.first;
+      return nm ? `${nm} (${w})` : w; }).join(', ');
+    if (hurt.length) threats.push({ id: 'hurt', text: `${hurt.length} hurt or ill${who ? `: ${who}${hurt.length > 3 ? ` and ${hurt.length - 3} more` : ''}` : ''}`, tone: 'bad', act: { label: 'Family', act: open('family') } }); }
 
   // the dome's air while it is sealed and the clock is short (sim/dome/live.ts): one home for the fact
   { const da = domeAirLine(s);
@@ -186,7 +195,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     if (stuck?.gentle) decisions.unshift({ id: 'stalled', text: gentleText(stuck.gentleCount ?? 1), tone: 'warn', act: { label: `Order materials, $${Math.round(stuck.cost).toLocaleString('en-US')}`, act: { type: 'order', lines: stuck.lines } } });
     else if (stuck) decisions.unshift({ id: 'stalled', text: `${stuck.escalated ? 'STUCK: ' : ''}${stuckAction(stuck)}: ${theLabel(stuck.label)} has been stuck ${stuckDaysText(stuck.days)}${stuck.others > 0 ? ` (+${stuck.others} more stuck)` : ''}`, tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: stuck.lines } } }); }
   { const held = s.structures.filter(st => !isFinished(st) && holdReason(s, st));
-    if (held.length && !decisions.some(d => d.id === 'stalled')) decisions.push({ id: 'held', text: `${held.length} ${held.length === 1 ? 'project is' : 'projects are'} stuck: ${holdReason(s, held[0])}`, tone: 'warn', act: { label: 'Projects', act: { type: 'select', id: held[0].id } } }); }
+    if (held.length && !decisions.some(d => d.id === 'stalled')) decisions.push({ id: 'held', text: heldText(held.length, holdReason(s, held[0])!), tone: 'warn', act: { label: 'Projects', act: { type: 'select', id: held[0].id } } }); }
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }
   for (const it of neighborBoardItems(s)) decisions.push({ ...it, act: { label: 'Outside', act: open('outside') } });
@@ -212,11 +221,18 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
  * A memo for the HUD: the board is worked out again only when the day changes or something the page names does
  * (a card at the gate, a build started or finished, someone joining or leaving). Holds one entry.
  */
+/** A cheap signature of who is hurt or weak, so a cached board or card notices a wound within the same game day (the keys were otherwise day-based). */
+export function hurtSig(s: GameState): string {
+  let n = 0, w = 0;
+  for (const p of s.personState) { if (p.needs.died != null) continue; if (p.needs.hurt.length || p.needs.health < 40) n++; w += p.needs.hurt.length; }
+  return `${n}.${w}`;
+}
+
 export function boardCache(): (s: GameState, drive?: readonly Pt[]) => CompoundBoard {
   let key = '', last: CompoundBoard | null = null;
   return (s, drive) => {
     const fin = s.structures.reduce((a, st) => a + (isFinished(st) ? 1 : 0), 0);
-    const k = `${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
+    const k = `${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
     if (!last || k !== key) { last = compoundBoard(s, drive); key = k; }
     return last;
   };

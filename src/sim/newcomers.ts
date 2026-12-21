@@ -49,10 +49,11 @@ import { scoutCrew, type Encounter, type Neighbor, type NeighborKind, type Outco
 import type { Character } from './trial';
 import { lifeOf, plural, surname } from './neighborLife';
 import { joinersDay, kitLine, pool, rigLeaves, rollKit, settleStay, type StayKind } from './joinerHome';
-import { pluralize, familyLabel, countOf } from './words';
+import { pluralize, familyLabel, countOf, daysPhrase } from './words';
 import { noteAdmission, ruleLoyalty } from './rules';
 import { factionLoyalty } from './governance';
 import { caloriesText } from './units';
+import { sentenceName } from './kindName';
 
 // ─────────────────────────────────────────────────────────────────────────
 // State
@@ -160,12 +161,12 @@ export function carryOf(s: GameState, extra: readonly Pick<Person, 'kid' | 'age'
 
 /** The readout lines (gate card and Family tab). */
 export function carryLines(c: Carry): string[] {
-  const d = (x: number) => (x === Infinity ? 'the fields cover them' : `${Math.round(x)} ${Math.round(x) === 1 ? 'day' : 'days'}`);
+  const d = (x: number) => (x === Infinity ? 'the fields cover them' : daysPhrase(x));
   const out: string[] = [];
   const base = `Food on hand for ${c.people}: ${d(c.days)}`;
-  out.push(c.extra > 0 ? `${base}; with ${c.extra === 1 ? 'them' : `the ${c.extra} of them`}, ${c.daysWith === Infinity ? 'still covered by the fields' : `${pluralize(Math.round(c.daysWith), 'day')}`}.` : `${base}.`);
+  out.push(c.extra > 0 ? `${base}; with ${c.extra === 1 ? 'them' : `the ${c.extra} of them`}, ${c.daysWith === Infinity ? 'still covered by the fields' : daysPhrase(c.daysWith)}.` : `${base}.`);
   out.push(`Your food on hand and the fields carry ${pluralize(c.people + c.headroom, 'person')} for six months${c.headroom > 0 ? ` (${c.headroom} more than now)` : ' (no more than now)'}${c.fromStores ? '; the grocery stores are still open, what you hold is for the day they close' : ''}.`);
-  if (c.extra > 0 && c.levelWith === 'over' && c.level !== 'over') out.push(`That is more than you can feed: ${c.extra === 1 ? 'one more mouth takes' : `${c.extra} more mouths take`} your food supply below ${pluralize(Math.round(c.daysWith), 'day')}.`);
+  if (c.extra > 0 && c.levelWith === 'over' && c.level !== 'over') out.push(`That is more than you can feed: ${c.extra === 1 ? 'one more mouth takes' : `${c.extra} more mouths take`} your food supply below ${daysPhrase(c.daysWith)}.`);
   else if (c.level === 'over') out.push('The table is already past what your food supply can feed.');
   return out;
 }
@@ -267,7 +268,7 @@ const topSkill = (p: Person): SkillId => SKILL_IDS.reduce((a, b) => (p.skills[b]
 
 
 /** What a party needs from the place before it will come (GDS 5.1 Groups: four to eight at once; the place decides by its beds and its larder). */
-export const GROUP_READY = { MIN_HEADS: 3, MAX_HEADS: 40, BEDS: 3, FOOD_DAYS: 45 } as const;
+export const GROUP_READY = { MIN_HEADS: 3, MAX_HEADS: 40, BEDS: 3, FOOD_DAYS: 30 } as const;
 export function groupReady(s: GameState): boolean {
   const heads = s.personState.filter(p => p.needs.died == null && !p.needs.left).length;
   if (heads < GROUP_READY.MIN_HEADS || heads >= GROUP_READY.MAX_HEADS) return false;
@@ -741,9 +742,9 @@ export function givePlace(s: GameState, id: string, structureId: string, solo = 
   const members = party.length ? party.map(x => s.people[idx(s, x.id)]) : [s.people[i]];
   const taken = s.people.filter((p, k) => p.home === st.id && present(s, k) && !members.includes(p)).length;
   const beds = HOME_BEDS[st.kind];
-  if (taken + members.length > beds) return `the ${st.kind.replace(/_/g, ' ')} has ${pluralize(Math.max(0, beds - taken), 'bed')} left`;
+  if (taken + members.length > beds) return `the ${sentenceName(st.kind)} has ${pluralize(Math.max(0, beds - taken), 'bed')} left`;
   for (const m of members) m.home = st.id;
-  log(s, `${list(members.map(m => m.first))} ${members.length > 1 ? 'move' : 'moves'} into the ${st.kind.replace(/_/g, ' ')}: a door of their own.`);
+  log(s, `${list(members.map(m => m.first))} ${members.length > 1 ? 'move' : 'moves'} into the ${sentenceName(st.kind)}: a door of their own.`);
   return null;
 }
 
@@ -751,7 +752,7 @@ export function givePlace(s: GameState, id: string, structureId: string, solo = 
 export function placeOptions(s: GameState, n: number, self: readonly string[] = []): Array<{ id: string; label: string; left: number }> {
   return s.structures.filter(st => isFinished(st) && HOME_BEDS[st.kind] > 0 && !st.unplaced).map(st => {
     const taken = s.people.filter((p, k) => p.home === st.id && present(s, k) && !self.includes(p.id)).length;
-    return { id: st.id, label: st.kind.replace(/_/g, ' '), left: HOME_BEDS[st.kind] - taken };
+    return { id: st.id, label: sentenceName(st.kind), left: HOME_BEDS[st.kind] - taken };
   }).filter(o => o.left >= n);
 }
 
@@ -937,7 +938,7 @@ function guestsDay(s: GameState, N: NewcomerState, day: number): string[] {
     const lines = [`${names} went home. They left two jars of preserves on the table.`, `The ${plural(surname(n))} go home. ${goodwill >= 16 ? 'They will not forget it.' : 'They are grateful.'}`];
     // a good guest repays the roof: a day's work on whatever is going up
     const st = s.structures.find(x => !isFinished(x) && blockedReason(s, x) === null);
-    if (st && here.length >= 2) { addWork(s, st, here.length * 6); lines.push(`They lent a day on the ${st.kind.replace(/_/g, ' ')} before they went.`); }
+    if (st && here.length >= 2) { addWork(s, st, here.length * 6); lines.push(`They lent a day on the ${sentenceName(st.kind)} before they went.`); }
     l.history.push({ day, text: 'Went home after sheltering with the family.', known: true, how: 'seen' });
     out.push(...lines);
   }

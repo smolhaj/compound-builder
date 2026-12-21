@@ -235,7 +235,7 @@ export function dayOfYear(month: number, monthDay: number): number {
 /** Representative day for a forced season (fall = the region's peak color). */
 export function overrideDay(mode: VisualSeason, c: SeasonClimate): number {
   switch (mode) {
-    case 'spring': return 116;   // late April: leaf-out, blossom, greening lawns
+    case 'spring': return Math.min(116, c.bloomDay + 3);   // late April, or just past the region's blossom peak where that comes earlier (the PNW's is day 88: at 116 its blossom had faded to 11 percent)
     case 'summer': return 226;   // mid-August: lush, dry tan grass where it dries
     case 'fall': return c.peak;
     case 'winter': return 22;    // late January

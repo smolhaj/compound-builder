@@ -11,6 +11,7 @@ import { T, tv } from './tokens';
 /** Keys that are not panels, as short as they can be said (the Field Guide has the full table). */
 const SHEET_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['Space', 'Pause or play the clock'],
+  ['1 2 3 4', 'Clock speed 1x to 4x'],
   ['M', 'Shop and money'],
   ['Tab', 'Bring back the last panel'],
   ['Esc', 'Close the top thing that is up'],

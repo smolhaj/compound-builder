@@ -1,9 +1,8 @@
 /** The wording and the buttons for the shelter bridge (sim/shelterBridge.ts): one place for the wait card, the housing panel and the stake card. Pure. */
-import { bridgeOffers, rentalQuote, type RentalKind, type RentalQuote, type RushQuote } from './shelterBridge';
+import { bridgeOffers, rentalQuote, sentenceName, type RentalKind, type RentalQuote, type RushQuote } from './shelterBridge';
 import type { SuggestionAct } from './guidance';
 import type { GameState } from './state';
 import { pluralize } from './words';
-
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 export function rentalLabel(q: RentalQuote): string {
@@ -22,7 +21,7 @@ const kindsShown: readonly RentalKind[] = ['motel', 'rv', 'modular'];
 export function bridgeActs(s: GameState): Array<{ label: string; act: SuggestionAct }> {
   const o = bridgeOffers(s), out: Array<{ label: string; act: SuggestionAct }> = [];
   const best = [...o.rush].sort((a, b) => b.from - a.from)[0];
-  if (best) { const st = s.structures.find(x => x.id === best.id)!; out.push({ label: rushLabel(best, st.kind.replace(/_/g, ' ')), act: { type: 'rush', id: best.id } }); }
+  if (best) { const st = s.structures.find(x => x.id === best.id)!; out.push({ label: rushLabel(best, sentenceName(st.kind)), act: { type: 'rush', id: best.id } }); }
   for (const q of o.rentals) if (kindsShown.includes(q.kind)) out.push({ label: rentalLabel(q), act: { type: 'rent', kind: q.kind } });
   return out;
 }
@@ -56,7 +55,7 @@ export function bridgeCards(s: GameState, outside: number): BridgeCard[] {
   }
   const best = [...o.rush].sort((a, b) => b.from - a.from)[0];
   if (best && s.money >= best.fee * 4) {
-    const st = s.structures.find(x => x.id === best.id)!, what = st.kind.replace(/_/g, ' ');
+    const st = s.structures.find(x => x.id === best.id)!, what = sentenceName(st.kind);
     out.push({ id: 'rush_permit', urgency: BRIDGE_URGENCY, title: `The ${what} permit has ${pluralize(best.from, 'day')} left: pay to rush it`,
       why: best.legal ? `This county runs an expedite desk: ${usd(best.fee)} (${best.mult} times the permit) takes the review from ${best.from} days to ${best.to}. Legal and on the books.` : `A permit runner can push it through for ${usd(best.fee)} (${best.mult} times the permit), ${best.from} days down to ${best.to}. It is a gray area here: about ${Math.round(best.risk * 100)} in 100 the county notices, and then it is a ${usd(best.fine)} fine and the review starts over.`,
       acts: [{ label: rushLabel(best, what), act: { type: 'rush' as const, id: best.id } }] });

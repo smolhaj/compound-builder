@@ -23,12 +23,15 @@ export const MOAT = {
   crestWidth: 0.3, fallRun: 3,
   /** Reach of the whole earthwork from the center line. */
   reach: 3.9, fade: 0.9,
-  /** Distance either side of a pool break over which the bed steps. */
-  stepHalf: 0.22,
-  /** The water surface falls a pool's step over this far either side of the break (inside `stepHalf`: the bed is already falling there). */
-  dropHalf: 0.14,
+  /** Distance either side of a pool break over which the bed steps (and the water surface falls with it, so the waterline keeps its width across the drop):
+   * 0.5 u is two cells of the Medium terrain mesh each side, so the mesh can follow the step instead of aliasing it to a notch in the water's edge. */
+  stepHalf: 0.5,
   /** A pool may span this much of natural fall (the high end is cut deeper). */
   tol: 0.16,
+  /** A gap (the bridge's) is dug out over this far inside its edge: the bed rises to the ground there instead of ending in a wall one cell high. */
+  gateRamp: 1,
+  /** A covered bridge's span is levelled this far past its footings on each side. */
+  levelMargin: 0.5,
   /** Sample spacing along the line. */
   spacing: 0.3,
 } as const;
@@ -68,10 +71,17 @@ function pointAt(pts: ReadonlyArray<Pt>, s: number): Pt {
 }
 
 /** Plan the channel along a center line over natural ground `natural(x, z)`. */
-export function planMoatChannel(pts: ReadonlyArray<Pt>, natural: (x: number, z: number) => number): MoatChannel {
+export function planMoatChannel(pts: ReadonlyArray<Pt>, natural: (x: number, z: number) => number, levelSpans: ReadonlyArray<{ at: number; w: number }> = []): MoatChannel {
   const length = polyLen(pts), n = Math.max(1, Math.ceil(length / MOAT.spacing));
   const ss = Array.from({ length: n + 1 }, (_, i) => length * i / n);
   const bedH = ss.map(s => { const p = pointAt(pts, s); return natural(p[0], p[1]) - MOAT.depth; });
+  // under a covered bridge the water runs on through the span: the bed there is one level, the lowest natural bed in the span (and `levelMargin` either side), so the span is a single calm pool and not a chain of short steep ones where the ground falls
+  for (const g of levelSpans) {
+    const idx = ss.map((s, i) => (Math.abs(s - g.at) <= g.w / 2 + MOAT.levelMargin ? i : -1)).filter(i => i >= 0);
+    if (!idx.length) continue;
+    const lo = Math.min(...idx.map(i => bedH[i]));
+    for (const i of idx) bedH[i] = lo;
+  }
   const pl = moatPools(bedH, 0, MOAT.tol);
   const bed: number[] = [], breaks: number[] = [];
   for (let i = 0; i < bedH.length; i++) if (i === 0 || pl.pool[i] !== pl.pool[i - 1]) bed.push(pl.level[i]);
@@ -81,11 +91,16 @@ export function planMoatChannel(pts: ReadonlyArray<Pt>, natural: (x: number, z: 
 
 /** The pool a position along the line falls in. */
 export function poolAt(ch: MoatChannel, s: number): number { let i = 0; while (i < ch.breaks.length && s >= ch.breaks[i]) i++; return i; }
-/** The bed of the pool at `s` with the drop to the next pool rounded over `stepHalf` either side (the terrain). */
+/** Half length of the drop at break `i`: `stepHalf`, but never more than 45 % of the shorter pool either side (steep ground makes short pools; the drops must not overlap). */
+export function breakHalf(ch: MoatChannel, i: number): number {
+  const a = i > 0 ? ch.breaks[i - 1] : 0, b = ch.breaks[i], c = i + 1 < ch.breaks.length ? ch.breaks[i + 1] : ch.length;
+  return Math.min(MOAT.stepHalf, 0.45 * (b - a), 0.45 * (c - b));
+}
+/** The bed of the pool at `s` with the drop to the next pool rounded over `breakHalf` either side (the terrain). */
 export function waterBed(ch: MoatChannel, s: number): number {
   const i = poolAt(ch, s);
-  if (i > 0 && s - ch.breaks[i - 1] < MOAT.stepHalf) { const t = (s - ch.breaks[i - 1] + MOAT.stepHalf) / (2 * MOAT.stepHalf); return lerpS(ch.bed[i - 1], ch.bed[i], t); }
-  if (i < ch.breaks.length && ch.breaks[i] - s < MOAT.stepHalf) { const t = (s - ch.breaks[i] + MOAT.stepHalf) / (2 * MOAT.stepHalf); return lerpS(ch.bed[i], ch.bed[i + 1], t); }
+  if (i > 0) { const h = breakHalf(ch, i - 1); if (s - ch.breaks[i - 1] < h) return lerpS(ch.bed[i - 1], ch.bed[i], (s - ch.breaks[i - 1] + h) / (2 * h)); }
+  if (i < ch.breaks.length) { const h = breakHalf(ch, i); if (ch.breaks[i] - s < h) return lerpS(ch.bed[i], ch.bed[i + 1], (s - ch.breaks[i] + h) / (2 * h)); }
   return ch.bed[i];
 }
 const lerpS = (a: number, b: number, t: number) => { const u = Math.max(0, Math.min(1, t)); return a + (b - a) * (u * u * (3 - 2 * u)); };
@@ -98,12 +113,15 @@ export const waterHalf = (lift: number): number => MOAT.bedHalf + MOAT.wetRun * 
 export function moatHeight(ch: MoatChannel, x: number, z: number, h0: number, k = 1, gates: ReadonlyArray<{ at: number; w: number }> = []): number {
   const { d, s } = closestOnPolyline(ch.pts, x, z);
   if (d >= MOAT.reach) return h0;
-  for (const g of gates) if (Math.abs(s - g.at) < g.w / 2) return h0;
+  // a gap in the channel (the bridge): no dig past `gateRamp` inside its edge, the dig easing out over it (the bed rises to the ground in a few cells, not a wall)
+  let gk = 1;
+  for (const g of gates) { const inside = g.w / 2 - Math.abs(s - g.at); if (inside > 0) gk = Math.min(gk, 1 - sstep(0, Math.min(MOAT.gateRamp, g.w / 2), inside)); }
+  if (gk <= 0) return h0;
   const yb = waterBed(ch, s), yc = yb + MOAT.crest, wb = MOAT.bedHalf;
   const dc = wb + MOAT.crest * MOAT.wetRun;                                    // where the wet batter reaches the crest
   const B = d <= wb ? yb : d <= dc ? yb + (d - wb) / MOAT.wetRun : yc + (d - dc) / MOAT.faceRun;
   const F = d <= dc + MOAT.crestWidth ? yc : yc - (d - dc - MOAT.crestWidth) / MOAT.fallRun;
   const target = Math.max(Math.min(h0, B), Math.min(B, F));
-  const w = (1 - sstep(MOAT.reach - MOAT.fade, MOAT.reach, d)) * k;
+  const w = (1 - sstep(MOAT.reach - MOAT.fade, MOAT.reach, d)) * k * gk;
   return h0 + (target - h0) * w;
 }

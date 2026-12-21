@@ -272,7 +272,11 @@ const lipAt = (G: Ground, x: number, z: number, reach = 3): boolean => { for (co
  * query. The drive's spur is not asked here (a hand placement has no yard to measure from); the starter proposal asks it.
  */
 export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQuery, rot = 0, fpFront?: Rect): SitingProblem | null {
-  if (WELLISH.test(def.id)) return floodedAt(groundOf(q), x, z) ? 'flood_foul' : null;
+  if (WELLISH.test(def.id)) {
+    if (floodedAt(groundOf(q), x, z)) return 'flood_foul';
+    // (a privy is a small building, not open ground: it keeps the cliff rule the terrain-sense gate asks of it; wells and septic fields lie where they like)
+    return def.id === 'outhouse' && underCliff(def, x, z, rot, q) ? 'rockfall_zone' : null;
+  }
   if (def.level === 'underground' || def.level === 'cover' || def.level === 'both' || def.waterside) return null;
   // nothing stands under a cliff (the terrain-sense gate's rule, src/game/audit/terrainSense.ts): ground that climbs more than 30 ft within 60 ft of the
   // footprint at over 80 percent. Open ground (a garden, a field, a yard) is not a building and may lie at a cliff's foot.

@@ -247,7 +247,7 @@ export const REGION_WORLD: Record<RegionId, RegionWorld> = {
     trees: {
       timber: [
         { kind: 'broad', w: 0.62, scale: [0.9, 1.3] },                                 // white / post / black oak, hickory
-        { kind: 'longleaf', w: 0.22, scale: [0.8, 1.1] },                              // shortleaf pine
+        { kind: 'conifer', w: 0.22, scale: [0.8, 1.1], sx: [0.75, 0.9], sy: [1.1, 1.3] },   // shortleaf pine (crownfix80: the bare pole with a round tuft read as a green lollipop among bare winter oaks; a tall, narrow tiered conifer reads as a pine)
         { kind: 'conifer', w: 0.16, scale: [0.45, 0.75], sx: [0.6, 0.75], sy: [1.0, 1.2] },   // eastern red cedar
       ],
       riparian: { kind: 'broad', scale: [1.0, 1.4] },                                  // sycamore, river birch
