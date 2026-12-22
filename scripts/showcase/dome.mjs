@@ -96,7 +96,7 @@ try {
   if (info.err) throw new Error(info.err);
   const D = info.dome, R = info.R;
   const order = (a, b, kind, depth) => page.evaluate(async ([a, b, kind, depth]) => { const m = await import('/src/sim/dome/links.ts'), G = window.__cb.game; let why = null; G.setState(s => { const g = structuredClone(s.game); why = m.orderLink(g, a, b, kind, depth); return { game: g }; }); return why; }, [a, b, kind, depth]);
-  const finishAll = () => page.evaluate(() => { const G = window.__cb.game; G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } return { game: g }; }); });
+  const finishAll = () => page.evaluate(() => { const G = window.__cb.game; G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } for (const st of g.structures) { st.permit = 'ok'; st.rushed = 'ok'; delete st.permitAt; } return { game: g }; }); });   // (the staged structures are finished: no permit card in What to do now)
   await set(`const s = cb.store.getState(); s.setTimeOfDay(15.5); s.setBuildingView('full'); s.setSeasonMode?.('summer'); s.setWeatherMode('clear');`);
   if (info.east) console.error('walkway east:', await order(D.id, info.east.id, 'walkway'));
   if (info.west) console.error('tunnel west:', await order(D.id, info.west.id, 'tunnel'));
@@ -254,6 +254,10 @@ try {
       const cb2 = await K2.page.evaluate(id => { const w = window.__cb.world; const b = [...w._built.values()].find(q => q.placed.id === id); const c = w._interiorCache?.get(id)?.plan?.control; return c ? { angle: c.angle, rho: c.rho, w: c.w, d: c.d, y0: b.group.position.y } : null; }, I2.id);
       lap('arc control ' + JSON.stringify(cb2));
       if (cb2) { const L = (lx, h, lz) => [x + (cb2.rho - lz) * Math.sin(cb2.angle - lx / cb2.rho), cb2.y0 + 0.02 + h, z + (cb2.rho - lz) * Math.cos(cb2.angle - lx / cb2.rho)]; await K2.poseRaw(L(0.25, 0.26, cb2.d / 2 + 1.5), L(0, 0.2, 0.4), 58); await K2.shot('23-arcology-control-block'); }
+      // night: the same eye and aerial poses (the lamp pools and heads under the armored shell)
+      await K2.set(`cb.store.getState().setTimeOfDay(21.5)`);
+      await K2.pose([cl ? cl.x : x + R2 * 0.3, 0.3, cl ? cl.z : z + R2 * 0.55], cl ? [cl.x + Math.sin(cl.d) * 5, 0.45, cl.z + Math.cos(cl.d) * 5] : [x, 1, z], 74); await K2.shot('24-arcology-interior-eye-night');
+      await K2.pose([x + R2 * 0.7, R2 * 2.4, z + R2 * 2.2], [x, 0.5, z], 55); await K2.shot('25-arcology-aerial-night');
       await K2.census('arcology');
     }
     await K2.page.close();
