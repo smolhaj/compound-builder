@@ -1,5 +1,5 @@
 /**
- * The shared body of the placement sweep shards (`placementSweepA.test.ts`, `placementSweepB.test.ts`; each a half of the regions, so two workers share the cost). Every region x lot archetype x a spread of seeds, a starter compound and a hamlet laid on the real ground, then the
+ * The shared body of the placement sweep shards (`placementSweepA` to `D.test.ts`; each takes every fourth case of the whole region list, so four workers share the cost evenly: the old halves were 33 and 11 cases). Every region x lot archetype x a spread of seeds, a starter compound and a hamlet laid on the real ground, then the
  * physical-sense checks of `sweepChecks.ts` (roads over water, bridge ends, porch into a neighbor, cliff footprints, shore margin, road under a structure, walls
  * and moats through bodies, trees in crop blocks) plus sceneProblems. SWEEP_REPORT=file appends every row (table before fixing).
  */
@@ -16,7 +16,7 @@ const env = (k: string): string | undefined => (globalThis as { process?: { env:
 const REPORT = env('SWEEP_REPORT');
 const FULL = !!env('SWEEP_FULL');
 const SEEDS = (env('SWEEP_SEEDS') ?? (FULL ? '2,5,9,14' : '4')).split(',').map(Number);
-/** SWEEP_SHARD=i/n runs every n-th case starting at i (0-based), so a full sweep fits several normal runs: `SWEEP_FULL=1 SWEEP_SHARD=0/4 npx vitest run src/game/audit/placementSweepA.test.ts` ... 3/4, and the same for B. */
+/** SWEEP_SHARD=i/n runs every n-th case starting at i (0-based), so a full sweep fits several normal runs: `SWEEP_FULL=1 SWEEP_SHARD=0/4 npx vitest run src/game/audit/placementSweepA.test.ts` ... 3/4, and the same for B to D (the env shard is applied first, then the file's own quarter). */
 /** SWEEP_DEFENSE=1 also lays the fortress (rings, towers, gate garage, motor court) and a moat after the hamlet (docs/BACKLOG.md place106 lists what it finds). */
 const DEFENSE = !!env('SWEEP_DEFENSE');
 const SHARD = (env('SWEEP_SHARD') ?? '0/1').split('/').map(Number);
@@ -25,7 +25,7 @@ const SHARD = (env('SWEEP_SHARD') ?? '0/1').split('/').map(Number);
 const WORKS_KINDS: readonly string[] = ['boat_dock', 'dome_earthen', 'dome_geodesic'];
 
 interface Case { label: string; build: () => Scene }
-function casesFor(regions: readonly RegionId[]): Case[] {
+function casesFor(regions: readonly RegionId[], part: readonly [number, number]): Case[] {
   const cases: Case[] = [];
 for (const region of regions) for (const seed of SEEDS) {
   listings(seed, region, ANY_WISH, FULL ? 3 : 2, 5_000_000).forEach((site, k) => cases.push({ label: `${region}#${seed}.${k} ${site.lot?.kind ?? 'classic'}`, build: () => makeScene(site, seed, `${region}#${seed}.${k} ${site.lot?.kind ?? 'classic'}`) }));
@@ -34,15 +34,16 @@ for (const region of regions) for (const seed of SEEDS) {
     cases.push({ label: `${region} lot ${kind} s${seed}`, build: () => { const site = makeLotSite({ region, kind, relief: 7, seed: 40 + i + seed }); return makeScene(site, seed, `${region} lot ${kind} s${seed}`); } });
   }
 }
-  return cases.filter((_, i) => i % SHARD[1] === SHARD[0]);
+  return cases.filter((_, i) => i % SHARD[1] === SHARD[0]).filter((_, i) => i % part[1] === part[0]);
 }
 
 /**
  * Findings the sweep caught that are LOGGED, not fixed (docs/BACKLOG.md): `${label} | ${row}` prefix, with the reason. Each must still reproduce, so this list can only shrink.
  */
 const KNOWN_OPEN: ReadonlyArray<{ at: string; why: string }> = [];
-export function sweepRegions(regions: readonly RegionId[]): void {
-const cases = casesFor(regions);
+/** `part` = [k, n]: this file runs every n-th case from k (the shard files A to D are [0,4] to [3,4]). */
+export function sweepRegions(regions: readonly RegionId[], part: readonly [number, number] = [0, 1]): void {
+const cases = casesFor(regions, part);
 const seenOpen = new Set<string>(), ran = new Set<string>();
 const rows: string[] = [];
 afterAll(async () => { if (REPORT && rows.length) { const mod = 'node:fs'; const fs = await (import(/* @vite-ignore */ mod) as Promise<{ appendFileSync(p: string, d: string): void }>); fs.appendFileSync(REPORT, rows.map(r => r + '\n').join('')); } });

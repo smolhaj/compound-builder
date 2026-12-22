@@ -25,20 +25,29 @@ function season(seed: number, policy: 'everyone' | 'careful', days = 200): GameS
 }
 const unhappy = (g: GameState) => newcomersOf(g).departed.filter(d => /short of food|unhappy/.test(d.why)).length;
 
+// eight seeds: the stores total is chaotic (a different crew size at the gate re-rolls it), so one seed's few cans are not the claim, the sum is.
+// One test per seed plays that seed's two seasons (about 7 s each, so no single test nears the 30 s default under load); the last test sums them. `ofSeed` memoizes, so the sum also runs alone.
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+interface Pair { left: [number, number]; hum: [number, number]; can: [number, number] }
+const memo = new Map<number, Pair>();
+function ofSeed(seed: number): Pair {
+  let r = memo.get(seed);
+  if (r) return r;
+  const a = season(seed, 'everyone'), b = season(seed, 'careful');
+  // nobody who left is counted among the dead
+  expect(a.personState.filter(p => p.needs.left && p.needs.taken).length).toBe(0);
+  // everyone who came has a bond
+  for (const p of a.people.filter(p => p.origin)) expect(newcomersOf(a).bonds[p.id]).toBeTruthy();
+  r = { left: [unhappy(a), unhappy(b)], hum: [a.gate.humanity, b.gate.humanity], can: [a.stock.canned + a.stock.staples * 13, b.stock.canned + b.stock.staples * 13] };
+  memo.set(seed, r);
+  return r;
+}
+
 describe('a stretch of the collapse with newcomers (engine)', () => {
+  for (const seed of SEEDS) it(`seed ${seed}: nobody who left is dead and everyone who came has a bond`, { timeout: LONG_TEST_MS }, () => { ofSeed(seed); });
   it('taking everyone in drives people out and wears the table down; the careful readout keeps more of the family fed', { timeout: LONG_TEST_MS }, () => {
-    let leftEveryone = 0, leftCareful = 0, humEveryone = 0, humCareful = 0, canEveryone = 0, canCareful = 0;
-    // eight seeds: the stores total is chaotic (a different crew size at the gate re-rolls it), so one seed's few cans are not the claim, the sum is
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const a = season(seed, 'everyone'), b = season(seed, 'careful');
-      leftEveryone += unhappy(a); leftCareful += unhappy(b);
-      humEveryone += a.gate.humanity; humCareful += b.gate.humanity;
-      canEveryone += a.stock.canned + a.stock.staples * 13; canCareful += b.stock.canned + b.stock.staples * 13;
-      // nobody who left is counted among the dead
-      expect(a.personState.filter(p => p.needs.left && p.needs.taken).length).toBe(0);
-      // everyone who came has a bond
-      for (const p of a.people.filter(p => p.origin)) expect(newcomersOf(a).bonds[p.id]).toBeTruthy();
-    }
+    const sum = (f: (p: Pair) => [number, number]) => SEEDS.reduce<[number, number]>((t, s) => { const [x, y] = f(ofSeed(s)); return [t[0] + x, t[1] + y]; }, [0, 0]);
+    const [leftEveryone, leftCareful] = sum(p => p.left), [humEveryone, humCareful] = sum(p => p.hum), [canEveryone, canCareful] = sum(p => p.can);
     expect(leftEveryone).toBeGreaterThan(leftCareful);   // unhappy and short-of-food departures
     expect(humCareful).toBeLessThan(humEveryone);        // saying no has a price too
     expect(canCareful).toBeGreaterThan(canEveryone);     // and the stores last
