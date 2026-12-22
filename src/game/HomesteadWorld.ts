@@ -162,6 +162,8 @@ import { roadBedOf, type RoadPlan } from '../sim/roadPlan';
 import { bedMoves, type RoadBed } from '../sim/roadBed';
 import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
 import { gravelMaterial, roadMaterial } from '../engine/world/roads/roadTextures';
+import { addNightFill, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT } from '../engine/world/materials/nightFill';
+import { VEG_NIGHT } from '../engine/world/trees/treeGeometry';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
 import { sageDensity, sageSatellites, sageScale } from './parcel/shrubScatter';
@@ -1105,7 +1107,7 @@ export class HomesteadWorld {
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
     const road = new THREE.Mesh(buildCrownedRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
-    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return mud(m); })();
+    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
     road.receiveShadow = true; this._roads.add(road);
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)

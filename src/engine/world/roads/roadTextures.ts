@@ -9,6 +9,8 @@
 export type RoadSurface = 'gravel' | 'asphalt' | 'caliche';
 import * as THREE from 'three';
 import { generateNormalMap } from '../materials/normalMapGen';
+import { addNightFill, ROAD_NIGHT_FILL, ROAD_NIGHT_TINT } from '../materials/nightFill';
+import { VEG_NIGHT } from '../trees/treeGeometry';
 
 const _mats = new Map<RoadSurface, THREE.MeshStandardMaterial>();
 
@@ -107,6 +109,7 @@ export function roadMaterial(surface: RoadSurface, lengthRepeat = 2): THREE.Mesh
     map, normalMap: nm, normalScale: new THREE.Vector2(surface === 'asphalt' ? 0.4 : 0.8, surface === 'asphalt' ? 0.4 : 0.8), roughness: surface === 'asphalt' ? 0.88 : 0.95,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
+  addNightFill(mat, VEG_NIGHT, ROAD_NIGHT_FILL, ROAD_NIGHT_TINT);   // (the drive printed pure black beside the moon-lit ground at night: its dark gravel has no floor of its own)
   _mats.set(surface, mat);
   return mat;
 }

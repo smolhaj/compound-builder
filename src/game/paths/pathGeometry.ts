@@ -160,6 +160,20 @@ export function boardGeometry(line: readonly Pt[], ground: Ground, seed: number)
   return out;
 }
 
+/**
+ * The colour of one laid fieldstone (a stair tread or a stepping stone), HSL, from the stone's index and the trail's seed: a quarried mix (warm sandstone, gray granite, a damp mossy
+ * one, a rust-stained one, now and then a worn pale flag) in a darker range than the first draw. Every tread was a pale warm gray (lightness .40 to .58, times the material's own
+ * 0.7): a row of flat planks on the slope by day, and at night the brightest thing on the ground. Pure.
+ */
+export function stoneTone(i: number, seed: number): [number, number, number] {
+  const t = h2(i, seed, 9), a = h2(i, seed, 4), b = h2(i, seed, 5), c = h2(i, seed, 6);
+  if (t < 0.16) return [0.2 + 0.04 * a, 0.14 + 0.08 * b, 0.2 + 0.07 * c];       // damp, mossy
+  if (t < 0.32) return [0.05 + 0.02 * a, 0.2 + 0.1 * b, 0.24 + 0.08 * c];       // rust-stained
+  if (t < 0.6) return [0.09 + 0.02 * a, 0.14 + 0.08 * b, 0.3 + 0.1 * c];        // warm sandstone
+  if (t < 0.88) return [0.1 + 0.05 * a, 0.04 + 0.05 * b, 0.28 + 0.12 * c];      // gray granite
+  return [0.1, 0.05 + 0.03 * b, 0.4 + 0.06 * c];                                // a worn pale flag
+}
+
 /** Stepping stones: flat irregular fieldstones a stride apart (60 cm), alternating a little each side. */
 export function stoneGeometry(line: readonly Pt[], ground: Ground, seed: number): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
@@ -167,7 +181,7 @@ export function stoneGeometry(line: readonly Pt[], ground: Ground, seed: number)
   along(line, 0.095, 0.05).forEach((p, i) => {
     const side = (i % 2 ? 1 : -1) * (0.01 + 0.014 * h2(i, seed)), nx = p.tz, nz = -p.tx;
     const x = p.x + nx * side, z = p.z + nz * side, r = 0.033 + 0.017 * h2(i, seed, 2);
-    col.setHSL(0.1 + 0.03 * h2(i, seed, 4), 0.06 + 0.06 * h2(i, seed, 5), 0.42 + 0.2 * h2(i, seed, 6));
+    col.setHSL(...stoneTone(i, seed));
     const g = new THREE.CylinderGeometry(r * 0.92, r, 0.016, 7).scale(1 + 0.3 * h2(i, seed, 7), 1, 1 - 0.2 * h2(i, seed, 8)).rotateY(h2(i, seed, 1) * 6.28).translate(x, ground(x, z) + 0.003, z);
     out.push(paint(g, col));
   });
@@ -277,7 +291,7 @@ export function stairGeometry(pts: readonly Pt[], ground: Ground, seed: number):
   for (let i = 0; i < n; i++) {
     const [x, z] = at(tread * (i + 0.5)), gy = ground(x, z), top = Math.max(y0 + rise * (i + 1) / n + 0.03, gy + 0.02), base = Math.min(gy, top - 0.02) - 0.03;
     const h = top - base, w = 0.26 + 0.03 * h2(i, seed);
-    col.setHSL(0.09 + 0.03 * h2(i, seed, 4), 0.05 + 0.05 * h2(i, seed, 5), 0.4 + 0.18 * h2(i, seed, 6));
+    col.setHSL(...stoneTone(i, seed));
     const g = new THREE.BoxGeometry(w, h, tread * 1.05).rotateY(heading + (h2(i, seed, 2) - 0.5) * 0.08).translate(x, base + h / 2, z);
     out.push(paint(g, col));
   }
