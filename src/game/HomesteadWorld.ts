@@ -1700,6 +1700,16 @@ export class HomesteadWorld {
     return false;
   }
 
+  /** Is (x, z) within `pad` of a standing solid fence or wall line (not a walkway, a wall-top or a tunnel)? The placement tool keeps a graded pad off it. */
+  onSolidLine(x: number, z: number, pad = 0): boolean {
+    for (const r of this._runs) {
+      const d = PERIMETER[r.kind];
+      if (!d || !(d.blocks.people >= 0.5) || d.walkway || d.wallTop || underground(r.kind) || r.pts.length < 2) continue;
+      if (closestOnLine(r.pts, x, z).d < pad) return true;
+    }
+    return false;
+  }
+
   /** The bunker room a tunnel starts from, and so its floor level. */
   private _tunnelDatum(r: PerimeterRun): number {
     const [x, z] = r.pts[0];

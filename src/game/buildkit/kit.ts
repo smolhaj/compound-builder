@@ -748,6 +748,8 @@ export interface SiteQuery {
   water(x: number, z: number): boolean;
   /** Something already there that isn't a kit piece (the camp). */
   blocked?(x: number, z: number): boolean;
+  /** Is (x, z) on a standing solid fence or wall line (within a hand's width)? A graded pad (the flat apron and the retaining wall that holds it) is never laid across one: the wall would stand where the fence runs and the fence would climb its face (sweep place106). */
+  fenced?(x: number, z: number): boolean;
   /** Pieces that need a particular kind of ground (a creek bank with fall, a shore): why this one cannot go at (x, z), or null. */
   rule?(kind: string, x: number, z: number): PlaceProblem | null;
   /** The ground is a lot archetype (retaining walls are drawn there); false on the classic forty, where every pad is graded with the gentle skirt and no wall. Absent: a lot. */
@@ -756,7 +758,7 @@ export interface SiteQuery {
   lat?: number;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'pad_over_fence' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
@@ -918,6 +920,7 @@ export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   ...BUNKER_PROBLEM_TEXT,
   ...CONTROL_PROBLEM_TEXT,
   straddles_dome: 'The dome\'s wall would cut through a building (or a building would stand across the wall): put it wholly inside or wholly outside',
+  pad_over_fence: 'Its flat ground (and the wall that holds it) would be graded across a standing fence or wall: move it clear of the line, or take the fence down first',
   pad_over_road: 'Its flat ground (and the wall that holds it) would be graded over the drive, the camp or the road\'s bank: move it clear of the road',
   no_water: 'Your land has no lake or river wide enough for a dock',
   pier_short: 'The pier has to reach into the water, half of its length over it, and keep some dry planks on the bank: slide it out toward the lake (or back toward land)',

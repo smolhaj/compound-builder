@@ -33,9 +33,7 @@ for (const region of regions) for (const seed of SEEDS) {
 /**
  * Findings the sweep caught that are LOGGED, not fixed (docs/BACKLOG.md): `${label} | ${row}` prefix, with the reason. Each must still reproduce, so this list can only shrink.
  */
-const KNOWN_OPEN: ReadonlyArray<{ at: string; why: string }> = [
-  { at: 'new_england#9.1 classic | S structure hovers: ground falls away under its floor | field s25', why: 'a 5 u field takes the mean level of its footprint, so ground that falls across it leaves the low side more than a wall height under the floor; the pad plan has no step or terrace for a crop block' },
-];
+const KNOWN_OPEN: ReadonlyArray<{ at: string; why: string }> = [];
 export function sweepRegions(regions: readonly RegionId[]): void {
 const cases = casesFor(regions);
 const seenOpen = new Set<string>(), ran = new Set<string>();

@@ -99,6 +99,8 @@ export function makeScene(site: Site, seed: number, label: string): Scene {
   };
   const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region] };
   const sc: Scene = { label, g, site, parcel, access, county, camp, query, bed, pads: new Map() };
+  // (the standing solid runs of this scene's game, as the placement tool's `fenced` sees them)
+  query.fenced = (x, z) => fencedAt(g, x, z);
   return sc;
 }
 
@@ -193,6 +195,16 @@ export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS): n
     n++;
   }
   return n;
+}
+
+/** Is (x, z) within 0.15 u of a drawn solid fence or wall (not a walkway, a wall-top or a tunnel)? */
+function fencedAt(g: GameState, x: number, z: number): boolean {
+  for (const run of g.perimeter) {
+    const d = PERIMETER[run.kind];
+    if (!(d.blocks.people >= 0.5) || d.walkway || d.wallTop || run.pts.length < 2 || /tunnel|bridge|moat|ditch|pipe|cable|drain|underground/.test(run.kind)) continue;
+    if (distToLine(run.pts, x, z) < 0.15) return true;
+  }
+  return false;
 }
 
 /** A drawn solid wall runs through this rect (a hand placement would not put a barn across its own fence). */
