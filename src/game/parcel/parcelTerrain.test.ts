@@ -178,3 +178,27 @@ describe('ParcelTerrain by region', () => {
     });
   });
 });
+
+describe('a pad beside the creek (Overlap 102)', () => {
+  it('its skirt neither fills the channel nor floods the bank: the waterline keeps its natural shape', () => {
+    for (const [region, seed] of [['upper_midwest', 21], ['mountain_west', 21], ['ozarks', 11]] as const) {
+      const t = new ParcelTerrain(seed, { region });
+      const x = 30, zc = t.creek.zAt(x), lvl = t.natural(x, zc - 1.6).h + 0.4;
+      const wet = (zz: number, xx: number) => t.sample(xx, zz).h < t.creek.waterY(xx);
+      const before: boolean[] = [], nat: number[] = [];
+      for (let dx = -3; dx <= 3; dx += 0.5) for (let dz = -3; dz <= 3; dz += 0.1) { before.push(wet(t.creek.zAt(x + dx) + dz, x + dx)); nat.push(t.sample(x + dx, t.creek.zAt(x + dx) + dz).h); }
+      // a pad 1.4 u back from the center line, raised 0.4 u over the bank: its 0.9 u skirt reaches the channel
+      t.setPads([{ x0: x - 1, z0: zc - 3.4, x1: x + 1, z1: zc - 1.4, y: lvl, skirt: 0.9 }]);
+      let i = 0, changed = 0, raised = 0;
+      for (let dx = -3; dx <= 3; dx += 0.5) for (let dz = -3; dz <= 3; dz += 0.1) {
+        const z = t.creek.zAt(x + dx) + dz;
+        if (wet(z, x + dx) !== before[i]) changed++;
+        if (before[i] && t.sample(x + dx, z).h > nat[i] + 1e-9) raised++;
+        i++;
+      }
+      expect(changed, `${region}: cells that flipped between water and bank`).toBe(0);
+      expect(raised, `${region}: channel cells raised`).toBe(0);
+    }
+  });
+});
+

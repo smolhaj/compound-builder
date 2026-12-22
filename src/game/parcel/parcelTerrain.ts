@@ -55,6 +55,9 @@ export interface CreekLine {
   halfWidth: number;
 }
 
+/** How far (u) past the creek's half width a pad's skirt is held to the bank line (see `sample`). */
+const PAD_CREEK_REACH = 1.0, PAD_BANK_KEEP = 0.15, PAD_BANK_EASE = 0.4;   // (together less than the 0.6 u dry bank a building keeps, so the fade never reaches a pad's own footprint)
+
 /** A graded building pad: flat at `y` inside the rect, easing to natural ground over `skirt`. */
 /**
  * A berm (bank of earth, height > 0) or ditch (trench, height < 0) along a
@@ -569,9 +572,19 @@ export class ParcelTerrain {
       const b = cb.bbox;
       if (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) { const r = cb.apply(x, z, s.h); s.h = r.h; if (r.cleared) s.forest = 0; }
     }
+    const hBeforePads = s.h;
+    // a gentle pad's skirt never changes what is water and what is bank, and never stands up as a wall over the water (Overlap 102: a root cellar's earth skirt 2 u from the creek raised the
+    // bank edge and left a sharp V in the waterline): its effect fades out over the bank, nothing within PAD_BANK_KEEP of the channel edge is graded, and channel ground below the water
+    // level is never raised above it nor bank ground cut below it. (A dome's embankment keeps its own cone; domes stay 2.5 u off the water.)
+    let cf = 1, wy = -50, gentle = false;
+    if (this._pads.length) {
+      const c = this.creek, dz = Math.abs(z - c.zAt(x));
+      wy = c.waterY(x);
+      if (wy > -40 && dz < c.halfWidth + PAD_CREEK_REACH) cf = sstep(c.halfWidth + PAD_BANK_KEEP, c.halfWidth + PAD_BANK_KEEP + PAD_BANK_EASE, dz);
+    }
     for (const p of this._pads) {
       let d = Math.hypot(Math.max(p.x0 - x, x - p.x1, 0), Math.max(p.z0 - z, z - p.z1, 0));   // (the distance to the rect: round corners, not a square-cornered ramp)
-      if (d > 0 && !p.slope) d /= 1 + 0.14 * (1 + Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // (a slow wobble in the foot line, so the skirt is not a ruled rectangle: it only ever widens, up to 28 percent, so no bank gets steeper; an embankment pad skips it, since its reach is long and the wobble would scale the grade with the distance; the pad itself stays flat)
+      if (d > 0 && !p.slope) d /= 1 + 0.14 * (1 + Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // (a slow wobble in the foot line, so the skirt is not a ruled rectangle: it only ever widens, up to 28 percent, so no bank gets steeper; an embankment keeps its cone)
       if (d >= p.skirt) continue;
       let k: number;
       if (p.slope) {
@@ -582,10 +595,15 @@ export class ParcelTerrain {
         s.h = h0 + (eased - h0) * fade;
         k = Math.min(1, Math.abs(s.h - h0) / (Math.abs(p.y - h0) + 0.05));
       } else {
-        k = 1 - sstep(0, p.skirt, d);
+        k = (1 - sstep(0, p.skirt, d)) * cf;
         s.h += (p.y - s.h) * k;
+        gentle = true;
       }
       s.forest *= 1 - k;
+    }
+    if (gentle && cf < 1 && s.h !== hBeforePads) {
+      if (hBeforePads < wy) { if (s.h > hBeforePads) s.h = hBeforePads; }
+      else if (s.h < wy + 0.004) s.h = wy + 0.004;
     }
     // (the road's bench and banks come after the pads: a pad's skirt that reaches the road eases into the road's banks, and never re-grades the road itself, which kept its own level)
     const bed = this._bed;
