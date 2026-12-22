@@ -19,9 +19,11 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 try {
   for (let r = 0; r < runs; r++) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); page.setDefaultTimeout(900000);
+    await page.addInitScript(q => { try { localStorage.setItem('cb.quality', q); } catch { /* none */ } }, q);   // (boot AT the tier: no quality switch after boot, so the compile target is the frame's)
     await page.goto(`http://localhost:${port}/?${query}`);
     await page.waitForFunction(() => window.__cb?.qa && window.__grown);
-    await page.evaluate(q => { window.__cb.game.getState().setSpeed(0); window.__cb.store.getState().setQuality(q); }, q);
+    await page.evaluate(q => { window.__cb.game.getState().setSpeed(0); }, q);
+    console.log('quality at boot:', await page.evaluate(() => window.__cb.store.getState().quality));
     // the time of each of the next n frames (ms between frame counts)
     const frames = n => page.evaluate(async n => {
       const f0 = window.__cb.qa.frames, out = []; let last = performance.now();

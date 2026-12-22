@@ -36,6 +36,9 @@ try {
   const poses = {
     air: () => page.evaluate(({ cx, cz }) => { const { cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(cx, 0, cz); cam.yaw = 0.4; cam.pitch = 0.75; cam.radius = 60; }, S),
     mid: () => page.evaluate(({ cx, cz }) => { const { cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(cx, 0, cz + 4); cam.yaw = 0.4; cam.pitch = 0.75; cam.radius = 34; }, S),
+    // wear-heavy close poses (the batch wear table must give each source its own weathering): a year-15 log house and a painted house, eye level, 3 units off the wall
+    logh: () => page.evaluate(() => { const { world, game } = window.__cb, h = game.getState().game.structures.find(s => s.kind === 'log_house'), gr = world.groundAt, ex = h.x + 2.2, ez = h.z + 3.2; window.__cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.5, z: ez, lx: h.x, ly: gr(h.x, h.z) + 0.3, lz: h.z, fov: 60 }; }),
+    paint: () => page.evaluate(() => { const { world, game } = window.__cb, h = game.getState().game.structures.find(s => s.kind === 'cottage') ?? game.getState().game.structures.find(s => s.kind === 'guest_house'), gr = world.groundAt, ex = h.x + 2.2, ez = h.z + 3.2; window.__cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.5, z: ez, lx: h.x, ly: gr(h.x, h.z) + 0.3, lz: h.z, fov: 60 }; }),
     eye: () => page.evaluate(({ x, z }) => { const { world } = window.__cb, gr = world.groundAt, ex = x + 4.2, ez = z + 5.2; window.__cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.5, z: ez, lx: x, ly: gr(x, z) + 0.35, lz: z, fov: 55 }; }, S),
   };
   const shot = async (name) => { await settle(2); const p = `${out}/${name}.png`; await page.screenshot({ path: p }); return p; };
