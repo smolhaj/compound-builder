@@ -34,6 +34,8 @@ const POSE = {
   farm: () => { const { world, cam } = window.__cb, f = world.farms[0]; if (!f) return 'none'; const tx = f.x + Math.cos(f.rot) * 20, tz = f.z + Math.sin(f.rot) * 20; cam.target.set(tx, world.groundAt(tx, tz), tz); cam.radius = 46; cam.pitch = 0.42; cam.yaw = 1.0; return 'ok'; },
   // Farmland 83: eye level at the neighbor's paddock fence, looking along the fence into the home field
   farmeye: () => { const { world, cam } = window.__cb, f = world.farms[0]; if (!f) return 'none'; const c = Math.cos(f.rot), sn = Math.sin(f.rot); const W = (lx, lz) => [f.x + lx * c + lz * sn, f.z - lx * sn + lz * c]; const [ex, ez] = W(10.5, -5.5), [tx, tz] = W(14, 14); cam.placeEye(ex, ez, tx, tz, 0.45); return 'ok'; },
+  // regions112: free pose, view 'at:dx,dz,radius,pitch,yaw' = offset from camp
+  creekeye: () => { const { world, cam } = window.__cb, c = world.camp, cr = world.parcel.creek; if (!world.parcel.hasStream) return 'none'; const x = c.x + 6, z = cr.zAt(x); const [ex, ez] = world.openSpotNear(x - 4, z + 4.5, 0.8); cam.placeEye(ex, ez, x + 8, cr.zAt(x + 8), 0.45); return JSON.stringify({ ax: ex, az: ez, bx: x + 8, bz: cr.zAt(x + 8) }); },
   water: () => { const { world, cam } = window.__cb, c = world.camp, cr = world.parcel.creek; if (!world.parcel.hasStream) return 'none'; const x = c.x + 4, z = cr.zAt(x); cam.target.set(x, world.groundAt(x, z), z); cam.radius = 22; cam.pitch = 0.32; cam.yaw = 0.9; return 'ok'; },
   forest: () => { const { world, cam } = window.__cb, c = world.camp, P = world.parcel; let best = null; for (let r = 30; r < 240 && !best; r += 6) for (let a = 0; a < 6.28; a += 0.2) { const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, f = P.natural(x, z).forest, f2 = P.natural(x + 8 * Math.cos(a), z + 8 * Math.sin(a)).forest; if (f < 0.3 && f2 > 0.45) { best = { x, z, a }; break; } } if (!best) return 'none'; const ca = best.a + Math.PI; const [ex, ez] = world.openSpotNear(best.x + Math.cos(ca) * 12, best.z + Math.sin(ca) * 12, 1.2); cam.placeEye(ex, ez, best.x + Math.cos(best.a) * 10, best.z + Math.sin(best.a) * 10, 0.9); return JSON.stringify({ ax: ex, az: ez, bx: best.x + Math.cos(best.a) * 10, bz: best.z + Math.sin(best.a) * 10 }); },
 };
@@ -50,13 +52,13 @@ try {
       for (const v of views) {
         await page.evaluate(restoreTrees);
         await page.evaluate(h => { const w = window.__cb.world; for (const k of ['sage', 'willow', 'cover']) if (w[k]) w[k].visible = !h.includes(k); }, hide);
-        const r = await page.evaluate(`(${POSE[v].toString()})()`);
+        const r = v.startsWith('at:') ? await page.evaluate(a => { const { world, cam } = window.__cb, c = world.camp; const [dx, dz, rad, pit, yaw] = a; const x = c.x + dx, z = c.z + dz; cam.target.set(x, world.groundAt(x, z), z); cam.radius = rad; cam.pitch = pit; cam.yaw = yaw; return 'ok'; }, v.slice(3).split(':').join(',').split(',').map(Number)) : await page.evaluate(`(${POSE[v].toString()})()`);
         // eye and forest poses: the trunks within 1.6 u of the sight line are hidden for the frame only (a trunk in the lens of a dense wood)
         if (r.startsWith('{')) await page.evaluate(hideTreesNear, { ...JSON.parse(r), r: 1.6 });
         if (r === 'none') { console.log(`${region}-${ln}-${v} SKIP none`); continue; }
         await page.evaluate(q => window.__cb.qa.renderFull(q), quality);
         await page.waitForTimeout(200);
-        const f = `${outDir}/${region}-${ln}-${v}.png`;
+        const f = `${outDir}/${region}-${ln}-${v.replace(/[:,]/g, '_')}.png`;
         await page.screenshot({ path: f }); console.log(f);
       }
     }

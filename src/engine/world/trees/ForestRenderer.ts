@@ -50,8 +50,8 @@ export const FOREST_DECID: Palette = [[0x3a6327, 3], [0x47702c, 3], [0x506f29, 2
 /** Aspen / cottonwood: lighter, yellower summer green (they blaze gold in fall). */
 /** Desert trees: sun-bleached olive juniper, gray-olive mesquite, yellow-green palo verde, blue-green saguaro. */
 export const FOREST_JUNIPER: Palette = [[0x6f7a58, 3], [0x788462, 2], [0x66724f, 2], [0x808a6a, 1]];
-export const FOREST_MESQUITE: Palette = [[0x6b7a46, 3], [0x76854d, 2], [0x62703f, 2]];
-export const FOREST_PALOVERDE: Palette = [[0x9aa646, 3], [0x8d9b3e, 2], [0xa8b252, 2]];
+export const FOREST_MESQUITE: Palette = [[0x5f6c44, 3], [0x69774a, 2], [0x586340, 2]];
+export const FOREST_PALOVERDE: Palette = [[0x8a9444, 3], [0x7f8b3c, 2], [0x969f4c, 2]];
 export const FOREST_SAGUARO: Palette = [[0x4f7048, 3], [0x58794f, 2], [0x466644, 2]];
 export const FOREST_ASPEN: Palette = [[0x5f8a38, 3], [0x6a9040, 2], [0x557f36, 2]];
 
