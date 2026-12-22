@@ -242,12 +242,36 @@ export function patchWear(m: THREE.MeshStandardMaterial, cls: WearClass): void {
   m.customProgramCacheKey = () => `wear:${cls}${vb ? ':v' : ''}${pn ? ':p' : ''}`;
 }
 
+/**
+ * The per-source table of the building batches (one float `aSrc` a vertex indexes it): two RGBA float texels per baked source mesh, the packed wear (texel 2s) and the
+ * origin x, z and pad y of its building (texel 2s + 1). It replaces 28 bytes a vertex (a vec4 + a vec3) with 4. One texture shared by every batch material.
+ */
+export const BATCH_TABLE_W = 1024;
+function makeBatchTable(rows: number): THREE.DataTexture {
+  const t = new THREE.DataTexture(new Float32Array(BATCH_TABLE_W * rows * 4), BATCH_TABLE_W, rows, THREE.RGBAFormat, THREE.FloatType);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return t;
+}
+export const BATCH_TABLE = { value: makeBatchTable(1) };
+/** Make sure the table holds `texels` texels (grows by doubling, keeps what is there); returns its data. */
+export function batchTableEnsure(texels: number): Float32Array {
+  const rows = Math.ceil(texels / BATCH_TABLE_W);
+  const cur = BATCH_TABLE.value;
+  if (cur.image.height >= rows) return cur.image.data as Float32Array;
+  let h = cur.image.height; while (h < rows) h *= 2;
+  const t = makeBatchTable(h);
+  (t.image.data as Float32Array).set(cur.image.data as Float32Array);
+  BATCH_TABLE.value = t; cur.dispose();
+  return t.image.data as Float32Array;
+}
+export function batchTableTouch(): void { BATCH_TABLE.value.needsUpdate = true; }
+
 const _batchOf = new WeakMap<THREE.Material, THREE.Material>();
 const _batchPairs: Array<[THREE.MeshStandardMaterial, THREE.MeshStandardMaterial]> = [];
 /**
  * The copy of a wear material that a building batch draws (game/buildkit/buildingBatch.ts): many buildings baked into one world-space mesh, so the two
- * things the wear shader reads from the object (its height above its pad and its origin, `vWearL.y` and `vBdO`) come from a per-vertex `aBd` = (x, z, pad y)
- * instead, and the look is the same pixel for pixel. The wear itself is a per-vertex `aWear` there (one value per source mesh).
+ * things the wear shader reads from the object (its height above its pad and its origin, `vWearL.y` and `vBdO`) come from a lookup (`aSrc` into
+ * `BATCH_TABLE`: origin x, z, pad y) instead, and the look is the same pixel for pixel. The wear comes from the same table (one value per source mesh).
  */
 export function batchMaterialOf(m: THREE.Material): THREE.Material {
   let c = _batchOf.get(m);
@@ -260,8 +284,12 @@ export function batchMaterialOf(m: THREE.Material): THREE.Material {
   const prev = src.onBeforeCompile;
   c.onBeforeCompile = (sh, r) => {
     prev.call(src, sh, r);
+    sh.uniforms.tBatchTable = BATCH_TABLE;
     sh.vertexShader = sh.vertexShader
-      .replace('attribute vec4 aWear;', 'attribute vec4 aWear;\nattribute vec3 aBd;')
+      .replace('attribute vec4 aWear;', 'attribute float aSrc;\nuniform highp sampler2D tBatchTable;')
+      .replace('vWear = aWear;', `int bt = int( aSrc + 0.5 ) * 2;
+  vWear = texelFetch( tBatchTable, ivec2( bt % ${BATCH_TABLE_W}, bt / ${BATCH_TABLE_W} ), 0 );
+  vec3 aBd = texelFetch( tBatchTable, ivec2( ( bt + 1 ) % ${BATCH_TABLE_W}, ( bt + 1 ) / ${BATCH_TABLE_W} ), 0 ).xyz;`)
       .replace('vWearL = transformed;', 'vWearL = vec3( transformed.x, transformed.y - aBd.z, transformed.z );')
       .replace('vBdO = vec2( modelMatrix[3].x, modelMatrix[3].z );', 'vBdO = aBd.xy;');
   };

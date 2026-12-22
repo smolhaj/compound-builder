@@ -25,5 +25,9 @@ rebuild, a building finishing or going). Wear materials use a copy whose shader 
 so the weathering and tint are the same. Transparent, instanced, moved, animated and x-rayed meshes never go in. `?nobatch` or `world.setBatching(false)` turns it off.
 Below 24 buildings nothing changes (the mountain census is exactly as before).
 
-Cost: a baked copy doubles that geometry in memory (about 1 MB per building), so batches start only where the calls are over budget. Open follow-up:
-a per-source index texture for the wear values (28 bytes a vertex now), glass and other transparent parts.
+Memory, warm-up and the rest of the calls (batch103, 2026-12-22):
+
+- The baked copy no longer carries 28 bytes of wear and origin a vertex: one float `aSrc` indexes a shared float texture (`BATCH_TABLE` in `atmosphere/weathering.ts`, two texels a source: the packed wear, then the origin x, z and pad y; slots are handed out per cell and given back when the cell bakes again or goes). Indexed sources stay indexed. The baked copy of the grown scene went 67.7 MB (2.77 M vertices) to 43.8 MB (2.49 M); what remains is mostly the 12 byte float position, a lowrender-only reading (a drawn game frees the arrays after upload; `scripts/batchHeap.mjs` prints the split).
+- The batch copies of wear materials are linked ahead: each one sits on a hidden one-triangle mesh (`BuildingBatch._warm`) that `renderer.compile` reaches at boot and that the world links with `WorldScene.compileObject` on an idle moment when a new material appears (only that object, not the scene again, which would link a second set of every light-count-keyed program). `scripts/batchHitch.mjs` times the first frames after batching turns on.
+- The cell grid starts at the middle of the place when the batches turn on (a cell edge through the camp split the homestead into two sets of about 70 material meshes), and stays put while they stay on. Retaining walls of a cell merge into one mesh above 8 visible walls (`RetainWalls._merge`; the mountain showcase's five stay as they are).
+- Grown scene at Medium: 1,437 calls without batches, 305 with the first batches, 200 now (Low 192, High 207); shadow casters 192 to 123; the mountain census is unchanged (362 / 362 at Medium, 361 / 362 at High).
