@@ -97,7 +97,7 @@ export function makeScene(site: Site, seed: number, label: string): Scene {
     if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && distToLine(access.driveQ, x, z) < m) return true;
     return Math.hypot(x - access.yard.x, z - access.yard.z) < 0.8 + pad;
   };
-  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region] };
+  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region] };
   const sc: Scene = { label, g, site, parcel, access, county, camp, query, bed, pads: new Map() };
   return sc;
 }
@@ -182,7 +182,7 @@ export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS): n
         for (const rot of [0, 1]) {
           const [sx, sz] = snapCenter(def, home.x + Math.cos(a) * r, home.z + Math.sin(a) * r, rot);
           const pl = placedList();
-          if (siteProblem(def, sx, sz, rot, sc.query, pl) === null && !padClash(def, sx, sz, rot, sc.query.height, pl) && !wallCrosses(sc, rectOf({ kind, x: sx, z: sz, rot }))) { spot = [sx, sz, rot]; break; }
+          if (siteProblem(def, sx, sz, rot, sc.query, pl) === null && !padClash(def, sx, sz, rot, sc.query.height, pl, sc.query.blocked, sc.query.lot) && !wallCrosses(sc, rectOf({ kind, x: sx, z: sz, rot }))) { spot = [sx, sz, rot]; break; }
         }
       }
     }
@@ -410,7 +410,7 @@ export const STEEP_LOTS: ReadonlyArray<{ region: RegionId; kind: Parameters<type
 
 /** The ground the felt layer places on, built from a scene with no THREE (the same questions HomesteadWorld.feltHost answers). */
 export function feltHostOf(sc: Scene): PlaceHost {
-  const onAccess = onAccessOf(sc), farms = planNeighbors(sc.parcel);
+  const onAccess = onAccessOf(sc), farms = planNeighbors(sc.parcel, 3, sc.county.x);
   const surface = () => sc.g.structures.filter(st => !st.unplaced && KIT[st.kind]);
   return {
     size: PARCEL_SIZE, camp: sc.camp, groundAt: sc.parcel.height,

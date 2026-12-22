@@ -3,8 +3,9 @@
  * Pure: HomesteadWorld.siteImprovements calls it with the camp and what is already built, and the headless scene audit (src/sim/sceneAudit.ts) calls it
  * with the same query, so a placement bug found there is the one the player sees.
  */
-import { placementProblem, KIT, type Placed, type SiteQuery } from './kit';
-import { padClash } from './padRules';
+import { placementProblem, footprint, KIT, type Placed, type SiteQuery } from './kit';
+import { padClash, padOf, padOnBlocked } from './padRules';
+import { isUnderground } from './underground';
 
 export function improvementSpots(list: ReadonlyArray<{ id: string; kind: string }>, query: SiteQuery, camp: { x: number; z: number }, placed: Placed[], anchor?: { x: number; z: number }): Record<string, { x: number; z: number; rot: number }> {
   const out: Record<string, { x: number; z: number; rot: number }> = {};
@@ -27,7 +28,9 @@ export function improvementSpots(list: ReadonlyArray<{ id: string; kind: string 
         for (const rot of [0, 1]) {
           if (placementProblem(def, x, z, rot, query, placed)) continue;
           // (two graded pads must not cut into each other at different levels: the septic beside a farmhouse once buried its corner 3 m)
-          if (padClash(def, x, z, rot, query.height, placed)) continue;
+          if (padClash(def, x, z, rot, query.height, placed, undefined, query.lot)) continue;
+          // (the pad the world grades is wider than the yard cell on a walled lot: its apron must not run onto the road's cut or fill, nor the drive or camp)
+          if (query.blocked && !isUnderground(real) && padOnBlocked(padOf(real, x, z, rot, query.height, query.lot)?.rect ?? footprint(real, x, z, rot), query.blocked)) continue;
           // septic behind the house, away from the well
           const d = it.kind === 'septic' && house ? -Math.hypot(x - c.x, z - c.z) * 0.1 + (z > c.z ? 2 : 0) : r;
           if (d < bestD) { bestD = d; best = { x, z, rot }; }

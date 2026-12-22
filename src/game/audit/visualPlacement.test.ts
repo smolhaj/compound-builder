@@ -52,7 +52,7 @@ describe('visual placement gate: seeds the scene audit does not use', () => {
           const placed: Array<{ id: string; kind: string; x: number; z: number; rot: number }> = [];
           for (const p of live) {
             if (!KIT[p.kind]) { bad.push(`${spec.label}: ${p.key} is not a kit piece (${p.kind})`); continue; }
-            const why = siteProblem(KIT[p.kind], p.x, p.z, p.rot, sc.query, placed as never) ?? padClash(KIT[p.kind], p.x, p.z, p.rot, sc.query.height, placed as never) ?? planProblem(sc.g, p.kind);
+            const why = siteProblem(KIT[p.kind], p.x, p.z, p.rot, sc.query, placed as never) ?? padClash(KIT[p.kind], p.x, p.z, p.rot, sc.query.height, placed as never, undefined, sc.query.lot) ?? planProblem(sc.g, p.kind);
             if (why && !/cash|afford|fund|permit/i.test(String(why))) bad.push(`${spec.label}: ${p.key} at ${p.x.toFixed(1)},${p.z.toFixed(1)} fails its site rules: ${why}`);
             const f = footprint(KIT[p.kind], p.x, p.z, p.rot);
             for (const q of placed) { const o = footprint(KIT[q.kind], q.x, q.z, q.rot); if (f.x0 < o.x1 && f.x1 > o.x0 && f.z0 < o.z1 && f.z1 > o.z0) bad.push(`${spec.label}: ${p.key} overlaps ${q.id}`); }
