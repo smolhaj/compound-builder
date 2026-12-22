@@ -27,6 +27,7 @@ import { domeSiteReport, siteSummary } from '../sim/dome/siting';
 import { gradeSquare, gradingLine, isGradedTier } from '../sim/dome/grading';
 import type { SiteWork } from '../store/gameStore';
 import { sentenceName } from '../sim/kindName';
+import { siteProblem as siteKindProblem } from '../sim/site';
 
 /**
  * Build tool: a translucent ghost of the kit piece follows the cursor over
@@ -273,7 +274,9 @@ export class PlacementTool {
       this._snap = padSnap(def, x, z, this._turn, this._site.height, placed, (px, pz) => snapCenter(def, px, pz, this._turn), (px, pz) => siteProblem(def, px, pz, this._turn, this._site, placed) === null, 5, this._site.blocked, this._site.lot);
       clashMsg = clashText(clash, this._snap ? Math.hypot(this._snap[0] - x, this._snap[1] - z) * 6 : null);
     }
-    this._ok = problem === null && !clash && !this._yardRefused;
+    // a hand-dug well needs water within 30 ft: say so while hovering, not only at the click
+    const handDig = def.id === 'well_hand' && problem === null && !clash ? siteKindProblem(useGameStore.getState().game.site, def.id) : null;
+    this._ok = problem === null && !clash && !this._yardRefused && !handDig;
     const fp = footprint(def, x, z, this._turn);
     // a bunker room's ghost hangs at its bunker's floor level, under the see-through ground
     const y = isUnderground(def) ? previewDatum(def, x, z, this._turn, this._site.height, placed) ?? this._site.height(x, z) - DEPTH : def.waterside ? (this._world.parcel.lakeY ?? this._world.parcel.creek.waterY(x)) + 0.02 : this._world.parcel.padHeight(fp.x0, fp.z0, fp.x1, fp.z1);
@@ -284,7 +287,7 @@ export class PlacementTool {
     this._showBunker(def, x, z, problem === null && !clash, placed);
     const m = this._ok ? this._okMat : this._badMat;
     g.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = m; });
-    const why = problem ? PROBLEM_TEXT[problem] : clashMsg ?? (this._yardRefused ? NO_LEVEL_SITE : null);
+    const why = problem ? PROBLEM_TEXT[problem] : clashMsg ?? (this._yardRefused ? NO_LEVEL_SITE : handDig);
     useGameStore.getState().setToolProblem(why);
     // beside the refusal, or in its place on a spot that passes: how the ground reads (good, exposed, shaded); not for pieces that go under or into the ground
     useGameStore.getState().setToolGround(!why && !isUnderground(def) && !def.waterside && def.level !== 'cover' ? groundNote(x, z, this._site) : null);
