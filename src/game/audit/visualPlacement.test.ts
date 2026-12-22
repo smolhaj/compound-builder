@@ -6,9 +6,8 @@
  * nothing overlaps, the planner's drawn fence is a closed loop except at its gates, and it stays on the lot and off the water).
  */
 import { describe, expect, it } from 'vitest';
-import { corpus, makeScene, layStarterCompound, pointMemo, sceneProblems, type SceneSpec } from '../../sim/sceneAudit';
-import { REGION_IDS, type RegionId } from '../../sim/regions';
-import { hasLots, makeLotSite } from '../../sim/lotListing';
+import { corpus, makeScene, layStarterCompound, pointMemo, sceneProblems } from '../../sim/sceneAudit';
+import { REGION_IDS } from '../../sim/regions';
 import { planStarter } from '../../sim/starterCompound';
 import { planProblem } from '../../sim/construction';
 import { KIT, footprint } from '../buildkit/kit';
@@ -16,7 +15,6 @@ import { siteProblem } from '../buildkit/underground';
 import { padClash } from '../buildkit/padRules';
 import type { Pt } from '../../sim/perimeter';
 
-const LOT_KINDS = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'bluff', 'island', 'plateau'] as const;
 /**
  * Findings the gate caught that are LOGGED, not fixed here (docs/VISUAL_QA.md "open findings"): the starter planner tests the house's footprint and
  * the ring of its pad against the road's cut and fill, but the world then grades the pad with the neighbors' levels in play and the apron reaches a
@@ -77,25 +75,5 @@ describe('visual placement gate: seeds the scene audit does not use', () => {
     // (runs after the region cases in this file: they fill seenOpen; a lone run of this case skips)
     if (seenOpen.size === 0) return;
     expect([...KNOWN_OPEN].filter(k => !seenOpen.has(k) && /^(mountain_west|appalachia)#5/.test(k) && regionsRun.has(k.split('#')[0]))).toEqual([]);
-  });
-});
-
-describe('visual placement gate: every lot archetype on every lot-bearing region', () => {
-  const regions = REGION_IDS.filter(hasLots) as RegionId[];
-  it('has regions with lots', () => expect(regions.length).toBeGreaterThan(2));
-  it(`the starter compound lands legally on each of ${LOT_KINDS.length} archetypes at moderate relief in each lot-bearing region`, { timeout: 600_000 }, () => {
-    const bad: string[] = [];
-    let n = 0;
-    for (const region of regions) for (const [i, kind] of LOT_KINDS.entries()) {
-      let site;
-      try { site = makeLotSite({ region, kind, relief: 6, seed: 20 + i }); } catch { continue; }
-      const spec: SceneSpec = { label: `${region} ${kind}`, site, seed: 30 + i };
-      const sc = makeScene(spec.site, spec.seed, spec.label);
-      layStarterCompound(sc);
-      n++;
-      bad.push(...fresh(fmt(sceneProblems(sc))));
-    }
-    expect(n).toBeGreaterThan(regions.length * 3);
-    expect(bad).toEqual([]);
   });
 });

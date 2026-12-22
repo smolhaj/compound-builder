@@ -1,5 +1,5 @@
 /**
- * The shared body of the placement sweep shards (`placementSweepA.test.ts`, `placementSweepB.test.ts`; each a half of the regions, so two workers share the cost). Every region x lot archetype x a spread of seeds, a starter compound and a hamlet laid on the real ground, then the
+ * The shared body of the placement sweep shards (`placementSweepA` to `D.test.ts`; each takes every fourth case of the whole region list, so four workers share the cost evenly: the old halves were 33 and 11 cases). Every region x lot archetype x a spread of seeds, a starter compound and a hamlet laid on the real ground, then the
  * physical-sense checks of `sweepChecks.ts` (roads over water, bridge ends, porch into a neighbor, cliff footprints, shore margin, road under a structure, walls
  * and moats through bodies, trees in crop blocks) plus sceneProblems. SWEEP_REPORT=file appends every row (table before fixing).
  */
@@ -27,7 +27,7 @@ const SHARD = (env('SWEEP_SHARD') ?? '0/1').split('/').map(Number);
 const WORKS_KINDS: readonly string[] = ['boat_dock', 'dome_earthen', 'dome_geodesic'];
 
 interface Case { label: string; build: () => Scene }
-function casesFor(regions: readonly RegionId[]): Case[] {
+function casesFor(regions: readonly RegionId[], part: readonly [number, number]): Case[] {
   const cases: Case[] = [];
 for (const region of regions) for (const seed of SEEDS) {
   listings(seed, region, ANY_WISH, FULL ? 3 : 2, 5_000_000).forEach((site, k) => cases.push({ label: `${region}#${seed}.${k} ${site.lot?.kind ?? 'classic'}`, build: () => makeScene(site, seed, `${region}#${seed}.${k} ${site.lot?.kind ?? 'classic'}`) }));
@@ -36,7 +36,7 @@ for (const region of regions) for (const seed of SEEDS) {
     cases.push({ label: `${region} lot ${kind} s${seed}`, build: () => { const site = makeLotSite({ region, kind, relief: 7, seed: 40 + i + seed }); return makeScene(site, seed, `${region} lot ${kind} s${seed}`); } });
   }
 }
-  return cases.filter((_, i) => i % SHARD[1] === SHARD[0]);
+  return cases.filter((_, i) => i % SHARD[1] === SHARD[0]).filter((_, i) => i % part[1] === part[0]);
 }
 
 /**
@@ -59,8 +59,9 @@ const KNOWN_OPEN_DEFENSE: ReadonlyArray<{ at: string; why: string }> = [
   { at: 'appalachia#4.0 hillside | S wall stands on the rock face', why: 'the core ring runs 16 samples over a rock step at the east edge of the hillside; the ring has no cliff-free outline that clears the hamlet (BACKLOG fort108)' },
 ];
 const KNOWN_OPEN: ReadonlyArray<{ at: string; why: string }> = DEFENSE ? KNOWN_OPEN_DEFENSE : [];
-export function sweepRegions(regions: readonly RegionId[]): void {
-const cases = casesFor(regions);
+/** `part` = [k, n]: this file runs every n-th case from k (the shard files A to D are [0,4] to [3,4]). */
+export function sweepRegions(regions: readonly RegionId[], part: readonly [number, number] = [0, 1]): void {
+const cases = casesFor(regions, part);
 const seenOpen = new Set<string>(), ran = new Set<string>();
 const rows: string[] = [], rows2: string[] = [];
 afterAll(async () => { if (COUNTS && rows2.length) { const mod = 'node:fs'; const fs = await (import(/* @vite-ignore */ mod) as Promise<{ appendFileSync(p: string, d: string): void }>); fs.appendFileSync(COUNTS, rows2.map(r => r + '\n').join('')); } if (REPORT && rows.length) { const mod = 'node:fs'; const fs = await (import(/* @vite-ignore */ mod) as Promise<{ appendFileSync(p: string, d: string): void }>); fs.appendFileSync(REPORT, rows.map(r => r + '\n').join('')); } });
