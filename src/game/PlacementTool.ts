@@ -79,7 +79,8 @@ export class PlacementTool {
       height: (x, z) => _world.parcel.natural(x, z).h,
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
       water: (x, z) => _world.parcel.isCreek(x, z) || _world.stream.depthAt(x, z) > 0,
-      blocked: (x, z) => _world.onCamp(x, z) || _world.onAccess(x, z, 0.1),
+      blocked: (x, z) => _world.onCamp(x, z) || _world.onAccess(x, z, 0.1) || _world.onRoadBed(x, z),
+      get lot() { return !!_world.parcel.lot; },
       lat: REGION_LAT[useGameStore.getState().game.site.region],
       rule: (kind, x, z) => (kind === 'micro_hydro' ? hydroProblem(useGameStore.getState().game, x, z) : isDock(kind) ? dockProblem(useGameStore.getState().game) : null),
     };
@@ -207,7 +208,7 @@ export class PlacementTool {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
         const [sx, sz] = snapCenter(def, x + Math.cos(a) * r, z + Math.sin(a) * r, rot);
-        if (siteProblem(def, sx, sz, rot, this._site, placed) === null && !padClash(def, sx, sz, rot, this._site.height, placed)) return [sx, sz];
+        if (siteProblem(def, sx, sz, rot, this._site, placed) === null && !padClash(def, sx, sz, rot, this._site.height, placed, this._site.blocked, this._site.lot)) return [sx, sz];
       }
     }
     return null;
@@ -242,7 +243,7 @@ export class PlacementTool {
       search: for (const gap of YARD_GAPS) for (const along of YARD_SLIDES) {
         const c = yardBesideDrive(drive, this._at, def.cellsX * 0.25, DRIVE_W, sd, gap, along);
         if (!c) break search;
-        if (siteProblem(def, c.x, c.z, c.rot, this._site, placed0) === null && !padClash(def, c.x, c.z, c.rot, this._site.height, placed0) && this._spurOk(def, c)) { ys = c; break search; }
+        if (siteProblem(def, c.x, c.z, c.rot, this._site, placed0) === null && !padClash(def, c.x, c.z, c.rot, this._site.height, placed0, this._site.blocked, this._site.lot) && this._spurOk(def, c)) { ys = c; break search; }
       }
       if (ys) { x = ys.x; z = ys.z; this._yardRot = ys.rot; }
       else { this._yardRefused = true; }
@@ -263,11 +264,11 @@ export class PlacementTool {
     }
     const problem = siteProblem(def, x, z, this._turn, this._site, placed);
     // (a spot the plain rules allow can still grade a pad into a neighbour's, at another level)
-    const clash = problem === null ? padClash(def, x, z, this._turn, this._site.height, placed) : null;
+    const clash = problem === null ? padClash(def, x, z, this._turn, this._site.height, placed, this._site.blocked, this._site.lot) : null;
     this._snap = null;
     let clashMsg: string | null = null;
     if (clash) {
-      this._snap = padSnap(def, x, z, this._turn, this._site.height, placed, (px, pz) => snapCenter(def, px, pz, this._turn), (px, pz) => siteProblem(def, px, pz, this._turn, this._site, placed) === null);
+      this._snap = padSnap(def, x, z, this._turn, this._site.height, placed, (px, pz) => snapCenter(def, px, pz, this._turn), (px, pz) => siteProblem(def, px, pz, this._turn, this._site, placed) === null, 5, this._site.blocked, this._site.lot);
       clashMsg = clashText(clash, this._snap ? Math.hypot(this._snap[0] - x, this._snap[1] - z) * 6 : null);
     }
     this._ok = problem === null && !clash && !this._yardRefused;
