@@ -143,6 +143,8 @@ export interface Pad {
   skirt: number;
   /** Optional embankment grade (rise over run): the natural ground is held inside a cone of this grade round the pad's level, so the bank is never steeper than it (the smoothstep blend's steepest part is 1.5 times its mean). */
   slope?: number;
+  /** A pad on the drive (the gate garage, the motor court): it is graded after the road's bench, so the lane under it is the pad's level and the bench eases into it over the skirt. */
+  lane?: boolean;
 }
 
 /** A soft max of a and b (k is the width of the join). */
@@ -614,6 +616,13 @@ export class ParcelTerrain {
         s.h = r.h;
         if (r.cleared) s.forest = 0;
       }
+    }
+    // (the gate garage and the motor court stand on the lane itself: the bench is levelled under them and eases back into the road over their skirt)
+    for (const p of this._pads) {
+      if (!p.lane) continue;
+      const d = Math.hypot(Math.max(p.x0 - x, x - p.x1, 0), Math.max(p.z0 - z, z - p.z1, 0));
+      if (d >= p.skirt) continue;
+      s.h += (p.y - s.h) * (1 - sstep(0, p.skirt, d));
     }
     for (const w of this._works) {
       const b = w.bbox!;

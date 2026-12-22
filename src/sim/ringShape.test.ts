@@ -4,7 +4,7 @@ import { GARAGE_W, GATE_GARAGE } from './garage';
 import { DEFAULT_FORTRESS, MAX_TOWERS, coreRect, layFortress, planFortress } from './fortress';
 import { PERIMETER, type Pt } from './perimeter';
 import { yardRings, insideRing } from './compounds';
-import { avoidRects, cornersOf, fillOf, flattenAt, gatePoint, pointInPolygon, polygonArea, regionFromPolygon, ringPolygon, selfIntersects, STEEP, type RingShape } from './ringShape';
+import { avoidRects, outlineCuts, cornersOf, fillOf, flattenAt, gatePoint, pointInPolygon, polygonArea, regionFromPolygon, ringPolygon, selfIntersects, STEEP, type RingShape } from './ringShape';
 import { BLUEPRINTS } from './blueprints';
 import { TOWERS } from './towers';
 import { CELL } from '../game/buildkit/kit';
@@ -183,5 +183,16 @@ describe('a wall that goes round what is already built (avoidRects)', () => {
       expect(cuts(p, b), sh).toBe(false);
       expect(selfIntersects(p), sh).toBe(false);
     }
+  });
+});
+
+describe('avoidRects in a dense hamlet (Fort 108)', () => {
+  it('comes back with a bounded outline when many overlapping boxes crowd the line, and outlineCuts says when it still cuts one', () => {
+    const poly: Pt[] = [[0, 0], [30, 0], [30, 30], [0, 30]];
+    const boxes = Array.from({ length: 40 }, (_, i) => { const x = 4 + (i * 7) % 22, z = 4 + (i * 11) % 22; return { x0: x, z0: z, x1: x + 2.5, z1: z + 2 }; });
+    const out = avoidRects(poly, boxes);
+    expect(out.length).toBeLessThan(60 + 12 * boxes.length + 1);
+    expect(outlineCuts([[0, 0], [10, 0], [10, 10], [0, 10]], [{ x0: 4, z0: 4, x1: 6, z1: 6 }])).toBe(false);
+    expect(outlineCuts([[0, 0], [10, 0], [10, 10], [0, 10]], [{ x0: 9, z0: 4, x1: 12, z1: 6 }])).toBe(true);
   });
 });
