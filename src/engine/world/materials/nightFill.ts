@@ -40,3 +40,8 @@ export function addNightFill(mat: THREE.MeshStandardMaterial, night: { value: nu
   mat.customProgramCacheKey = () => `${key()}-nfu`;
   return mat;
 }
+
+/** The unbuilt drive's two-track (a thin dark-brown ribbon, albedo about 0.05) takes a multiple of the floor so it reads as a dark-brown track at night, not a black line. */
+export const TRACK_NIGHT_FILL = 4;
+/** Road surfaces (gravel, caliche, asphalt, dirt): the floor at about the vegetation's own strength (3 times it printed a gravel drive pale blue), so a drive reads as a dark road under the moon, not a black cut. */
+export const ROAD_NIGHT_FILL = 1.2;

@@ -63,8 +63,6 @@ function stairGaps(run: WallRun, stairs: readonly WallStair[]): Array<[number, n
  * shows its courses, still darker than the coping.
  */
 const LIFT = 1.75;
-/** The coping and the tread slabs, lit from above, were already pale: lifted less so they stay lighter than the face under them. */
-const COPING_LIFT = 1.4;
 const stone = (r: () => number, low: number): THREE.Color => {
   const c = stoneBase(r, low);
   const hsl = { h: 0, s: 0, l: 0 };
@@ -72,6 +70,20 @@ const stone = (r: () => number, low: number): THREE.Color => {
   // greener and a little richer than the first warm gray: in full sun the lifted stone read pale gray beside a dark cabin and a green hill
   return c.setHSL(hsl.h + 0.035, Math.min(0.4, hsl.s * 1.35 + 0.02), Math.min(0.5, hsl.l * LIFT));
 };
+/**
+ * One coping slab, stair tread or landing flag. They were one flat gray (hsl .09 .05 .27, the coping's) on every step: planks on the slope, and at night, lit square from above by the
+ * moon, the brightest thing on the ground. Now a quarried-stone mix (warm sandstone, gray granite, a worn pale flag, a damp mossy one, a rust-stained one), a little darker
+ * than the coping and each with its own value, so a flight reads as laid stone and sits with the wall's own face at night.
+ */
+export function treadColor(r: () => number): THREE.Color {
+  const t = r(), c = new THREE.Color();
+  if (t < 0.18) c.setHSL(0.2 + 0.04 * r(), 0.14 + 0.08 * r(), 0.11 + 0.04 * r());                 // damp, mossy
+  else if (t < 0.34) c.setHSL(0.05 + 0.02 * r(), 0.2 + 0.1 * r(), 0.14 + 0.05 * r());             // rust-stained
+  else if (t < 0.62) c.setHSL(0.09 + 0.02 * r(), 0.14 + 0.08 * r(), 0.17 + 0.06 * r());           // warm sandstone
+  else if (t < 0.88) c.setHSL(0.1 + 0.05 * r(), 0.04 + 0.05 * r(), 0.15 + 0.07 * r());            // gray granite
+  else c.setHSL(0.1, 0.05, 0.22 + 0.04 * r());                                                    // a worn pale flag
+  return c;
+}
 const stoneBase = (r: () => number, low: number): THREE.Color => {
   const c = new THREE.Color();
   // warm gray-buff fieldstone; the foot is darker and greener (damp, moss), now and then a rust-stained or pale block
@@ -97,7 +109,7 @@ function stairParts(parts: THREE.BufferGeometry[], s: WallStair, ground: Ground,
     const low = Math.min(gy, T - 0.03) - 0.03;
     // riser block, the tread slab on it, a cheek stone at each side stepping up with the flight
     box(parts, cx, (low + T - 0.016) / 2, cz, ld, T - 0.016 - low, W - 0.012, yaw, stone(r, 0.6));
-    box(parts, cx, T - 0.008, cz, ld + 0.008, 0.016, W, yaw, new THREE.Color().setHSL(0.09, 0.05, (0.19 + 0.05 * r()) * COPING_LIFT));
+    box(parts, cx, T - 0.008, cz, ld + 0.008, 0.016, W, yaw, treadColor(r));
     for (const sg of [-1, 1]) box(parts, cx + px * sg * (W / 2 + RW.CHEEK / 2), (low + T + 0.03) / 2, cz + pz * sg * (W / 2 + RW.CHEEK / 2), ld, T + 0.03 - low, RW.CHEEK, yaw, stone(r, 0.3));
   }
 }
@@ -111,7 +123,7 @@ function landingParts(parts: THREE.BufferGeometry[], s: WallStair, r: () => numb
   if (!(s.cut && L > 0.02)) return;
   const yaw = Math.atan2(-s.dz, s.dx), W = RW.STAIR_W, d0 = s.len - 0.004, n = Math.max(1, Math.round(L / 0.16)), ld = (L + 0.004) / n;
   for (let q = 0; q < n; q++) {
-    const dm = d0 + ld * (q + 0.5), c = new THREE.Color().setHSL(0.09, 0.05, (0.19 + 0.05 * r()) * COPING_LIFT);
+    const dm = d0 + ld * (q + 0.5), c = treadColor(r);
     box(parts, s.x + s.dx * dm, s.footY - 0.012, s.z + s.dz * dm, ld - 0.006, 0.04, W - 0.01, yaw, c);
   }
 }
@@ -202,7 +214,7 @@ function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun,
       let dd = 0;   // (leaning back from the same base as the courses: from the plan's foot it would stand proud of them wherever the footing went deeper)
       const dc = cut ? (face - 0.015 + backCut) / 2 : (face + 0.015 + backFill) / 2;
       dd = cut ? backCut - face + 0.015 : face + 0.015 - backFill;
-      box(parts, ox + tx * sc + nx * dc, top + COPING_T / 2 - 0.002, oz + tz * sc + nz * dc, (s1 - s0) - 0.004, COPING_T, dd, yaw0, new THREE.Color().setHSL(0.1, 0.03, (0.17 + 0.06 * r()) * COPING_LIFT));
+      box(parts, ox + tx * sc + nx * dc, top + COPING_T / 2 - 0.002, oz + tz * sc + nz * dc, (s1 - s0) - 0.004, COPING_T, dd, yaw0, treadColor(r));
     }
     // weep holes: a dark square low in the face every couple of metres, with a lip of drain pipe
     const nh = Math.floor((b - a) / 0.4);
@@ -236,7 +248,7 @@ function leanSlab(parts: THREE.BufferGeometry[], cx: number, y0: number, cz: num
 /** The far version of one stretch: a battered slab per sample pair and a coping line. */
 function stretchFar(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, ground: Ground): void {
   const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], yaw0 = Math.atan2(-tz, tx);
-  const c = new THREE.Color().setHSL(0.08, 0.08, 0.12 * LIFT), cc = new THREE.Color().setHSL(0.09, 0.05, 0.19 * COPING_LIFT);
+  const c = new THREE.Color().setHSL(0.08, 0.08, 0.12 * LIFT), cc = new THREE.Color().setHSL(0.09, 0.09, 0.17);   // (the near coping's mean tone: a flat gray copy of it far away read as a pale ribbon)
   const gaps = stairGaps(run, plan.stairs), [ox, oz] = run.pts[0];
   const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
   for (let i = i0; i < i1; i++) {
@@ -300,7 +312,7 @@ interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; gsi
 export class RetainWallLayer {
   readonly group = new THREE.Group();
   private readonly _walls = new Map<string, WallEntry>();
-  private readonly _mat = addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), 0.4), VEG_NIGHT, 3);   // (the moon fill: a cut or fill face in the lee of the moon printed pure black, so a house on a pad read as floating on a black slab)   // (the day-lifted stone and the pale tread slabs printed bright blue-gray beside the dark cabin at night)
+  private readonly _mat = addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), 0.62), VEG_NIGHT, 3);   // (the moon fill: a cut or fill face in the lee of the moon printed pure black, so a house on a pad read as floating on a black slab)   // (the day-lifted stone and the pale tread slabs printed bright blue-gray beside the dark cabin at night)
   /** Counts up when a wall is added, removed or finishes (the people's routes and the trails plan again). */
   version = 0;
   private _clock = 0;

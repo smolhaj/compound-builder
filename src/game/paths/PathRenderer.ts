@@ -13,6 +13,9 @@ import type { Quality } from '../../engine/world/WorldScene';
 import { PATH_WIDTH, type PathSurface } from '../../sim/paths';
 import type { PathNetwork, Trail } from './pathNet';
 import { stairRuns, stairWanted } from './walkRoute';
+import { addNightFill } from '../../engine/world/materials/nightFill';
+import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
+import { registerNightDim } from '../buildkit/nightDim';
 import { boardGeometry, h2, laidRibbon, patchGeometry, skirtGeometry, stairGeometry, stoneGeometry, wornRibbons, type SkirtRect } from './pathGeometry';
 
 type Ground = (x: number, z: number) => number;
@@ -162,6 +165,8 @@ export class PathRenderer {
     if (have) return have;
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, color, roughness: rough, metalness: 0 });
     m.defines = { [define]: '' };
+    // laid stone (stairs, stepping stones) takes the retaining wall's night treatment: it printed as the brightest thing on the ground, lit square from above by the moon
+    if (name === 'stairs' || name === 'stones') addNightFill(registerNightDim(m, 0.6), VEG_NIGHT, 3);
     this._mats.set(name, m);
     return m;
   }

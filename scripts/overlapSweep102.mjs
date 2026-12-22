@@ -48,6 +48,8 @@ try {
     await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 600000 });
     await page.evaluate(q => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setQuality(q); window.__cb.qa.hideHud?.(true); const s = store.getState(); s.setWeatherMode('clear'); }, quality);
     await page.evaluate(() => { window.__farmPose = i => { const { world, cam } = window.__cb, f = world.farms[i]; if (!f) return 'none'; cam.target.set(f.x, world.groundAt(f.x, f.z), f.z); cam.radius = 48; cam.pitch = 1.0; cam.yaw = 0.5; return 'ok'; }; });
+    // the lake's ice follows the sim calendar, not the season override: put the clock on the look's day (default 200, July) so a summer frame has an open lake
+    await page.evaluate(doy => { const G = window.__cb.game, g = structuredClone(G.getState().game); g.clock.t = 2 * 365 + (((doy - g.clock.startDoy) % 365) + 365) % 365 + 0.5; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24)); G.setState({ game: g }); window.__cb.world.lakes?.setIce(-1); }, Number(opt('--doy', 200)));  // (setIce(-1): the drawn ice snaps to the new date instead of thawing over minutes)
     const tag = `${region}-s${seed}`;
     if (grown) {
       const res = await page.evaluate(async list => {
@@ -83,7 +85,9 @@ try {
       if (r === 'none') { console.log(`${tag}-${v} SKIP`); continue; }
       for (const L of looks) {
         await page.evaluate(L => { const s = window.__cb.store.getState(); s.setSeasonMode(L.se); s.setTimeOfDay(L.h); s.setWeatherMode(L.w); }, L);
-        await page.waitForTimeout(300);
+        // the drawn season eases for about 30 frames after an override (a single renderFull showed half-melted snow and an ice lake in July): run them first
+        await page.evaluate(() => { window.__f0 = window.__cb.qa.frames; });
+        await page.waitForFunction(() => window.__cb.qa.frames >= window.__f0 + 60, null, { polling: 100 });
         await page.evaluate(q => window.__cb.qa.renderFull(q), quality);
         await page.waitForTimeout(200);
         const f = `${outDir}/${tag}-${v}-${L.n}.png`;
