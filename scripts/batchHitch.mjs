@@ -30,12 +30,19 @@ try {
     }, n);
     const before = await frames(8);   // (the programs and uploads of the unbatched scene are done)
     const nb = () => page.evaluate(() => { const ps = window.__cb.world._ws.renderer.info.programs ?? []; return `${ps.length} (${ps.filter(p => /batch/.test(p.cacheKey)).length} batch)`; });
+    const keys0 = await page.evaluate(() => (window.__cb.world._ws.renderer.info.programs ?? []).map(p => p.cacheKey));
     const p0 = await nb();
     await page.evaluate(() => window.__cb.world.setBatching(true));
     const bake = await frames(6);
     const after = await frames(4);
     const res = { batch: await page.evaluate(() => window.__cb.world.batchStats()), programs: await nb() };
     console.log(`run ${r + 1}: unbatched ${JSON.stringify(before.slice(-4))} | first frames after batching on ${JSON.stringify(bake)} | settled ${JSON.stringify(after)} | programs before ${p0} | ${JSON.stringify(res)}`);
+    if (opt('--diff', '0') === '1') {
+      const keys1 = await page.evaluate(() => (window.__cb.world._ws.renderer.info.programs ?? []).map(p => p.cacheKey));
+      const old = new Set(keys0), fresh = keys1.filter(k => !old.has(k) && /batch/.test(k)), oldB = keys0.filter(k => /batch/.test(k));
+      const tok = k => new Set(k.split(','));
+      for (const k of fresh.slice(0, 3)) { const t = tok(k); let best = null, bd = 1e9; for (const o of oldB) { const u = tok(o); let d = 0; for (const x of t) if (!u.has(x)) d++; for (const x of u) if (!t.has(x)) d++; if (d < bd) { bd = d; best = u; } } console.log('NEW key differs from nearest warmed by', bd, 'tokens: only-new', [...t].filter(x => !best?.has(x)).join(' '), '| only-warmed', [...(best ?? [])].filter(x => !t.has(x)).join(' ')); }
+    }
     await page.close();
   }
 } finally { await browser.close(); srv.kill(); }

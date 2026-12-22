@@ -192,10 +192,15 @@ export class BuildingBatch {
       if (!it.wear || this._warmed.has(it.mat)) continue;
       this._warmed.add(it.mat);
       if (!this._warmGroup) { this._warmGroup = new THREE.Group(); this._warmGroup.name = 'batch_warm'; this._warmGroup.visible = false; this.group.add(this._warmGroup); }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+      // the same attribute set (names, sizes, types) as a real baked copy of this material, three vertices long: the program is keyed on them (vertex colors, uv)
+      const g = new THREE.BufferGeometry(), src = it.m.geometry;
+      for (const k of Object.keys(src.attributes)) {
+        if (k === 'aWear') continue;
+        const a = src.attributes[k] as THREE.BufferAttribute;
+        g.setAttribute(k, new THREE.BufferAttribute(new (a.array.constructor as new (n: number) => Float32Array)(3 * a.itemSize), a.itemSize, a.normalized));
+      }
       g.setAttribute('aSrc', new THREE.BufferAttribute(new Float32Array(3), 1));
+      if (src.index) g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1));
       const m = new THREE.Mesh(g, batchMaterialOf(it.mat)); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.name = 'bldg_batch_warm';
       this._warmGroup.add(m); added = true;
     }
