@@ -6,6 +6,8 @@
  *   B  buildings: the porch or the eaves reaching a neighbor, a footprint on a cliff, on the shore margin, within the road's own width
  *   W  walls, moats and fences through bodies, a moat across a road
  *   T  trees (the scene's own plan) in a field, a bed, an orchard, water, on the road
+ *   RW retaining walls (the pad plans the world draws) on a road, in water; D docks and piers against the shore; DM domes' pads against water, roads, buildings
+ *   TP tunnel portals (the two ends of a bore) in water, in a building, on a road; N neighbors' farmsteads against the player's lot and the county road
  * `sweepScene` returns rows (check, what, detail); a row is a defect unless `SWEEP_OK` names it with a reason.
  */
 import { KIT, footprint } from '../buildkit/kit';
@@ -16,6 +18,10 @@ import { PERIMETER } from '../../sim/perimeter';
 import { solidSegments } from '../../sim/showcase';
 import { roadPlanFor, countyGapsFor } from '../../sim/roadState';
 import { planParcelTrees } from '../parcel/parcelTrees';
+import { PARCEL_SIZE } from '../parcel/parcelTerrain';
+import { planNeighbors, FARM_ROAD_CLEAR } from '../region/neighbors';
+import { RW, wallAt } from '../../sim/retainPlan';
+import { ownsAt } from '../../sim/land';
 import type { Rect } from '../../sim/land';
 import type { Scene } from '../../sim/sceneAudit';
 import type { StructureKind } from '../../sim/roadPlan';
@@ -193,12 +199,82 @@ function treeRows(sc: Scene, out: SweepRow[]): void {
   if (nRoad) out.push({ check: 'T3', what: 'tree on the county road', detail: `${nRoad}, first ${er}` });
 }
 
+const BORE = /tunnel/;
+
+/** Retaining walls on roads and in water; piers on the shore; domes' graded pads; tunnel portals; neighbors' yards (Place 106). */
+function worksRows(sc: Scene, out: SweepRow[]): void {
+  const { g } = sc;
+  const county = countyLine(sc);
+  const nm = (st: { kind: string; id: string }) => `${st.kind} ${st.id}`;
+  // retaining walls: the slab of every walled pad (the plan the world draws) on the drive or the county road, or standing in open water
+  for (const [id, sp] of sc.pads) {
+    const w = sp.wall;
+    if (!w || !w.runs.length) continue;
+    const r = grow(w.rect, 0.1), nx = Math.min(60, Math.ceil((r.x1 - r.x0) / 0.15)), nz = Math.min(60, Math.ceil((r.z1 - r.z0) / 0.15));
+    let road: Pt | null = null, wet: Pt | null = null;
+    for (let i = 0; i <= nx && !(road && wet); i++) for (let j = 0; j <= nz; j++) {
+      const x = r.x0 + (r.x1 - r.x0) * i / nx, z = r.z0 + (r.z1 - r.z0) * j / nz;
+      if (wallAt(w, x, z, 0) < RW.MIN_H) continue;
+      if (!road && (distToLine(sc.access.drive, x, z) < DRIVE_W / 2 || distToLine(county, x, z) < ROAD_W / 2)) road = [x, z];
+      if (!wet && wetDepth(sc, x, z) > WET_DEPTH) wet = [x, z];
+    }
+    const who = g.structures.find(st => st.id === id);
+    if (road) out.push({ check: 'RW1', what: 'retaining wall stands on a road', detail: `${who ? nm(who) : id} near ${at(road[0], road[1])}` });
+    if (wet) out.push({ check: 'RW2', what: 'retaining wall stands in open water', detail: `${who ? nm(who) : id} near ${at(wet[0], wet[1])}` });
+  }
+  // piers: part of the deck over water and the landward end on dry ground
+  for (const st of g.structures) {
+    const def = KIT[st.kind];
+    if (st.unplaced || !def?.waterside) continue;
+    const body = rectOf(st, false);
+    let wetN = 0, n = 0;
+    for (const [x, z] of samples(body, 8)) { n++; if (sc.parcel.isCreek(x, z)) wetN++; }   // (the site's own wet test: the creek, the lot's lake and the region's water)
+    let shore = false;
+    for (const [x, z] of samples(grow(body, 1.0), 12)) if (!inRect(body, x, z) && !sc.parcel.isCreek(x, z)) { shore = true; break; }
+    if (wetN === 0) out.push({ check: 'D1', what: 'pier stands on dry land', detail: `${nm(st)} at ${at(st.x, st.z)}` });
+    else if (!shore) out.push({ check: 'D2', what: 'pier does not reach the shore', detail: `${nm(st)} at ${at(st.x, st.z)} (${wetN}/${n} wet)` });
+  }
+  // domes: the graded pad (with the plant yard's ring) off water, roads and other roofed buildings
+  const roofed = g.structures.filter(st => !st.unplaced && KIT[st.kind] && !GROUND.test(st.kind) && !isUnderground(KIT[st.kind]) && !/^dome_/.test(st.kind));
+  for (const st of g.structures) {
+    if (st.unplaced || !/^dome_/.test(st.kind)) continue;
+    const pad = sc.pads.get(st.id)?.pad;
+    if (!pad) continue;
+    const r: Rect = { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1 };
+    let wet: Pt | null = null, road: Pt | null = null;
+    for (const [x, z] of samples(r, 12)) { if (!wet && wetDepth(sc, x, z) > WET_DEPTH) wet = [x, z]; if (!road && (distToLine(sc.access.drive, x, z) < DRIVE_W / 2 || distToLine(county, x, z) < ROAD_W / 2)) road = [x, z]; }
+    if (wet) out.push({ check: 'DM1', what: 'dome pad stands in open water', detail: `${nm(st)} near ${at(wet[0], wet[1])}` });
+    if (road) out.push({ check: 'DM2', what: 'dome pad stands on a road', detail: `${nm(st)} near ${at(road[0], road[1])}` });
+    for (const o of roofed) if (overlap(r, rectOf(o, false), 0.05)) out.push({ check: 'DM3', what: 'dome pad runs under a building', detail: `${nm(st)} and ${nm(o)}` });
+  }
+  // tunnel portals: the two ends of a bore, in water, inside a building, on a road
+  const bodies = g.structures.filter(st => !st.unplaced && KIT[st.kind] && !GROUND.test(st.kind) && !isUnderground(KIT[st.kind])).map(st => ({ st, r: rectOf(st, false) }));
+  for (const run of g.perimeter) {
+    if (!BORE.test(run.kind) || run.pts.length < 2) continue;
+    for (const [i, p] of [[0, run.pts[0]], [1, run.pts[run.pts.length - 1]]] as const) {
+      if (wetDepth(sc, p[0], p[1]) > WET_DEPTH) out.push({ check: 'TP1', what: 'tunnel portal stands in open water', detail: `${run.kind} ${run.id} end ${i} at ${at(p[0], p[1])}` });
+      const b = bodies.find(o => inRect(o.r, p[0], p[1], 0.05));
+      if (b) out.push({ check: 'TP2', what: 'tunnel portal stands in a building', detail: `${run.kind} ${run.id} end ${i} in ${nm(b.st)}` });
+      if (distToLine(sc.access.drive, p[0], p[1]) < DRIVE_W / 2 || distToLine(county, p[0], p[1]) < ROAD_W / 2) out.push({ check: 'TP3', what: 'tunnel portal opens on a road surface', detail: `${run.kind} ${run.id} end ${i} at ${at(p[0], p[1])}` });
+    }
+  }
+  // neighbors: a farmstead's yard (about 22 u across) clear of the player's lot, the county road and open water
+  for (const f of planNeighbors(sc.parcel, 3, z => sc.county.x(z))) {
+    const yard: Rect = { x0: f.x - 11, z0: f.z - 11, x1: f.x + 11, z1: f.z + 11 };
+    for (const [x, z] of samples(yard, 8)) {
+      if (x > 0 && x < PARCEL_SIZE && z > 0 && z < PARCEL_SIZE && ownsAt(g, x, z)) { out.push({ check: 'N1', what: "neighbor's yard runs onto the player's land", detail: `farm at ${at(f.x, f.z)}, sample ${at(x, z)}` }); break; }
+    }
+    if (distToLine(county, f.x, f.z) < FARM_ROAD_CLEAR - 3) out.push({ check: 'N2', what: "neighbor's farmstead stands on the county road", detail: `farm at ${at(f.x, f.z)}` });
+  }
+}
+
 /** Every sweep check on a scene whose compound is laid (call `gradeAll` first so the pads are in the ground). */
 export function sweepScene(sc: Scene, opts: { trees?: boolean } = {}): SweepRow[] {
   const out: SweepRow[] = [];
   roadRows(sc, out);
   buildingRows(sc, out);
   wallRows(sc, out);
+  worksRows(sc, out);
   if (opts.trees !== false) treeRows(sc, out);
   return out.filter(r => !SWEEP_OK.some(o => o.match.test(`${r.what} | ${r.detail}`)));
 }

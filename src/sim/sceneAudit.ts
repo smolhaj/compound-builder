@@ -30,11 +30,13 @@ import { applyForPermit } from './paperwork';
 import { permitAffordable } from './spendGuard';
 import { stampHighGround } from './towers';
 import { planStarter } from './starterCompound';
+import { layFortress, planFortress } from './fortress';
+import { routeProblem } from './terrainFx';
 import { layPropertyWall } from './propertyWall';
 import { RW, wallAt, type Rect } from './retainPlan';
 import { integrationProblems, slopeOf, solidSegments, type Problem } from './showcase';
-import { PERIMETER, type PerimeterRun } from './perimeter';
-import { ungatedCrossings } from './roadGate';
+import { PERIMETER, planRun, type PerimeterRun } from './perimeter';
+import { cutRoadGates, ungatedCrossings } from './roadGate';
 import { lengthText } from './units';
 import { planParcelTrees } from '../game/parcel/parcelTrees';
 import { planNeighbors } from '../game/region/neighbors';
@@ -101,6 +103,7 @@ export function makeScene(site: Site, seed: number, label: string): Scene {
   const sc: Scene = { label, g, site, parcel, access, county, camp, query, bed, pads: new Map() };
   // (the standing solid runs of this scene's game, as the placement tool's `fenced` sees them)
   query.fenced = (x, z) => fencedAt(g, x, z);
+  query.roadway = (x, z) => onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z);
   return sc;
 }
 
@@ -163,11 +166,38 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
   return n;
 }
 
+/**
+ * Defenses of a grown place on this ground (Place 106): the fortress (stone wall, towers, gate garage, motor court, a second ring with a sally port) and a moat round the core, then the road gates the
+ * game cuts where the drive meets them (a gate in the wall, a bridge or causeway over the moat). Each piece goes through the same planner and route rule the player's tool uses; what the rule
+ * refuses is not laid. Returns the number of runs and structures laid.
+ */
+export function layDefenses(sc: Scene, opts: { moat?: boolean } = {}): number {
+  const { g } = sc;
+  g.money += 2_000_000;
+  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
+  let n = 0;
+  try {
+    const plan = planFortress(g, geo, { scope: 'core', towers: 4, towerKind: 'watchtower_wood', passage: false, rings: 2, ringWall: 'stone_wall', ringSally: true, motorCourt: true, wall: 'stone_wall' });
+    const r = layFortress(g, plan);
+    n += r.runs + r.structures;
+  } catch { /* a place the planner cannot ring lays nothing */ }
+  if (opts.moat !== false) {
+    const rects = g.structures.filter(st => !st.unplaced && KIT[st.kind] && !isUnderground(KIT[st.kind])).map(st => footprint(KIT[st.kind], st.x, st.z, st.rot));
+    if (rects.length) {
+      const m = 5, x0 = Math.min(...rects.map(r => r.x0)) - m, x1 = Math.max(...rects.map(r => r.x1)) + m, z0 = Math.min(...rects.map(r => r.z0)) - m, z1 = Math.max(...rects.map(r => r.z1)) + m;
+      const pts: Pt[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+      if (!routeProblem(g, 'moat', pts) && pts.every(([x, z]) => ownsAt(g, x, z))) { planRun(g, 'moat', pts, [], 0, true); n++; }
+    }
+  }
+  cutRoadGates(g, sc.access.drive, true);
+  return n;
+}
+
 /** Pieces a growing homestead adds round the house, tried in this order at the nearest legal spot (hamlet scale). */
 export const HAMLET_KINDS: readonly string[] = ['barn', 'workshop', 'guest_house', 'chicken_coop', 'greenhouse', 'orchard', 'cistern', 'water_tower', 'solar_array', 'generator_shed', 'sheep_barn', 'cottage', 'metal_garage', 'forge', 'root_cellar', 'field', 'garden', 'timber_cabin', 'moms_house', 'apiary', 'wood_oven', 'barnyard', 'greenhouse_heated', 'battery_shed'];
 
 /** Add hamlet-scale pieces: each at the nearest spot the placement rules (and the graded-pad clash rule) allow, as a hand placement would find. */
-export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS): number {
+export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS, opts: { clear?: number } = {}): number {
   const { g } = sc;
   const home = g.structures.find(s => (KIT[s.kind]?.sleeps ?? 0) > 0) ?? { x: sc.camp.x, z: sc.camp.z };
   const placedList = (): Placed[] => g.structures.filter(s => !s.unplaced).map(s => ({ id: s.id, kind: s.kind, x: s.x, z: s.z, rot: s.rot }));
@@ -184,7 +214,7 @@ export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS): n
         for (const rot of [0, 1]) {
           const [sx, sz] = snapCenter(def, home.x + Math.cos(a) * r, home.z + Math.sin(a) * r, rot);
           const pl = placedList();
-          if (siteProblem(def, sx, sz, rot, sc.query, pl) === null && !padClash(def, sx, sz, rot, sc.query.height, pl, sc.query.blocked, sc.query.lot) && !wallCrosses(sc, rectOf({ kind, x: sx, z: sz, rot }))) { spot = [sx, sz, rot]; break; }
+          if (siteProblem(def, sx, sz, rot, sc.query, pl) === null && !padClash(def, sx, sz, rot, sc.query.height, pl, sc.query.blocked, sc.query.lot) && !wallCrosses(sc, rectOf({ kind, x: sx, z: sz, rot })) && (opts.clear === undefined || clearOf(sc, kind, sx, sz, rot, opts.clear))) { spot = [sx, sz, rot]; break; }
         }
       }
     }
@@ -195,6 +225,19 @@ export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS): n
     n++;
   }
   return n;
+}
+
+/** A dome (or any piece that covers ground) laid with `m` u of clear ground: no other structure, wall run or the camp within its shell square. */
+function clearOf(sc: Scene, kind: string, x: number, z: number, rot: number, m: number): boolean {
+  const r = rectOf({ kind, x, z, rot }), big = { x0: r.x0 - m, z0: r.z0 - m, x1: r.x1 + m, z1: r.z1 + m };
+  if (inRect(big, sc.camp.x, sc.camp.z)) return false;
+  for (const st of sc.g.structures) if (!st.unplaced && KIT[st.kind] && overlap(rectOf(st), big, 0)) return false;
+  for (const run of sc.g.perimeter) { if (run.pts.length < 2) continue; for (const p of run.pts) if (inRect(big, p[0], p[1])) return false; }
+  return !wallCrossesAny(sc, big);
+}
+function wallCrossesAny(sc: Scene, r: Rect): boolean {
+  for (const run of sc.g.perimeter) for (let i = 1; i < run.pts.length; i++) if (segHitsRectLocal(run.pts[i - 1], run.pts[i], r, 0)) return true;
+  return false;
 }
 
 /** Is (x, z) within 0.15 u of a drawn solid fence or wall (not a walkway, a wall-top or a tunnel)? */

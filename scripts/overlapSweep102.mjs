@@ -1,5 +1,5 @@
 /**
- * Overlap sweep 102: per region and seed, a grown compound (the late kinds staked through the real placement tool, then finished) and aerial / eye frames
+ * Overlap sweep 102 (Place 106 adds `--age 5|10|15`): per region and seed, a grown compound (the late kinds staked through the real placement tool, then finished) and aerial / eye frames
  * hunting roads, water, buildings, fences, fields and props that overlap. Also dumps pure-number probes (drive vs creek, camp vs water) as JSON lines.
  *   flock /tmp/cb.lock node scripts/overlapSweep101.mjs --regions pnw,plains --seeds 7,21 --out /tmp/claude-0/overlap102/f --port 5841 [--views over,camp,gate,creek,eye] [--grown 1] [--quality medium]
  */
@@ -28,7 +28,9 @@ page.on('pageerror', e => console.error('PAGEERROR', e.message));
 const EXTRA = [['boat_dock', 26, 0], ['marina', 30, 6], ['polytunnel', -24, 6], ['high_tunnel', -24, -14], ['orchard_terraced', 20, -22], ['pond', 8, 24], ['solar_array', -30, 0], ['helipad', 30, -14], ['vehicle_yard', 26, 22], ['sawmill', -30, 20], ['aquaponics', 4, 30], ['cabin_village', -34, -24], ['dome_geodesic', -40, 30]];
 const KINDS0 = [['stone_house', -14, 6], ['guest_house', -12, -10], ['workshop', 10, 12], ['metal_garage', 18, 4], ['greenhouse', -4, 14], ['sheep_barn', -18, -2], ['root_cellar', 6, -12], ['water_tower', -22, 12], ['barn', 14, -8], ['chicken_coop', -7, 4], ['cottage', -26, -12], ['equipment_yard', 22, 14], ['apiary', 12, -16], ['field', 24, -4], ['garden', -2, -20]];
 const SKIP = opt('--skip', '').split(',').filter(Boolean);
-const KINDS = (opt('--extra', '0') === '1' ? [...KINDS0, ...EXTRA] : KINDS0).filter(k => !SKIP.includes(k[0]));
+// --age 5 | 10 | 15 (Place 106): a young place (the first sheds, barn and beds), the late kit, or the late kit plus the whole EXTRA mix; --extra 1 is the same as --age 15
+const AGE = Number(opt('--age', '0'));
+const KINDS = (AGE === 5 ? KINDS0.slice(5) : AGE === 15 || opt('--extra', '0') === '1' ? [...KINDS0, ...EXTRA] : AGE === 10 ? [...KINDS0, ...EXTRA.slice(0, 4)] : KINDS0).filter(k => !SKIP.includes(k[0]));
 const POSE = {
   over: () => { const { world, cam } = window.__cb, c = world.camp; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 120; cam.pitch = 1.15; cam.yaw = 0.4; return 'ok'; },
   camp: () => { const { world, cam } = window.__cb, c = world.camp; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 46; cam.pitch = 0.95; cam.yaw = 0.9; return 'ok'; },

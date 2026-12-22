@@ -750,6 +750,8 @@ export interface SiteQuery {
   blocked?(x: number, z: number): boolean;
   /** Is (x, z) on a standing solid fence or wall line (within a hand's width)? A graded pad (the flat apron and the retaining wall that holds it) is never laid across one: the wall would stand where the fence runs and the fence would climb its face (sweep place106). */
   fenced?(x: number, z: number): boolean;
+  /** Is (x, z) on the drive, the county road or the road's cut and fill? A dome covers the camp and the buildings under it by design, but never a road (sweep place106). */
+  roadway?(x: number, z: number): boolean;
   /** Pieces that need a particular kind of ground (a creek bank with fall, a shore): why this one cannot go at (x, z), or null. */
   rule?(kind: string, x: number, z: number): PlaceProblem | null;
   /** The ground is a lot archetype (retaining walls are drawn there); false on the classic forty, where every pad is graded with the gentle skirt and no wall. Absent: a lot. */
@@ -805,6 +807,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       if (def.waterside) { if (site.water(px, pz)) wet++; else dry++; }
       else if (site.water(px, pz)) return 'water';
       if (!below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+      if (cover && site.roadway?.(px, pz)) return 'pad_over_road';
       row.push(site.height(px, pz));
     }
     hs.push(row);
@@ -824,6 +827,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       // (a roofed piece keeps WATER_MARGIN off the bank too: its graded apron runs down into the channel otherwise: placement sweep)
       if (!def.waterside && site.water(px, pz) && (inside || (!def.climbs && !GROUND_PIECE.test(def.id)))) return 'water';
       if (near && !below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+      if (near && cover && site.roadway?.(px, pz)) return 'pad_over_road';
     }
   }
   // dry ground all round (owner, 2026-12-21): a crop plot does not run to the lip of the creek bank (the graded plot and its rows would run into the water); the ring just past the footprint is tested

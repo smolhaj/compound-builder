@@ -98,6 +98,7 @@ import type { GameState } from '../sim/state';
 import type { WearSeason } from '../engine/world/people/crowdWear';
 import { tourInfoFor, type TourBuildingInfo } from '../engine/world/camera/TourController';
 import { hydroSiteAt, windDay, TURBINE } from '../sim/renewables';
+import { lakeIceDrawn } from './lakeIceDrawn';
 import { boatsAtDock, isDock, lakeIce, waterBody } from '../sim/waterfront';
 import { hydroLine, HYDRO_HOUSE } from './buildkit/renewableBuildings';
 import { floorHatchHost, footprint, KIT, rotQ, type Placed, type SiteQuery } from './buildkit/kit';
@@ -1137,7 +1138,7 @@ export class HomesteadWorld {
     this.truck.setWinter(seasonState.params.snow > 0.25);
     this.truck.update(dt, speedK);
     // the lake skins over and freezes when the sim says so (sim/waterfront lakeIce), not by the calendar alone
-    this.lakes.setIce(waterBody(game) ? ICE_COVER[lakeIce(game)] : -1, dt);
+    this.lakes.setIce(waterBody(game) ? lakeIceDrawn(ICE_COVER[lakeIce(game)], seasonState.params.ice) : -1, dt);
     {
       // the blade rides on a real vehicle of the fleet (sim/plowing); the drifts follow the sim's closure clock
       const rig = this._drive && game.stock.plow >= 1 ? plowRig(game) : null;

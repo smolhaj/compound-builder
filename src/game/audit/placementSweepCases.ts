@@ -9,13 +9,20 @@ import type { RegionId } from '../../sim/regions';
 import { hasLots, makeLotSite } from '../../sim/lotListing';
 import { LOT_KINDS } from '../../sim/lots';
 import { listings, ANY_WISH } from '../../sim/site';
-import { gradeAll, layHamlet, layStarterCompound, makeScene, pointMemo, sceneProblems, HAMLET_KINDS, type Scene } from '../../sim/sceneAudit';
+import { gradeAll, layDefenses, layHamlet, layStarterCompound, makeScene, pointMemo, sceneProblems, HAMLET_KINDS, type Scene } from '../../sim/sceneAudit';
 import { sweepScene } from './sweepChecks';
 
 const env = (k: string): string | undefined => (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[k];
 const REPORT = env('SWEEP_REPORT');
 const FULL = !!env('SWEEP_FULL');
 const SEEDS = (env('SWEEP_SEEDS') ?? (FULL ? '2,5,9,14' : '4')).split(',').map(Number);
+/** SWEEP_SHARD=i/n runs every n-th case starting at i (0-based), so a full sweep fits several normal runs: `SWEEP_FULL=1 SWEEP_SHARD=0/4 npx vitest run src/game/audit/placementSweepA.test.ts` ... 3/4, and the same for B. */
+/** SWEEP_DEFENSE=1 also lays the fortress (rings, towers, gate garage, motor court) and a moat after the hamlet (docs/BACKLOG.md place106 lists what it finds). */
+const DEFENSE = !!env('SWEEP_DEFENSE');
+const SHARD = (env('SWEEP_SHARD') ?? '0/1').split('/').map(Number);
+
+/** What the works checks need on the ground: piers (at the shore of the creek or lake), two domes. */
+const WORKS_KINDS: readonly string[] = ['boat_dock', 'dome_earthen', 'dome_geodesic'];
 
 interface Case { label: string; build: () => Scene }
 function casesFor(regions: readonly RegionId[]): Case[] {
@@ -27,7 +34,7 @@ for (const region of regions) for (const seed of SEEDS) {
     cases.push({ label: `${region} lot ${kind} s${seed}`, build: () => { const site = makeLotSite({ region, kind, relief: 7, seed: 40 + i + seed }); return makeScene(site, seed, `${region} lot ${kind} s${seed}`); } });
   }
 }
-  return cases;
+  return cases.filter((_, i) => i % SHARD[1] === SHARD[0]);
 }
 
 /**
@@ -48,6 +55,8 @@ describe('placement sweep', () => {
       sc.query = pointMemo(sc.query);
       layStarterCompound(sc);
       layHamlet(sc, HAMLET_KINDS);
+      layHamlet(sc, WORKS_KINDS, { clear: 3 });
+      if (DEFENSE) layDefenses(sc);
       gradeAll(sc);
       const bad = [...sweepScene(sc).map(r => `${r.check} ${r.what} | ${r.detail}`), ...sceneProblems(sc).map(p => `S ${p.what} | ${p.detail}`)];
       const fresh = bad.filter(b => { const k = KNOWN_OPEN.find(o => `${c.label} | ${b}`.startsWith(o.at)); if (k) seenOpen.add(k.at); return !k; });

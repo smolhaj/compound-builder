@@ -245,7 +245,7 @@ export function domeBunkerProblem(def: KitPieceDef, x: number, z: number, rot: n
  * by placementProblem; this tests the ring round it.
  */
 function padOverBlocked(def: KitPieceDef, x: number, z: number, rot: number, site: SiteQuery): PlaceProblem | null {
-  if ((!site.blocked && !site.fenced) || isUnderground(def) || def.level === 'cover' || def.climbs || def.waterside || def.stilts || WALLLESS.test(def.id) || !Number.isInteger(rot)) return null;
+  if (isUnderground(def) || def.level === 'cover' || def.climbs || def.waterside || def.stilts || WALLLESS.test(def.id) || !Number.isInteger(rot)) return null;
   const fp = footprint(def, x, z, rot), pad = planPad(fp, site.height).rect;
   if (pad.x0 >= fp.x0 - 0.065 && pad.x1 <= fp.x1 + 0.065 && pad.z0 >= fp.z0 - 0.065 && pad.z1 <= fp.z1 + 0.065) return null;     // (no apron: the margin was tested)
   const nx = Math.min(40, Math.ceil((pad.x1 - pad.x0) / 0.3)), nz = Math.min(40, Math.ceil((pad.z1 - pad.z0) / 0.3));
@@ -254,6 +254,8 @@ function padOverBlocked(def: KitPieceDef, x: number, z: number, rot: number, sit
     if (px > fp.x0 - 0.065 && px < fp.x1 + 0.065 && pz > fp.z0 - 0.065 && pz < fp.z1 + 0.065) continue;
     if (site.blocked?.(px, pz)) return 'pad_over_road';
     if (site.fenced?.(px, pz)) return 'pad_over_fence';
+    // the retaining wall's slab and the apron beyond the footprint stand on dry ground: a wall that runs into the lake or the creek is a quay (place106: a field on the island lot's bank, a 27 ft wall at the water)
+    if (!def.waterside && site.water(px, pz)) return 'near_water';
   }
   return null;
 }

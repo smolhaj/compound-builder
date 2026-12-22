@@ -213,6 +213,41 @@ export function animalsClash(world: HomesteadWorld): Hit[] {
   return out;
 }
 
+/**
+ * Route nodes (Place 106): the ways people and trucks are actually sent (`HomesteadWorld._walkVia` for a person from the camp to each building's door and between near neighbors, `vehicleGroundRoute` from the
+ * camp to the yard): every node and every 0.25 u along each leg must stand outside a building (the 0.9 u at either end is the doorway), off deep water, and a leg must not climb a cliff.
+ */
+export function routesThroughSolids(world: HomesteadWorld, g: GameState, cap = 40): Hit[] {
+  const w = world as unknown as { _walkVia(fx: number, fz: number, tx: number, tz: number): Array<{ x: number; z: number } | [number, number]>; vehicleGroundRoute(a: Pt, b: Pt): Pt[] | null };
+  const out: Hit[] = [], P = world.parcel;
+  const pt = (q: { x: number; z: number } | [number, number]): Pt => Array.isArray(q) ? [q[0], q[1]] : [q.x, q.z];
+  const door = (st: { kind: string; x: number; z: number; rot: number }): Pt => { const f = footprint(KIT[st.kind], st.x, st.z, st.rot, true), b = footprint(KIT[st.kind], st.x, st.z, st.rot, false); return [(f.x0 + f.x1) / 2 + ((f.x0 + f.x1) - (b.x0 + b.x1)) * 0.6, (f.z0 + f.z1) / 2 + ((f.z0 + f.z1) - (b.z0 + b.z1)) * 0.6]; };
+  const camp: Pt = [world.camp.x, world.camp.z];
+  const bs = g.structures.filter(st => !st.unplaced && KIT[st.kind] && KIT[st.kind].level !== 'underground' && !/^(garden|field|orchard|pond|terrace_|pasture|solar_array|helipad|boat_dock|marina|dome_)/.test(st.kind));
+  const legs: Array<[string, Pt, Pt]> = [];
+  for (const st of bs.slice(0, cap)) { const d = door(st); legs.push([`camp to ${st.kind} ${st.id}`, camp, d]); }
+  for (let i = 0; i < Math.min(bs.length, cap); i++) { let best = -1, bd = 25; for (let j = 0; j < bs.length; j++) { if (j === i) continue; const d = Math.hypot(bs[i].x - bs[j].x, bs[i].z - bs[j].z); if (d < bd) { bd = d; best = j; } } if (best >= 0) legs.push([`${bs[i].kind} ${bs[i].id} to ${bs[best].kind} ${bs[best].id}`, door(bs[i]), door(bs[best])]); }
+  const check = (name: string, from: Pt, to: Pt, nodes: Pt[], vehicle: boolean): void => {
+    const line: Pt[] = [from, ...nodes, to];
+    let bad = '';
+    for (const [x, z, arc] of samples(line, 0.25)) {
+      if (Math.hypot(x - from[0], z - from[1]) < 0.9 || Math.hypot(x - to[0], z - to[1]) < 0.9 || arc < 0) continue;
+      const k = solidAt(world, x, z);
+      if (k) { bad = `through a ${k} at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
+      if (x > 0 && z > 0 && x < PARCEL_SIZE && z < PARCEL_SIZE && P.isCreek(x, z) && (!P.lakeY ? Math.abs(z - P.creek.zAt(x)) < P.creek.halfWidth + 0.3 : true) && (P.lakeY ?? P.creek.waterY(x)) - world.groundAt(x, z) > DEEP && !world.walls.blocks(x, z)) { bad = `in deep water at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
+    }
+    if (bad) out.push({ check: vehicle ? 'vehicle route through a solid' : 'person route through a solid', detail: `${name}: ${bad}` });
+  };
+  for (const [name, a, b] of legs) {
+    let nodes: Pt[] = [];
+    try { nodes = w._walkVia(a[0], a[1], b[0], b[1]).map(pt); } catch { continue; }
+    check(name, a, b, nodes, false);
+  }
+  const yard = world.access?.yard as { x: number; z: number } | undefined;
+  if (yard) { try { const r = w.vehicleGroundRoute(camp, [yard.x, yard.z]); if (r) check('truck camp to yard', camp, [yard.x, yard.z], r, true); } catch { /* none */ } }
+  return out;
+}
+
 export function collideAll(world: HomesteadWorld, g: GameState): Hit[] {
-  return [...pathsThroughSolids(world, g), ...pathsInWater(world), ...pathsTooSteep(world), ...strayStairs(world), ...treesOnWays(world), ...shrubsOnWays(world), ...wallsAgainstWalls(g), ...buildingsOverlap(g)];
+  return [...pathsThroughSolids(world, g), ...routesThroughSolids(world, g), ...pathsInWater(world), ...pathsTooSteep(world), ...strayStairs(world), ...treesOnWays(world), ...shrubsOnWays(world), ...wallsAgainstWalls(g), ...buildingsOverlap(g)];
 }

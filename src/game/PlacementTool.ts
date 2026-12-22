@@ -81,6 +81,7 @@ export class PlacementTool {
       water: (x, z) => _world.parcel.isCreek(x, z) || _world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => _world.onCamp(x, z) || _world.onAccess(x, z, 0.1) || _world.onRoadBed(x, z),
       fenced: (x, z) => _world.onSolidLine(x, z, 0.15),
+      roadway: (x, z) => _world.onAccess(x, z, 0.1) || _world.onRoadBed(x, z),
       get lot() { return !!_world.parcel.lot; },
       lat: REGION_LAT[useGameStore.getState().game.site.region],
       rule: (kind, x, z) => (kind === 'micro_hydro' ? hydroProblem(useGameStore.getState().game, x, z) : isDock(kind) ? dockProblem(useGameStore.getState().game) : null),
