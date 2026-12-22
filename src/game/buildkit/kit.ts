@@ -748,6 +748,10 @@ export interface SiteQuery {
   water(x: number, z: number): boolean;
   /** Something already there that isn't a kit piece (the camp). */
   blocked?(x: number, z: number): boolean;
+  /** Is (x, z) on a standing solid fence or wall line (within a hand's width)? A graded pad (the flat apron and the retaining wall that holds it) is never laid across one: the wall would stand where the fence runs and the fence would climb its face (sweep place106). */
+  fenced?(x: number, z: number): boolean;
+  /** Is (x, z) on the drive, the county road or the road's cut and fill? A dome covers the camp and the buildings under it by design, but never a road (sweep place106). */
+  roadway?(x: number, z: number): boolean;
   /** Pieces that need a particular kind of ground (a creek bank with fall, a shore): why this one cannot go at (x, z), or null. */
   rule?(kind: string, x: number, z: number): PlaceProblem | null;
   /** The ground is a lot archetype (retaining walls are drawn there); false on the classic forty, where every pad is graded with the gentle skirt and no wall. Absent: a lot. */
@@ -756,7 +760,7 @@ export interface SiteQuery {
   lat?: number;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'pad_over_fence' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
@@ -823,6 +827,11 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       if (!def.waterside && site.water(px, pz) && (inside || (!def.climbs && !GROUND_PIECE.test(def.id)))) return 'water';
       if (near && !below && !cover && site.blocked?.(px, pz)) return 'overlaps';
     }
+  }
+  // a dome covers the camp and the buildings under it by design, but its level pad (the square round the shell and the plant yard's ring, 1 u more) never runs onto a road or the road's bank
+  if (cover && !turned && site.roadway) {
+    const g = 1.0, x0 = r.x0 - g, x1 = r.x1 + g, z0 = r.z0 - g, z1 = r.z1 + g, nx = Math.min(40, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(40, Math.ceil((z1 - z0) / 0.3));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (site.roadway(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz)) return 'pad_over_road';
   }
   // dry ground all round (owner, 2026-12-21): a crop plot does not run to the lip of the creek bank (the graded plot and its rows would run into the water); the ring just past the footprint is tested
   if (!turned && !below && !cover && !round && !def.waterside && keepsDryBank(def)) {
@@ -918,6 +927,7 @@ export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   ...BUNKER_PROBLEM_TEXT,
   ...CONTROL_PROBLEM_TEXT,
   straddles_dome: 'The dome\'s wall would cut through a building (or a building would stand across the wall): put it wholly inside or wholly outside',
+  pad_over_fence: 'Its flat ground (and the wall that holds it) would be graded across a standing fence or wall: move it clear of the line, or take the fence down first',
   pad_over_road: 'Its flat ground (and the wall that holds it) would be graded over the drive, the camp or the road\'s bank: move it clear of the road',
   no_water: 'Your land has no lake or river wide enough for a dock',
   pier_short: 'The pier has to reach into the water, half of its length over it, and keep some dry planks on the bank: slide it out toward the lake (or back toward land)',

@@ -6,7 +6,7 @@
  */
 import { KIT, footprint, type KitPieceDef, type Placed } from './kit';
 import { isUnderground } from './underground';
-import { RW_ACCESS_MARGIN } from './sitePad';
+import { RW_ACCESS_MARGIN, edgeDrop } from './sitePad';
 import { RW, WALLLESS, planPad, wallAt, type Natural, type PadPlan, type Rect } from '../../sim/retainPlan';
 import { lengthText } from '../../sim/units';
 
@@ -29,14 +29,16 @@ export interface PadClash {
 const overlapArea = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0));
 
 /** Kinds that take no graded pad of their own (below ground, or laid with the wall or the drive). */
-const noPad = (d: KitPieceDef): boolean => isUnderground(d) || WALLLESS.test(d.id);
+/** An earthen dome is an ordinary building on its own pad (no wall, the gentle skirt): its pad is judged like a cabin's (a glass or geodesic shell covers ground and grades its own embankment: sitePad). */
+const EARTHEN_DOME = /^dome_earthen/;
+const noPad = (d: KitPieceDef): boolean => isUnderground(d) || (WALLLESS.test(d.id) && !EARTHEN_DOME.test(d.id));
 
 /** The pad (rectangle with its apron, and its level) a piece would get on the natural ground `h`. */
 export function padOf(def: KitPieceDef, x: number, z: number, rot: number, h: Natural, lot = true, near: readonly Rect[] = [], blocked?: (x: number, z: number) => boolean): { rect: Rect; y: number; plan: PadPlan } | null {
   if (noPad(def)) return null;
   const fp = footprint(def, x, z, rot);
   // (off a lot no wall is drawn: the pad is the footprint with its edge, eased out over the gentle 0.9 u skirt: sitePad)
-  if (!lot) { const e = RW.EDGE, rect = { x0: fp.x0 - e, z0: fp.z0 - e, x1: fp.x1 + e, z1: fp.z1 + e }; return { rect, y: planPad(fp, h).y, plan: { rect, y: planPad(fp, h).y, skirt: 0.9, runs: [], stairs: [], maxH: 0, lenU: 0, faceM2: 0, tall: false, barrier: false, bbox: rect } }; }
+  if (!lot || WALLLESS.test(def.id)) { const e = RW.EDGE, rect = { x0: fp.x0 - e, z0: fp.z0 - e, x1: fp.x1 + e, z1: fp.z1 + e }; return { rect, y: planPad(fp, h).y, plan: { rect, y: planPad(fp, h).y, skirt: 0.9, runs: [], stairs: [], maxH: 0, lenU: 0, faceM2: 0, tall: false, barrier: false, bbox: rect } }; }
   const plan = planPad(fp, h, near);
   // a drive, the road or the camp within RW_ACCESS_MARGIN of the walled pad leaves it the gentle skirt and no wall (sitePad); `blocked` is the nearest the pure query knows of that
   if (plan.runs.length && blocked && padOnBlocked(plan.rect, blocked, RW_ACCESS_MARGIN - 0.1)) return padOf(def, x, z, rot, h, false);
@@ -93,7 +95,9 @@ export function padClash(def: KitPieceDef, x: number, z: number, rot: number, h:
   const mine = padOf(def, x, z, rot, h, lot, [], blocked);
   if (!mine) return null;
   // (the walled pad's apron reaches past the footprint the plain rules test: it must not run onto the road's cut or fill, nor the drive or the camp)
-  if (blocked && padOnBlocked(mine.rect, blocked, 0.1)) return { other: { id: '', kind: def.id, x, z, rot }, dy: 0, overlap: 0, road: true };
+  // (the road's bank is cut or filled from the ground it finds: a pad raised or cut at its edge hands the bank a different ground, and the bank then reaches about two units further per unit of
+  // that difference into the pad's edge; found by the sweep, a field's low corner 23 in off its floor, new_england#9.1)
+  if (blocked && padOnBlocked(mine.rect, blocked, 0.1 + Math.min(1.5, 2.5 * edgeDrop(mine.rect, mine.y, h)))) return { other: { id: '', kind: def.id, x, z, rot }, dy: 0, overlap: 0, road: true };
   let worst: PadClash | null = null;
   // (the world plans each pad's wall with the buildings standing before it in view, so the apron stops short of them: the same list order here)
   const before: Rect[] = [];
