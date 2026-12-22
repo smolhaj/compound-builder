@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, type Actor } from './director';
+import { Director, GRAVE_SUBJECT, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, type Actor } from './director';
 import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
@@ -157,6 +157,55 @@ describe('the quiet after (the vigil shot)', () => {
   });
 });
 
+describe('the grave and the wake opening', () => {
+  const gx = 2, gz = 3;
+  const crowd = (): Actor[] => [
+    { id: 'h_crawl', side: 'home', post: 'open', x: 9, y: 0, z: 9, dead: false, gone: false },
+    { id: 'h_d1', side: 'home', post: 'open', x: gx - 0.25, y: 0, z: gz, dead: false, gone: false },
+    { id: 'h_d2', side: 'home', post: 'open', x: gx + 0.25, y: 0, z: gz, dead: false, gone: false },
+  ];
+  it('while a grave is open a vigil beat that names someone far away frames the grave and its diggers', () => {
+    const d = new Director(5); d.setObstacles([]);
+    const folk = crowd();
+    d.update(0, folk, [], house, ground);
+    const s = d.update(6, folk, [
+      { t: 6, kind: 'grave', x: gx, z: gz, stage: 'dig', secs: 5 },
+      { t: 6.2, kind: 'beat', role: 'vigil', unit: 'h_crawl', with: ['h_d1', 'h_d2'] },
+    ], house, ground);
+    expect(s.kind).toBe('vigil');
+    expect(s.subject).toBe(GRAVE_SUBJECT);
+    expect(s.subjects).toEqual(expect.arrayContaining(['h_d1', 'h_d2']));
+    expect(s.subjects).not.toContain('h_crawl');
+    const p = poseAt(s, 6);
+    expect(Math.hypot(p.eye.x - gx, p.eye.z - gz)).toBeLessThan(3.5);
+    expect(Math.hypot(s.look.x - gx, s.look.z - gz)).toBeLessThan(0.1);
+  });
+  it('the quiet-after rotation stays on the grave until the filling is done, then lets go', () => {
+    const d = new Director(5); d.setObstacles([]);
+    const folk = crowd();
+    d.update(0, folk, [], house, ground);
+    d.update(6, folk, [{ t: 6, kind: 'grave', x: gx, z: gz, stage: 'fill', secs: 4.8 }, { t: 6.2, kind: 'beat', role: 'vigil', unit: 'h_crawl', with: ['h_d1'] }], house, ground);
+    for (let t = 7; t < 10.5; t += 0.5) expect(d.update(t, folk, [], house, ground).subject).toBe(GRAVE_SUBJECT);
+    let later: string | undefined;
+    for (let t = 12; t < 30; t += 0.5) later = d.update(t, folk, [], house, ground).subject;
+    expect(later).not.toBe(GRAVE_SUBJECT);
+  });
+  it('the wake opens on the yard until a mourner is beside the fallen; then the vigil cuts in', () => {
+    const d = new Director(2); d.setObstacles([]);
+    const far: Actor[] = [
+      { id: 'h_dead', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: true, gone: false },
+      { id: 'h_m', side: 'home', post: 'open', x: 6, y: 0, z: 6, dead: false, gone: false },
+    ];
+    const first = d.update(0, far, [], house, ground);
+    const s = d.update(1, far, [{ t: 1, kind: 'beat', role: 'vigil', unit: 'h_dead', with: ['h_m'] }], house, ground);
+    expect(s).toBe(first);   // (no cut to a lone body)
+    const near: Actor[] = [far[0], { ...far[1], x: 1.2, z: 2.1 }];
+    const v = d.update(9, near, [{ t: 9, kind: 'beat', role: 'vigil', unit: 'h_dead', with: ['h_m'] }], house, ground);
+    expect(v.kind).toBe('vigil');
+    expect(v.subjects).toContain('h_m');
+  });
+});
+
 describe('a clear line to the envoy (white flag)', () => {
   const bush: Box = { x0: 4, x1: 5.5, z0: -1, z1: 1, h: 0.4, kind: 'brush' };
   const eye = { x: 0, y: 0.2, z: 0 }, man = { x: 10, y: 0.14, z: 0 };
@@ -209,6 +258,23 @@ describe('the questioning shots (sim/questioningScene.ts)', () => {
       expect(shots.find(s => s.t >= 4 && s.t < 4.5)?.kind).toBe('shoulder');
       expect(shots.find(s => s.t >= 9 && s.t < 9.5)?.kind).toBe('close');
       for (const s of shots) expect(s.problems, s.kind).toEqual([]);
+    }
+  });
+});
+
+describe('the questioning shoulder shot is a 3/4 front of the prisoner (never his back)', () => {
+  it('the lens lies on the questioners\' side of the prisoner, with or without a wall behind the questioners', () => {
+    const folk: Actor[] = [
+      { id: 'pq', side: 'raider', x: 10, y: 0, z: 10, dead: false, gone: false },
+      { id: 'hq0', side: 'home', post: 'open', x: 10.3, y: 0, z: 10.4, dead: false, gone: false },
+    ];
+    for (const boxes of [[], [{ x0: 9.6, x1: 11, z0: 10.9, z1: 11.2, h: 0.4, kind: 'wall' } as Box]]) {
+      const d = new Director(3); d.setObstacles(boxes, []);
+      d.update(0, folk, [], house, ground);
+      const s = d.update(4, folk, [{ t: 4, kind: 'beat', role: 'question', unit: 'pq', with: ['hq0'] }], house, ground);
+      expect(s.kind).toBe('shoulder');
+      const p = poseAt(s, 4), dx = 0.3 / 0.5, dz = 0.4 / 0.5, ex = p.eye.x - 10, ez = p.eye.z - 10;
+      expect((ex * dx + ez * dz) / Math.hypot(ex, ez)).toBeGreaterThanOrEqual(0.5);
     }
   });
 });
