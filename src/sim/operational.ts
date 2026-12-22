@@ -75,7 +75,10 @@ export function operational(s: GameState, drive?: readonly Pt[], report?: Defens
   const powerDone = powerOnPlace(s);
   // power made on the place is not power in the house: a home with no cable to it keeps the tick (what counts is unchanged) but the row says so
   const unwired = powerDone ? (() => { const todo = needsHookup(s); return !hookupTone(s, todo).optional && todo.some(h => h.kind === 'wire' && isHome(h.name)); })() : false;
-  out.push({ id: 'power', label: 'Power', done: powerDone, ...(unwired ? { caveat: 'the house is not wired' } : {}), line: powerDone ? (unwired ? 'Power on the place, but no power reaches the house yet' : 'Power on the place') : staked(POWER) ? 'Power going in' : 'No power',
+  // (UX 113: a drilled well whose pump has no cable also kept a plain tick beside "0 kW" and "Pump has no power": say so)
+  const pumpDry = powerDone && !unwired && needsHookup(s).some(h => h.kind === 'pump_power');
+  const caveat = unwired ? 'the house is not wired' : pumpDry ? 'the pump is not wired' : null;
+  out.push({ id: 'power', label: 'Power', done: powerDone, ...(caveat ? { caveat } : {}), line: powerDone ? (unwired ? 'Power on the place, but no power reaches the house yet' : pumpDry ? 'Power on the place, but the well pump has no cable yet' : 'Power on the place') : staked(POWER) ? 'Power going in' : 'No power',
     ...(powerDone || staked(POWER) ? {} : { act: stake('solar_array', 'Stake solar') }) });
 
   // food: something growing, or ninety days put by
