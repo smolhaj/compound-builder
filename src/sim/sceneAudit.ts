@@ -132,6 +132,7 @@ export function gradeAll(sc: Scene): void {
       touchesAccess: (r, m) => { for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) if (onAccess(r.x0 + (r.x1 - r.x0) * i / 8, r.z0 + (r.z1 - r.z0) * j / 8, m)) return true; return false; },
       waterLevel: x => parcel.lakeY ?? parcel.creek.waterY(x),
       near: built.filter(b => !b.under).map(b => b.rect),
+      garage: built.find(b => b.p.kind === 'gate_garage')?.p ?? null,
     });
     if (sp.pad) parcel.setPads([...parcel.pads, sp.pad]);
     sc.pads.set(st.id, sp);
@@ -400,6 +401,8 @@ export function sceneProblems(sc: Scene, opts: { trees?: boolean; rawPaddock?: b
       const d = Math.abs(parcel.height(x, z) - base[i]);
       if (d > 0.06) {
         const k = pads.findIndex(p => x > p.x0 - p.skirt && x < p.x1 + p.skirt && z > p.z0 - p.skirt && z < p.z1 + p.skirt);
+        // (a lane pad, the gate garage's and the court's, levels the drive under itself on purpose: the road eases into it over its skirt, it is not a pad graded across the road by accident)
+        if (k >= 0 && pads[k].lane) return;
         const w = worst.get(k); if (!w || d > w.d) worst.set(k, { d, at: [x, z] });
       }
     });

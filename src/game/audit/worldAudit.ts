@@ -120,7 +120,9 @@ export function roadProfileGap(world: HomesteadWorld): { worst: number; at: numb
   const plan = world.plan;
   const span = (s: number) => plan.structures.some(st => s >= st.s0 - 0.6 && s <= st.s1 + 0.6);
   let worst = 0, at = -1;
-  plan.pts.forEach((q, i) => { if (span(q.s)) return; const d = Math.abs(q.y - world.groundAt(q.x, q.z)); if (d > worst) { worst = d; at = i; } });
+  // (under the gate garage and the motor court the lane is levelled on purpose, `Pad.lane`: the drive is drawn on that ground, and eases back into its profile over the pad's skirt)
+  const lane = (x: number, z: number) => world.parcel.pads.some(p => p.lane && x > p.x0 - p.skirt && x < p.x1 + p.skirt && z > p.z0 - p.skirt && z < p.z1 + p.skirt);
+  plan.pts.forEach((q, i) => { if (span(q.s) || lane(q.x, q.z)) return; const d = Math.abs(q.y - world.groundAt(q.x, q.z)); if (d > worst) { worst = d; at = i; } });
   return { worst, at };
 }
 

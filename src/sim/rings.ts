@@ -248,15 +248,22 @@ function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt
   const out: Pt[] = [], ref: Pt[] = [gate, ...taken];
   const half = TOWERS.watchtower_wood.cells * 0.5 / 2 + 0.3;   // (the footprint the sites above were pushed in by)
   /** A tower keeps out of the camp, its chore yard and the stock that graze round it (the camp's tents, woodpile and herd stand within about 2.3 u). */
-  const pool = cands.filter(p => reserved.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > RESERVE_CLEAR) && (!camp || Math.hypot(p[0] - camp[0], p[1] - camp[1]) > CAMP_CLEAR) && Math.hypot(p[0] - gate[0], p[1] - gate[1]) > 3 && avoid.every(a => Math.hypot(p[0] - a[0], p[1] - a[1]) > 2.4)
+  const pass = (p: Pt): boolean => region.contains(p[0], p[1]) && region.contains(p[0] + 0.9, p[1]) && region.contains(p[0] - 0.9, p[1]) && region.contains(p[0], p[1] + 0.9) && region.contains(p[0], p[1] - 0.9) && reserved.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > RESERVE_CLEAR) && (!camp || Math.hypot(p[0] - camp[0], p[1] - camp[1]) > CAMP_CLEAR) && Math.hypot(p[0] - gate[0], p[1] - gate[1]) > 3 && avoid.every(a => Math.hypot(p[0] - a[0], p[1] - a[1]) > 2.4)
     && taken.every(t => Math.hypot(p[0] - t[0], p[1] - t[1]) > 1.6)
     && !stands.some(b => p[0] + half > b.x0 && p[0] - half < b.x1 && p[1] + half > b.z0 && p[1] - half < b.z1)
-    && (!wet || [[0, 0], [-half, -half], [half, -half], [half, half], [-half, half]].every(([dx, dz]) => !wet(p[0] + dx, p[1] + dz))));   // (no tower stands in the creek)
+    && (!wet || [[0, 0], [-half, -half], [half, -half], [half, half], [-half, half]].every(([dx, dz]) => !wet(p[0] + dx, p[1] + dz)));   // (no tower stands in the creek)
+  const pool = cands.filter(pass);
+  const nudged = new Set<string>();
   while (out.length < n && pool.length) {
     let best = 0, bd = -1;
     pool.forEach((p, i) => { const d = ref.concat(out).reduce((a, q) => Math.min(a, Math.hypot(q[0] - p[0], q[1] - p[1])), Infinity); if (d > bd) { bd = d; best = i; } });
     const [pick] = pool.splice(best, 1);
-    if (fits && !fits(pick[0], pick[1], [...taken.map(t => [t[0], t[1]] as Pt), ...out])) continue;
+    if (fits && !fits(pick[0], pick[1], [...taken.map(t => [t[0], t[1]] as Pt), ...out])) {
+      // a site the ground refuses: its neighbors (a ring of points 0.5 to 1.6 u round it) join the pool once, so a good spot beside a bad one is not lost
+      const key = pick[0].toFixed(1) + ',' + pick[1].toFixed(1);
+      if (!nudged.has(key)) { nudged.add(key); for (const r of [0.5, 1, 1.6]) for (let a = 0; a < 8; a++) { const q: Pt = [pick[0] + Math.cos(a * Math.PI / 4) * r, pick[1] + Math.sin(a * Math.PI / 4) * r]; if (pass(q) && !pool.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.3)) { pool.push(q); nudged.add(q[0].toFixed(1) + ',' + q[1].toFixed(1)); } } }
+      continue;
+    }
     out.push(pick);
   }
   return out;

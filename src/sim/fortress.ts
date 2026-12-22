@@ -235,9 +235,13 @@ export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateS
     if (fits && !fits(site[0], site[1], out)) {
       site = null;
       const dl = Math.hypot(c.site[0] - c.line[0], c.site[1] - c.line[1]) || 1, ux = (c.site[0] - c.line[0]) / dl, uz = (c.site[1] - c.line[1]) / dl;
-      for (let k = 1; k <= 8 && !site; k++) {
-        const x = c.site[0] + ux * 0.4 * k, z = c.site[1] + uz * 0.4 * k;
-        if (footprintInside(region, x, z, half) && clearOf(s, x, z, half) && dry(x, z) && taken.every(t => Math.abs(t.x - x) > half + 0.8 || Math.abs(t.z - z) > half + 0.8) && out.every(o => Math.abs(o[0] - x) > half + 0.8 || Math.abs(o[1] - z) > half + 0.8) && fits(x, z, out)) site = [x, z];
+      // inward in 0.4 u steps, and along the wall (both ways) a little further out each time: the nearest spot that fits
+      const offs: Array<[number, number]> = [];
+      for (let k = 0; k <= 8; k++) for (const t of [0, 0.6, -0.6, 1.2, -1.2, 2.4, -2.4]) if (k > 0 || t !== 0) offs.push([k * 0.4, t]);
+      offs.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+      for (const [k, t] of offs) {
+        const x = c.site[0] + ux * k - uz * t, z = c.site[1] + uz * k + ux * t;
+        if (footprintInside(region, x, z, half) && clearOf(s, x, z, half) && dry(x, z) && taken.every(q => Math.abs(q.x - x) > half + 0.8 || Math.abs(q.z - z) > half + 0.8) && out.every(o => Math.abs(o[0] - x) > half + 0.8 || Math.abs(o[1] - z) > half + 0.8) && fits(x, z, out)) { site = [x, z]; break; }
       }
     }
     if (!site) continue;
@@ -247,8 +251,8 @@ export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateS
   return out;
 }
 
-/** How far (u, about 1.5 ft: the audit's hover tolerance less a margin) the ground under a fortress piece's footprint may stand from the mean ground its floor is graded to. */
-const LEVEL_TOL = 0.07;
+/** The deepest cut or fill (u, 10 ft) a levelled lane may take under the garage or the court. */
+const LANE_CUT = 1.1;
 
 /** Is `kind` allowed at (x, z, rot) by the ground's rules (`geo.site`: water, slope, off the lot, the road's bank, graded pads against every other pad) with `extra` already planned beside what stands? True when the world gave no ground rules. */
 export function siteFit(s: GameState, geo: PropertyGeometry, kind: string, x: number, z: number, rot: number, extra: readonly Placed[] = []): boolean {
@@ -262,18 +266,21 @@ export function siteWhy(s: GameState, geo: PropertyGeometry, kind: string, x: nu
   // the gate garage and the motor court stand across the drive by design: the drive's own lane (and a margin for the apron) is not 'blocked' for them, the road's bank and the camp beyond it still are
   const drive = geo.drive, onDriveKind = kind === GATE_GARAGE || kind === MOTOR_COURT;
   // (the drive is graded at its own grade, and where it cuts into a rise or runs on a fill the bench moves the ground a floor would stand on: the garage hovered up to 12 ft over its own lane. The pad cannot fix that, the site must.)
-  if (geo.ground && geo.bedDelta && onDriveKind) {
-    // the floor takes the level of the lane under the middle (sitePad); where the bench is steeper than that across the footprint, ground and floor part by more than the audit allows
-    const f = footprint(def, x, z, rot), N = 5, cx = (f.x0 + f.x1) / 2, cz = (f.z0 + f.z1) / 2, y0 = geo.ground(cx, cz) - geo.bedDelta(cx, cz);
-    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const px = f.x0 + (f.x1 - f.x0) * i / N, pz = f.z0 + (f.z1 - f.z0) * j / N, d = geo.bedDelta(px, pz); if (Math.abs(d) > 0.01 && Math.abs(geo.ground(px, pz) - d - y0) > LEVEL_TOL) return 'road_bench'; }
+  let laneY: number | undefined;
+  if (geo.ground && onDriveKind) {
+    // the lane is levelled under the garage and the court (sitePad, ParcelTerrain `lane`): the floor takes the level of the drive under the middle, and the natural hill round it is cut or filled to it, so only a very deep cut or fill (22 ft) is refused
+    const f = footprint(def, x, z, rot), cx = (f.x0 + f.x1) / 2, cz = (f.z0 + f.z1) / 2;
+    laneY = geo.ground(cx, cz) - (geo.bedDelta?.(cx, cz) ?? 0);
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) if (Math.abs(geo.ground(f.x0 + (f.x1 - f.x0) * i / 4, f.z0 + (f.z1 - f.z0) * j / 4) - laneY) > LANE_CUT) return 'road_bench';
   }
   const q: SiteQuery = onDriveKind && q0.blocked && drive && drive.length > 1 ? { ...q0, blocked: (x, z) => q0.blocked!(x, z) && distToLine(drive, x, z) > DRIVE_W / 2 + 0.9 } : q0;
   const placed: Placed[] = [...s.structures.filter(st => !st.unplaced).map(st => ({ id: st.id, kind: st.kind, x: st.x, z: st.z, rot: st.rot })), ...extra];
-  const pr = siteProblem(def, x, z, rot, q, placed), pc = pr === null ? padClash(def, x, z, rot, q.height, placed, q.blocked, q.lot) : null;
-  if (pr !== null) return String(pr);
+  const pr = siteProblem(def, x, z, rot, q, placed), pc = pr === null || (onDriveKind && (pr === 'too_steep' || pr === 'cross_slope')) ? padClash(def, x, z, rot, q.height, placed, q.blocked, q.lot) : null;
+  // (the lane pad levels the ground under the garage and the court, so the slope rules that guard a floor on a hill do not apply to them: the cut is bounded above by LANE_CUT)
+  if (pr !== null && !(onDriveKind && (pr === 'too_steep' || pr === 'cross_slope'))) return String(pr);
   if (pc) return 'pad_clash';
   // (a wall-less piece is skipped by `padClash` on both sides: its gentle pad gets the same level and skirt test)
-  return gentlePadClash(def, x, z, rot, q.height, placed, q.lot) ? 'gentle_pad' : null;
+  return gentlePadClash(def, x, z, rot, q.height, placed, q.lot, laneY) ? 'gentle_pad' : null;
 }
 
 /** The tower rule for a kind: stable ground, and clear of the pads of the garage, court and towers already planned (`extra`). */

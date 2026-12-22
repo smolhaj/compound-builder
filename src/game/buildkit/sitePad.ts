@@ -86,6 +86,8 @@ export interface SitePadCtx {
   waterLevel(x: number): number;
   /** The rects of the surface buildings already standing (their wall's rect, else their footprint with its porch). */
   near: readonly Rect[];
+  /** The middle of the gate garage already graded on this place, if any: the motor court takes its level, so the two abut on one floor. */
+  garage?: { x: number; z: number } | null;
 }
 
 export interface SitePad {
@@ -98,6 +100,8 @@ export interface SitePad {
 
 /** Pieces that stand across the drive by design. */
 const ON_DRIVE = /^(gate_garage|motor_court)$/;
+/** How far (u) the levelled lane eases into the road's bench past a garage or court: long enough that the road is no steeper than a ramp. */
+const LANE_SKIRT = 1.6;
 
 /** Wheeled rigs: drawn with no retaining wall (see sitePad). */
 const RIG_PAD = /^(rv_camper|travel_trailer)$/;
@@ -109,11 +113,12 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
   // a pier stands on the water, not on a pad (the lake bed or the bank would be graded up to it)
   if (def.waterside) y = ctx.waterLevel(p.x) + 0.02;
   // the gate garage and the motor court stand across the drive, and the road's bench is cut after the pads: the floor takes the level of the lane under its middle, so the lane and the floor are one surface (fortress sweep place108: the garage hovered up to 12 ft over its own lane)
-  if (ON_DRIVE.test(p.kind) && ctx.seen) y = ctx.seen(p.x, p.z);
+  if (ON_DRIVE.test(p.kind) && ctx.seen) { const a = p.kind === 'motor_court' && ctx.garage ? ctx.garage : p; y = ctx.seen(a.x, a.z); }
   // a house on piles: the floor clears the highest ground under it (the piles run down to the low side); no pad is graded, no wall is built
   if (def.stilts) { let hi = -Infinity; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) hi = Math.max(hi, ctx.natural(r.x0 + (r.x1 - r.x0) * i / 4, r.z0 + (r.z1 - r.z0) * j / 4)); y = hi + 0.03; }
   // bunker rooms take no pad (the yard above stays as it is); an entrance's hatch or headhouse gets a small one
   let pad: Pad | null = (!below || (isEntry(def) && p.kind !== 'bunker_floorhatch')) && !def.waterside && !def.stilts && (def.level !== 'cover' || isGradedTier(tierOfKind(p.kind))) ? { x0: r.x0 - 0.05, z0: r.z0 - 0.05, x1: r.x1 + 0.05, z1: r.z1 + 0.05, y, skirt: below ? 0.4 : p.kind === 'vehicle_yard' ? YARD_SITE.skirt : 0.9 } : null;
+  if (pad && ON_DRIVE.test(p.kind)) pad = { ...pad, lane: true, skirt: LANE_SKIRT };
   // a yard turned to a diagonal drive is graded on a pad between its own size and the box round it (game/buildkit/yardSite), so the road's bed is left alone
   if (pad && p.kind === 'vehicle_yard' && !Number.isInteger(p.rot)) { const hp = yardPadHalf(p.rot, def.cellsX * CELL / 2) + 0.05; pad = { ...pad, x0: p.x - hp, z0: p.z - hp, x1: p.x + hp, z1: p.z + hp }; }
   // a glass or arcology dome's plant yard stands partly outside the square footprint: the level pad takes in the yard's wall ring and tower slab (and a margin), so the yard's wall is seated on flat ground and the bank falls away beyond it, never under it

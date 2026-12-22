@@ -89,21 +89,22 @@ export function padOnBlocked(r0: Rect, blocked: (x: number, z: number) => boolea
 }
 
 /** The gentle pad a wall-less surface piece (a tower, the gate garage, the motor court, a yard) is graded on: its footprint and a 0.05 u edge at the level of the mean ground, eased out over a 0.9 u skirt (sitePad). */
-function gentlePadOf(def: KitPieceDef, x: number, z: number, rot: number, h: Natural): { rect: Rect; y: number; plan: PadPlan } | null {
+function gentlePadOf(def: KitPieceDef, x: number, z: number, rot: number, h: Natural, yAt?: number, skirt = 0.9): { rect: Rect; y: number; plan: PadPlan } | null {
   if (isUnderground(def)) return null;
-  const fp = footprint(def, x, z, rot), e = 0.05, rect = { x0: fp.x0 - e, z0: fp.z0 - e, x1: fp.x1 + e, z1: fp.z1 + e }, y = planPad(fp, h).y;
-  return { rect, y, plan: { rect, y, skirt: 0.9, runs: [], stairs: [], maxH: 0, lenU: 0, faceM2: 0, tall: false, barrier: false, bbox: rect } };
+  const fp = footprint(def, x, z, rot), e = 0.05, rect = { x0: fp.x0 - e, z0: fp.z0 - e, x1: fp.x1 + e, z1: fp.z1 + e }, y = yAt ?? planPad(fp, h).y;
+  return { rect, y, plan: { rect, y, skirt, runs: [], stairs: [], maxH: 0, lenU: 0, faceM2: 0, tall: false, barrier: false, bbox: rect } };
 }
 
 /** Pads of wall-less pieces stand at different levels where they meet: the same test the sweep's scene audit applies (0.04 u apart on overlapping pads). */
 const GENTLE_APART = 0.04;
+const LANE_KIND = /^(gate_garage|motor_court)$/;
 
 /**
  * Does the gentle pad of a wall-less piece (tower, gate garage, motor court) clash with the pads of the pieces standing (their own pad, wall-less or walled)? `padClash` skips these
  * kinds on both sides, so a tower graded beside a forge buried its floor and a court beside a garage cut a step into it (fortress sweep, place108). Used by the fortress planner.
  */
-export function gentlePadClash(def: KitPieceDef, x: number, z: number, rot: number, h: Natural, placed: readonly Placed[], lot = true): Placed | null {
-  const mine = gentlePadOf(def, x, z, rot, h);
+export function gentlePadClash(def: KitPieceDef, x: number, z: number, rot: number, h: Natural, placed: readonly Placed[], lot = true, yAt?: number): Placed | null {
+  const mine = gentlePadOf(def, x, z, rot, h, yAt, 0.9);
   if (!mine) return null;
   const before: Rect[] = [];
   for (const p of placed) {
@@ -111,11 +112,14 @@ export function gentlePadClash(def: KitPieceDef, x: number, z: number, rot: numb
     if (!od) continue;
     const near = before.slice();
     if (!isUnderground(od)) before.push(footprint(od, p.x, p.z, p.rot));
+    // (the gate garage and the motor court share one floor: sitePad)
+    if (yAt !== undefined && LANE_KIND.test(p.kind)) continue;
     const theirs = noPad(od) ? gentlePadOf(od, p.x, p.z, p.rot, h) : padOf(od, p.x, p.z, p.rot, h, lot, near);
     if (!theirs) continue;
     const dy = theirs.y - mine.y;
     if (overlapArea(mine.rect, theirs.rect) > 1e-4 && Math.abs(dy) >= GENTLE_APART) return p;
-    if (skirtReaches(theirs, mine, h) || skirtReaches(mine, theirs, h)) return p;
+    // (a lane pad is graded after every other pad and the road's bench: inside its rect the ground is its level whatever a neighbor's skirt does, so only its own skirt can reach a neighbor)
+    if ((yAt === undefined && skirtReaches(theirs, mine, h)) || skirtReaches(mine, theirs, h)) return p;
   }
   return null;
 }
