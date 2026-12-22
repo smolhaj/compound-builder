@@ -17,7 +17,7 @@ export interface ShrubSpec { x: number; y: number; z: number; s: number; rot: nu
 
 /** Sage: silvery gray-green, some bluer, some more olive. Willow: fresh yellow-green to blue-green. */
 export const SAGE = [0x7d8468, 0x868d70, 0x737a5e, 0x8f9377, 0x7a8064];
-export const WILLOW = [0x6f8f3e, 0x7c9a48, 0x5f8040, 0x86a052, 0x6a8a52];
+export const WILLOW = [0x5a7a38, 0x658340, 0x4e6c38, 0x6e8944, 0x587450];   // regions112: darker, so creek-bank thickets sit with the tree crowns instead of glowing lime
 
 export class ShrubField {
   private _set: InstancedLodSet | null = null;

@@ -19,7 +19,7 @@ const views = opt('--views', 'aerial,eye,farm,water,forest').split(',');
 const [W, H] = opt('--size', '1280x800').split('x').map(Number);
 const quality = opt('--quality', 'high');
 const hide = opt('--hide', '').split(',').filter(Boolean);   // QA only: world layers hidden for the frame (sage, willow, cover), to tell which layer a colour belongs to
-const LOOKS = { noon: { tod: 12.5, doy: 196 }, dusk: { tod: 19.3, doy: 196 }, winter: { tod: 12, doy: 20 } };
+const LOOKS = { noon: { tod: 12.5, doy: 196 }, dusk: { tod: 19.3, doy: 196 }, winter: { tod: 12, doy: 20 }, spring: { tod: 12.5, doy: 110 }, fall: { tod: 12.5, doy: 290 }, falldusk: { tod: 18.2, doy: 290 } };
 const looks = opt('--looks', 'noon,dusk,winter').split(',');
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
