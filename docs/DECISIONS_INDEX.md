@@ -1159,8 +1159,8 @@ First row that names each save version (a row may bump several). Current value: 
 
 ### 2026-12-22
 
-- Vigil 104: raid cutscene burial, wake, white-flag and questioning framing (presentation only: no rule, bala... ([row](DECISIONS.md#L822))
+- Vigil 104: raid cutscene burial, wake, white-flag and questioning framing (presentation only: no rule, bala... ([row](DECISIONS.md#L821))
 
 ### 2026-12-21
 
-- Overlap 102: neighbor yards keep off the county road and open water, a pad's skirt never changes the waterl... ([row](DECISIONS.md#L824))
+- Overlap 102: neighbor yards keep off the county road and open water, a pad's skirt never changes the waterl... ([row](DECISIONS.md#L822))
