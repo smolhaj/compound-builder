@@ -289,6 +289,11 @@ export function wallGroundSig(plan: PadPlan, ground: Ground): string {
   return `${n}:${h}`;
 }
 
+/** The layer a merged wall's own mesh sits on (the camera draws layer 0 only). */
+export const WALL_MERGED_LAYER = 4;
+/** A cell merges its walls only above this many visible ones (a few walls cost less as they are than as a second copy of their triangles: the mountain showcase holds five). */
+export const WALL_MERGE_MIN = 8;
+
 interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; gsig: string; near: THREE.Mesh | null; far: THREE.Mesh | null; isFar: boolean }
 
 /** All the walls on the place: builds and swaps their meshes, answers what a walker may cross. */
@@ -328,6 +333,7 @@ export class RetainWallLayer {
   }
 
   private _dispose(w: WallEntry): void {
+    for (const [k, c] of [...this._cells]) if (c.srcs.some(m => m === w.near || m === w.far)) this._unmerge(k);
     for (const m of [w.near, w.far]) if (m) { this.group.remove(m); m.geometry.dispose(); }
     w.near = w.far = null;
     w.built = '';
@@ -434,9 +440,59 @@ export class RetainWallLayer {
       if (w.far) w.far.visible = far;
       w.isFar = far;
     }
+    this._merge();
+  }
+
+  private readonly _cells = new Map<string, { sig: string; mesh: THREE.Mesh | null; srcs: THREE.Mesh[] }>();
+
+  /**
+   * Draw calls: the visible walls (one mesh each, one shared material, no transform) of a 96-unit cell become ONE merged mesh while the cell has more than
+   * `WALL_MERGE_MIN` of them; the sources move to a layer the camera does not draw (their `visible` stays what near / far set, so everything else reads them as before)
+   * and the merge is made again when the cell's set of visible walls changes. The walls do not cast shadows, so nothing else changes.
+   */
+  private _merge(): void {
+    const byCell = new Map<string, THREE.Mesh[]>();
+    for (const w of this._walls.values()) for (const m of [w.near, w.far]) {
+      if (!m || !m.visible) continue;
+      const k = `${Math.floor(((w.plan.rect.x0 + w.plan.rect.x1) / 2) / 96)},${Math.floor(((w.plan.rect.z0 + w.plan.rect.z1) / 2) / 96)}`;
+      let l = byCell.get(k); if (!l) byCell.set(k, l = []); l.push(m);
+    }
+    for (const k of [...this._cells.keys()]) {
+      const l = byCell.get(k);
+      if (!l || l.length <= WALL_MERGE_MIN) this._unmerge(k);
+    }
+    for (const [k, l] of byCell) {
+      if (l.length <= WALL_MERGE_MIN) continue;
+      const sig = l.map(m => m.id + ':' + m.geometry.uuid).sort().join(',');
+      const cur = this._cells.get(k);
+      if (cur && cur.sig === sig) continue;
+      this._unmerge(k);
+      let geo: THREE.BufferGeometry | null = null;
+      try { geo = mergeGeometries(l.map(m => m.geometry), false); } catch { geo = null; }
+      if (!geo) continue;   // (unlike attribute sets: they keep drawing one by one)
+      // the merged copy lives on the GPU once drawn: its arrays are let go after the upload (`reset` makes it again after a lost context); the sources keep theirs
+      for (const a of Object.values(geo.attributes)) (a as THREE.BufferAttribute).onUpload(function (this: THREE.BufferAttribute) { (this as unknown as { array: unknown }).array = null; });
+      if (geo.index) geo.index.onUpload(function (this: THREE.BufferAttribute) { (this as unknown as { array: unknown }).array = null; });
+      const mesh = new THREE.Mesh(geo, this._mat);
+      mesh.name = 'retaining_merged'; mesh.castShadow = false; mesh.receiveShadow = true;
+      this.group.add(mesh);
+      for (const m of l) m.layers.set(WALL_MERGED_LAYER);
+      this._cells.set(k, { sig, mesh, srcs: l });
+    }
+  }
+
+  /** A restored graphics context: the merged copies let go of their CPU arrays after upload, so they are made again on the next update. */
+  reset(): void { for (const k of [...this._cells.keys()]) this._unmerge(k); this._clock = 0; }
+
+  private _unmerge(k: string): void {
+    const c = this._cells.get(k); if (!c) return;
+    for (const m of c.srcs) m.layers.set(0);
+    if (c.mesh) { this.group.remove(c.mesh); c.mesh.geometry.dispose(); }
+    this._cells.delete(k);
   }
 
   dispose(): void {
+    for (const k of [...this._cells.keys()]) this._unmerge(k);
     for (const w of this._walls.values()) this._dispose(w);
     this._walls.clear();
     this._mat.dispose();

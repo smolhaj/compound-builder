@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-vi.mock('../atmosphere/weathering', () => ({ batchMaterialOf: (m: THREE.Material) => m, syncBatchMaterials: () => {} }));
+const table = { data: new Float32Array(0), touched: 0 };
+vi.mock('../atmosphere/weathering', () => ({
+  batchMaterialOf: (m: THREE.Material) => m, syncBatchMaterials: () => {},
+  batchTableEnsure: (texels: number) => { if (table.data.length < texels * 4) { const d = new Float32Array(texels * 4); d.set(table.data); table.data = d; } return table.data; },
+  batchTableTouch: () => { table.touched++; },
+}));
 const { BuildingBatch, bake, BATCH_LAYER } = await import('./buildingBatch');
 
 const plain = (): THREE.BufferGeometry => { const g = new THREE.BoxGeometry(1, 1, 1); g.clearGroups(); return g; };
@@ -77,5 +82,59 @@ describe('buildingBatch', () => {
     batch.update([{ id: 'a', group: g, eligible: true }]);
     expect(batch.group.children.some(c => first.includes(c))).toBe(false);
     expect(batch.group.children.some(c => (c as THREE.Mesh).material === lit)).toBe(true);
+  });
+
+  const wearMat = () => Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_wood', defines: { WEAR: '' } });
+
+  it('a wear group keeps one slot a source in the shared table (wear, origin, pad height) and a float index a vertex, with indexed sources staying indexed', () => {
+    const mat = wearMat();
+    const mk = (x: number, w: number): THREE.Group => {
+      const g = new THREE.Group(); g.position.set(x, 2, 7); g.updateMatrixWorld(true);
+      const bg = new THREE.BoxGeometry(1, 1, 1); bg.clearGroups(); const m = new THREE.Mesh(bg, mat); m.name = 'bldg_walls_wood'; g.add(m);
+      m.geometry.setAttribute('aWear', new THREE.InstancedBufferAttribute(new Float32Array([w, 0.5, 0.25, 1]), 4, false, 1));
+      return g;
+    };
+    const a = mk(0, 0.1), b = mk(10, 0.9);
+    const batch = new BuildingBatch(() => {}, 1, 1);
+    batch.update([{ id: 'a', group: a, eligible: true }, { id: 'b', group: b, eligible: true }]);
+    const mesh = batch.group.children.find(c => c.name.startsWith('bldg_batch_wood')) as THREE.Mesh, geo = mesh.geometry;
+    expect(geo.index).not.toBeNull();
+    expect(geo.getAttribute('position').count).toBe(48);
+    expect(geo.getAttribute('aWear')).toBeUndefined(); expect(geo.getAttribute('aBd')).toBeUndefined();
+    const src = geo.getAttribute('aSrc') as THREE.BufferAttribute;
+    const s0 = src.getX(0), s1 = src.getX(47);
+    expect(s1).toBe(s0 + 1);
+    expect(table.data[s0 * 8]).toBeCloseTo(0.1); expect(table.data[s1 * 8]).toBeCloseTo(0.9);
+    expect(table.data[s1 * 8 + 4]).toBe(10); expect(table.data[s1 * 8 + 5]).toBe(7);
+    expect(Math.max(...Array.from(geo.index!.array))).toBe(47);
+  });
+
+  it('frees what it made: a re-bake and a clear dispose the old geometry and give the table slots back; the hidden warm meshes stay one a material', () => {
+    const mat = wearMat();
+    const gs = [building(0, 0, 0, mat), building(8, 3, 0, mat)];
+    const disposed: THREE.BufferGeometry[] = [];
+    const orig = THREE.BufferGeometry.prototype.dispose;
+    THREE.BufferGeometry.prototype.dispose = function (this: THREE.BufferGeometry) { disposed.push(this); orig.call(this); };
+    try {
+      let warms = 0;
+      const batch = new BuildingBatch(() => {}, 1, 1, () => { warms++; });
+      const ents = (n: number) => gs.slice(0, n).map((g, i) => ({ id: 'b' + i, group: g, eligible: true }));
+      batch.update(ents(1));
+      const first = batch.group.children.find(c => c.name.startsWith('bldg_batch_wood')) as THREE.Mesh;
+      const slot0 = (first.geometry.getAttribute('aSrc') as THREE.BufferAttribute).getX(0);
+      batch.update(ents(2));   // a building finishing: the cell bakes again
+      expect(disposed).toContain(first.geometry);
+      expect(batch.group.children.filter(c => c.name.startsWith('bldg_batch_wood')).length).toBe(1);
+      batch.update(ents(1));   // one demolished
+      expect((batch.group.children.find(c => c.name.startsWith('bldg_batch_wood')) as THREE.Mesh).geometry.getAttribute("position").count).toBe(36);
+      const live = batch.group.children.find(c => c.name.startsWith('bldg_batch_wood')) as THREE.Mesh;
+      expect((live.geometry.getAttribute('aSrc') as THREE.BufferAttribute).getX(0)).toBe(slot0);   // (the freed slots are reused, the table does not creep up)
+      batch.update([]);
+      expect(disposed).toContain(live.geometry);
+      expect(batch.group.children.filter(c => c.name.startsWith('bldg_batch_wood')).length).toBe(0);
+      for (const g of gs) expect((g.children[0] as THREE.Mesh).layers.mask).toBe(1);
+      const warmGroup = batch.group.children.find(c => c.name === 'batch_warm') as THREE.Group;
+      expect(warmGroup.visible).toBe(false); expect(warmGroup.children.length).toBe(1); expect(warms).toBe(1);
+    } finally { THREE.BufferGeometry.prototype.dispose = orig; }
   });
 });

@@ -75,6 +75,26 @@ describe('the wall layer', () => {
     layer.dispose();
   });
 
+  it('merges the visible walls of a cell into one draw (more than three of them), gives the sources back when one goes, and frees what it merged', () => {
+    const layer = new RetainWallLayer();
+    for (let i = 0; i < 10; i++) layer.set('w' + i, planPad({ x0: 4 * i, z0: 4, x1: 4 * i + 1.5, z1: 5.5 }, natural), 1, i + 1);
+    layer.update(new THREE.Vector3(0, 5, 0), 'high', ground, 0.5, 99);
+    const meshes = () => layer.group.children as THREE.Mesh[];
+    const drawn = () => meshes().filter(m => m.visible && m.layers.isEnabled(0));
+    const merged = () => meshes().filter(m => m.name === 'retaining_merged');
+    expect(merged().length).toBe(1);
+    expect(drawn().length).toBe(1);
+    const geo = merged()[0].geometry;
+    const srcTris = meshes().filter(m => m.name !== 'retaining_merged' && m.visible).reduce((n, m) => n + tris(m.geometry), 0);
+    expect(tris(geo)).toBe(srcTris);
+    let disposed = 0; geo.addEventListener('dispose', () => { disposed++; });
+    for (let i = 0; i < 3; i++) layer.remove('w' + i);
+    layer.update(new THREE.Vector3(0, 5, 0), 'high', ground, 0.5, 99);   // seven left: back to one mesh each
+    expect(merged().length).toBe(0); expect(disposed).toBe(1);
+    expect(drawn().length).toBe(7);
+    layer.dispose();
+  });
+
   it('stops a walk at a finished wall but not at a stair, and not while the wall is only begun', () => {
     const layer = new RetainWallLayer();
     layer.set('a', plan, 0.25);

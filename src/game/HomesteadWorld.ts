@@ -3470,7 +3470,13 @@ export class HomesteadWorld {
   }
 
   /** Finished buildings baked into one mesh per material per cell (buildkit/buildingBatch.ts); `?nobatch` turns it off for before / after frames. */
-  private readonly _batch = new BuildingBatch(() => this._ws.invalidateShadows());
+  private readonly _batch = new BuildingBatch(() => this._ws.invalidateShadows(), undefined, undefined, () => this._warmBatchSoon());
+  private _warmT = 0;
+  /** A new wear material has a batch copy on a hidden mesh: link its program on an idle moment (not on the frame the 24th building finishes). */
+  private _warmBatchSoon(): void {
+    if (this._warmT || typeof window === 'undefined') return;
+    this._warmT = window.setTimeout(() => { this._warmT = 0; try { const wg = this._batch.warmObject(); if (wg) this._ws.compileObject(wg); } catch { /* the frame compiles it */ } }, 600);
+  }
   private _batchOn = typeof location === 'undefined' || !/[?&]nobatch\b/.test(location.search);
   /** QA: keep the meshes `skip` names out of the batches (null: all in); the world bakes again at once. */
   batchDebug(skip: ((m: THREE.Mesh) => boolean) | null): void { BATCH_DEBUG.skip = skip ?? undefined; this._batch.dispose(); this._batchClock = 0; }
@@ -3478,7 +3484,7 @@ export class HomesteadWorld {
   setBatching(on: boolean): void { this._batchOn = on; if (!on) { this._batch.update([]); this._ws.invalidateShadows(); } else this._batchClock = 0; }
   private _batchClock = 0;
   /** A restored graphics context: the batches let go of their CPU copies after upload, so they are baked again. */
-  private readonly _onCtxRestored = (): void => { this._batch.dispose(); this._batchClock = 0; };
+  private readonly _onCtxRestored = (): void => { this._batch.dispose(); this._batchClock = 0; this.walls.reset(); };
   /** What the batches draw now (QA, the perf census). */
   batchStats(): ReturnType<BuildingBatch['stats']> { return this._batch.stats(); }
   private _batchEntries(): BatchEntry[] {
@@ -3499,7 +3505,11 @@ export class HomesteadWorld {
     return out;
   }
   private _updateBuildingBatch(dt: number): void {
-    if (!this._batchOn) return;
+    if (!this._batchOn) {   // (QA `?nobatch`: the programs are still made ready, so a run that turns batching on later measures the bake and not a shader link)
+      this._batchClock -= dt;
+      if (this._batchClock <= 0) { this._batchClock = 1; this._batch.warm(this._batchEntries()); }
+      return;
+    }
     this._batch.syncMaterials();   // (every frame: the night dim of a roof is a slow fade the clones must follow)
     this._batchClock -= dt;
     if (this._batchClock > 0) return;
@@ -4480,7 +4490,7 @@ export class HomesteadWorld {
 
   dispose(): void {
     if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') document.removeEventListener('webglcontextrestored', this._onCtxRestored, true);
-    this._ws.scene.remove(this._batch.group); this._batch.dispose();
+    this._ws.scene.remove(this._batch.group); this._batch.dispose(); if (this._warmT) { window.clearTimeout(this._warmT); this._warmT = 0; }
     if (this._springBox) disposeSpringBox(this._springBox);
     this.terrain.dispose();
     this.ridges.dispose();

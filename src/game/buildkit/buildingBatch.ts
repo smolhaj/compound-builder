@@ -14,7 +14,7 @@
  * Pure THREE, no GL: `scripts/perfBudget.mjs` counts the result and `buildingBatch.test.ts` checks the bake against the source geometry.
  */
 import * as THREE from 'three';
-import { batchMaterialOf, syncBatchMaterials } from '../atmosphere/weathering';
+import { batchMaterialOf, syncBatchMaterials, batchTableEnsure, batchTableTouch } from '../atmosphere/weathering';
 
 /** The layer a batched source mesh is moved to (the camera draws layer 0 only). */
 export const BATCH_LAYER = 3;
@@ -34,8 +34,19 @@ export interface BatchEntry {
   eligible: boolean;
 }
 
+/** Texels of the per-source table (2 a source) handed out to cells: first fit, freed when a cell bakes again or goes. */
+const _used: Array<{ start: number; len: number }> = [];
+function tableAlloc(len: number): number {
+  _used.sort((a, b) => a.start - b.start);
+  let at = 0;
+  for (const r of _used) { if (r.start - at >= len) break; at = r.start + r.len; }
+  _used.push({ start: at, len });
+  return at;
+}
+function tableFree(start: number): void { const i = _used.findIndex(r => r.start === start); if (i >= 0) _used.splice(i, 1); }
+
 interface Item { m: THREE.Mesh; mat: THREE.Material; wear: boolean; key: string; sig: string }
-interface Cell { sig: string; meshes: THREE.Mesh[]; sources: Map<string, THREE.Mesh[]>; shadowSig: string }
+interface Cell { tableAt: number; tableLen: number; sig: string; meshes: THREE.Mesh[]; sources: Map<string, THREE.Mesh[]>; shadowSig: string }
 
 const NOOP_SRC = String(new THREE.Object3D().onBeforeRender);   // (an animated mesh hangs its own hook here)
 const isWear = (m: THREE.Material): boolean => !!(m as THREE.MeshStandardMaterial).defines && 'WEAR' in ((m as THREE.MeshStandardMaterial).defines as object);
@@ -91,53 +102,67 @@ function itemsOf(group: THREE.Group): Item[] {
   return out;
 }
 
-/** Bake meshes (all one material and attribute set) into one world-space non-indexed geometry. */
-export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }>, wear: boolean, at0 = new THREE.Vector3()): THREE.BufferGeometry {
+/**
+ * Bake meshes (all one material and attribute set) into one world-space geometry. Indexed sources stay indexed (vertices are shared as the source shares
+ * them); a wear group gets one float `aSrc` a vertex, the source's slot in the shared table (`srcBase` + its number in `items`, see `fillTable`).
+ */
+export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }>, wear: boolean, at0 = new THREE.Vector3(), srcBase = 0): THREE.BufferGeometry {
   const first = items[0].m.geometry;
   const names = Object.keys(first.attributes).filter(k => k !== 'aWear');
-  let n = 0;
-  for (const it of items) { const g = it.m.geometry; n += g.index ? g.index.count : g.getAttribute('position').count; }
+  const indexed = !!first.index;
+  let n = 0, ni = 0;
+  for (const it of items) { const g = it.m.geometry; n += g.getAttribute('position').count; if (indexed) ni += g.index!.count; }
   const out = new Map<string, { arr: Float32Array | Int8Array | Uint8Array | Uint16Array; size: number; norm: boolean }>();
   for (const k of names) { const a = first.attributes[k] as THREE.BufferAttribute; out.set(k, { arr: new (a.array.constructor as new (n: number) => Float32Array)(n * a.itemSize), size: a.itemSize, norm: a.normalized }); }
-  const aw = wear ? new Float32Array(n * 4) : null, abd = wear ? new Float32Array(n * 3) : null;
-  let at = 0;
+  const asrc = wear ? new Float32Array(n) : null;
+  const idx = indexed ? (n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni)) : null;
+  let at = 0, ia = 0, si = 0;
   for (const it of items) {
-    const g = it.m.geometry, ix = g.index, cnt = ix ? ix.count : g.getAttribute('position').count;
+    const g = it.m.geometry, cnt = g.getAttribute('position').count;
     it.origin.updateMatrixWorld(true);
-    const e = it.origin.matrixWorld.elements, ox = it.origin.position.x, oz = it.origin.position.z, oy = it.origin.position.y;
+    const e = it.origin.matrixWorld.elements;
     const src = (k: string) => g.attributes[k] as THREE.BufferAttribute;
     for (const k of names) {
       const sa = src(k), s = sa.itemSize, arr = sa.array as unknown as ArrayLike<number>, dst = out.get(k)!.arr;
       if (k === 'position') {
         for (let i = 0; i < cnt; i++) {
-          const v = (ix ? ix.getX(i) : i) * 3, o = (at + i) * 3, x = arr[v], y = arr[v + 1], z = arr[v + 2];
+          const v = i * 3, o = (at + i) * 3, x = arr[v], y = arr[v + 1], z = arr[v + 2];
           dst[o] = e[0] * x + e[4] * y + e[8] * z + e[12] - at0.x; dst[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13] - at0.y; dst[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14] - at0.z;
         }
       } else if (k === 'normal') {
         const q = sa.normalized ? 127 : 1, int = sa.normalized;
         for (let i = 0; i < cnt; i++) {
-          const v = (ix ? ix.getX(i) : i) * 3, o = (at + i) * 3, x = arr[v] / q, y = arr[v + 1] / q, z = arr[v + 2] / q;
+          const v = i * 3, o = (at + i) * 3, x = arr[v] / q, y = arr[v + 1] / q, z = arr[v + 2] / q;
           let nx = e[0] * x + e[4] * y + e[8] * z, ny = e[1] * x + e[5] * y + e[9] * z, nz = e[2] * x + e[6] * y + e[10] * z;
           const l = Math.hypot(nx, ny, nz) || 1; nx = (nx / l) * q; ny = (ny / l) * q; nz = (nz / l) * q;
           dst[o] = int ? Math.round(nx) : nx; dst[o + 1] = int ? Math.round(ny) : ny; dst[o + 2] = int ? Math.round(nz) : nz;
         }
       } else {
-        for (let i = 0; i < cnt; i++) { const v = (ix ? ix.getX(i) : i) * s, o = (at + i) * s; for (let c = 0; c < s; c++) dst[o + c] = arr[v + c]; }
+        dst.set((arr as unknown as Float32Array).subarray(0, cnt * s), at * s);
       }
     }
-    if (aw && abd) {
-      const w = wearOf(g);
-      for (let i = 0; i < cnt; i++) { const o = at + i; aw[o * 4] = w[0]; aw[o * 4 + 1] = w[1]; aw[o * 4 + 2] = w[2]; aw[o * 4 + 3] = w[3]; abd[o * 3] = ox; abd[o * 3 + 1] = oz; abd[o * 3 + 2] = oy - at0.y; }
-    }
-    at += cnt;
+    if (idx) { const ix = g.index!; for (let i = 0; i < ix.count; i++) idx[ia + i] = ix.getX(i) + at; ia += ix.count; }
+    if (asrc) asrc.fill(srcBase + si, at, at + cnt);
+    at += cnt; si++;
   }
   const geo = new THREE.BufferGeometry();
   for (const [k, d] of out) geo.setAttribute(k, new THREE.BufferAttribute(d.arr, d.size, d.norm));
-  if (aw && abd) { geo.setAttribute('aWear', new THREE.BufferAttribute(aw, 4)); geo.setAttribute('aBd', new THREE.BufferAttribute(abd, 3)); }
+  if (asrc) geo.setAttribute('aSrc', new THREE.BufferAttribute(asrc, 1));
+  if (idx) geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeBoundingSphere(); geo.computeBoundingBox();
   // the copy lives on the GPU once it is drawn: the arrays are let go after the upload (the world bakes it again if the context is lost, see `BuildingBatch.dispose`)
   for (const a of Object.values(geo.attributes)) (a as THREE.BufferAttribute).onUpload(freeArray);
+  if (geo.index) geo.index.onUpload(freeArray);
   return geo;
+}
+
+/** Write the wear and the building origin of each source of a wear group into the shared table (texel 2s: wear; 2s + 1: origin x, z, pad y), `base` = first source's slot. */
+function fillTable(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }>, base: number, at0: THREE.Vector3, d: Float32Array): void {
+  items.forEach((it, i) => {
+    const w = wearOf(it.m.geometry), o = (base + i) * 8, p = it.origin.position;
+    d[o] = w[0]; d[o + 1] = w[1]; d[o + 2] = w[2]; d[o + 3] = w[3];
+    d[o + 4] = p.x; d[o + 5] = p.z; d[o + 6] = p.y - at0.y; d[o + 7] = 0;
+  });
 }
 
 export class BuildingBatch {
@@ -145,12 +170,50 @@ export class BuildingBatch {
   private readonly _cells = new Map<string, Cell>();
   private readonly _onShadows: () => void;
   private _on = false;
+  private _origin: { x: number; z: number } | null = null;
   private readonly _min: number;
   private readonly _keep: number;
-  constructor(onShadows: () => void, min = BATCH_MIN, keep = BATCH_KEEP) { this._onShadows = onShadows; this._min = min; this._keep = Math.min(keep, min); this.group.name = 'building_batch'; this.group.userData.type = 'building_batch'; }
+  private readonly _onWarm: (() => void) | undefined;
+  private readonly _warmed = new Set<THREE.Material>();
+  private _warmGroup: THREE.Group | null = null;
+  constructor(onShadows: () => void, min = BATCH_MIN, keep = BATCH_KEEP, onWarm?: () => void) { this._onWarm = onWarm; this._onShadows = onShadows; this._min = min; this._keep = Math.min(keep, min); this.group.name = 'building_batch'; this.group.userData.type = 'building_batch'; }
 
   /** The copies of wear materials follow what the world writes on the originals (night, weather): every frame. */
   syncMaterials(): void { syncBatchMaterials(); }
+
+  /**
+   * Shader warm-up: a batch of wear materials links one more program per wear class (`batchMaterialOf`), which would otherwise compile on the frame the 24th
+   * building finishes. Each wear material of a finished building gets its batch copy on a hidden one-triangle mesh (`renderer.compile` walks hidden objects, so the
+   * boot warm-up and the idle one link it; it never draws), and `onWarm` asks the world to compile when a new one appears.
+   */
+  private _warm(items: ReadonlyArray<Item>): void {
+    let added = false;
+    for (const it of items) {
+      if (!it.wear || this._warmed.has(it.mat)) continue;
+      this._warmed.add(it.mat);
+      if (!this._warmGroup) { this._warmGroup = new THREE.Group(); this._warmGroup.name = 'batch_warm'; this._warmGroup.visible = false; this.group.add(this._warmGroup); }
+      // the same attribute set (names, sizes, types) as a real baked copy of this material, three vertices long: the program is keyed on them (vertex colors, uv)
+      const g = new THREE.BufferGeometry(), src = it.m.geometry;
+      for (const k of Object.keys(src.attributes)) {
+        if (k === 'aWear') continue;
+        const a = src.attributes[k] as THREE.BufferAttribute;
+        g.setAttribute(k, new THREE.BufferAttribute(new (a.array.constructor as new (n: number) => Float32Array)(3 * a.itemSize), a.itemSize, a.normalized));
+      }
+      g.setAttribute('aSrc', new THREE.BufferAttribute(new Float32Array(3), 1));
+      if (src.index) g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1));
+      const m = new THREE.Mesh(g, batchMaterialOf(it.mat)); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.name = 'bldg_batch_warm';
+      this._warmGroup.add(m); added = true;
+    }
+    if (added) this._onWarm?.();
+  }
+
+  /** The hidden warm meshes (for the world to link their programs), or null before any wear material was seen. */
+  warmObject(): THREE.Object3D | null { return this._warmGroup; }
+
+  /** Make the programs ready for these buildings without batching them (see `_warm`). */
+  warm(entries: readonly BatchEntry[]): void {
+    for (const e of entries) if (e.eligible) this._warm(itemsOf(e.group));
+  }
 
   /** Draw calls the batches add and the source meshes they replace (QA, the census prints the rest). */
   stats(): { cells: number; batchMeshes: number; buildings: number; sources: number } {
@@ -162,19 +225,29 @@ export class BuildingBatch {
   /** Bring the batches in line with the buildings. Cheap when nothing changed (one signature per building). `max`: cells re-baked per call. */
   update(entries: readonly BatchEntry[], max = 2): void {
     syncBatchMaterials();
-    const byCell = new Map<string, Array<{ e: BatchEntry; items: Item[] }>>();
+    const elig: Array<{ e: BatchEntry; items: Item[] }> = [];
     for (const e of entries) {
       if (!e.eligible) continue;
       const items = itemsOf(e.group);
       if (!items.length) continue;
-      const k = `${Math.floor(e.group.position.x / BATCH_CELL)},${Math.floor(e.group.position.z / BATCH_CELL)}`;
-      let l = byCell.get(k); if (!l) byCell.set(k, l = []);
-      l.push({ e, items });
+      this._warm(items);
+      elig.push({ e, items });
     }
-    let total = 0;
-    for (const l of byCell.values()) total += l.length;
-    this._on = total >= this._min || (this._on && total >= this._keep);
-    if (!this._on) byCell.clear();
+    this._on = elig.length >= this._min || (this._on && elig.length >= this._keep);
+    if (!this._on) this._origin = null;
+    else if (!this._origin) {
+      // the grid starts here: the middle of the place sits in the middle of a cell (a cell edge through a homestead splits it into two sets of material meshes), and it
+      // stays put while the batches stay on, so a growing place keeps its cells
+      let cx = 0, cz = 0;
+      for (const { e } of elig) { cx += e.group.position.x; cz += e.group.position.z; }
+      this._origin = { x: cx / elig.length - BATCH_CELL / 2, z: cz / elig.length - BATCH_CELL / 2 };
+    }
+    const byCell = new Map<string, Array<{ e: BatchEntry; items: Item[] }>>();
+    if (this._on) for (const it of elig) {
+      const k = `${Math.floor((it.e.group.position.x - this._origin!.x) / BATCH_CELL)},${Math.floor((it.e.group.position.z - this._origin!.z) / BATCH_CELL)}`;
+      let l = byCell.get(k); if (!l) byCell.set(k, l = []);
+      l.push(it);
+    }
     let baked = 0;
     for (const k of [...this._cells.keys()]) if (!byCell.has(k)) { this._clear(k); this._onShadows(); }
     for (const [k, list] of byCell) {
@@ -192,6 +265,7 @@ export class BuildingBatch {
     const c = this._cells.get(k); if (!c) return;
     for (const l of c.sources.values()) for (const m of l) { m.layers.set(0); }
     for (const m of c.meshes) { this.group.remove(m); m.geometry.dispose(); }
+    if (c.tableLen) tableFree(c.tableAt);
     this._cells.delete(k);
   }
 
@@ -214,8 +288,15 @@ export class BuildingBatch {
     const at0 = new THREE.Vector3();
     for (const { e } of list) at0.add(e.group.position);
     at0.divideScalar(list.length);
+    let nWear = 0;
+    for (const [, l] of groups) if (l[0].wear) nWear += l.length;
+    const tableAt = nWear ? tableAlloc(nWear) : 0;
+    const table = nWear ? batchTableEnsure((tableAt + nWear) * 2) : null;
+    let slot = tableAt;
     for (const [, l] of groups) {
-      const geo = bake(l, l[0].wear, at0);
+      if (l[0].wear && table) fillTable(l, slot, at0, table);
+      const geo = bake(l, l[0].wear, at0, slot);
+      if (l[0].wear) slot += l.length;
       const mat = l[0].wear ? batchMaterialOf(l[0].mat) : l[0].mat;
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = l[0].m.castShadow; mesh.receiveShadow = l[0].m.receiveShadow;
@@ -223,12 +304,14 @@ export class BuildingBatch {
       mesh.position.copy(at0); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
       this.group.add(mesh); meshes.push(mesh);
     }
+    if (nWear) batchTableTouch();
     for (const l of sources.values()) for (const m of l) { m.layers.set(BATCH_LAYER); m.userData.batched = true; }
-    this._cells.set(k, { sig, meshes, sources, shadowSig });
+    this._cells.set(k, { tableAt, tableLen: nWear, sig, meshes, sources, shadowSig });
     if (!old || old.shadowSig !== shadowSig) this._onShadows();
   }
 
   dispose(): void {
     for (const k of [...this._cells.keys()]) this._clear(k);
+    // (the warm meshes stay: they hold no cell data and the programs they link are still wanted after a context restore)
   }
 }
