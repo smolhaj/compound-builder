@@ -115,6 +115,7 @@ import { FRUITS, fruitLook, isOrchard, type Fruit } from '../sim/orchard';
 import { buildLayers, footingKeyOf, type Seat } from './buildkit/buildings';
 import { treadHeight } from './buildkit/terraceProps';
 import { farHiddenLayers, isFar } from './buildkit/buildingLod';
+import { BATCH_DEBUG, BuildingBatch, whyNot, type BatchEntry } from './buildkit/buildingBatch';
 import { LightReserve } from './lightReserve';
 import { LIGHT_BUDGET, pickLights, type LightCandidate } from './lightPool';
 import { hashStr } from './buildkit/clutter';
@@ -493,9 +494,9 @@ export class HomesteadWorld {
     this.regionWorld = this.parcel.world;
     this.climate = this.regionWorld.climate;
     this.regionId = (site.region ?? 'mountain_west') as RegionId;
-    this.farms = planNeighbors(this.parcel);
-    this.camp = this._pickCamp();
     this.county = countyRoad(site.region, seed);
+    this.farms = planNeighbors(this.parcel, 3, this.county.x);
+    this.camp = this._pickCamp();
     this.countyGaps = this._findCountyGaps();
     this.plan = roadPlanFor(site, seed, this.parcel);
     this._baseRef = this.plan;
@@ -543,6 +544,8 @@ export class HomesteadWorld {
     const zc = this.parcel.creek.zAt(this.center.x + 3);
     this._root.add(scaleFigure(this.center.x + 3, zc + 4, this.parcel.height(this.center.x + 3, zc + 4)));
     ws.scene.add(this._root);
+    ws.scene.add(this._batch.group);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('webglcontextrestored', this._onCtxRestored, true);
     this._ensureTunnelLights();
     this.atmos = new Atmosphere({
       scene: ws.scene, groundAt: this.groundAt, camp: this.camp, family: this.family,
@@ -3407,6 +3410,7 @@ export class HomesteadWorld {
   /** The building a screen ray hits (click to select), or null. */
   pickBuilding(ray: THREE.Ray): string | null {
     const rc = new THREE.Raycaster(ray.origin, ray.direction);
+    rc.layers.enableAll();   // (a batched building's own meshes sit off the camera's layer: they still take the click)
     let best: { id: string; d: number } | null = null;
     for (const b of this._built.values()) {
       if (this._under && !b.under) continue;
@@ -3463,6 +3467,44 @@ export class HomesteadWorld {
       return { layer: m.userData.layer as string, material: ((m.userData.baseMat as THREE.Material | undefined) ?? (m.material as THREE.Material)).name };
     });
     return farHiddenLayers(meshes, (group.userData.keep ?? []) as string[]);
+  }
+
+  /** Finished buildings baked into one mesh per material per cell (buildkit/buildingBatch.ts); `?nobatch` turns it off for before / after frames. */
+  private readonly _batch = new BuildingBatch(() => this._ws.invalidateShadows());
+  private _batchOn = typeof location === 'undefined' || !/[?&]nobatch\b/.test(location.search);
+  /** QA: keep the meshes `skip` names out of the batches (null: all in); the world bakes again at once. */
+  batchDebug(skip: ((m: THREE.Mesh) => boolean) | null): void { BATCH_DEBUG.skip = skip ?? undefined; this._batch.dispose(); this._batchClock = 0; }
+  /** QA: batching on or off at run time (off gives every mesh back at once), for same-state before / after frames. */
+  setBatching(on: boolean): void { this._batchOn = on; if (!on) { this._batch.update([]); this._ws.invalidateShadows(); } else this._batchClock = 0; }
+  private _batchClock = 0;
+  /** A restored graphics context: the batches let go of their CPU copies after upload, so they are baked again. */
+  private readonly _onCtxRestored = (): void => { this._batch.dispose(); this._batchClock = 0; };
+  /** What the batches draw now (QA, the perf census). */
+  batchStats(): ReturnType<BuildingBatch['stats']> { return this._batch.stats(); }
+  private _batchEntries(): BatchEntry[] {
+    const plain = this._view === 'full' && !this._under;
+    return [...this._built.values()].map(b => ({ id: b.placed.id, group: b.group, eligible: plain && b.finished && !b.under && !b.cover && !b.opts.rig && b.group.visible && this._section?.id !== b.placed.id }));
+  }
+  /** QA: bake every cell that is behind now (the perf census, same-state frames). */
+  settleBatches(): void { if (this._batchOn) this._batch.update(this._batchEntries(), 999); }
+  /** QA: the visible meshes of finished buildings that are NOT in a batch, counted by reason, layer and material. */
+  batchWhy(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const b of this._built.values()) for (const o of b.group.children) {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.visible || !b.finished || m.layers.mask !== 1) continue;
+      const k = `${whyNot(m, b.group) ?? 'eligible (batch off or below the count)'} | ${m.userData.layer} | ${((m.material as THREE.Material).name || '?')}`;
+      out[k] = (out[k] ?? 0) + 1;
+    }
+    return out;
+  }
+  private _updateBuildingBatch(dt: number): void {
+    if (!this._batchOn) return;
+    this._batch.syncMaterials();   // (every frame: the night dim of a roof is a slow fade the clones must follow)
+    this._batchClock -= dt;
+    if (this._batchClock > 0) return;
+    this._batchClock = 0.25;
+    this._batch.update(this._batchEntries());
   }
 
   private _lodClock = 0;
@@ -4425,6 +4467,7 @@ export class HomesteadWorld {
     const wx = 0.08 + a.wind * 0.45, wz = 0.03 + a.wind * 0.12;   // prevailing westerlies off the range
     this._updateLights(dt);
     this._updateBuildingLod(dt);
+    this._updateBuildingBatch(dt);
     this.walls.update(this._ws.camera.position, this._quality ?? 'medium', this.groundAt, dt);
     if (this.walls.version !== this._wallVer) { this._wallVer = this.walls.version; this.paths.invalidate(); }
     for (const { smoke, finished } of this._built.values()) smoke?.update(this._clock, finished ? fire : 0, wx, wz, a.daylight, a.viewportH);
@@ -4436,6 +4479,8 @@ export class HomesteadWorld {
   }
 
   dispose(): void {
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') document.removeEventListener('webglcontextrestored', this._onCtxRestored, true);
+    this._ws.scene.remove(this._batch.group); this._batch.dispose();
     if (this._springBox) disposeSpringBox(this._springBox);
     this.terrain.dispose();
     this.ridges.dispose();

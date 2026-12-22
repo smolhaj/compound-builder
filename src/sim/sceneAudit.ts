@@ -410,7 +410,7 @@ export const STEEP_LOTS: ReadonlyArray<{ region: RegionId; kind: Parameters<type
 
 /** The ground the felt layer places on, built from a scene with no THREE (the same questions HomesteadWorld.feltHost answers). */
 export function feltHostOf(sc: Scene): PlaceHost {
-  const onAccess = onAccessOf(sc), farms = planNeighbors(sc.parcel);
+  const onAccess = onAccessOf(sc), farms = planNeighbors(sc.parcel, 3, sc.county.x);
   const surface = () => sc.g.structures.filter(st => !st.unplaced && KIT[st.kind]);
   return {
     size: PARCEL_SIZE, camp: sc.camp, groundAt: sc.parcel.height,

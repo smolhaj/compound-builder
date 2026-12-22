@@ -768,7 +768,13 @@ export const domeCircle = (d: KitPieceDef, x: number, z: number) => ({ x, z, r: 
 export const DOME_WATER_MARGIN = 2.5;
 /** How far dry ground must run past a crop plot (world units, 1 u = 20 ft: 6 ft) before the creek, pond or river (houses have the flood-plain rule). */
 export const CROP_WATER_MARGIN = 0.3;
+/** The same for every other graded building (Overlap 102: its earth berm, pad and skirt reach about 0.5 u past the footprint, and on a sloping bank they hang over the channel): 12 ft. */
+export const BUILDING_WATER_MARGIN = 0.6;
 const CROP_PLOTS: ReadonlySet<string> = new Set(['field', 'garden', 'orchard', 'orchard_grove', 'orchard_terraced']);
+/** Pieces that stand in or at the water by design, or are too small to grade a pad of their own: they keep no dry margin (Overlap 102 extends the margin to every other graded surface piece). */
+const WET_BY_DESIGN = /^(boat_dock|marina|pond|reservoir|micro_hydro|aquaponics|well_|cistern|water_tower|septic|filtration|pump|outhouse|terrace_|fire_pit|helipad)/;
+/** Does this piece keep dry bank between its graded pad and the water? */
+const keepsDryBank = (def: KitPieceDef): boolean => CROP_PLOTS.has(def.id) || (!def.waterside && !def.stilts && !WET_BY_DESIGN.test(def.id));
 
 /** Why a piece can't go here (null = it can). Underground pieces also need underground.ts's rules. */
 /** A roofed piece stands this far (u, about 3 ft) off open water (the apron it is graded with must not run into the channel). */
@@ -819,8 +825,8 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     }
   }
   // dry ground all round (owner, 2026-12-21): a crop plot does not run to the lip of the creek bank (the graded plot and its rows would run into the water); the ring just past the footprint is tested
-  if (!turned && !below && !cover && !round && !def.waterside && CROP_PLOTS.has(def.id)) {
-    const m = CROP_WATER_MARGIN + 0.06, x0 = r.x0 - m, x1 = r.x1 + m, z0 = r.z0 - m, z1 = r.z1 + m;
+  if (!turned && !below && !cover && !round && !def.waterside && keepsDryBank(def)) {
+    const m = (CROP_PLOTS.has(def.id) ? CROP_WATER_MARGIN : BUILDING_WATER_MARGIN) + 0.06, x0 = r.x0 - m, x1 = r.x1 + m, z0 = r.z0 - m, z1 = r.z1 + m;
     const nx = Math.min(40, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(40, Math.ceil((z1 - z0) / 0.3));
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
       if (i > 0 && i < nx && j > 0 && j < nz) { j = nz - 1; continue; }          // (only the outer ring: the inside was tested above)
@@ -896,7 +902,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   off_parcel: 'Outside your land: place it inside the property line (the Boundary overlay in the View box draws the line)',
   water: 'In the creek',
-  near_water: 'Too close to the water: leave 6 ft of dry bank between it and the creek or pond',
+  near_water: 'Too close to the water: leave dry bank (6 ft for a crop plot, 12 ft for a building) between it and the creek or pond',
   water_near_dome: 'Too close to water: move the dome or pick another spot (its pad, plant yard and cleared ground need dry land)',
   too_steep: 'Too steep — find flatter ground',
   overlaps: 'Overlaps another building',

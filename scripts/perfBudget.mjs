@@ -16,14 +16,15 @@ let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromiu
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const tiers = opt('--tiers', 'low,medium,high').split(',');
-let port = Number(opt('--port', 4195)); const printOnly = args.includes('--print'), showTop = args.includes('--top');
+let port = Number(opt('--port', 4195)); const printOnly = args.includes('--print'), showTop = args.includes('--top'), showCats = args.includes('--cats');
 const budget = JSON.parse(readFileSync(new URL('./perfBudget.json', import.meta.url), 'utf8'));
 const MOAT_SETUP = `{ const G = window.__cb.game, c = window.__cb.world.camp, R = 13;
   G.getState().planRun('moat', [[c.x - R, c.z - R], [c.x + R, c.z - R], [c.x + R, c.z + R], [c.x - R, c.z + R], [c.x - R, c.z - R]], []);
   G.getState().planRun('covered_bridge', [[c.x - 2, c.z + R + 1], [c.x - 2, c.z + R - 1]], []);
   G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 10; } return { game: g }; }); }`;
 const only = opt('--scenes', '') ? opt('--scenes', '').split(',') : null;   // e.g. --scenes dome_glass,dome_arcology
-const EXTRA = { moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', tiers: {}, setup: MOAT_SETUP } };   // (print-only: the mountain showcase with a moat ring and a covered bridge; no limits, so never over budget)
+const EXTRA = { grown_nobatch: { query: (budget.scenes.grown?.query ?? '') + '&nobatch', tiers: {} },   // (the grown homestead of game/grownScene.ts with the building batches off: the before numbers)
+   mountain_nobatch: { query: budget.scenes.mountain.query + '&nobatch', tiers: {} }, moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', tiers: {}, setup: MOAT_SETUP } };   // (print-only: the mountain showcase with a moat ring and a covered bridge; no limits, so never over budget)
 const scenes = Object.fromEntries(Object.entries({ ...budget.scenes, ...EXTRA }).filter(([k]) => !only || only.includes(k)));
 const watchdogMin = Number(opt('--watchdog-min', process.env.PERF_WATCHDOG_MIN || 48));
 setTimeout(() => { console.error(`perfBudget watchdog: over ${watchdogMin} minutes, giving up`); process.exit(2); }, watchdogMin * 60 * 1000).unref();
@@ -46,13 +47,14 @@ try {
     await page.goto(`http://localhost:${port}/?${sc.query}&lowrender&looktier=${tier}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__cb?.qa?.frames > 2, null, { polling: 100 });
     if (sc.query.includes('showcase=')) await page.waitForFunction(() => window.__showcase, null, { polling: 200 });
+    if (sc.query.includes('grown=1')) { await page.waitForFunction(() => window.__grown, null, { polling: 200 }); const gr = await page.evaluate(() => window.__grown); if (gr.error) { console.error('grown scene failed: ' + gr.error); failed = true; } else step('grown: ' + JSON.stringify(gr)); await page.waitForTimeout(1500); }
     if (sc.setup) await page.evaluate(sc.setup);
     const loadMs = Date.now() - t0;
     // the camera the probe uses: aerial over the compound (building LOD reads the camera), a few update frames to settle
     await page.evaluate(() => { const cb = window.__cb, c = cb.world.camp; cb.qa.pose = null; cb.cam.target.set(c.x, 0, c.z + 4); cb.cam.yaw = 0.4; cb.cam.pitch = 0.75; cb.cam.radius = 34; });
     await page.evaluate(() => new Promise(ok => { const f0 = window.__cb.qa.frames; const w = () => (window.__cb.qa.frames >= f0 + 8 ? ok() : setTimeout(w, 30)); w(); }));
     // heap: force a GC and let it settle, then take the lowest of a few samples (a reading straight after boot swings by tens of MB with GC timing)
-    const m = await page.evaluate(async () => { const c = window.__cb.census(); let heap = Infinity; for (let i = 0; i < 4; i++) { /* a plain gc() leaves the reading swinging by tens of MB with sweep timing on a loaded runner; a synchronous last-resort major GC gives a stable reading (budget unchanged) */ if (window.gc) { try { window.gc({ type: 'major', execution: 'sync', flavor: 'last-resort' }); } catch { window.gc(); } } await new Promise(r => setTimeout(r, 150)); if (performance.memory) heap = Math.min(heap, performance.memory.usedJSHeapSize / 1048576); } return { ...c, heapMB: Number.isFinite(heap) ? heap : 0, showcaseMs: window.__showcaseMs ?? 0, problems: window.__showcase?.problems?.length ?? 0 }; });
+    const m = await page.evaluate(async () => { window.__cb.world.settleBatches?.(); await new Promise(r => setTimeout(r, 100)); const c = window.__cb.census(); let heap = Infinity; for (let i = 0; i < 4; i++) { /* a plain gc() leaves the reading swinging by tens of MB with sweep timing on a loaded runner; a synchronous last-resort major GC gives a stable reading (budget unchanged) */ if (window.gc) { try { window.gc({ type: 'major', execution: 'sync', flavor: 'last-resort' }); } catch { window.gc(); } } await new Promise(r => setTimeout(r, 150)); if (performance.memory) heap = Math.min(heap, performance.memory.usedJSHeapSize / 1048576); } return { ...c, why: window.__cb.world.batchWhy?.() ?? {}, heapMB: Number.isFinite(heap) ? heap : 0, showcaseMs: window.__showcaseMs ?? 0, problems: window.__showcase?.problems?.length ?? 0 }; });
     await ctx.close();
     if (tier === 'low') { m.shadowTriangles = 0; m.shadowCasters = 0; }   // (no shadow pass at Low)
     const lim = sc.tiers[tier] ?? {};
@@ -63,6 +65,15 @@ try {
     const bad = checks.filter(c => c.bad);
     console.log(`${sceneName}/${tier}: calls ${m.drawCalls} tris ${m.triangles} (${(m.triangles / 1000).toFixed(0)}k) shadowTris ${m.shadowTriangles} (${(m.shadowTriangles / 1000).toFixed(0)}k) casters ${m.shadowCasters} heap ${m.heapMB.toFixed(2)}MB load ${loadMs}ms (box load ${(await import('node:os')).loadavg()[0].toFixed(1)}, script ${Math.round(m.showcaseMs)}ms)`
       + (bad.length ? '  OVER BUDGET: ' + bad.map(c => `${c.k} ${Math.round(c.v)} > ${c.max}`).join(', ') : '  ok'));
+    if (showCats) { const why = m.why ?? {}; console.log('  not batched: ' + Object.entries(why).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${v}x ${k}`).join(' ;; ')); }
+    if (showCats) {
+      const CAT = [['buildings', /^building/], ['fences, walls, gates', /perimeter|Group>(walls|retaining|gate|fence|wall)|^walls|retaining|gate/i], ['people and animals', /family|bunker-folk|dogs|cats|livestock|wildlife|fleet|^truck/], ['trees and plants', /forest|regional_trees|willow|sagebrush|ground_cover|plants|shrub|farTrees|orchard|overgrowth/], ['water', /stream|water_|regional_water|lake|pond|flood/i], ['terrain and sky', /^terrain|^sky|ridges|rocks|cliff|snow_drifts/], ['paths and roads', /paths|road|county/i], ['fx and weather', /smoke|fire|weather|battle|felt|beacons|breath|contact_shadows|lived_in|stock_tank|foodShelves|regional_props|night|glow/i]];
+      const cats = {}; for (const [k, v] of Object.entries(m.byLabel)) { const c = (CAT.find(([, re]) => re.test(k)) ?? ['other'])[0]; (cats[c] ??= { calls: 0, tris: 0, casters: 0, labels: [] }); cats[c].calls += v.calls; cats[c].tris += v.tris; cats[c].casters += v.casters; if (v.calls) cats[c].labels.push(k); }
+      console.log('  categories: ' + Object.entries(cats).sort((a, b) => b[1].calls - a[1].calls).map(([k, v]) => `${k} ${v.calls}c ${(v.tris / 1000).toFixed(0)}k ${v.casters}s`).join(' | '));
+      console.log('  other/unsorted labels: ' + (cats.other?.labels ?? []).join(', '));
+      if (Object.keys(m.byKind ?? {}).length) console.log('  byKind (own draw calls): ' + Object.entries(m.byKind).sort((a, b) => b[1].calls - a[1].calls).map(([k, v]) => `${k}[${v.objects}o ${v.calls}c]`).join(' '));
+    }
+    if (showCats) { console.log('  byLabel: ' + Object.entries(m.byLabel).sort((a, b) => b[1].calls - a[1].calls).map(([k, v]) => `${k}[${v.objects}o ${v.calls}c ${(v.tris / 1000).toFixed(0)}k ${v.casters}s]`).join(' ')); console.log('  byLayer (inside buildings): ' + Object.entries(m.byLayer).sort((a, b) => b[1].calls - a[1].calls).map(([k, v]) => `${k}[${v.calls}c ${(v.tris / 1000).toFixed(0)}k ${v.casters}s]`).join(' ')); }
     if (showTop) console.log('  top: ' + (m.top ?? []).slice(0, 8).map(t => `${t.label}[${t.calls}c ${(t.tris / 1000).toFixed(0)}k]`).join(' '));
     if (bad.length && !printOnly) failed = true;
   }
