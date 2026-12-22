@@ -1176,5 +1176,5 @@ First row that names each save version (a row may bump several). Current value: 
 - Night 107: ground and material reads (render and QA harness only: no rule, balance or state change, save un... ([row](DECISIONS.md#L829))
 - Tests 110: shared-module leaks fixed and the long poles of game-audit and sim-s split into shard files (tes... ([row](DECISIONS.md#L830))
 - Playthru 109: the placement ghost says what is wrong (words and a joiner-siting reach only: no rule, balanc... ([row](DECISIONS.md#L831))
-- UX 113: first-hour words (words and one readout only: no rule, balance or state change, save unchanged; scr... ([row](DECISIONS.md#L833))
-- Playthru 111: three long games (Standard Appalachia, Hardcore Plains, Cozy PNW), years 1 to 21 by the HUD;... ([row](DECISIONS.md#L835))
+- UX 113: first-hour words (words and one readout only: no rule, balance or state change, save unchanged; scr... ([row](DECISIONS.md#L832))
+- Playthru 111: three long games (Standard Appalachia, Hardcore Plains, Cozy PNW), years 1 to 21 by the HUD;... ([row](DECISIONS.md#L833))
