@@ -645,7 +645,7 @@ export class Director {
           continue;
         }
         // the wake's opening beat names mourners who are still walking in: the yard shot stays until one of them is beside the fallen (the next beat, once they have come, cuts to them)
-        if (e.role === 'vigil' && e.with?.length) {
+        if ((e.role === 'vigil' || e.role === 'tend') && e.with?.length) {
           const f0 = byId.get(e.unit);
           if (f0 && !e.with.some(id => { const m = byId.get(id); return !!m && !m.dead && !m.gone && Math.hypot(m.x - f0.x, m.z - f0.z) < 1.4; })) continue;
         }
@@ -792,7 +792,8 @@ export class Director {
       // the wound itself. Only those already near are subjects (the others are still walking in); with nobody near it frames the place alone.
       // (a grave is a place, not a person: the subject is a point at the pit and the shot holds still on it, the diggers around it)
       const gp = subject === GRAVE_SUBJECT ? this._grave : null;
-      const f: Actor | undefined = gp ? { id: GRAVE_SUBJECT, side: 'home', x: gp.x, y: ground(gp.x, gp.z), z: gp.z, dead: false, gone: false } : this._byId.get(subject);
+      const gc = gp ? { x: gp.x, z: gp.z } : null;   // (the point is an offset from the ground, like every actor's y: 0 here)
+      const f: Actor | undefined = gc ? { id: GRAVE_SUBJECT, side: 'home', x: gc.x, y: 0, z: gc.z, dead: false, gone: false } : this._byId.get(subject);
       if (f) {
         const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : 1.4));
         const look = at(f.x, f.z, f.y + 0.08);

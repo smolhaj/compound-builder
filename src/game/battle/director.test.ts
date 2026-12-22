@@ -180,6 +180,15 @@ describe('the grave and the wake opening', () => {
     expect(Math.hypot(p.eye.x - gx, p.eye.z - gz)).toBeLessThan(3.5);
     expect(Math.hypot(s.look.x - gx, s.look.z - gz)).toBeLessThan(0.1);
   });
+  it('on raised ground the grave shot looks at the ground there (not at twice its height)', () => {
+    const hill = (x: number, z: number) => 2 + 0.1 * x + 0.05 * z;
+    const d = new Director(5); d.setObstacles([]);
+    const folk = crowd();
+    d.update(0, folk, [], house, hill);
+    const s = d.update(6, folk, [{ t: 6, kind: 'grave', x: gx, z: gz, stage: 'dig', secs: 5 }, { t: 6.2, kind: 'beat', role: 'vigil', unit: 'h_crawl', with: ['h_d1', 'h_d2'] }], house, hill);
+    expect(s.subject).toBe(GRAVE_SUBJECT);
+    expect(Math.abs(s.look.y - (hill(gx, gz) + 0.08))).toBeLessThan(0.05);
+  });
   it('the quiet-after rotation stays on the grave until the filling is done, then lets go', () => {
     const d = new Director(5); d.setObstacles([]);
     const folk = crowd();
