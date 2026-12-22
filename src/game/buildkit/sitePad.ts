@@ -96,6 +96,9 @@ export interface SitePad {
   climb: ReturnType<typeof climbOf> | null;
 }
 
+/** Pieces that stand across the drive by design. */
+const ON_DRIVE = /^(gate_garage|motor_court)$/;
+
 /** Wheeled rigs: drawn with no retaining wall (see sitePad). */
 const RIG_PAD = /^(rv_camper|travel_trailer)$/;
 
@@ -105,6 +108,8 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
   let y = ctx.padHeight(r.x0, r.z0, r.x1, r.z1);
   // a pier stands on the water, not on a pad (the lake bed or the bank would be graded up to it)
   if (def.waterside) y = ctx.waterLevel(p.x) + 0.02;
+  // the gate garage and the motor court stand across the drive, and the road's bench is cut after the pads: the floor takes the level of the lane under its middle, so the lane and the floor are one surface (fortress sweep place108: the garage hovered up to 12 ft over its own lane)
+  if (ON_DRIVE.test(p.kind) && ctx.seen) y = ctx.seen(p.x, p.z);
   // a house on piles: the floor clears the highest ground under it (the piles run down to the low side); no pad is graded, no wall is built
   if (def.stilts) { let hi = -Infinity; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) hi = Math.max(hi, ctx.natural(r.x0 + (r.x1 - r.x0) * i / 4, r.z0 + (r.z1 - r.z0) * j / 4)); y = hi + 0.03; }
   // bunker rooms take no pad (the yard above stays as it is); an entrance's hatch or headhouse gets a small one

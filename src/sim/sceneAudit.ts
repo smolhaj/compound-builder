@@ -166,6 +166,15 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
   return n;
 }
 
+/** The notes of the last fortress plan `layDefenses` made (why a piece was left out): the sweep's counts file prints them. */
+export const defenseNotes: string[] = [];
+
+/** Open water at a point: the lake, or the creek's channel (not a dry low pocket). */
+const wetOpen = (sc: Scene, x: number, z: number): boolean => sc.parcel.isCreek(x, z) && (!!sc.parcel.lakeY || Math.abs(z - sc.parcel.creek.zAt(x)) < sc.parcel.creek.halfWidth + 0.6);
+
+/** How far the drive's and the county road's bench move the ground at a point (natural minus bed; positive: cut). */
+const bedDeltaAt = (sc: Scene, x: number, z: number): number => { const n = sc.parcel.natural(x, z).h, b = sc.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; };
+
 /**
  * Defenses of a grown place on this ground (Place 106): the fortress (stone wall, towers, gate garage, motor court, a second ring with a sally port) and a moat round the core, then the road gates the
  * game cuts where the drive meets them (a gate in the wall, a bridge or causeway over the moat). Each piece goes through the same planner and route rule the player's tool uses; what the rule
@@ -174,19 +183,33 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
 export function layDefenses(sc: Scene, opts: { moat?: boolean } = {}): number {
   const { g } = sc;
   g.money += 2_000_000;
-  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
+  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h, water: (x: number, z: number) => wetOpen(sc, x, z), bedDelta: (x: number, z: number) => bedDeltaAt(sc, x, z), site: sc.query };
   let n = 0;
   try {
     const plan = planFortress(g, geo, { scope: 'core', towers: 4, towerKind: 'watchtower_wood', passage: false, rings: 2, ringWall: 'stone_wall', ringSally: true, motorCourt: true, wall: 'stone_wall' });
+    defenseNotes.length = 0; defenseNotes.push(...plan.notes);
     const r = layFortress(g, plan);
     n += r.runs + r.structures;
   } catch { /* a place the planner cannot ring lays nothing */ }
   if (opts.moat !== false) {
     const rects = g.structures.filter(st => !st.unplaced && KIT[st.kind] && !isUnderground(KIT[st.kind])).map(st => footprint(KIT[st.kind], st.x, st.z, st.rot));
     if (rects.length) {
-      const m = 5, x0 = Math.min(...rects.map(r => r.x0)) - m, x1 = Math.max(...rects.map(r => r.x1)) + m, z0 = Math.min(...rects.map(r => r.z0)) - m, z1 = Math.max(...rects.map(r => r.z1)) + m;
-      const pts: Pt[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
-      if (!routeProblem(g, 'moat', pts) && pts.every(([x, z]) => ownsAt(g, x, z))) { planRun(g, 'moat', pts, [], 0, true); n++; }
+      // the moat rings every building 5 u out; where that would run along or across the county road (the road is not the player's to dig) it hugs closer, or is not dug
+      const cx0 = Math.min(...rects.map(r => r.x0)), cx1 = Math.max(...rects.map(r => r.x1)), cz0 = Math.min(...rects.map(r => r.z0)), cz1 = Math.max(...rects.map(r => r.z1));
+      const onCounty = (x: number, z: number): boolean => Math.abs(x - sc.county.x(z)) < ROAD_W / 2 + 0.7;
+      for (const m of [5, 3.5, 2.5, 1.5]) {
+        const x0 = cx0 - m, x1 = cx1 + m, z0 = cz0 - m, z1 = cz1 + m;
+        const pts: Pt[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+        let road = false;
+        for (let i = 1; i < pts.length && !road; i++) for (let k = 0; k <= 40; k++) { const x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 40, z = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 40; if (onCounty(x, z)) { road = true; break; } }
+        // (a corner of the moat on the drive leaves the gate at the bend, where the bridge is no crossing: the moat is moved out a step)
+        if (road || pts.slice(0, 4).some(([x, z]) => distToLine(sc.access.drive, x, z) < 2)) continue;
+        // (a drive that meets the moat at a slant runs beside it for longer than the bridge is wide: that is a moat run along a road, not across it)
+        let along = 0;
+        for (let i = 1; i < pts.length; i++) for (let k = 0; k < 60; k++) { const x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 60, z = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 60; if (distToLine(sc.access.drive, x, z) < DRIVE_W / 2 + 0.1) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / 60; }
+        if (along > 1) continue;
+        if (!routeProblem(g, 'moat', pts) && pts.every(([x, z]) => ownsAt(g, x, z))) { planRun(g, 'moat', pts, [], 0, true); n++; break; }
+      }
     }
   }
   cutRoadGates(g, sc.access.drive, true);
