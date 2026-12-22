@@ -760,7 +760,7 @@ export interface SiteQuery {
   lat?: number;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'pad_over_fence' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'on_road' | 'pad_clash' | 'pad_over_road' | 'pad_over_fence' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
@@ -806,7 +806,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       if (!site.owned(px, pz)) return 'off_parcel';
       if (def.waterside) { if (site.water(px, pz)) wet++; else dry++; }
       else if (site.water(px, pz)) return 'water';
-      if (!below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+      if (!below && !cover && site.blocked?.(px, pz)) return 'on_road';
       row.push(site.height(px, pz));
     }
     hs.push(row);
@@ -825,7 +825,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       if (inside && !site.owned(px, pz)) return 'off_parcel';
       // (a roofed piece keeps WATER_MARGIN off the bank too: its graded apron runs down into the channel otherwise: placement sweep)
       if (!def.waterside && site.water(px, pz) && (inside || (!def.climbs && !GROUND_PIECE.test(def.id)))) return 'water';
-      if (near && !below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+      if (near && !below && !cover && site.blocked?.(px, pz)) return 'on_road';
     }
   }
   // a dome covers the camp and the buildings under it by design, but its level pad (the square round the shell and the plant yard's ring, 1 u more) never runs onto a road or the road's bank
@@ -910,11 +910,12 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
 
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   off_parcel: 'Outside your land: place it inside the property line (the Boundary overlay in the View box draws the line)',
-  water: 'In the creek',
+  water: 'In the water: move it onto dry ground (a building keeps 12 ft of dry bank from the creek, pond or lake, a crop plot 6 ft)',
   near_water: 'Too close to the water: leave dry bank (6 ft for a crop plot, 12 ft for a building) between it and the creek or pond',
   water_near_dome: 'Too close to water: move the dome or pick another spot (its pad, plant yard and cleared ground need dry land)',
   too_steep: 'Too steep — find flatter ground',
   overlaps: 'Overlaps another building',
+  on_road: 'On the drive, the camp ground or the county road: move it clear of the road',
   not_connected: 'Start a bunker at a hatch or stairwell, then add rooms wall to wall',
   thin_cover: 'Too little earth over it — the ground is too low here',
   too_deep: 'Too deep below the ground here to dig',

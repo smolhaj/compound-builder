@@ -58,7 +58,7 @@ describe('scene audit: the rules the scenes caught', () => {
   it('a thin drive or creek between the sample points of a big footprint still stops it (the heated greenhouse stood on the county road)', () => {
     const def = KIT.greenhouse_heated, fp = footprint(def, 10, 10, 0, true), mid = (fp.x0 + fp.x1) / 2 + 0.13;
     expect(fp.x1 - fp.x0).toBeGreaterThanOrEqual(1.5);
-    expect(placementProblem(def, 10, 10, 0, flat(x => Math.abs(x - mid) < 0.275), [])).toBe('overlaps');
+    expect(placementProblem(def, 10, 10, 0, flat(x => Math.abs(x - mid) < 0.275), [])).toBe('on_road');
     expect(placementProblem(def, 10, 10, 0, flat(() => false, x => Math.abs(x - mid) < 0.275), [])).toBe('water');
     expect(placementProblem(def, 10, 10, 0, flat(() => false), [])).toBeNull();
   });
