@@ -327,3 +327,18 @@ describe('a shot shows the action (playthru82: the assault frame was trunks and 
     expect(shotProblems(shot({ kind: 'establish', look: { x: 8, y: 0.3, z: 0 } }), { boxes: [], ground, actors }).some(p => /nearest figure/.test(p))).toBe(false);
   });
 });
+
+describe('a grab (raids114: the lens was on the wall while the hostage was taken in the yard)', () => {
+  it('cuts to the captive with the captor beside him and holds it', () => {
+    const d = new Director(4); d.setObstacles([]);
+    const folk: Actor[] = [
+      { id: 'h_wall', side: 'home', post: 'wall', x: -3, y: 0.9, z: 6, dead: false, gone: false },
+      { id: 'h_cap', side: 'home', post: 'open', x: 1, y: 0, z: 3, dead: false, gone: false },
+      { id: 'r_by', side: 'raider', x: 1.6, y: 0, z: 3.4, dead: false, gone: false },
+    ];
+    d.update(0, folk, [{ t: 0, kind: 'alarm', what: 'watch' }], house, ground);
+    const s = d.update(9, folk, [{ t: 9, kind: 'taken', unit: 'h_cap', by: 'r_by' }, { t: 9.01, kind: 'hostage', unit: 'h_cap', by: 'r_by' }], house, ground);
+    expect(s.kind).toBe('close'); expect(s.subject).toBe('h_cap');
+    expect(d.update(10, folk, [{ t: 10, kind: 'say', text: 'x', who: 'h_wall' }], house, ground).subject).toBe('h_cap');
+  });
+});

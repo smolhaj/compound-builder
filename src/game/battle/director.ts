@@ -659,6 +659,8 @@ export class Director {
       else if (e.kind === 'heavy') { this._probe = { unit: e.unit, t: time }; this._strike = e; want = { kind: 'strike', subject: e.unit, hold: e.weapon === 'tank' ? 5.2 : e.weapon === 'thermite' ? 5 : 3.6, force: true }; }
       else if (e.kind === 'probe') { this._probe = { unit: e.unit, t: time }; if (e.what !== 'rifle' && this._r() < 0.85) want = { kind: 'close', subject: e.unit, hold: 3.8 }; }
       else if (e.kind === 'fire' && !this._fireCut && !this.sealed) { this._fire = { x: e.x, z: e.z }; this._fireCut = true; want = { kind: 'fire', hold: 4.6, force: true }; }
+      // a grab: the one taken is the picture (the captor beside him), not whatever the wall was showing
+      else if (e.kind === 'taken') { const u = byId.get(e.unit); if (u && !u.dead && !u.gone) want = { kind: 'close', subject: e.unit, hold: 4.2, force: true, with: [e.by] }; }
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
       else if (e.kind === 'alarm' && !this.shot && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {

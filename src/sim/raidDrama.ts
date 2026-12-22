@@ -244,6 +244,9 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
       caption(t1 + 0.4, gc.dig);
       end = t1 + 5.6;
       if (shared) {
+        // (the same two dig and fetch: the dig caption would stay up through the walk back, so the walk has its own words, and the lens stays on the one who is on his feet)
+        caption(end, `They go back for ${victim.name}.`);
+        { const lead = digLead(diggers); events.push({ t: r2(end + 0.1), kind: 'beat', role: 'vigil', unit: lead.id, with: diggers.filter(d => d !== lead).map(d => d.id) }); }
         carriers.forEach((c, i) => events.push({ t: r2(end), kind: 'move', unit: c.id, x: r2(vp.x + 0.12 + i * 0.12), z: r2(vp.z + 0.12), walk: true }));
         end += dist(to, vp) / WALK + 0.8;
       }
