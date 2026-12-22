@@ -26,7 +26,8 @@ export function improvementSpots(list: ReadonlyArray<{ id: string; kind: string 
         const th = a / 24 * Math.PI * 2;
         const x: number = c.x + Math.cos(th) * r, z: number = c.z + Math.sin(th) * r;
         for (const rot of [0, 1]) {
-          if (placementProblem(def, x, z, rot, query, placed)) continue;
+          // (the yard cell makes the footprint wider, and a wider footprint reads its grade from edges further out: the real house on the same spot can be too steep: playthru 109)
+          if (placementProblem(def, x, z, rot, query, placed) || placementProblem(real, x, z, rot, query, placed)) continue;
           // (two graded pads must not cut into each other at different levels: the septic beside a farmhouse once buried its corner 3 m)
           if (padClash(def, x, z, rot, query.height, placed, undefined, query.lot)) continue;
           // (the pad the world grades is wider than the yard cell on a walled lot: its apron must not run onto the road's cut or fill, nor the drive or camp)
