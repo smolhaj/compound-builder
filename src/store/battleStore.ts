@@ -28,3 +28,13 @@ export const useBattleStore = create<BattleStore>(set => ({
   skip: () => set(s => ({ skipReq: s.skipReq + 1 })),
   setProgress: (t, lines) => set({ t, lines }),
 }));
+
+/**
+ * The lines that show in the caption bar. A spoken line leaves after `LINE_SHOWN_SECONDS`; in the wake a narration line (nobody speaking) stays,
+ * but only the latest one: an older caption ("somebody is on their knees beside the wounded") under a newer one ("they dig the grave") is stale.
+ */
+export function shownLines(all: readonly BattleLine[], bt: number, wake: boolean): BattleLine[] {
+  let lastNarr = -1;
+  if (wake) all.forEach((l, i) => { if (!l.who && l.t !== undefined) lastNarr = i; });
+  return all.filter((l, i) => l.t === undefined || (!l.who && wake && i === lastNarr) || (l.who !== undefined || !wake) && bt - l.t < LINE_SHOWN_SECONDS);
+}

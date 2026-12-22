@@ -32,10 +32,10 @@ export interface DomePlantFx { group: THREE.Group; key: string; /** Show the bur
 
 /** What the renderer needs of the plant's state: the loop, the spares, the dome's turn, which units are hurt, and whether the dome is dark. */
 /** A dome floor lamp's pool: its radius in pool units (the unit pool is 0.55 u across the radius) and the share of the spill strength it keeps (night frames inside the glass dome, docs/DECISIONS.md 2026-12-16). */
-export const INTERIOR_LAMP_POOL = 1.3;
+export const INTERIOR_LAMP_POOL = 0.85;
 /** A dome lamp's head: its size against the old box, and its day albedo (a cream cube read as a bright blob under the glass; docs/BACKLOG.md dome day lamps). */
-export const HEAD_SCALE = 1, HEAD_DAY_TINT = 0.45;
-export const INTERIOR_POOL_TINT = 0.5;
+export const HEAD_SCALE = 1, HEAD_DAY_TINT = 0.16;
+export const INTERIOR_POOL_TINT = 0.34;
 export const WINDOW_POOL_MAX = 1.5;
 
 export interface PlantLook { /** QA look of the yard's service airlock (plant.ts `AirlockLook`). */ airlock?: AirlockLook; /** The arcology's plant yard roof state (sim/dome/yardRoof.ts). */ roof?: RoofState; loop?: WaterLoop; spares?: readonly PlantKind[]; rot?: number; hurt?: Readonly<Record<string, PlantCond>>; dark?: boolean; /** The dome floor's dressing (paths, benches, crates, lamps; fx/domeInteriorPlan), merged into the plant's own draw calls, and its signature. */ interior?: InteriorPlan; interiorKey?: string; /** The geothermal purchases drawn in and outside the yard (plant.ts `GeoLook`). */ geo?: GeoLook; /** The arcology's control block's centre in the dome's local frame, so a struck block burns there. */ control?: { x: number; z: number } }

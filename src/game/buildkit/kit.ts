@@ -748,13 +748,19 @@ export interface SiteQuery {
   water(x: number, z: number): boolean;
   /** Something already there that isn't a kit piece (the camp). */
   blocked?(x: number, z: number): boolean;
+  /** Is (x, z) on a standing solid fence or wall line (within a hand's width)? A graded pad (the flat apron and the retaining wall that holds it) is never laid across one: the wall would stand where the fence runs and the fence would climb its face (sweep place106). */
+  fenced?(x: number, z: number): boolean;
+  /** Is (x, z) on the drive, the county road or the road's cut and fill? A dome covers the camp and the buildings under it by design, but never a road (sweep place106). */
+  roadway?(x: number, z: number): boolean;
   /** Pieces that need a particular kind of ground (a creek bank with fall, a shore): why this one cannot go at (x, z), or null. */
   rule?(kind: string, x: number, z: number): PlaceProblem | null;
+  /** The ground is a lot archetype (retaining walls are drawn there); false on the classic forty, where every pad is graded with the gentle skirt and no wall. Absent: a lot. */
+  lot?: boolean;
   /** Latitude of the place, degrees (the winter sun's height for the shade rule); 40 when absent. */
   lat?: number;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'pad_over_fence' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
@@ -764,8 +770,20 @@ export const domeCircle = (d: KitPieceDef, x: number, z: number) => ({ x, z, r: 
 
 /** How far past a dome's footprint water must stay (world units: the graded pad and terraces, the plant yard and the 40 ft kill zone). */
 export const DOME_WATER_MARGIN = 2.5;
+/** How far dry ground must run past a crop plot (world units, 1 u = 20 ft: 6 ft) before the creek, pond or river (houses have the flood-plain rule). */
+export const CROP_WATER_MARGIN = 0.3;
+/** The same for every other graded building (Overlap 102: its earth berm, pad and skirt reach about 0.5 u past the footprint, and on a sloping bank they hang over the channel): 12 ft. */
+export const BUILDING_WATER_MARGIN = 0.6;
+const CROP_PLOTS: ReadonlySet<string> = new Set(['field', 'garden', 'orchard', 'orchard_grove', 'orchard_terraced']);
+/** Pieces that stand in or at the water by design, or are too small to grade a pad of their own: they keep no dry margin (Overlap 102 extends the margin to every other graded surface piece). */
+const WET_BY_DESIGN = /^(boat_dock|marina|pond|reservoir|micro_hydro|aquaponics|well_|cistern|water_tower|septic|filtration|pump|outhouse|terrace_|fire_pit|helipad)/;
+/** Does this piece keep dry bank between its graded pad and the water? */
+const keepsDryBank = (def: KitPieceDef): boolean => CROP_PLOTS.has(def.id) || (!def.waterside && !def.stilts && !WET_BY_DESIGN.test(def.id));
 
 /** Why a piece can't go here (null = it can). Underground pieces also need underground.ts's rules. */
+/** A roofed piece stands this far (u, about 3 ft) off open water (the apron it is graded with must not run into the channel). */
+export const WATER_MARGIN = 0.15;
+const GROUND_PIECE = /^(garden|field|orchard|pond|reservoir|terrace_|helipad|barnyard|solar_farm|boat_dock|marina|dock|pier|pasture|aquaponics|micro_hydro)/;
 export function placementProblem(def: KitPieceDef, x: number, z: number, rot: number, site: SiteQuery, placed: readonly Placed[]): PlaceProblem | null {
   const below = levelOf(def) === 'underground', cover = levelOf(def) === 'cover', round = parseDomeKind(def.id) !== null;
   const r = footprint(def, x, z, rot, !below);
@@ -797,15 +815,32 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
   // so the things that are thin lines are tested again on a grid no wider than a drive (0.3 u): water, the camp, the drive, the road's banks, the lot's edge.
   // The ground graded for the piece reaches 0.06 u past its footprint, so what it must keep clear of is tested out to there.
   if (!turned) {
-    const m = below ? 0 : 0.06, x0 = r.x0 - m, x1 = r.x1 + m, z0 = r.z0 - m, z1 = r.z1 + m;
+    const m = below ? 0 : 0.06, mw = below ? 0 : WATER_MARGIN, x0 = r.x0 - mw, x1 = r.x1 + mw, z0 = r.z0 - mw, z1 = r.z1 + mw;
     const nx = Math.min(28, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(28, Math.ceil((z1 - z0) / 0.3));
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
       const px = x0 + (x1 - x0) * i / nx, pz = z0 + (z1 - z0) * j / nz;
       if (round && Math.hypot(px - x, pz - z) > hx + 1e-6) continue;
       const inside = px >= r.x0 && px <= r.x1 && pz >= r.z0 && pz <= r.z1;
+      const near = px >= r.x0 - m && px <= r.x1 + m && pz >= r.z0 - m && pz <= r.z1 + m;
       if (inside && !site.owned(px, pz)) return 'off_parcel';
-      if (inside && !def.waterside && site.water(px, pz)) return 'water';
-      if (!below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+      // (a roofed piece keeps WATER_MARGIN off the bank too: its graded apron runs down into the channel otherwise: placement sweep)
+      if (!def.waterside && site.water(px, pz) && (inside || (!def.climbs && !GROUND_PIECE.test(def.id)))) return 'water';
+      if (near && !below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+    }
+  }
+  // a dome covers the camp and the buildings under it by design, but its level pad (the square round the shell and the plant yard's ring, 1 u more) never runs onto a road or the road's bank
+  if (cover && !turned && site.roadway) {
+    const g = 1.0, x0 = r.x0 - g, x1 = r.x1 + g, z0 = r.z0 - g, z1 = r.z1 + g, nx = Math.min(40, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(40, Math.ceil((z1 - z0) / 0.3));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (site.roadway(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz)) return 'pad_over_road';
+  }
+  // dry ground all round (owner, 2026-12-21): a crop plot does not run to the lip of the creek bank (the graded plot and its rows would run into the water); the ring just past the footprint is tested
+  if (!turned && !below && !cover && !round && !def.waterside && keepsDryBank(def)) {
+    const m = (CROP_PLOTS.has(def.id) ? CROP_WATER_MARGIN : BUILDING_WATER_MARGIN) + 0.06, x0 = r.x0 - m, x1 = r.x1 + m, z0 = r.z0 - m, z1 = r.z1 + m;
+    const nx = Math.min(40, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(40, Math.ceil((z1 - z0) / 0.3));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+      if (i > 0 && i < nx && j > 0 && j < nz) { j = nz - 1; continue; }          // (only the outer ring: the inside was tested above)
+      const px = x0 + (x1 - x0) * i / nx, pz = z0 + (z1 - z0) * j / nz;
+      if (site.water(px, pz)) return 'near_water';
     }
   }
   // a dome keeps off water by more than its footprint (owner, 2026-11-21): its graded pad and terraces, the plant yard and the 40 ft kill zone reach about this far past the footprint,
@@ -876,6 +911,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   off_parcel: 'Outside your land: place it inside the property line (the Boundary overlay in the View box draws the line)',
   water: 'In the creek',
+  near_water: 'Too close to the water: leave dry bank (6 ft for a crop plot, 12 ft for a building) between it and the creek or pond',
   water_near_dome: 'Too close to water: move the dome or pick another spot (its pad, plant yard and cleared ground need dry land)',
   too_steep: 'Too steep — find flatter ground',
   overlaps: 'Overlaps another building',
@@ -891,6 +927,7 @@ export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   ...BUNKER_PROBLEM_TEXT,
   ...CONTROL_PROBLEM_TEXT,
   straddles_dome: 'The dome\'s wall would cut through a building (or a building would stand across the wall): put it wholly inside or wholly outside',
+  pad_over_fence: 'Its flat ground (and the wall that holds it) would be graded across a standing fence or wall: move it clear of the line, or take the fence down first',
   pad_over_road: 'Its flat ground (and the wall that holds it) would be graded over the drive, the camp or the road\'s bank: move it clear of the road',
   no_water: 'Your land has no lake or river wide enough for a dock',
   pier_short: 'The pier has to reach into the water, half of its length over it, and keep some dry planks on the bank: slide it out toward the lake (or back toward land)',

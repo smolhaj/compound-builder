@@ -98,6 +98,7 @@ import type { GameState } from '../sim/state';
 import type { WearSeason } from '../engine/world/people/crowdWear';
 import { tourInfoFor, type TourBuildingInfo } from '../engine/world/camera/TourController';
 import { hydroSiteAt, windDay, TURBINE } from '../sim/renewables';
+import { lakeIceDrawn } from './lakeIceDrawn';
 import { boatsAtDock, isDock, lakeIce, waterBody } from '../sim/waterfront';
 import { hydroLine, HYDRO_HOUSE } from './buildkit/renewableBuildings';
 import { floorHatchHost, footprint, KIT, rotQ, type Placed, type SiteQuery } from './buildkit/kit';
@@ -115,6 +116,7 @@ import { FRUITS, fruitLook, isOrchard, type Fruit } from '../sim/orchard';
 import { buildLayers, footingKeyOf, type Seat } from './buildkit/buildings';
 import { treadHeight } from './buildkit/terraceProps';
 import { farHiddenLayers, isFar } from './buildkit/buildingLod';
+import { BATCH_DEBUG, BuildingBatch, whyNot, type BatchEntry } from './buildkit/buildingBatch';
 import { LightReserve } from './lightReserve';
 import { LIGHT_BUDGET, pickLights, type LightCandidate } from './lightPool';
 import { hashStr } from './buildkit/clutter';
@@ -493,9 +495,9 @@ export class HomesteadWorld {
     this.regionWorld = this.parcel.world;
     this.climate = this.regionWorld.climate;
     this.regionId = (site.region ?? 'mountain_west') as RegionId;
-    this.farms = planNeighbors(this.parcel);
-    this.camp = this._pickCamp();
     this.county = countyRoad(site.region, seed);
+    this.farms = planNeighbors(this.parcel, 3, this.county.x);
+    this.camp = this._pickCamp();
     this.countyGaps = this._findCountyGaps();
     this.plan = roadPlanFor(site, seed, this.parcel);
     this._baseRef = this.plan;
@@ -543,6 +545,8 @@ export class HomesteadWorld {
     const zc = this.parcel.creek.zAt(this.center.x + 3);
     this._root.add(scaleFigure(this.center.x + 3, zc + 4, this.parcel.height(this.center.x + 3, zc + 4)));
     ws.scene.add(this._root);
+    ws.scene.add(this._batch.group);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('webglcontextrestored', this._onCtxRestored, true);
     this._ensureTunnelLights();
     this.atmos = new Atmosphere({
       scene: ws.scene, groundAt: this.groundAt, camp: this.camp, family: this.family,
@@ -1134,7 +1138,7 @@ export class HomesteadWorld {
     this.truck.setWinter(seasonState.params.snow > 0.25);
     this.truck.update(dt, speedK);
     // the lake skins over and freezes when the sim says so (sim/waterfront lakeIce), not by the calendar alone
-    this.lakes.setIce(waterBody(game) ? ICE_COVER[lakeIce(game)] : -1, dt);
+    this.lakes.setIce(waterBody(game) ? lakeIceDrawn(ICE_COVER[lakeIce(game)], seasonState.params.ice) : -1, dt);
     {
       // the blade rides on a real vehicle of the fleet (sim/plowing); the drifts follow the sim's closure clock
       const rig = this._drive && game.stock.plow >= 1 ? plowRig(game) : null;
@@ -1692,6 +1696,16 @@ export class HomesteadWorld {
     for (const r of this._runs) {
       // a tunnel goes under the trees; only its exit hatch needs a clear spot
       if (underground(r.kind)) { for (const e of r.kind === 'escape_tunnel' ? [r.pts[r.pts.length - 1]] : [r.pts[0], r.pts[r.pts.length - 1]]) if (Math.hypot(e[0] - x, e[1] - z) < (PERIMETER[r.kind].bore ? 0.9 : 0.18) + pad) return true; continue; }
+      if (closestOnLine(r.pts, x, z).d < pad) return true;
+    }
+    return false;
+  }
+
+  /** Is (x, z) within `pad` of a standing solid fence or wall line (not a walkway, a wall-top or a tunnel)? The placement tool keeps a graded pad off it. */
+  onSolidLine(x: number, z: number, pad = 0): boolean {
+    for (const r of this._runs) {
+      const d = PERIMETER[r.kind];
+      if (!d || !(d.blocks.people >= 0.5) || d.walkway || d.wallTop || underground(r.kind) || r.pts.length < 2) continue;
       if (closestOnLine(r.pts, x, z).d < pad) return true;
     }
     return false;
@@ -3407,6 +3421,7 @@ export class HomesteadWorld {
   /** The building a screen ray hits (click to select), or null. */
   pickBuilding(ray: THREE.Ray): string | null {
     const rc = new THREE.Raycaster(ray.origin, ray.direction);
+    rc.layers.enableAll();   // (a batched building's own meshes sit off the camera's layer: they still take the click)
     let best: { id: string; d: number } | null = null;
     for (const b of this._built.values()) {
       if (this._under && !b.under) continue;
@@ -3463,6 +3478,54 @@ export class HomesteadWorld {
       return { layer: m.userData.layer as string, material: ((m.userData.baseMat as THREE.Material | undefined) ?? (m.material as THREE.Material)).name };
     });
     return farHiddenLayers(meshes, (group.userData.keep ?? []) as string[]);
+  }
+
+  /** Finished buildings baked into one mesh per material per cell (buildkit/buildingBatch.ts); `?nobatch` turns it off for before / after frames. */
+  private readonly _batch = new BuildingBatch(() => this._ws.invalidateShadows(), undefined, undefined, () => this._warmBatchSoon());
+  private _warmT = 0;
+  /** A new wear material has a batch copy on a hidden mesh: link its program on an idle moment (not on the frame the 24th building finishes). */
+  private _warmBatchSoon(): void {
+    if (this._warmT || typeof window === 'undefined') return;
+    this._warmT = window.setTimeout(() => { this._warmT = 0; try { const wg = this._batch.warmObject(); if (wg) this._ws.compileObject(wg); } catch { /* the frame compiles it */ } }, 600);
+  }
+  private _batchOn = typeof location === 'undefined' || !/[?&]nobatch\b/.test(location.search);
+  /** QA: keep the meshes `skip` names out of the batches (null: all in); the world bakes again at once. */
+  batchDebug(skip: ((m: THREE.Mesh) => boolean) | null): void { BATCH_DEBUG.skip = skip ?? undefined; this._batch.dispose(); this._batchClock = 0; }
+  /** QA: batching on or off at run time (off gives every mesh back at once), for same-state before / after frames. */
+  setBatching(on: boolean): void { this._batchOn = on; if (!on) { this._batch.update([]); this._ws.invalidateShadows(); } else this._batchClock = 0; }
+  private _batchClock = 0;
+  /** A restored graphics context: the batches let go of their CPU copies after upload, so they are baked again. */
+  private readonly _onCtxRestored = (): void => { this._batch.dispose(); this._batchClock = 0; this.walls.reset(); };
+  /** What the batches draw now (QA, the perf census). */
+  batchStats(): ReturnType<BuildingBatch['stats']> { return this._batch.stats(); }
+  private _batchEntries(): BatchEntry[] {
+    const plain = this._view === 'full' && !this._under;
+    return [...this._built.values()].map(b => ({ id: b.placed.id, group: b.group, eligible: plain && b.finished && !b.under && !b.cover && !b.opts.rig && b.group.visible && this._section?.id !== b.placed.id }));
+  }
+  /** QA: bake every cell that is behind now (the perf census, same-state frames). */
+  settleBatches(): void { if (this._batchOn) this._batch.update(this._batchEntries(), 999); }
+  /** QA: the visible meshes of finished buildings that are NOT in a batch, counted by reason, layer and material. */
+  batchWhy(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const b of this._built.values()) for (const o of b.group.children) {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.visible || !b.finished || m.layers.mask !== 1) continue;
+      const k = `${whyNot(m, b.group) ?? 'eligible (batch off or below the count)'} | ${m.userData.layer} | ${((m.material as THREE.Material).name || '?')}`;
+      out[k] = (out[k] ?? 0) + 1;
+    }
+    return out;
+  }
+  private _updateBuildingBatch(dt: number): void {
+    if (!this._batchOn) {   // (QA `?nobatch`: the programs are still made ready, so a run that turns batching on later measures the bake and not a shader link)
+      this._batchClock -= dt;
+      if (this._batchClock <= 0) { this._batchClock = 1; this._batch.warm(this._batchEntries()); }
+      return;
+    }
+    this._batch.syncMaterials();   // (every frame: the night dim of a roof is a slow fade the clones must follow)
+    this._batchClock -= dt;
+    if (this._batchClock > 0) return;
+    this._batchClock = 0.25;
+    this._batch.update(this._batchEntries());
   }
 
   private _lodClock = 0;
@@ -4425,6 +4488,7 @@ export class HomesteadWorld {
     const wx = 0.08 + a.wind * 0.45, wz = 0.03 + a.wind * 0.12;   // prevailing westerlies off the range
     this._updateLights(dt);
     this._updateBuildingLod(dt);
+    this._updateBuildingBatch(dt);
     this.walls.update(this._ws.camera.position, this._quality ?? 'medium', this.groundAt, dt);
     if (this.walls.version !== this._wallVer) { this._wallVer = this.walls.version; this.paths.invalidate(); }
     for (const { smoke, finished } of this._built.values()) smoke?.update(this._clock, finished ? fire : 0, wx, wz, a.daylight, a.viewportH);
@@ -4436,6 +4500,8 @@ export class HomesteadWorld {
   }
 
   dispose(): void {
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') document.removeEventListener('webglcontextrestored', this._onCtxRestored, true);
+    this._ws.scene.remove(this._batch.group); this._batch.dispose(); if (this._warmT) { window.clearTimeout(this._warmT); this._warmT = 0; }
     if (this._springBox) disposeSpringBox(this._springBox);
     this.terrain.dispose();
     this.ridges.dispose();

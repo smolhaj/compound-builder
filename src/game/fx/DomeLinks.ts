@@ -42,7 +42,16 @@ function cyl(r: number, h: number, cx: number, cy: number, cz: number, color: nu
   return g;
 }
 
-const EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
+const TURF = 0x4f5a34, EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
+/**
+ * The earth-set mouth of a tunnel (docs/BACKLOG.md dome link portal): a concrete headwall across the far end of the cutting with a dark opening, and a long
+ * spoil mound heaped over the buried run beyond it, so the line reads from a high angle as a place where the tunnel goes into the hill and not only as the
+ * small airlock sleeve. Pure dimensions (world units, 1 u about 20 ft): the mound is as long as two airlock sleeves, two thirds of a person's height high
+ * at the crown (a person 0.28 tall), wider than the cutting by a berm on each side.
+ */
+export function portalMound(w: number): { headW: number; headH: number; headT: number; openW: number; openH: number; mx: number; mLen: number; mHalfW: number; mH: number } {
+  return { headW: w + 0.16, headH: PORTAL_H + 0.04, headT: 0.05, openW: w * 0.62, openH: PORTAL_H * 0.78, mx: PORTAL_LEN + 0.04 + 0.6, mLen: 0.6, mHalfW: w / 2 + 0.3, mH: 0.19 };
+}
 /** A tunnel portal from the airlock's outer face (x, z) outward along `angle`: wing walls, a ramp floor, earth berms outside the wings. Exported for tests. */
 export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle: number, w: number, ground: (x: number, z: number) => number): void {
   const s = Math.sin(angle), c = Math.cos(angle), mx = x + s * PORTAL_LEN / 2, mz = z + c * PORTAL_LEN / 2;
@@ -61,6 +70,19 @@ export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle:
     for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); out.push(g);
   }
+  // the headwall across the cutting's far end (a dark opening in its face) and the spoil mound over the run beyond it
+  const m = portalMound(w), [hx, hz] = at(0, PORTAL_LEN + 0.025);
+  out.push(box(m.headW, m.headH, m.headT, hx, lo + m.headH / 2 - 0.01, hz, angle, CONC));
+  const [ox, oz] = at(0, PORTAL_LEN + 0.025 + m.headT / 2 + 0.004);
+  out.push(box(m.openW, m.openH, 0.012, ox, lo + m.openH / 2, oz, angle, DARK));
+  const [ex, ez] = at(0, m.mx + 0.05);
+  let mg: THREE.BufferGeometry = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const mlo = Math.min(...[-1, -0.5, 0, 0.5, 1].flatMap(f => [-1, -0.5, 0, 0.5, 1].map(g => ground(...at(f * m.mHalfW * 0.9, m.mx + 0.05 + g * m.mLen * 0.9)))));   // (sunk below the lowest ground under it: on a slope it stays seated)
+  mg.scale(m.mHalfW, m.mH + (ground(ex, ez) - mlo) * 0.5, m.mLen); mg.rotateY(angle); mg.translate(ex, mlo - 0.012, ez);
+  mg = mg.index ? mg.toNonIndexed() : mg; mg.deleteAttribute('uv');
+  const mc = new THREE.Color(TURF), mn = mg.attributes.position.count, ma = new Float32Array(mn * 3);
+  for (let i = 0; i < mn; i++) { ma[i * 3] = mc.r; ma[i * 3 + 1] = mc.g; ma[i * 3 + 2] = mc.b; }
+  mg.setAttribute('color', new THREE.BufferAttribute(ma, 3)); out.push(mg);
 }
 
 /** World coordinates of the group are the sim's; `ground(x, z)` is the terrain height. */

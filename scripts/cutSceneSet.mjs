@@ -72,7 +72,7 @@ try {
       const any = (f) => st.battles.some(b => b.events.some(f));
       const res = last.events.find(e => e.kind === 'end')?.result;
       const ok = find === 'burial' ? !!st.drama && (res === 'repelled' || res === 'fled') && any(e => e.kind === 'grave' && e.stage === 'dig')
-        : find === 'hostage' ? any(e => e.kind === 'hostage')
+        : find === 'hostage' ? (res !== 'overrun' && any(e => e.kind === 'hostage' && e.t < 60))   // (a yard grab in the first minute; an overrun assault's house fight starts after 100 s)
         : find === 'flag' ? any(e => e.kind === 'flag')
         : true;
       if (ok) { ed = d; seen.push({ d, res, scenes: st.plan.scenes.map(s => s.kind), drama: !!st.drama }); }

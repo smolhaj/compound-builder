@@ -30,11 +30,13 @@ import { applyForPermit } from './paperwork';
 import { permitAffordable } from './spendGuard';
 import { stampHighGround } from './towers';
 import { planStarter } from './starterCompound';
+import { layFortress, planFortress } from './fortress';
+import { routeProblem } from './terrainFx';
 import { layPropertyWall } from './propertyWall';
 import { RW, wallAt, type Rect } from './retainPlan';
 import { integrationProblems, slopeOf, solidSegments, type Problem } from './showcase';
-import { PERIMETER, type PerimeterRun } from './perimeter';
-import { ungatedCrossings } from './roadGate';
+import { PERIMETER, planRun, type PerimeterRun } from './perimeter';
+import { cutRoadGates, ungatedCrossings } from './roadGate';
 import { lengthText } from './units';
 import { planParcelTrees } from '../game/parcel/parcelTrees';
 import { planNeighbors } from '../game/region/neighbors';
@@ -97,8 +99,11 @@ export function makeScene(site: Site, seed: number, label: string): Scene {
     if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && distToLine(access.driveQ, x, z) < m) return true;
     return Math.hypot(x - access.yard.x, z - access.yard.z) < 0.8 + pad;
   };
-  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region] };
+  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region] };
   const sc: Scene = { label, g, site, parcel, access, county, camp, query, bed, pads: new Map() };
+  // (the standing solid runs of this scene's game, as the placement tool's `fenced` sees them)
+  query.fenced = (x, z) => fencedAt(g, x, z);
+  query.roadway = (x, z) => onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z);
   return sc;
 }
 
@@ -161,11 +166,38 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
   return n;
 }
 
+/**
+ * Defenses of a grown place on this ground (Place 106): the fortress (stone wall, towers, gate garage, motor court, a second ring with a sally port) and a moat round the core, then the road gates the
+ * game cuts where the drive meets them (a gate in the wall, a bridge or causeway over the moat). Each piece goes through the same planner and route rule the player's tool uses; what the rule
+ * refuses is not laid. Returns the number of runs and structures laid.
+ */
+export function layDefenses(sc: Scene, opts: { moat?: boolean } = {}): number {
+  const { g } = sc;
+  g.money += 2_000_000;
+  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
+  let n = 0;
+  try {
+    const plan = planFortress(g, geo, { scope: 'core', towers: 4, towerKind: 'watchtower_wood', passage: false, rings: 2, ringWall: 'stone_wall', ringSally: true, motorCourt: true, wall: 'stone_wall' });
+    const r = layFortress(g, plan);
+    n += r.runs + r.structures;
+  } catch { /* a place the planner cannot ring lays nothing */ }
+  if (opts.moat !== false) {
+    const rects = g.structures.filter(st => !st.unplaced && KIT[st.kind] && !isUnderground(KIT[st.kind])).map(st => footprint(KIT[st.kind], st.x, st.z, st.rot));
+    if (rects.length) {
+      const m = 5, x0 = Math.min(...rects.map(r => r.x0)) - m, x1 = Math.max(...rects.map(r => r.x1)) + m, z0 = Math.min(...rects.map(r => r.z0)) - m, z1 = Math.max(...rects.map(r => r.z1)) + m;
+      const pts: Pt[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+      if (!routeProblem(g, 'moat', pts) && pts.every(([x, z]) => ownsAt(g, x, z))) { planRun(g, 'moat', pts, [], 0, true); n++; }
+    }
+  }
+  cutRoadGates(g, sc.access.drive, true);
+  return n;
+}
+
 /** Pieces a growing homestead adds round the house, tried in this order at the nearest legal spot (hamlet scale). */
 export const HAMLET_KINDS: readonly string[] = ['barn', 'workshop', 'guest_house', 'chicken_coop', 'greenhouse', 'orchard', 'cistern', 'water_tower', 'solar_array', 'generator_shed', 'sheep_barn', 'cottage', 'metal_garage', 'forge', 'root_cellar', 'field', 'garden', 'timber_cabin', 'moms_house', 'apiary', 'wood_oven', 'barnyard', 'greenhouse_heated', 'battery_shed'];
 
 /** Add hamlet-scale pieces: each at the nearest spot the placement rules (and the graded-pad clash rule) allow, as a hand placement would find. */
-export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS): number {
+export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS, opts: { clear?: number } = {}): number {
   const { g } = sc;
   const home = g.structures.find(s => (KIT[s.kind]?.sleeps ?? 0) > 0) ?? { x: sc.camp.x, z: sc.camp.z };
   const placedList = (): Placed[] => g.structures.filter(s => !s.unplaced).map(s => ({ id: s.id, kind: s.kind, x: s.x, z: s.z, rot: s.rot }));
@@ -182,7 +214,7 @@ export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS): n
         for (const rot of [0, 1]) {
           const [sx, sz] = snapCenter(def, home.x + Math.cos(a) * r, home.z + Math.sin(a) * r, rot);
           const pl = placedList();
-          if (siteProblem(def, sx, sz, rot, sc.query, pl) === null && !padClash(def, sx, sz, rot, sc.query.height, pl) && !wallCrosses(sc, rectOf({ kind, x: sx, z: sz, rot }))) { spot = [sx, sz, rot]; break; }
+          if (siteProblem(def, sx, sz, rot, sc.query, pl) === null && !padClash(def, sx, sz, rot, sc.query.height, pl, sc.query.blocked, sc.query.lot) && !wallCrosses(sc, rectOf({ kind, x: sx, z: sz, rot })) && (opts.clear === undefined || clearOf(sc, kind, sx, sz, rot, opts.clear))) { spot = [sx, sz, rot]; break; }
         }
       }
     }
@@ -193,6 +225,29 @@ export function layHamlet(sc: Scene, kinds: readonly string[] = HAMLET_KINDS): n
     n++;
   }
   return n;
+}
+
+/** A dome (or any piece that covers ground) laid with `m` u of clear ground: no other structure, wall run or the camp within its shell square. */
+function clearOf(sc: Scene, kind: string, x: number, z: number, rot: number, m: number): boolean {
+  const r = rectOf({ kind, x, z, rot }), big = { x0: r.x0 - m, z0: r.z0 - m, x1: r.x1 + m, z1: r.z1 + m };
+  if (inRect(big, sc.camp.x, sc.camp.z)) return false;
+  for (const st of sc.g.structures) if (!st.unplaced && KIT[st.kind] && overlap(rectOf(st), big, 0)) return false;
+  for (const run of sc.g.perimeter) { if (run.pts.length < 2) continue; for (const p of run.pts) if (inRect(big, p[0], p[1])) return false; }
+  return !wallCrossesAny(sc, big);
+}
+function wallCrossesAny(sc: Scene, r: Rect): boolean {
+  for (const run of sc.g.perimeter) for (let i = 1; i < run.pts.length; i++) if (segHitsRectLocal(run.pts[i - 1], run.pts[i], r, 0)) return true;
+  return false;
+}
+
+/** Is (x, z) within 0.15 u of a drawn solid fence or wall (not a walkway, a wall-top or a tunnel)? */
+function fencedAt(g: GameState, x: number, z: number): boolean {
+  for (const run of g.perimeter) {
+    const d = PERIMETER[run.kind];
+    if (!(d.blocks.people >= 0.5) || d.walkway || d.wallTop || run.pts.length < 2 || /tunnel|bridge|moat|ditch|pipe|cable|drain|underground/.test(run.kind)) continue;
+    if (distToLine(run.pts, x, z) < 0.15) return true;
+  }
+  return false;
 }
 
 /** A drawn solid wall runs through this rect (a hand placement would not put a barn across its own fence). */
@@ -212,6 +267,8 @@ const segHitsRectLocal = (a: Pt, b: Pt, r: Rect, m: number): boolean => {
 
 // ── checks ──
 
+/** A dome is a circle inscribed in its square footprint: the corners of the square are not its ground. */
+export const inShell = (st: { kind: string; x: number; z: number }, x: number, z: number): boolean => !/^dome_/.test(st.kind) || Math.hypot(x - st.x, z - st.z) <= (KIT[st.kind]?.cellsX ?? 0) * CELL / 2 + 1e-6;
 const rectOf = (st: { kind: string; x: number; z: number; rot: number }, front = true): Rect => footprint(KIT[st.kind], st.x, st.z, st.rot, front);
 const overlap = (a: Rect, b: Rect, m = 0): boolean => a.x0 < b.x1 - m && a.x1 > b.x0 + m && a.z0 < b.z1 - m && a.z1 > b.z0 + m;
 const inRect = (r: Rect, x: number, z: number, m = 0): boolean => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
@@ -247,13 +304,13 @@ export function sceneProblems(sc: Scene, opts: { trees?: boolean; rawPaddock?: b
     }
     // the drive, the county road, the camp
     if (!ON_DRIVE_OK.has(st.kind)) {
-      for (const [x, z] of samples(body, 6)) if (onAccess(x, z, 0)) { add('drive or road runs through a structure', `${name(st)} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`); break; }
+      for (const [x, z] of samples(body, 6)) if (inShell(st, x, z) && onAccess(x, z, 0)) { add('drive or road runs through a structure', `${name(st)} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`); break; }
       if (inRect(full, sc.camp.x, sc.camp.z, 0.3)) add('structure stands on the camp', name(st));
     }
     // hovering over / buried in its own graded pad
     if (sp?.pad && !def.stilts && !def.waterside && !def.climbs) {
       let hi = -Infinity, lo = Infinity, at: Pt = [0, 0];
-      for (const [x, z] of samples(body, 6)) { const d = parcel.height(x, z) - sp.y; if (d > hi) { hi = d; at = [x, z]; } lo = Math.min(lo, d); }
+      for (const [x, z] of samples(body, 6)) { if (!inShell(st, x, z)) continue; const d = parcel.height(x, z) - sp.y; if (d > hi) { hi = d; at = [x, z]; } lo = Math.min(lo, d); }
       if (hi > HOVER_TOL) add('structure buried: ground rises above its floor', `${name(st)} ground ${lengthText(hi * RW.M)} over the pad near ${at[0].toFixed(1)}, ${at[1].toFixed(1)}`);
       if (lo < -HOVER_TOL) add('structure hovers: ground falls away under its floor', `${name(st)} ground ${lengthText(-lo * RW.M)} under the pad`);
     }
@@ -410,7 +467,7 @@ export const STEEP_LOTS: ReadonlyArray<{ region: RegionId; kind: Parameters<type
 
 /** The ground the felt layer places on, built from a scene with no THREE (the same questions HomesteadWorld.feltHost answers). */
 export function feltHostOf(sc: Scene): PlaceHost {
-  const onAccess = onAccessOf(sc), farms = planNeighbors(sc.parcel);
+  const onAccess = onAccessOf(sc), farms = planNeighbors(sc.parcel, 3, sc.county.x);
   const surface = () => sc.g.structures.filter(st => !st.unplaced && KIT[st.kind]);
   return {
     size: PARCEL_SIZE, camp: sc.camp, groundAt: sc.parcel.height,

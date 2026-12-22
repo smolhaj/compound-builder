@@ -1096,6 +1096,20 @@ export class WorldScene {
     }
   }
 
+  /**
+   * Link the programs of one object's materials in the state the frame draws in (the same target and environment as `compileForFrame`, the scene's lights and fog),
+   * not the whole scene's: for a few materials that appear while playing (the building batches' wear copies), where compiling everything again would link a
+   * second set of every light-count-keyed program.
+   */
+  compileObject(obj: THREE.Object3D): void {
+    const post = !!this._composer && this._postProcessingEnabled;
+    const prevRT = this.renderer.getRenderTarget();
+    try {
+      if (post) this.renderer.setRenderTarget(this._composer!.readBuffer);
+      this.renderer.compile(obj, this.camera, this.scene);
+    } finally { this.renderer.setRenderTarget(prevRT); }
+  }
+
   /** Whether the first sky-environment bake is still to come (a lit-material recompile waiting for the first weather change). Never at Low. */
   /** Bake the sky's environment now for this hour (boot, behind the loading screen) so the first frames are lit as every settled frame is. No-op at Low or once baked. */
   bakeEnvironmentNow(timeOfDay: number): void {

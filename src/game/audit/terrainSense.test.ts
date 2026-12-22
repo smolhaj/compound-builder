@@ -14,7 +14,7 @@ const env = (k: string): string | undefined => (globalThis as { process?: { env:
 /** Findings caught and left for the siting agent: "<scene label> | <check> | <piece kind>" prefixes. */
 /** Left open: they are not siting choices of the starter (a farmhouse that came with the land, the drive's own profile). Six of the ten first findings were fixed by the siting work (docs/review/SITING.md). */
 const KNOWN_SITING: readonly string[] = [
-  'upper_midwest#2.0 classic 5ac | pad edge is buried',
+  // (upper_midwest#2.0 `pad edge is buried` was fixed by place100: the pad rule now sees the neighbor's skirt)
   'steep mountain_west hillside | drive steeper than the access grade',
   // a neighbor's graded pad skirt raises the ground along this greenhouse's edge (a pad-to-pad interaction in padRules, not natural ground: the natural ground there is below the floor)
 ];
