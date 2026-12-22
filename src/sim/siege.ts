@@ -425,8 +425,8 @@ export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail
       : part === 'tail'
         ? ['The man at the gate has his answer. The rest of his crew waits where it stopped.', 'The gate is quiet. Nobody on the road moves yet.']
         : night
-          ? ['The envoy stops at the gate, the white cloth raised in the lamplight, and waits for an answer.', 'A man at the gate with a white flag asks to talk. His crew stays back on one knee.']
-          : ['The envoy stops at the gate, the white cloth still raised, and waits for an answer.', 'A man at the gate with a white flag asks to talk. His crew stays back on one knee.']);
+          ? ['The envoy stops at the gate, the white cloth raised in the lamplight, and waits for an answer.', 'A man at the gate with a white flag asks to talk. His crew holds back at the road.']
+          : ['The envoy stops at the gate, the white cloth still raised, and waits for an answer.', 'A man at the gate with a white flag asks to talk. His crew holds back at the road.']);
   }
   if (plan.crew !== 'break_in' && scene.style) {
     const sl = styleCaption(scene.style, scene.tactic ?? 'rushing', part, night, seed * 53 + scene.index, scene.index, seed * 53);
