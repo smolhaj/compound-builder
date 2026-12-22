@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ActionBar } from './ActionBar';
 import { DRAWERS } from './drawerRegistry';
@@ -8,6 +8,8 @@ import { useDrawerStore } from '../../store/drawerStore';
 
 const render = (alerts = {}, dim: string[] = [], fresh: string[] = []) =>
   renderToStaticMarkup(<ActionBar alerts={alerts} dim={new Set(dim) as never} fresh={new Set(fresh) as never} tickerOn={false} />);
+
+afterAll(() => { Object.assign(useWorldStore.getInitialState(), { hudHidden: false, uiScale: 1 }); });   // leave no hidden HUD for the next file (shared modules)
 
 describe('layout A action bar (server-rendered)', () => {
   beforeEach(() => { Object.assign(useWorldStore.getInitialState(), { layout: 'a', hudHidden: false, uiScale: 1 }); Object.assign(useDrawerStore.getInitialState(), { open: null }); });

@@ -1,9 +1,13 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useWorldStore } from '../../store/worldStore';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { useGameStore } from '../../store/gameStore';
 import { newGame } from '../../sim/state';
 import { FinishCard } from './FinishPicker';
+
+// shared modules: an earlier file may have left the HUD hidden or scaled
+beforeEach(() => { Object.assign(useWorldStore.getInitialState(), { hudHidden: false, uiScale: 1 }); });
 
 describe('the look palette and a decision card (playthru 82)', () => {
   it('is shown while a house is armed, and hidden while a gate decision is open', () => {
