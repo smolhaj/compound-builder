@@ -23,6 +23,7 @@ const hideRe = opt('--hide', null);   // --hide REGEX: objects whose name matche
 const evalExpr = opt('--eval', null);   // --eval 'JS': an expression evaluated in the page for every saved frame (window.__cb in scope), its value goes to log.json as `ev`
 const fxDump = args.includes('--fxdump');   // --fxdump: list what the battle-fx group holds (not sprites or points) in log.json: type, name, material colour and opacity, world position
 const scanOn = args.includes('--scan');   // --scan: add the nearest lens-overlapping objects (qa.lensScan) to each frame's log entry
+const seekScene = opt('--scene', null), seekT = opt('--seek', null), seekEv = opt('--seek-ev', null);   // --scene N (scene index) --seek S (battle seconds; -1 = from the lead-in) | --seek-ev kind[:stage][:lead] (first such event, `lead` seconds before it, default 3): jump there instead of pumping from t=0 (CutscenePlayer.qaSeek)
 const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -95,6 +96,20 @@ try {
   await page.evaluate(() => { window.__fakeNow = performance.now(); window.__pump(16); window.__pump(16); });
   console.log('phase', await page.evaluate(() => window.__cb.game.getState().cutscene?.phase));
   console.log('scenes', await page.evaluate(() => window.__cb.game.getState().cutscene?.plan?.scenes.map(sc => sc.kind).join(',')), 'totalReal', await page.evaluate(() => window.__cb.game.getState().cutscene?.plan?.totalReal));
+  if (seekScene !== null || seekT !== null || seekEv) {
+    const r = await page.evaluate(([sc, t, ev]) => {
+      const c = window.__cb.game.getState().cutscene; let scene = sc === null ? 0 : Number(sc), at = t === null ? 0 : Number(t);
+      if (ev) {
+        const [k, stage, lead] = ev.split(':'), L = Number(lead ?? 3);
+        const hit = c.battles.map((b, i) => ({ i, e: b.events.find(e => e.kind === k && (!stage || stage === 'any' || e.stage === stage || e.what === stage)) })).filter(h => (sc === null || h.i === scene) && h.e)[0];
+        if (!hit) return { ok: false, why: 'no event ' + ev };
+        scene = hit.i; at = Math.max(0, hit.e.t - L);
+      }
+      return { ok: window.__cb.player.qaSeek(scene, at), scene, at };
+    }, [seekScene, seekT, seekEv]);
+    console.log('seek', JSON.stringify(r));
+    await page.evaluate(() => { window.__pump(16); window.__pump(16); });
+  }
   let n = 0, p = 0, tAfter = 0, offerHold = 0;
   const t0 = Date.now();
   if (!globalThis.__cdp) globalThis.__cdp = await page.context().newCDPSession(page);
