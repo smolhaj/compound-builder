@@ -756,7 +756,7 @@ export interface SiteQuery {
   lat?: number;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
@@ -766,6 +766,9 @@ export const domeCircle = (d: KitPieceDef, x: number, z: number) => ({ x, z, r: 
 
 /** How far past a dome's footprint water must stay (world units: the graded pad and terraces, the plant yard and the 40 ft kill zone). */
 export const DOME_WATER_MARGIN = 2.5;
+/** How far dry ground must run past a crop plot (world units, 1 u = 20 ft: 6 ft) before the creek, pond or river (houses have the flood-plain rule). */
+export const CROP_WATER_MARGIN = 0.3;
+const CROP_PLOTS: ReadonlySet<string> = new Set(['field', 'garden', 'orchard', 'orchard_grove', 'orchard_terraced']);
 
 /** Why a piece can't go here (null = it can). Underground pieces also need underground.ts's rules. */
 /** A roofed piece stands this far (u, about 3 ft) off open water (the apron it is graded with must not run into the channel). */
@@ -813,6 +816,16 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       // (a roofed piece keeps WATER_MARGIN off the bank too: its graded apron runs down into the channel otherwise: placement sweep)
       if (!def.waterside && site.water(px, pz) && (inside || (!def.climbs && !GROUND_PIECE.test(def.id)))) return 'water';
       if (near && !below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+    }
+  }
+  // dry ground all round (owner, 2026-12-21): a crop plot does not run to the lip of the creek bank (the graded plot and its rows would run into the water); the ring just past the footprint is tested
+  if (!turned && !below && !cover && !round && !def.waterside && CROP_PLOTS.has(def.id)) {
+    const m = CROP_WATER_MARGIN + 0.06, x0 = r.x0 - m, x1 = r.x1 + m, z0 = r.z0 - m, z1 = r.z1 + m;
+    const nx = Math.min(40, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(40, Math.ceil((z1 - z0) / 0.3));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+      if (i > 0 && i < nx && j > 0 && j < nz) { j = nz - 1; continue; }          // (only the outer ring: the inside was tested above)
+      const px = x0 + (x1 - x0) * i / nx, pz = z0 + (z1 - z0) * j / nz;
+      if (site.water(px, pz)) return 'near_water';
     }
   }
   // a dome keeps off water by more than its footprint (owner, 2026-11-21): its graded pad and terraces, the plant yard and the 40 ft kill zone reach about this far past the footprint,
@@ -883,6 +896,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   off_parcel: 'Outside your land: place it inside the property line (the Boundary overlay in the View box draws the line)',
   water: 'In the creek',
+  near_water: 'Too close to the water: leave 6 ft of dry bank between it and the creek or pond',
   water_near_dome: 'Too close to water: move the dome or pick another spot (its pad, plant yard and cleared ground need dry land)',
   too_steep: 'Too steep — find flatter ground',
   overlaps: 'Overlaps another building',
