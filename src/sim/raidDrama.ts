@@ -220,6 +220,8 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
   const firstOf = (u: BattleUnit) => inp.after.people.find(p => p.id === u.personId)?.first ?? 'Someone';
   // the hurt one still crawling in does not dig or carry while anyone on his feet can (raids114: 'Elena and Maya dig the grave' with Elena five units off on the ground); the lens is on a digger on his feet
   const crawlers = new Set(b.events.filter(e => e.kind === 'wound' && !e.stopped && ((e.part === 'leg' && e.sev >= 45) || (e.part === 'torso' && e.sev >= 60))).map(e => (e as { unit: string }).unit));
+  // (and the ones being bandaged at the wake are down too: the hurt kin was given the shovel the helper's bandage had just been put on)
+  for (const id of tended) crawlers.add(id);
   const standing = (us: readonly BattleUnit[]): BattleUnit[] => [...us.filter(u => !crawlers.has(u.id)), ...us.filter(u => crawlers.has(u.id))];
   const carriers = standing([kin, ...order.filter(m => m !== kin && !m.civilian)].filter((u): u is BattleUnit => !!u && !u.civilian)).slice(0, 2);
   const digLead = (ds: readonly BattleUnit[]): BattleUnit => ds.find(d => !crawlers.has(d.id)) ?? ds[0];

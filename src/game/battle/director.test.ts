@@ -209,6 +209,20 @@ describe('the grave and the wake opening', () => {
     for (let t = 12; t < 30; t += 0.5) later = d.update(t, folk, [], house, ground).subject;
     expect(later).not.toBe(GRAVE_SUBJECT);
   });
+  it('while the mourners are still walking in, the rotation shows the fallen and the people coming, never the raiders or the house wall (raids114)', () => {
+    const d = new Director(2); d.setObstacles([]);
+    const far: Actor[] = [
+      { id: 'h_dead', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: true, gone: false },
+      { id: 'h_m', side: 'home', post: 'open', x: 5, y: 0, z: 5, dead: false, gone: false },
+      { id: 'r_down', side: 'raider', x: 0, y: 0, z: 18, dead: false, gone: false },
+    ];
+    d.update(0, far, [], house, ground);
+    d.update(1, far, [{ t: 1, kind: 'beat', role: 'vigil', unit: 'h_dead', with: ['h_m'] }], house, ground);
+    for (let t = 2; t < 18; t += 0.5) {
+      const s = d.update(t, far, [], house, ground);
+      expect(['raiders', 'house', 'gate'], `t ${t}`).not.toContain(s.kind);
+    }
+  });
   it('the wake opens on the yard until a mourner is beside the fallen; then the vigil cuts in', () => {
     const d = new Director(2); d.setObstacles([]);
     const far: Actor[] = [

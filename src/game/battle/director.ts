@@ -498,9 +498,12 @@ export class Director {
   constructor(seed: number) { this._r = mulberry32(seed * 3119 + 11); }
 
   /** The buildings and walls the camera must keep out of. */
-  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; this._grave = null; }
+  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; this._grave = null; this._pend = null; }
   /** The quiet after the fight: ground cover counts at night too (a bush in front of the people being shown hides them). */
   private _quiet = false;
+  /** The wake's opening beat, deferred while its mourners are still walking in: until then the picture is the fallen with the mourners coming (a looser group), not the rotation (raiders, house). */
+  private _pend: { unit: string; with: string[]; until: number } | null = null;
+  private _loose = false;
   private _nightBoxes: { src: readonly Box[]; list: Box[] } | null = null;
   /**
    * The obstacles a shot is checked against. By night ground cover is left out (a dark figure in the sage is a silhouette against the moonlit field,
@@ -649,7 +652,8 @@ export class Director {
         // the wake's opening beat names mourners who are still walking in: the yard shot stays until one of them is beside the fallen (the next beat, once they have come, cuts to them)
         if ((e.role === 'vigil' || e.role === 'tend') && e.with?.length) {
           const f0 = byId.get(e.unit);
-          if (f0 && !e.with.some(id => { const m = byId.get(id); return !!m && !m.dead && !m.gone && Math.hypot(m.x - f0.x, m.z - f0.z) < 1.4; })) continue;
+          if (f0 && !e.with.some(id => { const m = byId.get(id); return !!m && !m.dead && !m.gone && Math.hypot(m.x - f0.x, m.z - f0.z) < 1.4; })) { this._pend = { unit: e.unit, with: e.with, until: time + 24 }; continue; }
+          this._pend = null;
         }
         want = e.role === 'aim' || e.role === 'fall' ? { kind: 'close', subject: e.unit, hold: long, force: true, ...(e.with ? { with: e.with } : {}) } : { kind: 'vigil', subject: e.unit, hold: long, force: true, with: e.with };
         continue;
@@ -716,6 +720,11 @@ export class Director {
       if (this._quiet && live.length) {
         const pick = this._quietPick(live, cur);
         if (pick) { this._with = pick.with; return this._cut(time, 'vigil', pick.id, 4.5 + this._r() * 2, home, raiders, hc, rc, road, house, ground); }
+        // the wake has opened (the beat is deferred) but nobody has reached the fallen: the fallen and the mourners on their way, from the yard, never the raiders or the house wall
+        if (this._pend && time < this._pend.until && byId.get(this._pend.unit)) {
+          this._with = this._pend.with; this._loose = true;
+          try { return this._cut(time, 'vigil', this._pend.unit, 4, home, raiders, hc, rc, road, house, ground); } finally { this._loose = false; }
+        }
       }
       // next in the rotation that has something to show
       const order = this.envoy && raiders.length && !this.sealed ? ENVOY_ORDER : this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER;
@@ -801,7 +810,7 @@ export class Director {
       const gc = gp ? { x: gp.x, z: gp.z } : null;   // (the point is an offset from the ground, like every actor's y: 0 here)
       const f: Actor | undefined = gc ? { id: GRAVE_SUBJECT, side: 'home', x: gc.x, y: 0, z: gc.z, dead: false, gone: false } : this._byId.get(subject);
       if (f) {
-        const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : 1.4));
+        const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : this._loose ? 8 : 1.4));
         const look = at(f.x, f.z, f.y + 0.08);
         const track = gp ? undefined : !f.dead ? f.id : folk[0]?.id;
         // two at the pit: the lens stands at right angles to the line between them (from the pit's long side), so neither digger stands in front of the other
