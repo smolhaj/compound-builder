@@ -352,3 +352,20 @@ describe('a grab (raids114: the lens was on the wall while the hostage was taken
     expect(d.update(10, folk, [{ t: 10, kind: 'say', text: 'x', who: 'h_wall' }], house, ground).subject).toBe('h_cap');
   });
 });
+
+describe('the white-flag scene wall shot (raids114)', () => {
+  it('shows the man at the gate as well as the defender whose shoulder it is over', () => {
+    const d = new Director(3); d.setObstacles([]); d.envoy = true;
+    const folk: Actor[] = [
+      { id: 'h_w', side: 'home', post: 'wall', x: 0, y: 0.9, z: 4, dead: false, gone: false },
+      { id: 'r0', side: 'raider', x: 1, y: 0, z: 11, dead: false, gone: false },
+      { id: 'r1', side: 'raider', x: 3, y: 0, z: 22, dead: false, gone: false },
+    ];
+    let seen = 0;
+    for (let t = 0; t < 120; t += 0.5) {
+      const s = d.update(t, folk, [], house, ground);
+      if (s.kind === 'wall') { seen++; expect(s.subjects).toEqual(expect.arrayContaining(['h_w', 'r0'])); }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

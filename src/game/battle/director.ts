@@ -1000,11 +1000,13 @@ export class Director {
     const near = raiders.length ? raiders.reduce((a, b) => (Math.hypot(b.x - u.x, b.z - u.z) < Math.hypot(a.x - u.x, a.z - u.z) ? b : a)) : null;
     const dx = near ? near.x - u.x : road.x, dz = near ? near.z - u.z : road.z, l = len2({ x: dx, z: dz });
     const tower = u.post === 'tower';
+    // (the white-flag scene: the man at the gate must be in the picture, not an empty plain past the defender's shoulder)
+    const pair = this.envoy && !!near && Math.hypot(near.x - u.x, near.z - u.z) < 22;
     // the defender in the shoulder of the frame, the threat beyond: a metre behind and a little to the side
     const look = near ? { x: near.x, y: this._g(near.x, near.z) + near.y + (tower ? 0.2 : 0.17), z: near.z } : at(u.x + road.x * 14, u.z + road.z * 14, tower ? 0.2 : 0.17);
     return (rot, k, hb) => {
       const o = rotate({ x: -dx / l * 1.0 + px * 0.25, z: -dz / l * 1.0 + pz * 0.25 }, rot, k);
-      return { ...base, kind: 'wall', subject: u.id, subjects: [u.id], need: 1, eye: at(u.x + o.x, u.z + o.z, u.y + 0.27 + (tower ? 0.1 : 0) + hb), look, fov: 50, drift: { x: px * 0.03, y: 0, z: pz * 0.03 } };
+      return { ...base, kind: 'wall', subject: u.id, subjects: pair && near ? [u.id, near.id] : [u.id], need: 1, eye: at(u.x + o.x, u.z + o.z, u.y + 0.27 + (tower ? 0.1 : 0) + hb), look, fov: 50, drift: { x: px * 0.03, y: 0, z: pz * 0.03 } };
     };
   }
 
