@@ -1,5 +1,5 @@
 /**
- * Overlap sweep 102: per region and seed, a grown compound (the late kinds staked through the real placement tool, then finished) and aerial / eye frames
+ * Overlap sweep 102 (Place 106 adds `--age 5|10|15`): per region and seed, a grown compound (the late kinds staked through the real placement tool, then finished) and aerial / eye frames
  * hunting roads, water, buildings, fences, fields and props that overlap. Also dumps pure-number probes (drive vs creek, camp vs water) as JSON lines.
  *   flock /tmp/cb.lock node scripts/overlapSweep101.mjs --regions pnw,plains --seeds 7,21 --out /tmp/claude-0/overlap102/f --port 5841 [--views over,camp,gate,creek,eye] [--grown 1] [--quality medium]
  */
@@ -28,7 +28,9 @@ page.on('pageerror', e => console.error('PAGEERROR', e.message));
 const EXTRA = [['boat_dock', 26, 0], ['marina', 30, 6], ['polytunnel', -24, 6], ['high_tunnel', -24, -14], ['orchard_terraced', 20, -22], ['pond', 8, 24], ['solar_array', -30, 0], ['helipad', 30, -14], ['vehicle_yard', 26, 22], ['sawmill', -30, 20], ['aquaponics', 4, 30], ['cabin_village', -34, -24], ['dome_geodesic', -40, 30]];
 const KINDS0 = [['stone_house', -14, 6], ['guest_house', -12, -10], ['workshop', 10, 12], ['metal_garage', 18, 4], ['greenhouse', -4, 14], ['sheep_barn', -18, -2], ['root_cellar', 6, -12], ['water_tower', -22, 12], ['barn', 14, -8], ['chicken_coop', -7, 4], ['cottage', -26, -12], ['equipment_yard', 22, 14], ['apiary', 12, -16], ['field', 24, -4], ['garden', -2, -20]];
 const SKIP = opt('--skip', '').split(',').filter(Boolean);
-const KINDS = (opt('--extra', '0') === '1' ? [...KINDS0, ...EXTRA] : KINDS0).filter(k => !SKIP.includes(k[0]));
+// --age 5 | 10 | 15 (Place 106): a young place (the first sheds, barn and beds), the late kit, or the late kit plus the whole EXTRA mix; --extra 1 is the same as --age 15
+const AGE = Number(opt('--age', '0'));
+const KINDS = (AGE === 5 ? KINDS0.slice(5) : AGE === 15 || opt('--extra', '0') === '1' ? [...KINDS0, ...EXTRA] : AGE === 10 ? [...KINDS0, ...EXTRA.slice(0, 4)] : KINDS0).filter(k => !SKIP.includes(k[0]));
 const POSE = {
   over: () => { const { world, cam } = window.__cb, c = world.camp; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 120; cam.pitch = 1.15; cam.yaw = 0.4; return 'ok'; },
   camp: () => { const { world, cam } = window.__cb, c = world.camp; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 46; cam.pitch = 0.95; cam.yaw = 0.9; return 'ok'; },
@@ -36,6 +38,7 @@ const POSE = {
   gate: () => { const { world, cam } = window.__cb; const a = world.access, g = a.gate; cam.target.set(g.x, world.groundAt(g.x, g.z), g.z); cam.radius = 40; cam.pitch = 0.8; cam.yaw = 0.2; return 'ok'; },
   creek: () => { const { world, cam } = window.__cb, c = world.camp, cr = world.parcel.creek; if (!world.parcel.hasStream) return 'none'; const x = c.x + 6, z = cr.zAt(x); cam.target.set(x, world.groundAt(x, z), z); cam.radius = 50; cam.pitch = 0.9; cam.yaw = 0.6; return 'ok'; },
   bridge: () => { const { world, cam } = window.__cb, g = world.countyGaps?.[0]; if (!g) return 'none'; const z = (g.z0 + g.z1) / 2, x = world.county.x(z); cam.target.set(x, world.groundAt(x, z), z); cam.radius = 26; cam.pitch = 0.7; cam.yaw = 1.2; return 'ok'; },
+  steep: () => { const { world, cam } = window.__cb; let best = 0, bz = 20; for (let z = -5; z < 70; z += 0.5) { const g = Math.abs(world.groundAt(world.county.x(z + 0.5), z + 0.5) - world.groundAt(world.county.x(z), z)) / 0.5; if (g > best) { best = g; bz = z; } } const x = world.county.x(bz); cam.target.set(x, world.groundAt(x, bz), bz); cam.radius = 26; cam.pitch = 0.75; cam.yaw = 1.0; return 'ok'; },   // (Place 106: the county road's steepest stretch)
   pad: () => { const { world, cam, game } = window.__cb; const st = game.getState().game.structures.find(q => q.kind === 'equipment_yard') ?? game.getState().game.structures.find(q => q.kind === 'field'); const x = st ? st.x : world.camp.x, z = st ? st.z : world.camp.z; cam.target.set(x, world.groundAt(x, z), z); cam.radius = 36; cam.pitch = 1.0; cam.yaw = 0.5; return 'ok'; },
   yard: () => { const { world, cam } = window.__cb, y = world.access.yard; cam.target.set(y.x, world.groundAt(y.x, y.z), y.z); cam.radius = 30; cam.pitch = 1.0; cam.yaw = 0.5; return 'ok'; },
   farm0: () => window.__farmPose(0), farm1: () => window.__farmPose(1), farm2: () => window.__farmPose(2),
@@ -88,6 +91,12 @@ try {
         // the drawn season eases for about 30 frames after an override (a single renderFull showed half-melted snow and an ice lake in July): run them first
         await page.evaluate(() => { window.__f0 = window.__cb.qa.frames; });
         await page.waitForFunction(() => window.__cb.qa.frames >= window.__f0 + 60, null, { polling: 100 });
+        await page.waitForTimeout(300);
+        // the drawn season, the lake's ice and the grass ease over real seconds and ?lowrender draws only on request: run frames for --settle ms so a forced season is the season shown (Place 106: the "near-white lake" was the January ice of the clock easing out)
+        const settle = Number(opt('--settle', 0));
+        if (settle > 0) await page.evaluate(async ms => { const t0 = performance.now(); while (performance.now() - t0 < ms) { await window.__cb.qa.renderNow(); await new Promise(r => setTimeout(r, 120)); } }, settle);
+        // (the lake's ice eases by the frame's real dt, which ?lowrender keeps near zero: put it where the shown season has it, or a summer frame draws the clock's January ice)
+        await page.evaluate(se => { const lk = window.__cb.world.lakes; if (lk?.setIce) lk.setIce(se === 'winter' ? 1 : 0, 100); }, L.se);
         await page.evaluate(q => window.__cb.qa.renderFull(q), quality);
         await page.waitForTimeout(200);
         const f = `${outDir}/${tag}-${v}-${L.n}.png`;
@@ -99,7 +108,7 @@ try {
             rc.setFromCamera(new T.Vector2(px / W * 2 - 1, -(py / H) * 2 + 1), cam);
             const hits = rc.intersectObjects(cb.ws.scene.children, true).slice(0, 8);
             const chain = o => { const a = []; for (let q = o; q && a.length < 6; q = q.parent) a.push(q.name || q.type); return a.join('<'); };
-            return hits.map(h => ({ d: +h.distance.toFixed(2), p: [h.point.x, h.point.y, h.point.z].map(v => +v.toFixed(2)), chain: chain(h.object), mat: h.object.material?.name || h.object.material?.type }));
+            return hits.map(h => ({ d: +h.distance.toFixed(2), p: [h.point.x, h.point.y, h.point.z].map(v => +v.toFixed(2)), chain: chain(h.object), mat: h.object.material?.name || h.object.material?.type, det: (m => m ? { col: m.color?.getHexString?.(), em: m.emissive?.getHexString?.(), map: !!m.map, rough: m.roughness, defs: Object.keys(m.defines ?? {}).join(), obc: !!m.onBeforeCompile && m.onBeforeCompile.toString().length, rs: h.object.receiveShadow, cs: h.object.castShadow, ro: h.object.renderOrder, y: h.object.position.y, vis: h.object.visible } : null)(h.object.material) }));
           }, [px, py, W, H])));
         }
       }

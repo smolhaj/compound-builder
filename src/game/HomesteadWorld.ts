@@ -98,6 +98,7 @@ import type { GameState } from '../sim/state';
 import type { WearSeason } from '../engine/world/people/crowdWear';
 import { tourInfoFor, type TourBuildingInfo } from '../engine/world/camera/TourController';
 import { hydroSiteAt, windDay, TURBINE } from '../sim/renewables';
+import { lakeIceDrawn } from './lakeIceDrawn';
 import { boatsAtDock, isDock, lakeIce, waterBody } from '../sim/waterfront';
 import { hydroLine, HYDRO_HOUSE } from './buildkit/renewableBuildings';
 import { floorHatchHost, footprint, KIT, rotQ, type Placed, type SiteQuery } from './buildkit/kit';
@@ -1139,7 +1140,7 @@ export class HomesteadWorld {
     this.truck.setWinter(seasonState.params.snow > 0.25);
     this.truck.update(dt, speedK);
     // the lake skins over and freezes when the sim says so (sim/waterfront lakeIce), not by the calendar alone
-    this.lakes.setIce(waterBody(game) ? ICE_COVER[lakeIce(game)] : -1, dt);
+    this.lakes.setIce(waterBody(game) ? lakeIceDrawn(ICE_COVER[lakeIce(game)], seasonState.params.ice) : -1, dt);
     {
       // the blade rides on a real vehicle of the fleet (sim/plowing); the drifts follow the sim's closure clock
       const rig = this._drive && game.stock.plow >= 1 ? plowRig(game) : null;
@@ -1697,6 +1698,16 @@ export class HomesteadWorld {
     for (const r of this._runs) {
       // a tunnel goes under the trees; only its exit hatch needs a clear spot
       if (underground(r.kind)) { for (const e of r.kind === 'escape_tunnel' ? [r.pts[r.pts.length - 1]] : [r.pts[0], r.pts[r.pts.length - 1]]) if (Math.hypot(e[0] - x, e[1] - z) < (PERIMETER[r.kind].bore ? 0.9 : 0.18) + pad) return true; continue; }
+      if (closestOnLine(r.pts, x, z).d < pad) return true;
+    }
+    return false;
+  }
+
+  /** Is (x, z) within `pad` of a standing solid fence or wall line (not a walkway, a wall-top or a tunnel)? The placement tool keeps a graded pad off it. */
+  onSolidLine(x: number, z: number, pad = 0): boolean {
+    for (const r of this._runs) {
+      const d = PERIMETER[r.kind];
+      if (!d || !(d.blocks.people >= 0.5) || d.walkway || d.wallTop || underground(r.kind) || r.pts.length < 2) continue;
       if (closestOnLine(r.pts, x, z).d < pad) return true;
     }
     return false;
