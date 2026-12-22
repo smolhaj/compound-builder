@@ -23,7 +23,7 @@ import { planNeighbors, FARM_ROAD_CLEAR } from '../region/neighbors';
 import { RW, wallAt } from '../../sim/retainPlan';
 import { ownsAt } from '../../sim/land';
 import type { Rect } from '../../sim/land';
-import type { Scene } from '../../sim/sceneAudit';
+import { inShell, type Scene } from '../../sim/sceneAudit';
 import type { StructureKind } from '../../sim/roadPlan';
 
 export type Pt = [number, number];
@@ -130,7 +130,7 @@ function buildingRows(sc: Scene, out: SweepRow[]): void {
     if (!ON_DRIVE_OK.has(st.kind) && !def.climbs) {
       const r = GROUND.test(st.kind) && !CROP.test(st.kind) ? full : body;
       let d = Infinity, dc = Infinity;
-      for (const [x, z] of samples(r, 10)) { d = Math.min(d, distToLine(sc.access.drive, x, z) - DRIVE_W / 2); dc = Math.min(dc, distToLine(county, x, z) - ROAD_W / 2); }
+      for (const [x, z] of samples(r, 10)) { if (!inShell(st, x, z)) continue; d = Math.min(d, distToLine(sc.access.drive, x, z) - DRIVE_W / 2); dc = Math.min(dc, distToLine(county, x, z) - ROAD_W / 2); }
       if (d < -0.0001) out.push({ check: 'B4', what: 'drive surface under a structure', detail: `${nm(st)} by ${(-d).toFixed(2)} u near ${at(st.x, st.z)}` });
       if (dc < -0.0001) out.push({ check: 'B4', what: 'county road under a structure', detail: `${nm(st)} by ${(-dc).toFixed(2)} u near ${at(st.x, st.z)}` });
     }

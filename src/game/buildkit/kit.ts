@@ -807,7 +807,6 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       if (def.waterside) { if (site.water(px, pz)) wet++; else dry++; }
       else if (site.water(px, pz)) return 'water';
       if (!below && !cover && site.blocked?.(px, pz)) return 'overlaps';
-      if (cover && site.roadway?.(px, pz)) return 'pad_over_road';
       row.push(site.height(px, pz));
     }
     hs.push(row);
@@ -827,8 +826,12 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       // (a roofed piece keeps WATER_MARGIN off the bank too: its graded apron runs down into the channel otherwise: placement sweep)
       if (!def.waterside && site.water(px, pz) && (inside || (!def.climbs && !GROUND_PIECE.test(def.id)))) return 'water';
       if (near && !below && !cover && site.blocked?.(px, pz)) return 'overlaps';
-      if (near && cover && site.roadway?.(px, pz)) return 'pad_over_road';
     }
+  }
+  // a dome covers the camp and the buildings under it by design, but its level pad (the square round the shell and the plant yard's ring, 1 u more) never runs onto a road or the road's bank
+  if (cover && !turned && site.roadway) {
+    const g = 1.0, x0 = r.x0 - g, x1 = r.x1 + g, z0 = r.z0 - g, z1 = r.z1 + g, nx = Math.min(40, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(40, Math.ceil((z1 - z0) / 0.3));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (site.roadway(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz)) return 'pad_over_road';
   }
   // dry ground all round (owner, 2026-12-21): a crop plot does not run to the lip of the creek bank (the graded plot and its rows would run into the water); the ring just past the footprint is tested
   if (!turned && !below && !cover && !round && !def.waterside && keepsDryBank(def)) {

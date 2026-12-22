@@ -38,6 +38,7 @@ const POSE = {
   gate: () => { const { world, cam } = window.__cb; const a = world.access, g = a.gate; cam.target.set(g.x, world.groundAt(g.x, g.z), g.z); cam.radius = 40; cam.pitch = 0.8; cam.yaw = 0.2; return 'ok'; },
   creek: () => { const { world, cam } = window.__cb, c = world.camp, cr = world.parcel.creek; if (!world.parcel.hasStream) return 'none'; const x = c.x + 6, z = cr.zAt(x); cam.target.set(x, world.groundAt(x, z), z); cam.radius = 50; cam.pitch = 0.9; cam.yaw = 0.6; return 'ok'; },
   bridge: () => { const { world, cam } = window.__cb, g = world.countyGaps?.[0]; if (!g) return 'none'; const z = (g.z0 + g.z1) / 2, x = world.county.x(z); cam.target.set(x, world.groundAt(x, z), z); cam.radius = 26; cam.pitch = 0.7; cam.yaw = 1.2; return 'ok'; },
+  steep: () => { const { world, cam } = window.__cb; let best = 0, bz = 20; for (let z = -5; z < 70; z += 0.5) { const g = Math.abs(world.groundAt(world.county.x(z + 0.5), z + 0.5) - world.groundAt(world.county.x(z), z)) / 0.5; if (g > best) { best = g; bz = z; } } const x = world.county.x(bz); cam.target.set(x, world.groundAt(x, bz), bz); cam.radius = 26; cam.pitch = 0.75; cam.yaw = 1.0; return 'ok'; },   // (Place 106: the county road's steepest stretch)
   pad: () => { const { world, cam, game } = window.__cb; const st = game.getState().game.structures.find(q => q.kind === 'equipment_yard') ?? game.getState().game.structures.find(q => q.kind === 'field'); const x = st ? st.x : world.camp.x, z = st ? st.z : world.camp.z; cam.target.set(x, world.groundAt(x, z), z); cam.radius = 36; cam.pitch = 1.0; cam.yaw = 0.5; return 'ok'; },
   yard: () => { const { world, cam } = window.__cb, y = world.access.yard; cam.target.set(y.x, world.groundAt(y.x, y.z), y.z); cam.radius = 30; cam.pitch = 1.0; cam.yaw = 0.5; return 'ok'; },
   farm0: () => window.__farmPose(0), farm1: () => window.__farmPose(1), farm2: () => window.__farmPose(2),
@@ -86,6 +87,11 @@ try {
       for (const L of looks) {
         await page.evaluate(L => { const s = window.__cb.store.getState(); s.setSeasonMode(L.se); s.setTimeOfDay(L.h); s.setWeatherMode(L.w); }, L);
         await page.waitForTimeout(300);
+        // the drawn season, the lake's ice and the grass ease over real seconds and ?lowrender draws only on request: run frames for --settle ms so a forced season is the season shown (Place 106: the "near-white lake" was the January ice of the clock easing out)
+        const settle = Number(opt('--settle', 0));
+        if (settle > 0) await page.evaluate(async ms => { const t0 = performance.now(); while (performance.now() - t0 < ms) { await window.__cb.qa.renderNow(); await new Promise(r => setTimeout(r, 120)); } }, settle);
+        // (the lake's ice eases by the frame's real dt, which ?lowrender keeps near zero: put it where the shown season has it, or a summer frame draws the clock's January ice)
+        await page.evaluate(se => { const lk = window.__cb.world.lakes; if (lk?.setIce) lk.setIce(se === 'winter' ? 1 : 0, 100); }, L.se);
         await page.evaluate(q => window.__cb.qa.renderFull(q), quality);
         await page.waitForTimeout(200);
         const f = `${outDir}/${tag}-${v}-${L.n}.png`;
@@ -97,7 +103,7 @@ try {
             rc.setFromCamera(new T.Vector2(px / W * 2 - 1, -(py / H) * 2 + 1), cam);
             const hits = rc.intersectObjects(cb.ws.scene.children, true).slice(0, 8);
             const chain = o => { const a = []; for (let q = o; q && a.length < 6; q = q.parent) a.push(q.name || q.type); return a.join('<'); };
-            return hits.map(h => ({ d: +h.distance.toFixed(2), p: [h.point.x, h.point.y, h.point.z].map(v => +v.toFixed(2)), chain: chain(h.object), mat: h.object.material?.name || h.object.material?.type }));
+            return hits.map(h => ({ d: +h.distance.toFixed(2), p: [h.point.x, h.point.y, h.point.z].map(v => +v.toFixed(2)), chain: chain(h.object), mat: h.object.material?.name || h.object.material?.type, det: (m => m ? { col: m.color?.getHexString?.(), em: m.emissive?.getHexString?.(), map: !!m.map, rough: m.roughness, defs: Object.keys(m.defines ?? {}).join(), obc: !!m.onBeforeCompile && m.onBeforeCompile.toString().length, rs: h.object.receiveShadow, cs: h.object.castShadow, ro: h.object.renderOrder, y: h.object.position.y, vis: h.object.visible } : null)(h.object.material) }));
           }, [px, py, W, H])));
         }
       }

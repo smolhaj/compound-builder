@@ -29,14 +29,16 @@ export interface PadClash {
 const overlapArea = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0));
 
 /** Kinds that take no graded pad of their own (below ground, or laid with the wall or the drive). */
-const noPad = (d: KitPieceDef): boolean => isUnderground(d) || WALLLESS.test(d.id);
+/** An earthen dome is an ordinary building on its own pad (no wall, the gentle skirt): its pad is judged like a cabin's (a glass or geodesic shell covers ground and grades its own embankment: sitePad). */
+const EARTHEN_DOME = /^dome_earthen/;
+const noPad = (d: KitPieceDef): boolean => isUnderground(d) || (WALLLESS.test(d.id) && !EARTHEN_DOME.test(d.id));
 
 /** The pad (rectangle with its apron, and its level) a piece would get on the natural ground `h`. */
 export function padOf(def: KitPieceDef, x: number, z: number, rot: number, h: Natural, lot = true, near: readonly Rect[] = [], blocked?: (x: number, z: number) => boolean): { rect: Rect; y: number; plan: PadPlan } | null {
   if (noPad(def)) return null;
   const fp = footprint(def, x, z, rot);
   // (off a lot no wall is drawn: the pad is the footprint with its edge, eased out over the gentle 0.9 u skirt: sitePad)
-  if (!lot) { const e = RW.EDGE, rect = { x0: fp.x0 - e, z0: fp.z0 - e, x1: fp.x1 + e, z1: fp.z1 + e }; return { rect, y: planPad(fp, h).y, plan: { rect, y: planPad(fp, h).y, skirt: 0.9, runs: [], stairs: [], maxH: 0, lenU: 0, faceM2: 0, tall: false, barrier: false, bbox: rect } }; }
+  if (!lot || WALLLESS.test(def.id)) { const e = RW.EDGE, rect = { x0: fp.x0 - e, z0: fp.z0 - e, x1: fp.x1 + e, z1: fp.z1 + e }; return { rect, y: planPad(fp, h).y, plan: { rect, y: planPad(fp, h).y, skirt: 0.9, runs: [], stairs: [], maxH: 0, lenU: 0, faceM2: 0, tall: false, barrier: false, bbox: rect } }; }
   const plan = planPad(fp, h, near);
   // a drive, the road or the camp within RW_ACCESS_MARGIN of the walled pad leaves it the gentle skirt and no wall (sitePad); `blocked` is the nearest the pure query knows of that
   if (plan.runs.length && blocked && padOnBlocked(plan.rect, blocked, RW_ACCESS_MARGIN - 0.1)) return padOf(def, x, z, rot, h, false);

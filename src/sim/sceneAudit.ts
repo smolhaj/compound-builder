@@ -267,6 +267,8 @@ const segHitsRectLocal = (a: Pt, b: Pt, r: Rect, m: number): boolean => {
 
 // ── checks ──
 
+/** A dome is a circle inscribed in its square footprint: the corners of the square are not its ground. */
+export const inShell = (st: { kind: string; x: number; z: number }, x: number, z: number): boolean => !/^dome_/.test(st.kind) || Math.hypot(x - st.x, z - st.z) <= (KIT[st.kind]?.cellsX ?? 0) * CELL / 2 + 1e-6;
 const rectOf = (st: { kind: string; x: number; z: number; rot: number }, front = true): Rect => footprint(KIT[st.kind], st.x, st.z, st.rot, front);
 const overlap = (a: Rect, b: Rect, m = 0): boolean => a.x0 < b.x1 - m && a.x1 > b.x0 + m && a.z0 < b.z1 - m && a.z1 > b.z0 + m;
 const inRect = (r: Rect, x: number, z: number, m = 0): boolean => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
@@ -302,13 +304,13 @@ export function sceneProblems(sc: Scene, opts: { trees?: boolean; rawPaddock?: b
     }
     // the drive, the county road, the camp
     if (!ON_DRIVE_OK.has(st.kind)) {
-      for (const [x, z] of samples(body, 6)) if (onAccess(x, z, 0)) { add('drive or road runs through a structure', `${name(st)} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`); break; }
+      for (const [x, z] of samples(body, 6)) if (inShell(st, x, z) && onAccess(x, z, 0)) { add('drive or road runs through a structure', `${name(st)} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`); break; }
       if (inRect(full, sc.camp.x, sc.camp.z, 0.3)) add('structure stands on the camp', name(st));
     }
     // hovering over / buried in its own graded pad
     if (sp?.pad && !def.stilts && !def.waterside && !def.climbs) {
       let hi = -Infinity, lo = Infinity, at: Pt = [0, 0];
-      for (const [x, z] of samples(body, 6)) { const d = parcel.height(x, z) - sp.y; if (d > hi) { hi = d; at = [x, z]; } lo = Math.min(lo, d); }
+      for (const [x, z] of samples(body, 6)) { if (!inShell(st, x, z)) continue; const d = parcel.height(x, z) - sp.y; if (d > hi) { hi = d; at = [x, z]; } lo = Math.min(lo, d); }
       if (hi > HOVER_TOL) add('structure buried: ground rises above its floor', `${name(st)} ground ${lengthText(hi * RW.M)} over the pad near ${at[0].toFixed(1)}, ${at[1].toFixed(1)}`);
       if (lo < -HOVER_TOL) add('structure hovers: ground falls away under its floor', `${name(st)} ground ${lengthText(-lo * RW.M)} under the pad`);
     }

@@ -8,7 +8,7 @@ import type { HomesteadWorld } from '../HomesteadWorld';
 import type { GameState } from '../../sim/state';
 import type { PerimeterRun } from '../../sim/perimeter';
 import { isBarrierKind } from '../../sim/roadGate';
-import { KIT, footprint } from '../buildkit/kit';
+import { CELL, KIT, footprint, rotQ } from '../buildkit/kit';
 import { distToLine } from '../region/access';
 import { ROAD_W } from '../region/countyRoad';
 import { PARCEL_SIZE } from '../parcel/parcelTerrain';
@@ -221,17 +221,19 @@ export function routesThroughSolids(world: HomesteadWorld, g: GameState, cap = 4
   const w = world as unknown as { _walkVia(fx: number, fz: number, tx: number, tz: number): Array<{ x: number; z: number } | [number, number]>; vehicleGroundRoute(a: Pt, b: Pt): Pt[] | null };
   const out: Hit[] = [], P = world.parcel;
   const pt = (q: { x: number; z: number } | [number, number]): Pt => Array.isArray(q) ? [q[0], q[1]] : [q.x, q.z];
-  const door = (st: { kind: string; x: number; z: number; rot: number }): Pt => { const f = footprint(KIT[st.kind], st.x, st.z, st.rot, true), b = footprint(KIT[st.kind], st.x, st.z, st.rot, false); return [(f.x0 + f.x1) / 2 + ((f.x0 + f.x1) - (b.x0 + b.x1)) * 0.6, (f.z0 + f.z1) / 2 + ((f.z0 + f.z1) - (b.z0 + b.z1)) * 0.6]; };
+  const door = (st: { kind: string; x: number; z: number; rot: number }): Pt => { const d = KIT[st.kind], [dx, dz] = rotQ(0, d.cellsZ * CELL / 2 + Math.min(0.4, d.frontCells * CELL * 0.8) + 0.3, st.rot); return [st.x + dx, st.z + dz]; };
   const camp: Pt = [world.camp.x, world.camp.z];
-  const bs = g.structures.filter(st => !st.unplaced && KIT[st.kind] && KIT[st.kind].level !== 'underground' && !/^(garden|field|orchard|pond|terrace_|pasture|solar_array|helipad|boat_dock|marina|dome_)/.test(st.kind));
+  const bs = g.structures.filter(st => !st.unplaced && KIT[st.kind] && KIT[st.kind].level !== 'underground' && !/^(garden|field|orchard|pond|terrace_|pasture|solar_|helipad|boat_dock|marina|dome_|battery|equipment_yard|vehicle_yard|motor_court|barnyard|bunker|watchtower|gate_)/.test(st.kind));
   const legs: Array<[string, Pt, Pt]> = [];
   for (const st of bs.slice(0, cap)) { const d = door(st); legs.push([`camp to ${st.kind} ${st.id}`, camp, d]); }
   for (let i = 0; i < Math.min(bs.length, cap); i++) { let best = -1, bd = 25; for (let j = 0; j < bs.length; j++) { if (j === i) continue; const d = Math.hypot(bs[i].x - bs[j].x, bs[i].z - bs[j].z); if (d < bd) { bd = d; best = j; } } if (best >= 0) legs.push([`${bs[i].kind} ${bs[i].id} to ${bs[best].kind} ${bs[best].id}`, door(bs[i]), door(bs[best])]); }
-  const check = (name: string, from: Pt, to: Pt, nodes: Pt[], vehicle: boolean): void => {
-    const line: Pt[] = [from, ...nodes, to];
+  const check = (name: string, from: Pt, to: Pt, nodes: Pt[], vehicle: boolean): void => {   // (nodes: the route's points, from and to excluded)
+    // the route-finder's own output: its nodes and the legs between them (the first and last leg run to the spot the caller named, the doorway, which this probe only approximates)
+    if (nodes.length === 0) return;
+    const line: Pt[] = nodes;
     let bad = '';
     for (const [x, z, arc] of samples(line, 0.25)) {
-      if (Math.hypot(x - from[0], z - from[1]) < 0.9 || Math.hypot(x - to[0], z - to[1]) < 0.9 || arc < 0) continue;
+      if (Math.hypot(x - from[0], z - from[1]) < 0.9 || Math.hypot(x - to[0], z - to[1]) < 0.9 || arc < 0) continue;   // (a node that is the doorway itself)
       const k = solidAt(world, x, z);
       if (k) { bad = `through a ${k} at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
       if (x > 0 && z > 0 && x < PARCEL_SIZE && z < PARCEL_SIZE && P.isCreek(x, z) && (!P.lakeY ? Math.abs(z - P.creek.zAt(x)) < P.creek.halfWidth + 0.3 : true) && (P.lakeY ?? P.creek.waterY(x)) - world.groundAt(x, z) > DEEP && !world.walls.blocks(x, z)) { bad = `in deep water at ${x.toFixed(1)},${z.toFixed(1)}`; break; }

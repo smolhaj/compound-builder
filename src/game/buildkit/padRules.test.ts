@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { KIT, snapCenter, placementProblem, type Placed, type SiteQuery } from './kit';
+import { KIT, footprint, snapCenter, placementProblem, type Placed, type SiteQuery } from './kit';
+import { siteProblem } from './underground';
 import { LEVEL_APART, padClash, padOf, padSnap, clashText } from './padRules';
 
 /** A hillside that rises 0.5 u for every unit going +x. */
@@ -61,3 +62,39 @@ describe('pad-aware placement', () => {
     expect(placementProblem(KIT.timber_cabin, 0, 0, 0, site, [])).not.toBe('overlaps');
   });
 });
+
+describe('place106: a pad keeps off fences, the water and roads', () => {
+  const gentle = (x: number, _z: number): number => 0.35 * x;
+  const base = (over: Partial<SiteQuery>): SiteQuery => ({ height: gentle, owned: () => true, water: () => false, lot: true, ...over });
+  const spot = (def: typeof KIT[string]): [number, number] => snapCenter(def, 0, 0, 0);
+  it('a walled pad is refused across a standing fence line, and fine without one', () => {
+    const def = KIT.timber_cabin, [x, z] = spot(def);
+    expect(siteProblem(def, x, z, 0, base({}), [])).toBeNull();
+    const fp = footprint(def, x, z, 0), fence = fp.z1 + 0.5;
+    expect(siteProblem(def, x, z, 0, base({ fenced: (_x, pz) => Math.abs(pz - fence) < 0.15 }), [])).toBe('pad_over_fence');
+  });
+  it('the apron and its wall may not run into water', () => {
+    const def = KIT.timber_cabin, [x, z] = spot(def), fp = footprint(def, x, z, 0);
+    expect(siteProblem(def, x, z, 0, base({ water: (_x, pz) => pz > fp.z1 + 0.3 }), [])).not.toBeNull();
+  });
+  it('a dome covers buildings and the camp but never a road', () => {
+    const dome = Object.values(KIT).find(d => d.level === 'cover');
+    expect(dome).toBeTruthy();
+    const [x, z] = spot(dome!);
+    expect(placementProblem(dome!, x, z, 0, base({ height: flat, roadway: () => true }), [])).toBe('pad_over_road');
+    expect(placementProblem(dome!, x, z, 0, base({ height: flat, roadway: () => false }), [])).toBeNull();
+  });
+  it('a pad raised or cut at its edge keeps further from the road bank than a pad that meets the ground', () => {
+    const def = KIT.timber_cabin, fp = footprint(def, 0, 0, 0), edge = fp.x1;
+    // the keep-clear starts 0.6 u beyond the footprint: a level pad stands clear (0.1 u margin), a pad on the hill (cut and fill at its edge) reaches it
+    const wall = (px: number) => px > edge + 0.6;
+    expect(padClash(def, 0, 0, 0, flat, [], wall, false)).toBeNull();
+    expect(padClash(def, 0, 0, 0, hill, [], wall, false)?.road).toBe(true);
+  });
+  it('an earthen dome is an ordinary building on its own pad; a covering shell grades its own embankment', () => {
+    const earthen = Object.values(KIT).find(d => /^dome_earthen/.test(d.id)), shell = Object.values(KIT).find(d => d.level === 'cover');
+    expect(earthen && padOf(earthen, 0, 0, 0, gentle0)).toBeTruthy();
+    expect(shell && padOf(shell, 0, 0, 0, gentle0)).toBeNull();
+  });
+});
+const gentle0 = (x: number, _z: number): number => 0.35 * x;

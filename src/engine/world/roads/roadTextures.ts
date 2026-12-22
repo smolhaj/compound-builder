@@ -67,7 +67,8 @@ export function roadMaterial(surface: RoadSurface, lengthRepeat = 2): THREE.Mesh
       const edge = Math.max(0, 1 - Math.min(u, 1 - u) / 0.07) * (0.5 + 0.5 * r());
       cr = cr * (1 - edge) + 120 * edge; cg = cg * (1 - edge) + 118 * edge; cb = cb * (1 - edge) + 86 * edge;
     } else if (surface === 'caliche') {
-      cr = 196 + n * 40; cg = 182 + n * 38; cb = 156 + n * 34;
+      // (Place 106: the pale caliche read pure white in full sun in the aerial and eye frames, a blown-out ribbon; 0.68 of the old albedo keeps it the lightest road and not a flare)
+      cr = (196 + n * 40) * 0.68; cg = (182 + n * 38) * 0.68; cb = (156 + n * 34) * 0.68;
       if (r() < 0.1) { const d = 0.75 + r() * 0.2; cr *= d; cg *= d; cb *= d; }
       const t = Math.min(1, track * 0.9);
       cr -= 26 * t; cg -= 26 * t; cb -= 24 * t;                                        // ruts
