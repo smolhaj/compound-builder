@@ -7,7 +7,7 @@
  */
 export async function play(A) {
   const { page, st, shot, note, issue, wizard, run, click, scanText, frameCamp, stake } = A;
-  let placedN = 0; page.setDefaultTimeout(4000);
+  let placedN = 0; page.setDefaultTimeout(Number(process.env.PW_TIMEOUT) || 4000);
   const YEARS = Number(process.env.YEARS ?? 21);
   const RAIDS = (process.env.RAIDS ?? '1500:3,3000:6,4500:10').split(',').filter(Boolean).map(x => x.split(':').map(Number));
   const FAM = new RegExp(process.env.FAMILY ?? 'two parents, two kids|a kid and both grandparents|two parents, one kid', 'i');
