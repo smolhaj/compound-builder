@@ -802,8 +802,10 @@ export class Director {
         const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : 1.4));
         const look = at(f.x, f.z, f.y + 0.08);
         const track = gp ? undefined : !f.dead ? f.id : folk[0]?.id;
+        // two at the pit: the lens stands at right angles to the line between them (from the pit's long side), so neither digger stands in front of the other
+        const axis = gp && folk.length >= 2 ? (() => { const a = norm3({ x: folk[1].x - folk[0].x, y: 0, z: folk[1].z - folk[0].z }); const n = { x: -a.z, z: a.x }; return n.x * -road.x + n.z * -road.z < 0 ? { x: -n.x, z: -n.z } : n; })() : null;
         const mk = (rot: number, k: number, hb: number): Shot => {
-          const o = rotate({ x: -road.x * 1.0 + px * 1.1, z: -road.z * 1.0 + pz * 1.1 }, rot, k);
+          const o = rotate(axis ? { x: axis.x * 1.7, z: axis.z * 1.7 } : { x: -road.x * 1.0 + px * 1.1, z: -road.z * 1.0 + pz * 1.1 }, rot, k);
           return { ...base, kind: 'vigil', subject, subjects: folk.map(a => a.id), need: folk.length > 1 ? 0.6 : 1, ...(track ? { track } : {}), eye: at(f.x + o.x, f.z + o.z, f.y + 0.4 + hb * 0.7), look, fov: 50, drift: { x: px * 0.015, y: 0, z: pz * 0.015 } };
         };
         // the place itself must be in view: no bush, rock or wall between the eye and the people (the body is not a subject, so it is checked here)

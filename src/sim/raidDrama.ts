@@ -218,16 +218,17 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
   // 4. the grave: two dig it (shovels in their hands, the pit opening in the ground), two carry the fallen to it, lay them in, and the diggers fill it in and
   // set a marker. Every caption below is for something drawn when it shows; with nobody free to dig, the fallen is carried to the house instead.
   const firstOf = (u: BattleUnit) => inp.after.people.find(p => p.id === u.personId)?.first ?? 'Someone';
-  const carriers = [kin, ...order.filter(m => m !== kin && !m.civilian)].filter((u): u is BattleUnit => !!u && !u.civilian).slice(0, 2);
-  // the camera's subject at the grave: a digger on his feet, not the hurt one still crawling in (the lens followed her over empty grass while the pit opened elsewhere)
+  // the hurt one still crawling in does not dig or carry while anyone on his feet can (raids114: 'Elena and Maya dig the grave' with Elena five units off on the ground); the lens is on a digger on his feet
   const crawlers = new Set(b.events.filter(e => e.kind === 'wound' && !e.stopped && ((e.part === 'leg' && e.sev >= 45) || (e.part === 'torso' && e.sev >= 60))).map(e => (e as { unit: string }).unit));
+  const standing = (us: readonly BattleUnit[]): BattleUnit[] => [...us.filter(u => !crawlers.has(u.id)), ...us.filter(u => crawlers.has(u.id))];
+  const carriers = standing([kin, ...order.filter(m => m !== kin && !m.civilian)].filter((u): u is BattleUnit => !!u && !u.civilian)).slice(0, 2);
   const digLead = (ds: readonly BattleUnit[]): BattleUnit => ds.find(d => !crawlers.has(d.id)) ?? ds[0];
   let grave: { x: number; z: number } | null = null, diggers: BattleUnit[] = [];
   if (carriers.length) {
     const dx = inp.house.x - vp.x, dz = inp.house.z - vp.z, dl = Math.hypot(dx, dz) || 1;
     const stop = Math.max(0, Math.min(dl - 3.2, dl * 0.8, 3.5));
     const to = { x: r2(vp.x + dx / dl * stop), z: r2(vp.z + dz / dl * stop) };
-    diggers = order.filter(m => !m.civilian && !carriers.includes(m)).slice(0, 2);
+    diggers = standing(order.filter(m => !m.civilian && !carriers.includes(m))).slice(0, 2);
     const shared = !diggers.length;   // (nobody else free: the two who will carry dig first, then go back for the fallen)
     if (shared) diggers = [...carriers];
     const gc = graveCaptions(victim.name, diggers.map(firstOf));
@@ -330,7 +331,8 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
       caption(t1 + 0.4, cc.repair);
       end = t1 + 5.2;
     }
-    const shaken = living.filter(u => !u.civilian).map(u => ({ id: u.id, name: firstOf(u), trauma: inp.after.mind?.psyche[u.personId ?? '']?.trauma ?? 0 }));   // (the psyche ledger: the same trauma the sim's own panic and courage read)
+    // (only people who came out to the yard can be shown frozen: raids114, "Hannah hasn't moved from the spot" had no picture, she was indoors)
+    const shaken = [...mourners, ...(helper ? [helper] : [])].filter((u, i, a2) => !u.civilian && a2.indexOf(u) === i).map(u => ({ id: u.id, name: firstOf(u), trauma: inp.after.mind?.psyche[u.personId ?? '']?.trauma ?? 0 }));   // (the psyche ledger: the same trauma the sim's own panic and courage read)
     const tb = traumaBeats(shaken, seed);
     tb.forEach(l => {
       events.push({ t: r2(end + l.dt), kind: 'panic', unit: l.who!, how: 'freeze', secs: 2.8, kin: false });
