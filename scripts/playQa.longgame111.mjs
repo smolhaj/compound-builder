@@ -47,6 +47,7 @@ export async function play(A) {
   };
   const setHour = h => page.evaluate(hh => window.__cb.game.setState(st => { const gg = structuredClone(st.game); gg.clock.t = Math.floor(gg.clock.t) + hh; return { game: gg }; }), h);
   const yearFrames = async yr => {
+    for (let k = 0; k < 3; k++) { await page.keyboard.press('Escape'); const cl = page.getByRole('button', { name: /^(Close|✕|×)$/ }); if (await cl.count()) await cl.first().click({ timeout: 1500 }).catch(() => {}); }   // (a drawer left open by the year's panels covered the frames)
     const t0 = await page.evaluate(() => window.__cb.game.getState().game.clock.t);
     for (const [tag, h] of [['day', 0.5], ['night', 0.93]]) {
       await setHour(h); await page.mouse.move(640, 300);
@@ -79,6 +80,15 @@ export async function play(A) {
       if (await b.count() && await b.first().isEnabled().catch(() => false)) { const t = await b.first().innerText(); await b.first().click().catch(() => {}); await page.waitForTimeout(300); note(`d${s.day} CLICK ${t.replace(/\n/g, ' ')}`);
         const go = page.locator('[data-testid=fix-basics-go]'); if (await go.count()) await go.first().click().catch(() => {});
         const d = page.getByRole('button', { name: /Do it anyway/ }); if (await d.count()) { note(`d${s.day} GUARD: ${(await txt()).slice(0, 300)}`); await d.first().click().catch(() => {}); } }
+    }
+    // a thoughtful player taps every one-tap button the card offers (orders, hires, tree marking), not only the first one (the 92 harness stopped there and the log house waited 20 years)
+    if (!process.env.PRIMARYONLY && s.day - (globalThis.__allbtn ?? -99) >= 9) { globalThis.__allbtn = s.day;
+      const card = page.locator('[data-testid=todo-card]'); const bs = card.getByRole('button', { name: /^(Order|Mark trees|Hire|Stock)/ });
+      const n = await bs.count();
+      for (let i = 0; i < n; i++) { const b = bs.nth(i); if (!(await b.isEnabled().catch(() => false))) continue; const t = (await b.innerText().catch(() => '')).replace(/\n/g, ' ');
+        await b.click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(250); note(`d${s.day} CARDBTN ${t}`);
+        const d = page.getByRole('button', { name: /Do it anyway/ }); if (await d.count()) { await d.first().click().catch(() => {}); note(`d${s.day} CARDBTN guard: do it anyway`); }
+        const tool = await page.evaluate(() => window.__cb.game.getState().tool); if (tool) { note(`d${s.day} CARDBTN armed tool ${JSON.stringify(tool)} (escaped)`); await page.keyboard.press('Escape'); } }
     }
     const wa = page.locator('[data-testid=week-ask]'); if (await wa.count()) { const t = (await wa.first().innerText()).replace(/\n+/g, ' | '); if (!seen.has(t)) { seen.add(t); note(`d${s.day} WEEKASK: ${t.slice(0, 300)}`); } }
   };
@@ -126,6 +136,7 @@ export async function play(A) {
       lastLog = s.day; await page.mouse.move(640, 300);
       const y = await page.evaluate(() => { const g = window.__cb.game.getState().game; return JSON.stringify({ ages: g.people.map(p => `${p.first}:${p.age}${p.gen != null ? 'g' + p.gen : ''}`).slice(0, 14), era: g.lineage?.era, founded: !!g.lineage?.founded, parcels: g.parcels?.length ?? g.land?.parcels?.length ?? null }); });
       note(`STATE d${s.day} y${(s.day / 365).toFixed(1)} $${s.money} built ${s.built}/${s.planned} alive ${s.alive}/${s.total} morale ${s.morale} health ${s.health} hunger ${s.hunger} dead ${s.dead} left ${s.left} era ${s.era} raids ${s.raidsHeld}/${s.raidsLost} ${y}`);
+      note('CREWS ' + await page.evaluate(() => { const g = window.__cb.game.getState().game; return JSON.stringify({ crews: (g.crews ?? []).map(c => `${c.target}:${Math.round(c.hours)}h/$${Math.round(c.paid)}`).slice(0, 8), nCrews: (g.crews ?? []).length, orders: (g.orders ?? []).filter(o => o.status === 'ordered').length, hurt: g.personState.filter(p => p.needs.died == null && (p.needs.injury || p.needs.ill)).length }); }));
       const tb = await q('top-bar-a'); note('TOPBAR ' + (tb ?? (await txt()).slice(0, 300)));
       await clipLint('d' + s.day); await scanText('d' + s.day);
     }
