@@ -1200,6 +1200,15 @@ const NIGHT_TRIM_WARM: readonly [number, number, number] = [1.1, 0.98, 0.62];
 /** Roofs keep their color at night: a red or brown roof under blue moonlight and a sky reflection printed purple, so the blue channel drops and the reflection fades. */
 const NIGHT_ROOF_IDS: readonly KitMaterialId[] = ['metal_roof', 'metal_roof_red', 'metal_roof_green', 'metal_roof_grey', 'shingle', 'shake'];
 const NIGHT_DIM = 0.5;
+/**
+ * A roof's albedo at night weight `k` (0 day, 1 full night), linear RGB. The blue is cut so the sky reflection and the blue moon do not print a red or brown roof purple, but a flat
+ * 80 percent cut with the green up a tenth turned rust-red sheet metal into a flat orange-brown and a gray roof into olive yellow. Now the cut follows how red the sheet is (45 percent
+ * on a rust-red one, 12 percent on a gray one), the green and red ease down by a quarter to a third (a rust sheet at night is dark, not a lit orange), so the roof keeps its own hue, only darker and duller.
+ */
+export function nightRoofRgb(base: readonly [number, number, number], k: number): [number, number, number] {
+  const kc = Math.max(0, Math.min(1, k)), redness = Math.max(0, Math.min(1, (base[0] / Math.max(base[2], 1e-4) - 1) / 2));
+  return [base[0] * (1 - 0.3 * kc), base[1] * (1 - 0.24 * kc), base[2] * (1 - (0.12 + 0.33 * redness) * kc)];
+}
 /** Bare metal that glints white under the moon (see setWindowGlow), and the albedo it loses at full night. */
 const NIGHT_METAL_IDS: readonly KitMaterialId[] = ['steel', 'wire_mesh'];
 const NIGHT_METAL_DIM = 0.4;
@@ -1230,7 +1239,8 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     const tm = _cache.get(id) as THREE.MeshStandardMaterial | undefined;
     if (!tm) continue;
     const kc = Math.max(0, Math.min(1, k)), base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
-    tm.color.setRGB(base.r * (1 - 0.05 * kc), base.g * (1 + 0.1 * kc), base.b * (1 - 0.8 * kc));
+    const nc = nightRoofRgb([base.r, base.g, base.b], kc);
+    tm.color.setRGB(nc[0], nc[1], nc[2]);
     // (the scene's sky reflection is what printed purple on a red or brown metal roof: a night roof is a matte, dull one; material.envMapIntensity does not scale the scene environment)
     const bm = (tm.userData.baseMetal ??= tm.metalness) as number, br = (tm.userData.baseRough ??= tm.roughness) as number;
     tm.metalness = bm * (1 - 0.85 * kc); tm.roughness = Math.min(1, br + 0.3 * kc);
