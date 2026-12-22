@@ -182,6 +182,7 @@ export function GameCanvas() {
         height: (x, z) => world.parcel.natural(x, z).h,
         owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
         water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
+        lot: !!world.parcel.lot,
         blocked: (x, z) => world.onCamp(x, z, 0.4) || world.onAccess(x, z, 0.4) || world.onRoadBed(x, z),
       };
       useGameStore.getState().placeImprovements(world.siteImprovements(unplaced, query));

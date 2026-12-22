@@ -14,9 +14,9 @@ const env = (k: string): string | undefined => (globalThis as { process?: { env:
 /** Findings caught and left for the siting agent: "<scene label> | <check> | <piece kind>" prefixes. */
 /** Left open: they are not siting choices of the starter (a farmhouse that came with the land, the drive's own profile). Six of the ten first findings were fixed by the siting work (docs/review/SITING.md). */
 const KNOWN_SITING: readonly string[] = [
-  'upper_midwest#2.0 classic 5ac | pad edge is buried',
-  // (Overlap 102: the 12 ft dry-bank rule moved the starter cabin 0.2 u along the creek bank, where the hill above it stands 3.4 ft over the floor at one edge: 0.4 ft past the 3 ft tolerance; siting to improve, docs/BACKLOG.md)
-  'new_england#2.0 classic 5ac | pad edge is buried',
+  // the yard fence of the gorge lot climbs one cliff step (about 50 percent over the audit's 110) because the starter pieces stand on it: the yard planner may pull its rect in only as far as the core of the pieces (place100: the pieces moved off each other's skirts and the core now reaches the gorge wall)
+  'mountain_west#2.1 gorge 20ac | wall or fence runs up a cliff face | woven_wire p8',
+  // (upper_midwest#2.0 `pad edge is buried` was fixed by place100: the pad rule now sees the neighbor's skirt)
   'steep mountain_west hillside | drive steeper than the access grade',
   // a neighbor's graded pad skirt raises the ground along this greenhouse's edge (a pad-to-pad interaction in padRules, not natural ground: the natural ground there is below the floor)
 ];

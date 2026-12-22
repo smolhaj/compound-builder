@@ -9,8 +9,7 @@
  */
 import { CELL, KIT, footprint, snapCenter, type SiteQuery } from '../game/buildkit/kit';
 import { siteProblem } from '../game/buildkit/underground';
-import { padClash } from '../game/buildkit/padRules';
-import { planPad } from './retainPlan';
+import { padClash, padOf, padOnBlocked } from '../game/buildkit/padRules';
 import { BLUEPRINTS, HOME_BEDS, isHome, totalBill } from './blueprints';
 import { blueprintOf } from './construction';
 import { stampGrade } from './slope';
@@ -125,8 +124,8 @@ function gradeOver(h: SiteQuery['height'], fp: Rect): number {
   return (hi - lo) / Math.max(0.5, Math.max(fp.x1 - fp.x0, fp.z1 - fp.z0));
 }
 
-/** Ground a fence post cannot stand on: open water, or a slope steeper than 150 %. */
-const FENCE_STEEP = 1.5;
+/** Ground a fence post cannot stand on: open water, or a slope steeper than 110 % (the terrain-sense audit's RUN_GRADE: a cliff face is steeper than 1). */
+const FENCE_STEEP = 1.1;
 const badPost = (q: SiteQuery, x: number, z: number): boolean => {
   if (q.water(x, z)) return true;
   const d = 0.25;
@@ -137,14 +136,6 @@ const badPost = (q: SiteQuery, x: number, z: number): boolean => {
  * Pull the edges of a fence rect in (never past `core`) while posts along them would stand in water or on a cliff; mutates `rect`.
  * Returns how many bad posts remain on the outline (0: a dry line).
  */
-/** Does any sample of a graded pad stand on ground the site keeps clear (the road bed and its banks, the drive, the camp)? */
-function padOnBlocked(r0: Rect, blocked: (x: number, z: number) => boolean): boolean {
-  const m = 0.7, r = { x0: r0.x0 - m, z0: r0.z0 - m, x1: r0.x1 + m, z1: r0.z1 + m };   // (the pad a graded neighbor widens can reach this far past its own plan)
-  const nx = Math.min(24, Math.ceil((r.x1 - r.x0) / 0.25)), nz = Math.min(24, Math.ceil((r.z1 - r.z0) / 0.25));
-  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (blocked(r.x0 + (r.x1 - r.x0) * i / nx, r.z0 + (r.z1 - r.z0) * j / nz)) return true;
-  return false;
-}
-
 export function fenceLineProblems(rect: Rect, core: Rect, q: SiteQuery): number {
   const badCount = (r: Rect): number => {
     let n = 0;
@@ -328,9 +319,9 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
         if (placed.some(p => KIT[p.kind] && KIT[p.kind].level !== 'underground' && rectOverlap(footprint(def, x, z, rot), footprint(KIT[p.kind], p.x, p.z, p.rot), gap))) continue;
         if (def.level !== 'underground' && def.maxSlope !== undefined && Math.max(Math.abs(site.height(fp.x1, fp.z0) - site.height(fp.x0, fp.z0)), Math.abs(site.height(fp.x1, fp.z1) - site.height(fp.x0, fp.z1))) / Math.max(1e-6, fp.x1 - fp.x0) > def.maxSlope + 1e-9 && !parseDomeKind(kind) && kind !== 'bunker_floorhatch') continue;   // (cheap: too steep on an edge; the kit's full test follows)
         if (siteProblem(def, x, z, rot, site, placed as never) !== null) continue;
-        if (padClash(def, x, z, rot, site.height, placed as never)) continue;
+        if (padClash(def, x, z, rot, site.height, placed as never, undefined, site.lot)) continue;
         // the graded pad reaches past the footprint: it must not be cut into the road's bank or the drive either
-        if (site.blocked) { if (def.level !== 'underground' && padOnBlocked(planPad(footprint(def, x, z, rot), site.height).rect, site.blocked)) continue; }
+        if (site.blocked) { if (def.level !== 'underground' && padOnBlocked(padOf(def, x, z, rot, site.height, site.lot)?.rect ?? footprint(def, x, z, rot), site.blocked)) continue; }
         const ex = extra ? extra(x, z) : 0;
         if (ex === null) continue;
         const sc = Math.abs(Math.hypot(x - c.x, z - c.z) - ideal) + gradeOver(site.height, fp) * slopeW + ex + Math.sin((x * 12.9898 + z * 78.233) + phase) * 0.15;
