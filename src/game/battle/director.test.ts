@@ -338,7 +338,7 @@ describe('a grab (raids114: the lens was on the wall while the hostage was taken
     ];
     d.update(0, folk, [{ t: 0, kind: 'alarm', what: 'watch' }], house, ground);
     const s = d.update(9, folk, [{ t: 9, kind: 'taken', unit: 'h_cap', by: 'r_by' }, { t: 9.01, kind: 'hostage', unit: 'h_cap', by: 'r_by' }], house, ground);
-    expect(s.kind).toBe('close'); expect(s.subject).toBe('h_cap');
+    expect(s.kind).toBe('close'); expect(s.subject).toBe('h_cap'); expect(s.subjects).toEqual(expect.arrayContaining(['h_cap', 'r_by']));
     expect(d.update(10, folk, [{ t: 10, kind: 'say', text: 'x', who: 'h_wall' }], house, ground).subject).toBe('h_cap');
   });
 });

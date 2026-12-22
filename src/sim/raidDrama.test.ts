@@ -104,6 +104,15 @@ describe('the death and the wake', () => {
     expect(beats.length).toBeGreaterThan(0);
     for (const e of beats) if (e.kind === 'beat' && e.unit) expect(crawls(b, e.unit), `beat subject ${e.unit}`).toBe(false);
   });
+  it('the dig caption does not outlast the digging: the next aftermath line comes within a few seconds of the dig (raids114)', () => {
+    const a = find(st => !!st.drama && st.battles.some(bb => bb.events.some(e => e.kind === 'grave' && e.stage === 'dig')));
+    expect(a).toBeTruthy();
+    const b = a!.st.battles[a!.st.drama!.scene];
+    const caps = b.events.filter(e => e.kind === 'say' && e.ctx === 'aftermath').map(e => e as { t: number; text: string }).sort((x, y) => x.t - y.t);
+    const i = caps.findIndex(c => /dig the grave/.test(c.text));
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(caps[i + 1].t - caps[i].t).toBeLessThanOrEqual(6.5);
+  });
   it('the shaken freeze in the wake, in plain sight, and the caption is backed by the freeze', () => {
     let seen = false;
     for (let seed = 1; seed <= 30 && !seen; seed++) {

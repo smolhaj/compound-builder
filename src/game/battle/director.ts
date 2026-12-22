@@ -472,6 +472,8 @@ export class Director {
   private _g: Ground = () => 0;
   private _byId: ReadonlyMap<string, Actor> = new Map();
   private _with: string[] | undefined;
+  /** The close shot now being cut is a grab: the captive and his captor in one frame. */
+  private _pairClose = false;
   /** The lead-in (the approach, time-lapsed): the camera shows the raiders coming, whatever the caption says is out there. */
   leadIn = false;
   /** Far-crew lead-in cuts so far: every second one is the closer picture of the compound. */
@@ -629,7 +631,7 @@ export class Director {
     const road = (() => { const d = sub(rc, house); const l = len2(d); return { x: d.x / l, z: d.z / l }; })();
     const byId = new Map(actors.map(a => [a.id, a]));
     // something happened that the camera should see
-    let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[] } | null = null;
+    let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[]; pair?: boolean } | null = null;
     this._byId = byId;
     for (const e of fresh) {
       if (e.kind === 'grave') this._grave = { x: e.x, z: e.z, until: time + e.secs + (e.stage === 'lower' ? 1.2 : 0.6) };
@@ -660,7 +662,7 @@ export class Director {
       else if (e.kind === 'probe') { this._probe = { unit: e.unit, t: time }; if (e.what !== 'rifle' && this._r() < 0.85) want = { kind: 'close', subject: e.unit, hold: 3.8 }; }
       else if (e.kind === 'fire' && !this._fireCut && !this.sealed) { this._fire = { x: e.x, z: e.z }; this._fireCut = true; want = { kind: 'fire', hold: 4.6, force: true }; }
       // a grab: the one taken is the picture (the captor beside him), not whatever the wall was showing
-      else if (e.kind === 'taken') { const u = byId.get(e.unit); if (u && !u.dead && !u.gone) want = { kind: 'close', subject: e.unit, hold: 4.2, force: true, with: [e.by] }; }
+      else if (e.kind === 'taken') { const u = byId.get(e.unit); if (u && !u.dead && !u.gone) want = { kind: 'close', subject: e.unit, hold: 4.2, force: true, with: [e.by], pair: true }; }
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
       else if (e.kind === 'alarm' && !this.shot && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
@@ -693,7 +695,7 @@ export class Director {
       if (cur.subjects?.length && shotProblems(now, ctx).length) due = true;   // (a subject that fell or left counts: nobody left to show)
     }
     if (want && (!cur || want.force || held >= MIN_HOLD || (want.kind === 'wide' && held >= 2))) {
-      this._with = want.with;
+      this._with = want.with; this._pairClose = !!want.pair;
       const shot = this._cut(time, want.kind, want.subject, want.hold, home, raiders, hc, rc, road, house, ground);
       if (want.force) shot.pinUntil = time + want.hold;
       return shot;
@@ -886,6 +888,15 @@ export class Director {
         const fc = facing.length ? centroid(facing) : null, fd = fc ? norm3({ x: fc.x - u.x, y: 0, z: fc.z - u.z }) : null;
         const dir = fd ? norm3({ x: fd.x * 0.8 - fd.z * 0.35, y: 0, z: fd.z * 0.8 + fd.x * 0.35 }) : norm3({ x: -road.x * 0.4 * side + px * 0.42, y: 0, z: -road.z * 0.4 * side + pz * 0.42 });
         const c = chest(u);
+        // a grab: the captive and the man who has him, side on, both in the picture (not the captive alone, his captor out of frame)
+        const mate = this._pairClose ? facing.find(a => Math.hypot(a.x - u.x, a.z - u.z) < 3.5) : undefined;
+        if (mate) {
+          const mc = chest(mate), mid = { x: (c.x + mc.x) / 2, y: (c.y + mc.y) / 2, z: (c.z + mc.z) / 2 }, sep = Math.hypot(mc.x - c.x, mc.z - c.z), nx = -(mc.z - c.z) / (sep || 1), nz = (mc.x - c.x) / (sep || 1), sd = (nx * -road.x + nz * -road.z) >= 0 ? 1 : -1;
+          return this._set(this._search((rot, k, hb) => {
+            const o = rotate({ x: nx * sd * (1.5 + sep), z: nz * sd * (1.5 + sep) }, rot, k);
+            return { ...base, kind: 'close', subject, subjects: [subject, mate.id], track: subject, need: 1, eye: at(mid.x + o.x, mid.z + o.z, u.y + 0.2 + hb), look: mid, fov: 46, drift: { x: road.x * 0.02, y: 0, z: road.z * 0.02 } };
+          }, ctx));
+        }
         return this._set(this._search((rot, k, hb) => {
           const o = rotate({ x: dir.x * 0.95, z: dir.z * 0.95 }, rot, k);
           return { ...base, kind: 'close', subject, subjects: [subject], track: subject, need: 1, eye: at(u.x + o.x, u.z + o.z, u.y + 0.2 + hb), look: c, fov: 38, drift: { x: road.x * 0.02, y: 0, z: road.z * 0.02 } };
