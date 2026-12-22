@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { useGameStore } from '../store/gameStore';
-import { useBattleStore, LINE_SHOWN_SECONDS } from '../store/battleStore';
+import { useBattleStore, shownLines } from '../store/battleStore';
 import { useCutsceneView } from '../store/cutsceneStore';
 import { raiderLabel } from '../sim/raidSpeaker';
 import { clockLabel, gapLabel } from '../sim/siege';
@@ -37,7 +37,7 @@ export function CutsceneOverlay() {
   const view = useCutsceneView(s => s.view);
   const allLines = useBattleStore(s => s.lines);
   const bt = useBattleStore(s => s.t);
-  const lines = allLines.filter(l => l.t === undefined || (!l.who && !!view?.wake) || bt - l.t < LINE_SHOWN_SECONDS);
+  const lines = shownLines(allLines, bt, !!view?.wake);
   const battle = useBattleStore(s => s.battle);
   const skipScene = useCutsceneView(s => s.requestSkipScene);
   const skipAll = useCutsceneView(s => s.requestSkipAll);

@@ -10,6 +10,10 @@ import type { BattleEvent } from '../../sim/battleTypes';
 type ToolKind = 'shovel' | 'rake' | 'hammer' | 'sledge' | 'saw' | 'torch';
 const MAX_TOOLS = 3;
 interface Hooks { ground: (x: number, z: number) => number; glow?: (i: number, p: THREE.Vector3, k: number, color: number) => void; puff: (p: THREE.Vector3, r0: number, r1: number, life: number, rise: number, color: number, o0: number, glow?: boolean) => void }
+/** How far off the grave's middle a digger stands (units). */
+export const GRAVE_STATION = 0.27;
+/** The phase (radians) a digger's spade stroke is offset by: the two diggers' strokes alternate, never in step. */
+export function strokePhase(unit: string, diggers: readonly string[]): number { return (Math.max(0, diggers.indexOf(unit)) % 2) * Math.PI; }
 interface Grave { x: number; z: number; dig: { t0: number; secs: number } | null; fill: { t0: number; secs: number } | null; lowered: boolean; yaw: number }
 interface Repair { x: number; z: number; w: number; heading: number; t0: number; secs: number }
 interface Held { unit: string; what: ToolKind; t0: number; secs: number }
@@ -47,10 +51,10 @@ export class AftermathProps {
   /** Units holding a spade at the grave, in a stable order (two diggers take opposite sides). */
   diggerIds(): string[] { return this._grave ? [...new Set(this._held.filter(h => h.what === 'shovel').map(h => h.unit))].sort() : []; }
 
-  /** Where a digger stands: `side` 1 or -1 is the mound's long side, 0.2 off its middle (the pit is 0.26 long and 0.14 wide, the blade goes into the edge). */
+  /** Where a digger stands: `side` 1 or -1 is the mound's long side, `GRAVE_STATION` off its middle (the pit is 0.26 long and 0.14 wide, the mound's lumps reach about 0.17 out, so the boots stay clear of them). */
   graveStation(side: 1 | -1): { x: number; z: number } | null {
     const g = this._grave?.g; if (!g) return null;
-    return { x: g.x + Math.sin(g.yaw) * 0.2 * side, z: g.z + Math.cos(g.yaw) * 0.2 * side };
+    return { x: g.x + Math.sin(g.yaw) * GRAVE_STATION * side, z: g.z + Math.cos(g.yaw) * GRAVE_STATION * side };
   }
 
   get live(): { tools: number; grave: boolean; repair: boolean; lantern: boolean; rope: boolean } { return { tools: this._held.length, grave: !!this._grave, repair: !!this._repair, lantern: !!this._lantern, rope: !!this._rope }; }
@@ -165,11 +169,12 @@ export class AftermathProps {
     const per = new Map<ToolKind, number>();
     for (const m of this._meshes.values()) m.count = 0;
     this._held = this._held.filter(x => this._t - x.t0 < x.secs + 0.2);
+    const diggerSet = this.diggerIds();
     for (const h of this._held) {
       const u = at(h.unit); if (!u || u.dead || u.gone) continue;
       const mesh = this._mesh(h.what), n = per.get(h.what) ?? 0; if (n >= MAX_TOOLS) continue;
       per.set(h.what, n + 1);
-      const age = this._t - h.t0, k = h.what === 'hammer' ? 7 : h.what === 'sledge' ? 3 : h.what === 'saw' ? 9 : h.what === 'torch' ? 1.5 : 4.2, swing = Math.sin(age * k) * 0.5 + 0.5;
+      const age = this._t - h.t0, k = h.what === 'hammer' ? 7 : h.what === 'sledge' ? 3 : h.what === 'saw' ? 9 : h.what === 'torch' ? 1.5 : 4.2, swing = Math.sin(age * k + (h.what === 'shovel' ? strokePhase(h.unit, diggerSet) : 0)) * 0.5 + 0.5;
       // in the hand ahead of the body, the head down by the ground at the bottom of the stroke
       const fx = Math.sin(u.rot), fz = Math.cos(u.rot);
       const reach = 0.085 + swing * 0.03;

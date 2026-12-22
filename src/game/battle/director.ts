@@ -18,6 +18,10 @@ export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'cl
 export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean }
 
 const MIN_HOLD = 3.2;
+/** The vigil's subject while a grave is open: the pit itself (see `Director._grave`). */
+export const GRAVE_SUBJECT = '@grave';
+/** The questioning's lens must lie within this cosine of the line from the prisoner to his questioner (0.5 = within 60 degrees: a 3/4 front shot). */
+const FRONT_COS = 0.5;
 /** A figure other than the shot's subjects within this radius of the first ACTOR_LENS of the view axis fills the picture. */
 const ACTOR_LENS = 0.7, ACTOR_LENS_R = 0.28;
 const ORDER: ShotKind[] = ['wall', 'raiders', 'house', 'wide', 'gate', 'raiders'];
@@ -492,7 +496,7 @@ export class Director {
   constructor(seed: number) { this._r = mulberry32(seed * 3119 + 11); }
 
   /** The buildings and walls the camera must keep out of. */
-  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; }
+  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; this._grave = null; }
   /** The quiet after the fight: ground cover counts at night too (a bush in front of the people being shown hides them). */
   private _quiet = false;
   private _nightBoxes: { src: readonly Box[]; list: Box[] } | null = null;
@@ -522,6 +526,18 @@ export class Director {
       if (!best || near.length > best.with.length) best = { id: a.id, with: near };
     }
     return best;
+  }
+  /** The open grave (a `grave` event: where, and until when the dig, the laying in or the filling runs). */
+  private _grave: { x: number; z: number; until: number } | null = null;
+  /** Who is at the open grave: the named people and anyone else out of doors within a step or two of it. */
+  private _graveFolk(_time: number, named: readonly (string | undefined)[]): string[] {
+    const g = this._grave; if (!g) return [];
+    const ids = new Set<string>();
+    for (const a of this._byId.values()) {
+      if (a.dead || a.gone || a.side !== 'home') continue;
+      if (Math.hypot(a.x - g.x, a.z - g.z) < 1.4 || (named.includes(a.id) && Math.hypot(a.x - g.x, a.z - g.z) < 3)) ids.add(a.id);
+    }
+    return [...ids];
   }
   private _shotBoxes(): readonly Box[] {
     if (!this.night || this._quiet) return this._boxes;
@@ -616,11 +632,23 @@ export class Director {
     let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[] } | null = null;
     this._byId = byId;
     for (const e of fresh) {
+      if (e.kind === 'grave') this._grave = { x: e.x, z: e.z, until: time + e.secs + (e.stage === 'lower' ? 1.2 : 0.6) };
       if (e.kind === 'beat' && e.unit) {
         // the death scene and the wake (sim/raidDrama.ts): the camera is told where to look, and holds there
         const long = e.role === 'aim' || e.role === 'fall' ? 4.2 : 7.5;
         if (e.role !== 'aim' && e.role !== 'fall') this._quiet = true;
         if (e.role === 'question') { want = { kind: 'shoulder', subject: e.unit, hold: 3.9, force: true, with: e.with }; continue; }
+        // while a grave is open (dig, lay in, fill) the picture is the grave and the people at it, never the one the beat names (a hurt digger still crawling in)
+        if (e.role === 'vigil' && this._grave && time < this._grave.until) {
+          this._with = undefined;
+          want = { kind: 'vigil', subject: GRAVE_SUBJECT, hold: Math.max(2.5, this._grave.until - time + 0.4), force: true, with: this._graveFolk(time, [...(e.with ?? []), e.unit]) };
+          continue;
+        }
+        // the wake's opening beat names mourners who are still walking in: the yard shot stays until one of them is beside the fallen (the next beat, once they have come, cuts to them)
+        if ((e.role === 'vigil' || e.role === 'tend') && e.with?.length) {
+          const f0 = byId.get(e.unit);
+          if (f0 && !e.with.some(id => { const m = byId.get(id); return !!m && !m.dead && !m.gone && Math.hypot(m.x - f0.x, m.z - f0.z) < 1.4; })) continue;
+        }
         want = e.role === 'aim' || e.role === 'fall' ? { kind: 'close', subject: e.unit, hold: long, force: true, ...(e.with ? { with: e.with } : {}) } : { kind: 'vigil', subject: e.unit, hold: long, force: true, with: e.with };
         continue;
       }
@@ -675,6 +703,10 @@ export class Director {
     }
     if (due) {
       // the quiet after (the wake, the questioning, the cleanup): never an empty yard or a house wall with specks in front of it; the picture is the gathered people, low and close
+      if (this._quiet && live.length && this._grave && time < this._grave.until) {
+        this._with = this._graveFolk(time, []);
+        return this._cut(time, 'vigil', GRAVE_SUBJECT, Math.max(2.5, this._grave.until - time + 0.4), home, raiders, hc, rc, road, house, ground);
+      }
       if (this._quiet && live.length) {
         const pick = this._quietPick(live, cur);
         if (pick) { this._with = pick.with; return this._cut(time, 'vigil', pick.id, 4.5 + this._r() * 2, home, raiders, hc, rc, road, house, ground); }
@@ -689,7 +721,7 @@ export class Director {
         return this._cut(time, kind, undefined, this.leadIn ? LEAD_HOLD + this._r() * 0.6 : 5 + this._r() * 4, home, raiders, hc, rc, road, house, ground);
       }
     }
-    return cur ?? this._cut(time, 'wide', undefined, 6, home, raiders, hc, rc, road, house, ground);
+    return cur ?? this._cut(time, this.envoy && raiders.length && !this.sealed ? 'raiders' : 'wide', undefined, 6, home, raiders, hc, rc, road, house, ground);
   }
 
   /**
@@ -746,7 +778,7 @@ export class Director {
     const base = { since: time, hold };
     // the lead-in with a crew still far from a walled compound: every cut keeps the wall and gate in the picture (a close-up of the crew in the
     // branches shows nothing), from outside the wall on the approach side, cleared of the trees; each cut takes another distance and side
-    if (this.leadIn && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {
+    if (this.leadIn && !this.envoy && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {   // (the envoy walks up alone: the picture is the man and his flag, not the far compound with a speck on the plain)
       const ring = compoundRing(this._boxes, house, road), cc = centroid(raiders);
       if (ring && Math.hypot(cc.x - ring.c.x, cc.z - ring.c.z) >= ring.R * 3.6) {
         // a far crew is a speck, so the picture is the compound: every second cut of the lead-in takes it close (the wall and gate fill the lens), the others from further back
@@ -758,11 +790,14 @@ export class Director {
     if (kind === 'vigil' && subject) {
       // the quiet after: the fallen (or the one being tended, or the raider on the drive) with the people who have come to them, low and close, never
       // the wound itself. Only those already near are subjects (the others are still walking in); with nobody near it frames the place alone.
-      const f = this._byId.get(subject);
+      // (a grave is a place, not a person: the subject is a point at the pit and the shot holds still on it, the diggers around it)
+      const gp = subject === GRAVE_SUBJECT ? this._grave : null;
+      const gc = gp ? { x: gp.x, z: gp.z } : null;   // (the point is an offset from the ground, like every actor's y: 0 here)
+      const f: Actor | undefined = gc ? { id: GRAVE_SUBJECT, side: 'home', x: gc.x, y: 0, z: gc.z, dead: false, gone: false } : this._byId.get(subject);
       if (f) {
-        const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < 1.4);
+        const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : 1.4));
         const look = at(f.x, f.z, f.y + 0.08);
-        const track = !f.dead ? f.id : folk[0]?.id;
+        const track = gp ? undefined : !f.dead ? f.id : folk[0]?.id;
         const mk = (rot: number, k: number, hb: number): Shot => {
           const o = rotate({ x: -road.x * 1.0 + px * 1.1, z: -road.z * 1.0 + pz * 1.1 }, rot, k);
           return { ...base, kind: 'vigil', subject, subjects: folk.map(a => a.id), need: folk.length > 1 ? 0.6 : 1, ...(track ? { track } : {}), eye: at(f.x + o.x, f.z + o.z, f.y + 0.4 + hb * 0.7), look, fov: 50, drift: { x: px * 0.015, y: 0, z: pz * 0.015 } };
@@ -811,7 +846,9 @@ export class Director {
         };
         // the second questioner (when there are two) is either well in the picture or out of it: never a half-lit shape at the frame's edge
         const q2 = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && a.id !== q.id)[0];
-        return this._set(this._search(mk, ctx, false, false, q2 ? s => edgeOfFrame(s.eye, s.look, s.fov, q2) : undefined));
+        // (and never from behind him: the lens stays within a 3/4 front of the prisoner, who is turned toward his questioners, so his face and hands show, not his back)
+        const behind = (s: Shot) => { const ex = s.eye.x - f.x, ez = s.eye.z - f.z, el = Math.hypot(ex, ez) || 1; return (ex * d.x + ez * d.z) / el < FRONT_COS; };
+        return this._set(this._search(mk, ctx, false, false, s => behind(s) || (!!q2 && edgeOfFrame(s.eye, s.look, s.fov, q2))));
       }
       kind = 'close';
     }
