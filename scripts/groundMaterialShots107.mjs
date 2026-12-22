@@ -46,11 +46,11 @@ try {
       if (opt('--pick', '')) for (const pk of opt('--pick', '').split(';')) {
         const [px, py] = pk.split(',').map(Number);
         console.log('PICK', pk, JSON.stringify(await page.evaluate(([px, py]) => {
-          const cb = window.__cb, T = cb.THREE, cam = cb.ws.camera, rc = new T.Raycaster();
+          const cb = window.__cb, T = cb.THREE, cam = cb.ws.camera, rc = new T.Raycaster(); rc.layers.enableAll();
           rc.setFromCamera(new T.Vector2(px / 1280 * 2 - 1, -(py / 800) * 2 + 1), cam);
           const hits = []; cb.ws.scene.traverse(o => { if (!o.isMesh || !o.visible) return; try { hits.push(...rc.intersectObject(o, false)); } catch { /* a mesh with a custom raycast */ } }); hits.sort((a, b) => a.distance - b.distance); hits.length = Math.min(hits.length, 5);
           const chain = o => { const a = []; for (let q = o; q && a.length < 6; q = q.parent) a.push(q.name || q.type); return a.join('<'); };
-          return hits.map(h => ({ d: +h.distance.toFixed(2), chain: chain(h.object), mat: h.object.material?.name || h.object.material?.type }));
+          return hits.map(h => ({ d: +h.distance.toFixed(2), chain: chain(h.object), mat: h.object.material?.name || h.object.material?.type, col: h.object.material?.color?.getHexString?.(), nm: h.object.name }));
         }, [px, py])));
       }
       if (noise && v === views[0]) { await settle(3); await page.screenshot({ path: `${out}/${tag}-again.png` }); }

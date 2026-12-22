@@ -27,9 +27,10 @@ export function nightFillRgb(scale = 1): THREE.Vector3 {
 const NIGHT_FILL_UNIFORM_GLSL = 'totalEmissiveRadiance += uNightFill * (0.55 + 3.0 * min(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.12)) * smoothstep(0.3, 0.85, uVegNight);';
 
 /** Give a standard material the floor (it reads the shared night weight `night`, 0 by day, written once a frame by WorldScene). */
-export function addNightFill(mat: THREE.MeshStandardMaterial, night: { value: number }, scale = 1): THREE.MeshStandardMaterial {
+export function addNightFill(mat: THREE.MeshStandardMaterial, night: { value: number }, scale = 1, tint?: readonly [number, number, number]): THREE.MeshStandardMaterial {
   const prev = mat.onBeforeCompile;
   const rgb = nightFillRgb(scale);
+  if (tint) rgb.multiply(new THREE.Vector3(tint[0], tint[1], tint[2]));   // (a warm floor for dirt and gravel: the cool one printed a gravel drive slate blue)
   mat.onBeforeCompile = (shader, renderer) => {
     prev?.call(mat, shader, renderer);
     shader.uniforms['uVegNight'] = night;
@@ -43,5 +44,8 @@ export function addNightFill(mat: THREE.MeshStandardMaterial, night: { value: nu
 
 /** The unbuilt drive's two-track (a thin dark-brown ribbon, albedo about 0.05) takes a multiple of the floor so it reads as a dark-brown track at night, not a black line. */
 export const TRACK_NIGHT_FILL = 4;
+/** Warm multipliers (r, g, b) on the floor for ground surfaces made of dirt and gravel; the track's is stronger (it is darker). */
+export const ROAD_NIGHT_TINT: readonly [number, number, number] = [1.7, 1.05, 0.55];
+export const TRACK_NIGHT_TINT: readonly [number, number, number] = [2.2, 1.1, 0.4];
 /** Road surfaces (gravel, caliche, asphalt, dirt): the floor at about the vegetation's own strength (3 times it printed a gravel drive pale blue), so a drive reads as a dark road under the moon, not a black cut. */
-export const ROAD_NIGHT_FILL = 1.2;
+export const ROAD_NIGHT_FILL = 0.8;

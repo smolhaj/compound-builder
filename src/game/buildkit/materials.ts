@@ -1203,11 +1203,11 @@ const NIGHT_DIM = 0.5;
 /**
  * A roof's albedo at night weight `k` (0 day, 1 full night), linear RGB. The blue is cut so the sky reflection and the blue moon do not print a red or brown roof purple, but a flat
  * 80 percent cut with the green up a tenth turned rust-red sheet metal into a flat orange-brown and a gray roof into olive yellow. Now the cut follows how red the sheet is (45 percent
- * on a rust-red one, 12 percent on a gray one), the green is held and the red eases down, so the roof keeps its own hue, only darker and duller.
+ * on a rust-red one, 12 percent on a gray one), the green and red ease down by a quarter to a third (a rust sheet at night is dark, not a lit orange), so the roof keeps its own hue, only darker and duller.
  */
 export function nightRoofRgb(base: readonly [number, number, number], k: number): [number, number, number] {
   const kc = Math.max(0, Math.min(1, k)), redness = Math.max(0, Math.min(1, (base[0] / Math.max(base[2], 1e-4) - 1) / 2));
-  return [base[0] * (1 - 0.14 * kc), base[1] * (1 - 0.1 * kc), base[2] * (1 - (0.12 + 0.33 * redness) * kc)];
+  return [base[0] * (1 - 0.3 * kc), base[1] * (1 - 0.24 * kc), base[2] * (1 - (0.12 + 0.33 * redness) * kc)];
 }
 /** Bare metal that glints white under the moon (see setWindowGlow), and the albedo it loses at full night. */
 const NIGHT_METAL_IDS: readonly KitMaterialId[] = ['steel', 'wire_mesh'];
