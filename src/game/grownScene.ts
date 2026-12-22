@@ -1,0 +1,74 @@
+/**
+ * The "grown homestead" perf and QA scene: a year-15-like place (about 60 finished structures of the mix the long-game playthrough built, a
+ * woven-wire fence round the yard, 22 people, fields and gardens), laid with the real placement tool so it is what a player's place becomes.
+ * Open it with
+ *
+ *   /?clean&seed=7&region=appalachia&lot=bench&relief=4&acres=80&lotseed=8&elev=400&grown=1            (add `&lowrender&looktier=medium` for the perf census)
+ *
+ * It is deterministic (a fixed spiral, no random). The result lands in `window.__grown`. scripts/perfBudget.json "grown" reads it; nothing in
+ * here is a game rule. The mountain showcase (game/showcase.ts) is untouched.
+ */
+import type { GameState } from '../sim/state';
+import type { HomesteadWorld } from './HomesteadWorld';
+import type { PlacementTool } from './PlacementTool';
+import type { PerimeterTool } from './PerimeterTool';
+import type { useGameStore } from '../store/gameStore';
+import type { PerimeterKind } from '../sim/perimeter';
+
+export interface GrownCtx { world: HomesteadWorld; tool: PlacementTool; fence: PerimeterTool; game: typeof useGameStore }
+export interface GrownReport { structures: number; people: number; kinds: Record<string, number>; failed: number; fence: number }
+
+/** The mix, in the order the spiral lays it (houses first and near the camp; fields and sheds further out). About 60 structures. */
+export const GROWN_MIX: readonly string[] = [
+  'log_house', 'garden', 'barn', 'greenhouse', 'workshop', 'root_cellar', 'chicken_coop', 'field', 'stone_house', 'schoolroom', 'grain_mill', 'trade_post',
+  'orchard', 'sheep_barn', 'wood_oven', 'apiary', 'cottage', 'metal_garage', 'outhouse', 'polytunnel', 'sawmill', 'guest_house', 'meeting_hall', 'clinic',
+  'modular_home', 'garden', 'field', 'chicken_coop', 'root_cellar', 'greenhouse',
+];
+
+export function buildGrownHomestead(ctx: GrownCtx, want = 60): GrownReport {
+  const G = ctx.game, w = ctx.world, c = w.camp;
+  G.setState((s: { game: GameState }) => {
+    const g: GameState = structuredClone(s.game);
+    g.money += 5_000_000;
+    for (const k of Object.keys(g.stock) as Array<keyof GameState['stock']>) g.stock[k] = Math.max(g.stock[k], 400);
+    g.clock.speed = 0; g.clock.t = 15 * 365 + 120.4; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24));
+    return { game: g };
+  });
+  let failed = 0;
+  w.bulk(() => {
+    for (let i = 0; i < want * 4 && G.getState().game.structures.length < want; i++) {
+      const k = GROWN_MIX[i % GROWN_MIX.length], ang = i * 2.399963, rad = 5 + 3.8 * Math.sqrt(i);
+      const x = c.x + Math.cos(ang) * rad, z = c.z + Math.sin(ang) * rad;
+      let sp: [number, number] | null = null;
+      try { sp = ctx.tool.findSpot(k, x, z, i % 4, 9) as [number, number] | null; } catch { sp = null; }
+      if (!sp) { failed++; continue; }
+      const before = G.getState().game.structures.length;
+      ctx.tool.setKind(k); ctx.tool.hoverAt(sp[0], sp[1], i % 4); ctx.tool.placeHere(); ctx.tool.setKind(null);
+      if (G.getState().game.structures.length <= before) failed++;
+    }
+  });
+  // a woven-wire fence round the yard (the fence tool, as a player draws it)
+  const before = G.getState().game.perimeter.length, R = 30;
+  try {
+    ctx.fence.setKind('woven_wire' as PerimeterKind);
+    for (const [dx, dz] of [[-R, -R], [R, -R], [R, R], [-R, R], [-R, -R]]) ctx.fence.addPoint(c.x + dx, c.z + dz);
+    ctx.fence.finish(); ctx.fence.setKind(null);
+  } catch { /* a refused fence is reported as 0 runs */ }
+  // finished buildings, 22 people (the family cloned with fresh ids: the figure kit draws each)
+  G.setState((s: { game: GameState }) => {
+    const g: GameState = structuredClone(s.game);
+    for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; }
+    for (const st of g.structures) { st.stage = 99; st.done = 0; st.supplied = true; st.finishedAt = 0; st.permit = 'ok'; }
+    g.utilities.lit = ['x'];
+    const base = g.people.slice(), bs = g.personState.slice();
+    for (let i = 0; g.people.length < 22 && base.length; i++) {
+      const p = structuredClone(base[i % base.length]), ps = structuredClone(bs[i % bs.length]);
+      p.id = `pg${i}`; p.first = `G${i}`; p.shirt = (p.shirt + i * 40503) & 0xffffff; ps.id = p.id;
+      g.people.push(p); g.personState.push(ps);
+    }
+    return { game: g };
+  });
+  const g = G.getState().game, kinds: Record<string, number> = {};
+  for (const s of g.structures) kinds[s.kind] = (kinds[s.kind] ?? 0) + 1;
+  return { structures: g.structures.length, people: g.people.length, kinds, failed, fence: g.perimeter.length - before };
+}
