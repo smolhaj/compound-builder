@@ -76,12 +76,14 @@ const stone = (r: () => number, low: number): THREE.Color => {
  * than the coping and each with its own value, so a flight reads as laid stone and sits with the wall's own face at night.
  */
 export function treadColor(r: () => number): THREE.Color {
-  const t = r(), c = new THREE.Color();
-  if (t < 0.18) c.setHSL(0.2 + 0.04 * r(), 0.14 + 0.08 * r(), 0.11 + 0.04 * r());                 // damp, mossy
-  else if (t < 0.34) c.setHSL(0.05 + 0.02 * r(), 0.2 + 0.1 * r(), 0.14 + 0.05 * r());             // rust-stained
-  else if (t < 0.62) c.setHSL(0.09 + 0.02 * r(), 0.14 + 0.08 * r(), 0.17 + 0.06 * r());           // warm sandstone
-  else if (t < 0.88) c.setHSL(0.1 + 0.05 * r(), 0.04 + 0.05 * r(), 0.15 + 0.07 * r());            // gray granite
-  else c.setHSL(0.1, 0.05, 0.22 + 0.04 * r());                                                    // a worn pale flag
+  // one draw from the wall's stream (as the flat gray took), so the stone sizes and cuts that follow are the ones they were; the rest is hashed out of it
+  const u = r(), f = (k: number): number => { const s = Math.sin(u * 12345.678 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
+  const t = u, c = new THREE.Color();
+  if (t < 0.18) c.setHSL(0.2 + 0.04 * f(1), 0.14 + 0.08 * f(2), 0.11 + 0.04 * f(3));                 // damp, mossy
+  else if (t < 0.34) c.setHSL(0.05 + 0.02 * f(1), 0.2 + 0.1 * f(2), 0.14 + 0.05 * f(3));             // rust-stained
+  else if (t < 0.62) c.setHSL(0.09 + 0.02 * f(1), 0.14 + 0.08 * f(2), 0.17 + 0.06 * f(3));           // warm sandstone
+  else if (t < 0.88) c.setHSL(0.1 + 0.05 * f(1), 0.04 + 0.05 * f(2), 0.15 + 0.07 * f(3));            // gray granite
+  else c.setHSL(0.1, 0.05, 0.22 + 0.04 * f(3));                                                      // a worn pale flag
   return c;
 }
 const stoneBase = (r: () => number, low: number): THREE.Color => {
