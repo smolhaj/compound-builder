@@ -13,8 +13,8 @@ import { rollImpact } from './impactZone';
 const NEW: DisasterKind[] = ['satellite_loss', 'oil_shock', 'reactor_meltdown', 'global_famine', 'water_war', 'cult_takeover', 'mass_exodus'];
 
 describe('WP10 kinds', () => {
-  it('every new variant runs through the hit without a NaN and keeps every number sane', { timeout: 110000 }, () => {
-    for (const k of NEW) for (const v of DISASTERS[k]!.variants) {
+  for (const k of NEW) it(`${k}: every variant runs through the hit without a NaN and keeps every number sane`, { timeout: 110000 }, () => {
+    for (const v of DISASTERS[k]!.variants) {
       let g = newGame(4, 105, 2027, { mode: 'scenario', peace: 'short', kind: k, variant: v.id });
       g = step(g, g.disaster.hitAt - g.clock.t + 1);
       g = step(g, 6);

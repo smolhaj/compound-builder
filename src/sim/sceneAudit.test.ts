@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { corpus, makeScene, layStarterCompound, layHamlet, sceneProblems, feltSceneProblems, STEEP_LOTS, type SceneSpec } from './sceneAudit';
 import { makeLotSite } from './lotListing';
-import { REGION_IDS } from './regions';
 import { KIT, placementProblem, footprint, type SiteQuery } from '../game/buildkit/kit';
 import { improvementSpots } from '../game/buildkit/improvementSpots';
 import { fenceLineProblems } from './starterCompound';
@@ -21,20 +20,7 @@ import { animalGoal, doorOf, type Home } from '../game/livestock/livestockPlan';
 
 const fmt = (ps: Array<{ scene: string; what: string; detail: string }>) => ps.map(p => `${p.scene} | ${p.what} | ${p.detail}`);
 
-describe('scene audit: the starter compound on every region\'s listings', () => {
-  for (const region of REGION_IDS) {
-    it(`${region}: six listings, each with what came with the land and the starter compound laid`, { timeout: 120_000 }, () => {
-      const specs = corpus([1], [region]);
-      const bad: string[] = [];
-      for (const spec of specs) {
-        const sc = makeScene(spec.site, spec.seed, spec.label);
-        layStarterCompound(sc);
-        bad.push(...fmt(sceneProblems(sc)));
-      }
-      expect(bad).toEqual([]);
-    });
-  }
-});
+// (the block on every region's listings is in sceneAuditRegions.test.ts)
 
 describe('scene audit: steep, creek, cliff and shore lots', () => {
   const specs: SceneSpec[] = STEEP_LOTS.map((o, i) => ({ label: `steep ${o.region} ${o.kind}`, site: makeLotSite(o), seed: 7 + i }));

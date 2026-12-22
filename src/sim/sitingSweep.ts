@@ -12,14 +12,15 @@ import { Ground, homeProblem, readout, siteScore, spurOf, sunProblem } from './s
 import type { LotKind } from './lots';
 import type { RegionId } from './regions';
 
-export function sitingSweep(region: RegionId): void {
+/** `lotSeeds` picks which of the two lots per kind this file runs (1 and 2; the half-files `siting<Region>2.test.ts` take 2). */
+export function sitingSweep(region: RegionId, lotSeeds: readonly number[] = [1, 2]): void {
   const KIND_SEEDS: Array<[RegionId, LotKind]> = [];
   for (const k of Object.keys(REGION_LOTS[region]?.kinds ?? {}) as LotKind[]) KIND_SEEDS.push([region, k]);
 
   describe('the starter proposal on every lot kind', () => {
     it('valid, deterministic, never worse than the old site, never on unsound ground', { timeout: LONG_TEST_MS * 8 }, () => {
       let n = 0;
-      for (const [region, kind] of KIND_SEEDS) for (const ls of [1, 2]) {
+      for (const [region, kind] of KIND_SEEDS) for (const ls of lotSeeds) {
         const site = makeLotSite({ region, kind, seed: ls * 5 + 1, relief: region === 'north_woods' ? 3 : 8, acres: 40, elevM: 1800 });
         const sc = makeScene(site, 7 + ls, `${region}/${kind}/${ls}`);
         sc.g.money = 600_000;
@@ -41,7 +42,7 @@ export function sitingSweep(region: RegionId): void {
         } else expect(now.problem ?? now.pieces.some(p => p.later), tag).toBeTruthy();
         n++;
       }
-      expect(n).toBe(KIND_SEEDS.length * 2);
+      expect(n).toBe(KIND_SEEDS.length * lotSeeds.length);
     });
   });
 }

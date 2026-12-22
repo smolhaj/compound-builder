@@ -279,6 +279,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] (claude/longgame92) `scripts/playQa.playthru92.mjs` is the long-game harness (Free build, steward, growth waves, land and Years tabs, save and reload, FAMILY / LEVER / NOGROW / RAIDS env); its slot-load step did not find `slot-load-1` after a slot save (menu closed?), so only the autosave Continue was checked after a reload (state matched exactly). Also: Playwright `hasText` folds newlines, so a regex with `\n` never matches (card options are `[data-testid^=stance-]`)
 - [S] (claude/longgame92) A 21-year QA run is about 20 minutes of GL time plus the queue on `/tmp/cb.lock` (40 minutes waiting twice); the DOM-only parts (cards, chronicle, drawers) need no canvas, so a `?lowrender` run with no frames could skip the lock
 
+- [S] (done 2026-12-22, claude/tests110) `finishCardGate` leak (ActionBar left `hudHidden` true), `roomKits` timeout (bare drawing memoized), and the single long tests of newcomers.season, weekender, wp10Kinds are per seed or kind. Still open, not fixable in the tests alone: `breakins.test.ts` (3000-year sweeps, 180 s limit) and `gateLoop.test.ts` (5-year `step` runs, 120 s limit) time out on a loaded box: the cost is `step()` itself.
+
 ## Repo
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner
 - [S] About 600 stale claude/* branches; owner deletes (list in the owner's hands)
