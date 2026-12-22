@@ -69,3 +69,12 @@ describe('the empty tower slot on a bank', () => {
     fx.dispose();
   });
 });
+
+describe('dome day and night lamp look (docs/BACKLOG.md dome lamps)', () => {
+  it('the day lens is dull and the night pool is a soft share of the old one', async () => {
+    const { HEAD_DAY_TINT, INTERIOR_LAMP_POOL, INTERIOR_POOL_TINT } = await import('./DomePlant');
+    expect(HEAD_DAY_TINT).toBeLessThanOrEqual(0.2);        // a cream head under glass was the brightest thing in a day frame
+    expect(INTERIOR_LAMP_POOL * 0.55).toBeLessThanOrEqual(0.5);      // a pool 10 ft across its radius at most: nothing washes the ground to flat cream
+    expect(INTERIOR_LAMP_POOL * 0.55 * INTERIOR_LAMP_POOL * 0.55 * INTERIOR_POOL_TINT).toBeLessThan(0.1);   // light delivered (area times strength) well under the old pool's
+  });
+});
