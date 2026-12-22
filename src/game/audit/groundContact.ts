@@ -44,7 +44,7 @@ export function pieces(a: AuditWorld): Array<{ name: string; group: THREE.Object
 }
 
 /** Meshes that are light, not things (the window spill and glow planes lie on the ground only when lit): they never count as a piece standing on it. */
-const NOT_SOLID = /spill_glow|_glow|shadow/;
+const NOT_SOLID = /spill_glow|_glow|shadow|batch_warm/;   // (batch_warm: the hidden one-triangle meshes that link the batch shaders ahead, buildkit/buildingBatch.ts)
 
 /** The lowest points of a piece against the drawn ground: the worst (greatest) height over it of any vertex within `band` of the piece's lowest, and where. Lights are not solid. */
 export function lowestGap(root: THREE.Object3D, ground: (x: number, z: number) => number, band = 0.03): { gap: number; at: [number, number]; bad: boolean } {
