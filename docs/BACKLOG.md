@@ -280,6 +280,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] (claude/longgame92) A 21-year QA run is about 20 minutes of GL time plus the queue on `/tmp/cb.lock` (40 minutes waiting twice); the DOM-only parts (cards, chronicle, drawers) need no canvas, so a `?lowrender` run with no frames could skip the lock
 
 - [S] (done 2026-12-22, claude/tests110) `finishCardGate` leak (ActionBar left `hudHidden` true), `roomKits` timeout (bare drawing memoized), and the single long tests of newcomers.season, weekender, wp10Kinds are per seed or kind. Still open, not fixable in the tests alone: `breakins.test.ts` (3000-year sweeps, 180 s limit) and `gateLoop.test.ts` (5-year `step` runs, 120 s limit) time out on a loaded box: the cost is `step()` itself.
+- [M] (tests110) One stall-fuzz start, `fuzz(1002)` in `src/sim/stallFuzz2.test.ts`, takes 117 s alone while its five siblings take 3 to 6 s: something in that start (a region, lot or disaster combination) makes `step()` or the fuzz player about 30 times dearer; profile it (a sim hot spot, not a test cost). Also over 30 s on a loaded box: `src/sim/lotsScarpStarter2.test.ts` (73 s), `src/game/battle/cameraShots.test.ts` (172 s for 51 tests), `src/sim/gateLoop.test.ts`.
 
 ## Repo
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner
