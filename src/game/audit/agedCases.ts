@@ -44,9 +44,9 @@ export function agedRows(a: AuditWorld, tag: string): string[] {
 }
 
 /** Findings logged, not fixed (docs/BACKLOG.md, place106): `match` is tested on the row; each reason says why it stays. The list can only shrink (a stale entry fails the test below). */
-export const AGED_KNOWN: ReadonlyArray<{ match: RegExp; why: string }> = [
-  { match: /^mountain_west gorge y15\tpiece floats or is buried: sawmill s40 gap 0\.0[6-9]/, why: 'the sawmill\'s log deck stands 4 in over the tolerance on the ground that falls away at the lip of the gorge lot; the sawmill\'s pad is only its body, the deck reaches past it' },
-  { match: /^mountain_west gorge y(10|15)\tperson route through a solid: .*through a greenhouse/, why: 'a route into a greenhouse ends inside the glass at the gorge lot: the route finder takes the doorway side the probe does not know; check `walkRoute` hard test for greenhouses' },
+export const AGED_KNOWN: ReadonlyArray<{ match: RegExp; why: string; years: readonly number[] }> = [
+  { years: [15], match: /^mountain_west gorge y15\tpiece floats or is buried: sawmill s40 gap 0\.0[6-9]/, why: 'the sawmill\'s log deck stands 4 in over the tolerance on the ground that falls away at the lip of the gorge lot; the sawmill\'s pad is only its body, the deck reaches past it' },
+  { years: [10, 15], match: /^mountain_west gorge y(10|15)\tperson route through a solid: .*through a greenhouse/, why: 'a route into a greenhouse ends inside the glass at the gorge lot: the route finder takes the doorway side the probe does not know; check `walkRoute` hard test for greenhouses' },
 ];
 const seenKnown = new Set<number>();
 const known = (row: string): boolean => { const i = AGED_KNOWN.findIndex(k => k.match.test(row)); if (i >= 0) seenKnown.add(i); return i >= 0; };
@@ -71,6 +71,6 @@ describe('aged places: years 5, 10 and 15', () => {
 
 it('every known aged finding still reproduces (delete the entry when it is fixed)', () => {
   if (seenKnown.size === 0) return;   // (a lone filtered run has nothing to compare)
-  expect(AGED_KNOWN.map((_, i) => i).filter(i => !seenKnown.has(i) && cases.some(c => c[0].startsWith('mountain_west gorge')))).toEqual([]);
+  expect(AGED_KNOWN.map((_, i) => i).filter(i => !seenKnown.has(i) && cases.some(c => c[0].startsWith('mountain_west gorge') && AGED_KNOWN[i].years.includes(c[3].year)))).toEqual([]);
 });
 }
