@@ -143,7 +143,9 @@ describe.skipIf(!N)('review long runs', () => {
     const diffs = process.env.LONGREV_DIFFS?.split(',');
     const done = doneKeys(out, (g: { j: number }) => g.j);
     let k = -1;   // (the shard counts only the games that pass the difficulty filter, so a one-difficulty run still spreads over every shard)
-    for (let j = FROM; j < FROM + N; j++) { if (diffs && !diffs.includes(DIFFS[j % 3])) continue; if (++k % SHN !== SH || timeUp()) continue; if (done.has(j)) { n++; continue; } appendFileSync(out, JSON.stringify(runLong(j)) + '\n'); n++; }
+    // (LONGREV_IDS=0,1,2,12: exactly those game indices, in that order; N and FROM are then ignored)
+    const ids = process.env.LONGREV_IDS?.split(',').map(Number) ?? Array.from({ length: N }, (_, i) => FROM + i);
+    for (const j of ids) { if (diffs && !diffs.includes(DIFFS[j % 3])) continue; if (++k % SHN !== SH || timeUp()) continue; if (done.has(j)) { n++; continue; } appendFileSync(out, JSON.stringify(runLong(j)) + '\n'); n++; }
     expect(n).toBeGreaterThan(0);
   }, 24 * 3_600_000);
 });
