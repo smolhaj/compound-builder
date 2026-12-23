@@ -18,7 +18,7 @@ export function richPriceLines(kind: RichStart): string[] {
   const budget = RICH_START[kind].budget;
   return RICH_START[kind].domes.map(([t, size]) => {
     const cells = size === 'smallest' ? TIER[t].minCells : TIER[t].cells, sum = domeCostSummary(t, cells);
-    const noun = t === 'geodesic' ? 'geodesic dome' : t === 'glass' ? 'glass dome' : 'arcology';
+    const noun = t === 'geodesic' ? 'frame dome' : t === 'glass' ? 'glass dome' : 'arcology';
     return `a ${Math.round(shellFt(t, cells))} ft ${noun} costs about ${compactUsd(sum.totalUsd)}${sum.totalUsd > budget ? ', more than this start has' : ''}`;
   });
 }

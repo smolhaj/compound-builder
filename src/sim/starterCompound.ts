@@ -349,7 +349,9 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
   const homes = homeKinds(people - beds, logsOk);
   homes.forEach((kind, i) => {
     const key = i === 0 ? 'home' : `home${i + 1}`;
-    const c = i === 0 ? (spots.get('home') ?? anchor ?? { x: camp[0], z: camp[1] }) : spots.get('home')!;
+    const c = i === 0 ? (spots.get('home') ?? anchor ?? { x: camp[0], z: camp[1] }) : spots.get('home');
+    // (a second home beside a first that found no room has nowhere to go: UX 115, the planner threw reading `x` of undefined on a dry 5-acre lot)
+    if (!c) { add(key, kind, 'shelter', `${pluralize(HOME_BEDS[kind], 'bed')} for the family of ${people}`, null); return; }
     // a first home goes beside the anchor (the camp, or the better site the scoring found); it is flat ground first, then near the drive
     const first = i === 0 && !existingHome;
     const yard = { x: (geo.drive?.at(-1)?.[0]) ?? camp[0], z: (geo.drive?.at(-1)?.[1]) ?? camp[1] };

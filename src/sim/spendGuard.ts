@@ -108,3 +108,11 @@ export function monthOfStaples(s: GameState): { cost: number; lines: OrderLine[]
   const lines: OrderLine[] = [{ material: 'staples', qty: Math.max(1, Math.ceil(30 * perDay / KCAL.staples)) }];
   return { cost: orderCost(lines, prices(s)), lines };
 }
+
+/** Staples to bring the shelf up to `days` days (what is already put by or on order counts), or null when it is there or nobody eats. */
+export function staplesToDays(s: GameState, days: number, have: number): { cost: number; lines: OrderLine[]; days: number } | null {
+  const perDay = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
+  if (perDay <= 0 || have >= days) return null;
+  const lines: OrderLine[] = [{ material: 'staples', qty: Math.max(1, Math.ceil((days - Math.max(0, have)) * perDay / KCAL.staples)) }];
+  return { cost: orderCost(lines, prices(s)), lines, days };
+}

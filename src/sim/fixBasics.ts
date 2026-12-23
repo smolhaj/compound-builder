@@ -74,6 +74,13 @@ export function fixBasicsDuplicatesRow(plan: FixBasics, rows: readonly { act?: {
  * Do it on a draft. Each step is checked again, so a step that no longer applies is left out and the rest still run.
  * "A crew is already on it" is a no-op, not a failure. Returns what was done.
  */
+const STEP_WORD: Record<FixStepId, string> = { food: 'staples', motel: 'a motel room', crew: 'a crew' };
+/** What the one button buys, said in the label (UX 115: it sat under a power-cable row and read as that row's button): "Buy staples ($415)", "Buy staples and a crew ($9,900)". */
+export function fixBasicsLabel(plan: FixBasics): string {
+  const w = plan.steps.map(x => STEP_WORD[x.id]), list = w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0] ?? 'the basics';
+  return `Buy ${list} ($${Math.round(plan.total).toLocaleString('en-US')})`;
+}
+
 export function applyFixBasics(s: GameState): { done: FixStepId[]; note: string } {
   const plan = fixBasicsPlan(s), done: FixStepId[] = [];
   for (const st of plan.steps) {

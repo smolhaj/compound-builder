@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { homeEta } from '../../sim/homeEta';
-import { applyFixBasics, fixBasicsDuplicatesRow, fixBasicsPlan } from '../../sim/fixBasics';
+import { applyFixBasics, fixBasicsDuplicatesRow, fixBasicsLabel, fixBasicsPlan } from '../../sim/fixBasics';
 import { todoKey } from '../../sim/whatToDo';
 import { T, tv } from './tokens';
 
@@ -42,7 +42,7 @@ export function FirstMonthBar({ eta: showEta = true, rows = [] }: { eta?: boolea
   return (
     <div data-testid="first-month" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       {eta && showEta && <div data-testid="home-eta" title={etaTip(eta)} style={{ color: tv.color('text'), fontSize: tv.font('sm') }}>{eta.line}</div>}
-      {steps.length > 0 && !asking && <div><button type="button" data-testid="fix-basics" onMouseDown={e => e.preventDefault()} onClick={() => { setSaid(null); setAsking(true); }} style={btn(false)} title="Staples for the shelf, a motel for anyone outside, and the crew for the house, in one go">Fix the basics ({usd(plan.total)})</button></div>}
+      {steps.length > 0 && !asking && <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><button type="button" data-testid="fix-basics" onMouseDown={e => e.preventDefault()} onClick={() => { setSaid(null); setAsking(true); }} style={btn(false)} title="Staples for the shelf, a motel for anyone outside, and the crew for the house, in one go">{fixBasicsLabel(plan)}</button></div>}
       {asking && steps.length > 0 && <div data-testid="fix-basics-confirm" style={{ border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('control'), padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: 4, fontSize: tv.font('sm') }}>
         {plan.steps.map(x => <div key={x.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span>{x.label}</span><span style={{ flex: 'none' }}>{usd(x.usd)}</span></div>)}
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderTop: `1px solid ${T.color.line}`, paddingTop: 4, fontWeight: T.weight.semi }}><span>Total</span><span data-testid="fix-basics-total">{usd(plan.total)}</span></div>
