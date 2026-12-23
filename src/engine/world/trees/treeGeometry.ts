@@ -1338,13 +1338,12 @@ export function buildDesertScrub(seed: number, cards = true): THREE.BufferGeomet
  * a dense clump of upright lobes 2–4 m tall, leafy to the ground.
  */
 export function buildWillowClump(seed: number, cards = true): THREE.BufferGeometry {
-  // gfx116: the lowest lobes used to float 0.05 to 0.12 (clump units, x the instance scale of several units) above the origin, so a bank willow hovered a hand over the ground and showed its underside; build once, read the lowest vertex, then build again with every lobe lowered so the clump rests on its origin
-  const first = willowClumpAt(seed, cards, 0);
-  first.computeBoundingBox();
-  const low = first.boundingBox!.min.y;
-  if (low <= 0.002) return first;
-  first.dispose();
-  return willowClumpAt(seed, cards, low - 0.01);
+  // gfx116: the lowest lobes floated 0.05 to 0.12 (clump units, x the instance scale of several units) above the origin, so a bank willow hovered a hand over the ground; read the lowest vertex and sink the one geometry (no second build: the heap budget counts the garbage)
+  const g = willowClumpAt(seed, cards, 0);
+  g.computeBoundingBox();
+  const low = g.boundingBox!.min.y;
+  if (low > 0.002) { g.translate(0, -(low - 0.01), 0); g.boundingBox = null; g.boundingSphere = null; }
+  return g;
 }
 
 function willowClumpAt(seed: number, cards: boolean, drop: number): THREE.BufferGeometry {
