@@ -42,8 +42,9 @@ const POSE = {
   // north at the top of the picture: the camera stands south of the lot
   aerial: () => { const { world, cam } = window.__cb, h = world.home, x0 = Math.max(h.x0, 0), cx = (x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2; const q = { E: 0, S: 1, W: 2, N: 3 }[window.__cb.game.getState().game.site.layout?.facing ?? 'E']; const tx = cx + 7; cam.target.set(tx, world.groundAt(tx, cz), cz); cam.radius = Math.max(h.x1 - x0, h.z1 - h.z0) * 1.12 + 26; cam.pitch = 0.95; cam.yaw = q * Math.PI / 2; return { camp: world.camp, facing: q, drive: world.access.drive[0] }; },
   open: () => { const { world, cam } = window.__cb, c = world.camp; const q = { E: 0, S: 1, W: 2, N: 3 }[window.__cb.game.getState().game.site.layout?.facing ?? 'E']; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 46; cam.pitch = 0.5; cam.yaw = Math.PI / 4 + q * Math.PI / 2; return 'ok'; },
-  // eye level on the drive at the gate, a person for scale, looking at the house; and from the house toward the road
-  gate: () => { const { world, cam } = window.__cb, g = world.access.gate, d = world.access.drive; const i = d.findIndex(p => p[0] <= g.x), p = d[Math.min(d.length - 1, i + 7)]; world.qaFigure(p[0], p[1] + 0.35); const a = d[Math.max(0, i - 1)]; cam.placeEye(a[0] + 0.5, a[1], p[0], p[1], 0.36); return 'ok'; },
+  // eye level on the county road short of the entrance, a person on the shoulder for scale: the lot lies on the camp side of the road
+  road: () => { const { world, cam } = window.__cb, gz = world.access.drive[0][1], X = z => world.county.x(z); world.qaCountyFigure(gz - 2.6, -0.8); cam.placeEye(X(gz - 6) + 0.25, gz - 6, X(gz) - 1.4, gz + 0.5, 0.42); return 'ok'; },
+  // and from the yard back down the drive
   creek: () => { const { world, cam } = window.__cb, c = world.camp, ck = world.parcel.creek; if (!world.parcel.hasStream) return 'none'; const f = ck.frame ?? { px: 0, pz: 0, c: 1, s: 0 }; const u = f.px + (c.x - f.px) * f.c + (c.z - f.pz) * f.s, at = (uu, off) => { const v = ck.zAt(uu) + off; return [f.px + (uu - f.px) * f.c - (v - f.pz) * f.s, f.pz + (uu - f.px) * f.s + (v - f.pz) * f.c]; }; const v0 = f.pz - (c.x - f.px) * f.s + (c.z - f.pz) * f.c, sd = Math.sign(v0 - ck.zAt(u)) || 1; const [fx, fz] = world.openSpotNear(...at(u + 6, sd * 2.0), 0.4), [ex, ez] = world.openSpotNear(...at(u - 1, sd * 2.2), 0.6), [lx, lz] = at(u + 9, sd * 0.6); world.qaFigure(fx, fz); cam.placeEye(ex, ez, lx, lz, 0.38); return 'ok'; },
 };
 const shot = async (name) => { await page.evaluate(q => window.__cb.qa.renderFull(q), quality); await page.waitForTimeout(200); await page.screenshot({ path: `${out}/${name}.png` }); console.log(`${out}/${name}.png`); };
@@ -59,7 +60,7 @@ try {
       await page.evaluate(() => { const s = window.__cb.store.getState(); s.setSeasonMode('auto'); s.setWeatherMode('clear'); });
       await setSeasonDay(page, doy, { tod });
       await page.waitForTimeout(500);
-      const views = set === 'eye' ? ['gate', 'creek'] : set === 'open' ? ['open'] : ['aerial'];
+      const views = set === 'eye' ? ['road', 'creek'] : set === 'open' ? ['open'] : ['aerial'];
       for (const v of views) { const r = await page.evaluate(`(${POSE[v].toString()})()`); if (r === 'none') continue; console.log(name, v, JSON.stringify(r)); await shot(`${set}-${name}${views.length > 1 ? '-' + v : ''}`); }
     } catch (e) { console.error('ERR', name, e.message.slice(0, 300)); }
   }

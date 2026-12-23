@@ -5,7 +5,9 @@
  */
 export async function play(A) {
   const { page, st, shot, note, issue, wizard, stake, orderPlans, hireAll, click, scanText } = A;
-  await wizard({ region: 'New England', difficulty: 'Standard', lotPick: /County roads? on the (north|south|west)[^|]*creek (between|slantwise|behind)/, mode: 'Surprise' });
+  // QA_REGION, QA_NOWALL=1 (an open place: the crew comes in and there is a fight)
+  await wizard({ region: process.env.QA_REGION ?? 'Ozarks', difficulty: 'Standard', lotPick: /County roads? on the (north|south|west)[^\n]*creek (between|slantwise|behind)/, mode: 'Surprise', extra: { wish: ['40', 'Creek'] } });
+  const walled = !process.env.QA_NOWALL;
   const lay = await page.evaluate(() => { const g = window.__cb.game.getState().game, w = window.__cb.world; return { layout: g.site.layout, acres: g.site.acres, creek: g.site.creek, camp: w.camp, gate: w.access.gate, side: !!w.county.side, yaw: window.__cb.cam.yaw, parcels: g.land.parcels.slice(0, 4).map(p => p.name) }; });
   note('LAYOUT ' + JSON.stringify(lay));
   if ((lay.layout?.facing ?? 'E') === 'E') issue('the start is on an east road');
@@ -25,12 +27,14 @@ export async function play(A) {
   }
   const w1 = await st(); note('week ' + JSON.stringify({ day: w1.day, built: w1.built, planned: w1.planned, money: w1.money, alive: w1.alive, sawTruck, sawCar, cars }));
   await page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.structures.forEach(x => { if (x.finishedAt === null) x.finishedAt = g.clock.t; }); return { game: g }; }));
+  if (walled) {
   const r = await page.evaluate(() => { const cb = window.__cb, geo = cb.store.getState().siteGeo ?? {}; try { return cb.game.getState().fortifyRing(geo, { scope: 'core', shape: 'irregular', wall: 'stone_wall', towers: 2, towerKind: 'watchtower_wood' }); } catch (e) { return String(e); } });
   note('fortify ' + JSON.stringify(r).slice(0, 200));
   await page.evaluate(() => { window.__cb.game.setState(s => { const g = structuredClone(s.game); g.perimeter.forEach(p => { if (p.finishedAt == null) { p.finishedAt = g.clock.t; p.done = p.hours; p.supplied = true; } }); return { game: g }; }); });
+  }
   await page.evaluate(() => window.__cb.game.getState().advance(1));
   await page.evaluate(() => { const cb = window.__cb, c = cb.world.camp; cb.cam.target.set(c.x, cb.world.groundAt(c.x, c.z), c.z); cb.cam.radius = 30; cb.cam.pitch = 0.75; });
-  await shot('walled', true);
+  await shot(walled ? 'walled' : 'open-place', true);
   // the raid, through the real prompt and cutscene
   await page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.clock.speed = 0; g.gate.pending = { id: 'qaR', kind: 'gang', day: Math.floor(g.clock.t), title: 'QA armed gang', dossier: ['Armed men at the gate.'], size: 4, armed: true, strength: 9, wants: { canned: 2 }, stances: ['hide', 'parley', 'warn', 'defend', 'pay'] }; return { game: g, cutscene: null }; }));
   await page.evaluate(() => window.__cb.game.getState().advance(0.001));
@@ -40,7 +44,7 @@ export async function play(A) {
   for (let i = 0; i < 40; i++) {
     const c = await st();
     if (!c.cutscene && !c.pending) break;
-    if (c.cutscene === 'playing') { playing++; await page.waitForTimeout(3000); if (playing <= 10) await shot('raid-' + playing, playing % 2 === 1); await scanText('raid'); if (playing > 10) await click(/^Skip scene$/); continue; }
+    if (c.cutscene === 'playing') { playing++; await page.waitForTimeout(3000); if (playing <= 10) await shot('raid-' + playing, playing % 3 === 1); await scanText('raid'); if (playing > 10) await click(/^Skip scene$/); continue; }
     if (c.cutscene === 'aftermath') { await shot('report'); await click(/Pick up the pieces|See to the drive|Check the drive|Continue/); await page.waitForTimeout(1500); continue; }
     if (c.pending) { await click(/^Defend/); await click(/^Watch$/); }
     if (c.card || c.aftermath) await click(/Carry on|^Continue$|Treat|Bury|Leave/);
