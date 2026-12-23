@@ -220,6 +220,8 @@ export class Parts {
   readonly furniture: Collider[] = [];
   /** The interior partitions' lines (ax, az, bx, bz), so furnishing sets keep clear of them and their doorways. */
   readonly partLines: Array<[number, number, number, number]> = [];
+  /** Absolute height partitions stop at (the underside of an upper floor slab, so they never stand in it); Infinity = full height. */
+  partTop = Infinity;
   /** Shelf boards and pallets where stored food goes (game/props/FoodShelfRenderer), in the building's frame. */
   readonly foodSlots: FoodSlot[] = [];
   /** Beds the sick are put in (game/people/sickbayPlan), in the building's frame. */
@@ -319,6 +321,30 @@ function shareable(mat: THREE.Material): boolean {
 }
 
 /** A rectangle (x0..x1, z0..z1) minus rectangular holes, as a list of rectangles (a floor with a stair hatch cut in it). */
+/** The hole a floor slab needs round a placed stair (its whole footprint: an open stairwell). */
+export function stairHole(c: { x0: number; z0: number; x1: number; z1: number } | undefined, pad = 0.004): Array<{ x0: number; z0: number; x1: number; z1: number }> {
+  return c ? [{ x0: c.x0 - pad, x1: c.x1 + pad, z0: c.z0 - pad, z1: c.z1 + pad }] : [];
+}
+/** The hole a floor slab needs round a fireplace's chimney breast (1.9 x 0.7 ft-units of the piece, back at the collider's back edge; the low hearth slab is under the floor). */
+export function breastHole(c: { x0: number; z0: number; x1: number; z1: number } | undefined, pad = 0.004): Array<{ x0: number; z0: number; x1: number; z1: number }> {
+  if (!c) return [];
+  const cx = (c.x0 + c.x1) / 2;
+  return [{ x0: cx - 0.95 / 6 - pad, x1: cx + 0.95 / 6 + pad, z0: c.z0 - pad, z1: c.z0 + 0.7 / 6 + pad }];
+}
+/** A loft beam along x at depth `z`, under the slab: it stops 0.03 short of the walls and breaks at every partition that reaches the slab. */
+export function addBeam(parts: Parts, left: number, right: number, z: number, y: number, h = 0.04, d = 0.045): void {
+  let segs: Array<[number, number]> = [[left + 0.03, right - 0.03]];
+  for (const [ax, az, bx, bz] of parts.partLines) {
+    const cut: [number, number] | null = ax === bx ? (z >= Math.min(az, bz) - 0.03 && z <= Math.max(az, bz) + 0.03 ? [ax - 0.03, ax + 0.03] : null)
+      : az === bz ? (Math.abs(az - z) < 0.05 ? [Math.min(ax, bx) - 0.03, Math.max(ax, bx) + 0.03] : null) : null;
+    if (cut) segs = segs.flatMap(([a, b]): Array<[number, number]> => (cut[1] <= a || cut[0] >= b) ? [[a, b]] : [[a, Math.min(b, cut[0])], [Math.max(a, cut[1]), b]]);
+  }
+  for (const [a, b] of segs) if (b - a > 0.04) parts.add('wood_dark', box(b - a, h, d, (a + b) / 2, y, z), 'loft');
+}
+/** The slab rectangles of a floor over `base` with `holes` cut out, added to the loft layer. */
+export function addSlab(parts: Parts, base: { x0: number; z0: number; x1: number; z1: number }, yTop: number, t: number, holes: Array<{ x0: number; z0: number; x1: number; z1: number }>): void {
+  for (const r of minusHoles(base, holes)) parts.add('deck', box(r.x1 - r.x0, t, r.z1 - r.z0, (r.x0 + r.x1) / 2, yTop - t, (r.z0 + r.z1) / 2), 'loft');
+}
 export function minusHoles(base: { x0: number; z0: number; x1: number; z1: number }, holes: ReadonlyArray<{ x0: number; z0: number; x1: number; z1: number }>): Array<{ x0: number; z0: number; x1: number; z1: number }> {
   let rects = [base];
   for (const h of holes) {
@@ -1012,7 +1038,8 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
       C: (p, fn, prob = 0.75) => { if (parts.rnd() < prob) { CLIP.skip = true; try { piece(parts.sink, (p.y ?? y0) > y0 + CUT_H ? 'decor' : 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, false, clear); } finally { CLIP.skip = false; } } },
       I: (p, fn, solid = true) => { const c = piece(parts.sink, 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, solid, clear); if (c) { parts.collide(c); parts.furniture.push(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'I', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       L: (p, fn, solid = false) => { const c = piece(parts.sink, 'loft', { ...p, y: p.y ?? yE }, fn, solid); if (c) { parts.collide(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'L', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
-      partition: (ax, az, bx, bz, openings = [], mat = s.inner ?? 'pine_panel', h = s.wallH) => {
+      partition: (ax, az, bx, bz, openings = [], mat = s.inner ?? 'pine_panel', h0 = s.wallH) => {
+        const h = Math.min(h0, parts.partTop - y0);
         parts.partLines.push([ax, az, bx, bz]);
         if (AUDIT.on) AUDIT.partitions.push({ ax, az, bx, bz, h, spec: s });
         parts.collide(...wallRun(parts.sink, 'walls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings }));
