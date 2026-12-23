@@ -114,12 +114,12 @@ gcG = mix(gcG, vec3(0.22, 0.19, 0.115) * gcKk * (0.93 + 0.14 * aRand), gcDor * 0
 vec3 gcT = gcG;
 vGcFlag = 0.0; vGcFlower = aCol;
 if (gcIs(2.0)) gcT = vec3(0.34, 0.27, 0.13) * (0.75 + 0.5 * aRand) * mix(1.0, 0.8, uGcTerrDry * 0.0);
-else if (gcIs(3.0)) gcT = mix(vec3(0.05, 0.14, 0.035) * (0.8 + 0.4 * aRand), vec3(0.30, 0.14, 0.045), gcFall * (1.0 - uGcEver));
+else if (gcIs(3.0)) gcT = mix(vec3(0.085, 0.215, 0.06) * (0.8 + 0.4 * aRand), vec3(0.30, 0.14, 0.045), gcFall * (1.0 - uGcEver));   // (gfx116: was 0.05 / 0.14 / 0.035, a fixed dark green that printed 2 to 3 times darker than the lawn round it: black specks over every meadow at dusk, with the bramble below)
 else if (gcIs(4.0) || gcIs(5.0)) { gcT = gcG * 0.8; vGcFlag = 1.0; }
 else if (gcIs(6.0)) gcT = mix(vec3(0.13, 0.17, 0.095), uGcGrass * 0.55, 0.25) * (0.8 + 0.4 * aRand) * (1.0 - 0.12 * gcDor);
 else if (gcIs(7.0)) { gcT = vec3(0.075, 0.2, 0.075) * (0.85 + 0.3 * aRand); vGcFlag = 1.0; vGcFlower = aCol; }
 else if (gcIs(8.0)) gcT = vec3(0.1, 0.17, 0.085) * (0.85 + 0.3 * aRand);
-else if (gcIs(10.0)) gcT = mix(gcG * 0.85, vec3(0.34, 0.12, 0.05), gcFall * 0.7 + gcDor * 0.3);
+else if (gcIs(10.0)) gcT = mix(gcG * 1.05, vec3(0.34, 0.12, 0.05), gcFall * 0.7 + gcDor * 0.3);
 else if (gcIs(11.0)) gcT = mix(gcG * vec3(0.75, 0.9, 0.7), vec3(0.28, 0.1, 0.05), gcFall * 0.55);
 // morning frost / winter rime on the blades, snow lying on the tips
 gcT = mix(gcT, vec3(0.6, 0.64, 0.7), clamp(uSeaD.y * 0.55 + uSeaD.w * 0.4, 0.0, 0.7) * smoothstep(0.1, 0.9, position.y));
@@ -180,7 +180,7 @@ varying float vGcSnow;
 const FRAG_MAP = /* glsl */`
 vec4 gcTex = texture2D(uGcAtlas, vGcUv, -0.5);
 if (gcTex.a < 0.5) discard;
-vec3 gcCol = vGcTint * (0.36 + 0.86 * gcTex.r);   // (gfx116: the base was 0.22, so a tuft's dark lower blades printed 2.3 times darker than the lawn at dusk, black specks all over the ground round the camp: the floor is lifted, the top of the blade is as bright as before)
+vec3 gcCol = vGcTint * (0.22 + 1.0 * gcTex.r);
 if (vGcFlag > 0.5) {
   float pm = smoothstep(0.55, 0.85, gcTex.g);
   float ctr = smoothstep(0.35, 0.5, gcTex.g) * (1.0 - pm);
