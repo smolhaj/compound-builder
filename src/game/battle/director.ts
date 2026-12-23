@@ -1044,7 +1044,7 @@ export const WALL_IDLE_HOLD = 3.4;
 /** How far below the horizon (degrees) a shot about people may look: past this it is a top-down plan of the yard, with a roof eave across the frame. */
 export const MAX_PITCH = 48;
 /** The steepest look down per kind of shot (degrees): a vigil may go higher than the rest, to clear a scrub clump the people lie in, but never to a plan view. */
-export const MAX_VIGIL_PITCH = 55;
+export const MAX_VIGIL_PITCH = 62;
 const PITCH_KINDS = new Set<ShotKind>(['close', 'shoulder', 'wall', 'raiders', 'gate', 'vigil']);
 /** A picture about one or two people may not have a roof or deck across more than this much of it (the wide shots keep `MAX_SURFACE_COVER`). */
 export const MAX_TIGHT_SURFACE_COVER = 0.22;
