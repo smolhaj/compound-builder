@@ -11,7 +11,7 @@
  *                    the angle is stamped on the structure when the dome is staked (`Structure.portAngle`, optional, so no save bump); a dome staked before this
  *                    existed takes the same rule with the road taken to come in from the east (the county road runs along the east line).
  *  The road          `approachRoute` re-plans the last stretch of the drive: it leaves the old drive where it first meets the dome's keep-out (shell, berm, yard
- *                    wall), goes round the yard when it must, and meets the port's axis in a straight final approach of three truck lengths or more that ends in the apron.
+ *                    wall), goes around the yard when it must, and meets the port's axis in a straight final approach of three truck lengths or more that ends in the apron.
  *  Inside            a paved lane from the inner gate to a pad (`insideLane`): vehicles stop on pavement, never on the lawn.
  *  Other tiers       earthen: no port (a low door; a pickup stops at a gravel apron outside and carries in); geodesic: a pickup-length port; glass: a box-truck port;
  *                    arcology: a large vehicle bay. A link between domes is a walkway or a tunnel for people: it is not a vehicle entrance (links.ts), a vehicle always uses its

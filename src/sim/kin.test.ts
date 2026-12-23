@@ -51,7 +51,7 @@ describe('the pool of relatives', () => {
           if (p.age >= 72) expect(p.conditions!.length).toBeGreaterThan(0);
         } else expect(p.job).toBeTruthy();
         if (p.rel!.role === 'mother' || p.rel!.role === 'father') expect(p.age).toBeGreaterThan(fam.find(f => f.id === p.rel!.of)!.age + 15);
-        expect(kinTitle(p, fam)).toMatch(/’s /);
+        expect(kinTitle(p, fam)).toMatch(/'s /);
       }
     }
   });
@@ -476,7 +476,7 @@ describe('playtest 3: whose in-laws they are', () => {
       const e = makeKinRequest(g, ins, false, () => 0.3, 'e1');
       const text = e.dossier.join(' ');
       expect(text).not.toMatch(/ is finding/);
-      expect(text).not.toMatch(/’s parents \(/);
+      expect(text).not.toMatch(/'s parents \(/);
       return;
     }
     throw new Error('no seed had both in-laws');

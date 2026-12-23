@@ -3,6 +3,7 @@
  * It imports no game state (only siting, lots and regions), so the listing card can read it without a module cycle. The days, the works and the
  * insurance rider are in sim/terrainHazards.ts, which re-exports all of this.
  */
+import { sentenceName } from './kindName';
 import { Ground, readout, ROCKFALL_MIN, ROCKFALL_PER_U } from './siting';
 import { lotField, LAKE_Y, type LotField } from './lots';
 import type { RegionId } from './regions';
@@ -260,7 +261,7 @@ export function risksAt(g: HazardGround, x: number, z: number, building: string,
   return out;
 }
 
-const LABEL = (k: string) => k.replace(/_/g, ' ');
+const LABEL = sentenceName;
 
 /** One plain line for a risk. */
 export function riskLine(r: HazardRisk, building?: string): string {

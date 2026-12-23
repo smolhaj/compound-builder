@@ -47,7 +47,7 @@ export interface Fx {
   hum?: number;
   /** The card's neighbor: disposition, and what they owe or are owed (ledger dollars). */
   nd?: number; fav?: number;
-  /** Every neighbor at home: disposition (word goes round). */
+  /** Every neighbor at home: disposition (word goes around). */
   all?: number;
   /** Everyone alive: morale. */
   morale?: number;

@@ -172,7 +172,7 @@ export class FleetRenderer {
       if (!!v.away !== it.wasAway && spot && ctx.drive.length > 1) {
         const drive = [...ctx.drive].reverse() as Pt[];
         const yardEnd = drive[0], through = ctx.route?.([spot.x, spot.z], yardEnd) ?? [];
-        // on the ground of the yard it goes round the wall and the buildings (a gate in the line, the lane), never through them
+        // on the ground of the yard it goes around the wall and the buildings (a gate in the line, the lane), never through them
         const toDrive = through.length ? [] : ctx.groundRoute?.([spot.x, spot.z], yardEnd) ?? [];
         let out: Wp[] = [[spot.x, spot.z], ...toDrive, ...through, ...drive];
         // and it stops at the foot of a pitch it cannot climb (12 %, 7 % in snow): the rest of the run is out of sight

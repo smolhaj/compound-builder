@@ -453,7 +453,7 @@ export function neighborLifeDay(s: GameState): string[] {
     if (s.people.some(p => p.id.startsWith(`pn_${n.id}_`))) { n.status = 'joined'; n.members = 0; l.history.push({ day, text: 'Came to live with the family.', known: true, how: 'seen' }); L.pact = L.pact.filter(x => x !== n.id); }
     else {
       emptied(s, n, 'left'); n.disposition = Math.max(-100, n.disposition - 40); l.history.push({ day, text: 'Turned away at the family\'s gate. They went on down the road.', known: true, how: 'seen' });
-      // word gets round the other households
+      // word gets around the other households
       for (const o of s.neighbors) if (o.id !== n.id && o.status === 'home' && o.members > 0) o.disposition = Math.max(-100, o.disposition - 4);
     }
   }

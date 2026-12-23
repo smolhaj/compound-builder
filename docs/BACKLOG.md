@@ -606,3 +606,10 @@ Games: Standard Appalachia hillside (20 acres, `LOT=steep`), Hardcore Plains, Co
 - [S] (gfx116) Weeping willow (`WaterEdgeRenderer.willowGeometry`): the frond skirt hangs 0.4 to 0.5 u over the ground (hem above head height by design, `willowHem.test.ts`), so from an oblique aerial it still reads as a dome standing over a dark skirt; fill the underside or let the hem drop where nobody walks (no walker path reads `willowSpots`)
 - [S] (gfx116) Dusk ground cover specks are reduced, not gone (speck pixels 4150 to 3508 in the camp frame): a x1.32 lift took 2738 but printed light-green confetti at noon; the cards are lit by the scene while the terrain has its own tone, so match the card tint to the terrain shader's painted grass instead of scaling by hand
 - [S] (gfx116) The mountain_west gorge cliff wall is still the lightest surface in the night aerial after the 0.62 dim (`/tmp/claude-0/gfx116/f/mountain_west-s7-over-night.png`): cut its albedo further or tint it toward the ground
+
+## Voice 130 (2026-12-23): game feel and clarity
+- Text lint gap: `sim/textLint.test.ts` has no check for subject-verb agreement on a household label ("the Ortizes" is plural) or for a kind id used as a word (`kind.replace('_', ' ')` in a template); a cheap rule would flag `.replace(/_/g, ' ')` inside a template literal that is not `sentenceName` (small, tooling).
+- `sim/guidance.ts:475` and `terrainHazardRisk.ts:167` still build a name from a raw id with `a ${...}`; route them through `sentenceName` and an article helper (small).
+- The weekly-ask log line ("This week: X. It waits on the Supplies tab, on the Season page.") repeats its second sentence every week; vary it or show it once per season (small, strings).
+- Singular "they" for one named person ("Hannah has taken Ben under their wing", "they will begin to die") reads oddly; people have no gender field in the log text, so a name-only phrasing is needed (medium, wording).
+- The chronicle merge for "under their wing" (`chronicleFold.ts`) matches the exact sentence; any rewording must change `WING` there too.

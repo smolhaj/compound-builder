@@ -2894,7 +2894,7 @@ export class HomesteadWorld {
     if (!this.food.group.parent) this._ws.scene.add(this.food.group);
     const shown: ShownPlace[] = [];
     for (const [group, wants] of [[homes, wHome], [stores, wStore]] as const) {
-      // board by board in turn round the buildings, so each has its share (and empties with the rest);
+      // board by board in turn around the buildings, so each has its share (and empties with the rest);
       // within one: the pallets and the freezer, then the boards nearest eye height (≈ 1.2 m) on every unit before the high and low ones
       const lists = group.map(b => (b.group.userData.foodSlots as FoodSlot[]).map(slot => ({ b, slot }))
         .sort((x, y) => +(y.slot.floor || y.slot.freezer) - +(x.slot.floor || x.slot.freezer) || Math.round(Math.abs(x.slot.o[1] - 1.2 * M) / (0.2 * M)) - Math.round(Math.abs(y.slot.o[1] - 1.2 * M) / (0.2 * M))));

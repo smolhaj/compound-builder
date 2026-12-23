@@ -89,7 +89,7 @@ export type BattleEvent =
   | { t: number; kind: 'cover'; unit: string; x: number; z: number; walk?: boolean; near?: { unit: string; r: number; a: number } }
   /**
    * Presentation only (sim/raidDrama.ts): a held beat. `aim`/`fall` slow the playback (`rate` for `secs` of battle time) and the camera cuts to `unit`;
-   * `vigil` / `tend` / `prisoner` / `carry` cut to the people gathered round `unit` (`with`) in the quiet after the fight.
+   * `vigil` / `tend` / `prisoner` / `carry` cut to the people gathered around `unit` (`with`) in the quiet after the fight.
    */
   | { t: number; kind: 'beat'; role: 'aim' | 'fall' | 'vigil' | 'tend' | 'prisoner' | 'carry' | 'question'; unit?: string; with?: string[]; rate?: number; secs?: number }
   /**

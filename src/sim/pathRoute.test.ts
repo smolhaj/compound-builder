@@ -12,7 +12,7 @@ describe('door-to-door routing', () => {
     expect(routeLength(r)).toBeGreaterThan(Math.hypot(8, 3) - 1e-6);
   });
 
-  it('goes round a building, and never through it', () => {
+  it('goes around a building, and never through it', () => {
     const blocked = (x: number, z: number) => x > 3 && x < 5 && z > -2 && z < 2;
     const r = findRoute([0, 0], [8, 0], { blocked })!;
     expect(r).not.toBeNull();

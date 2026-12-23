@@ -226,7 +226,7 @@ export function cornersOf(poly: readonly Pt[], region: Pick<Region, 'contains'>,
   return out;
 }
 
-// ── a wall that goes round what is already built ──
+// ── a wall that goes around what is already built ──
 
 type Box = { x0: number; z0: number; x1: number; z1: number };
 const signedArea = (p: readonly Pt[]): number => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
@@ -276,8 +276,8 @@ export function outlineCuts(poly: readonly Pt[], boxes: readonly Box[], pad = 0.
 }
 
 /**
- * A closed outline made to go round the boxes (building footprints, grown by `pad`) it would otherwise run through. Where the outline crosses a box,
- * the stretch inside it is replaced by a walk round the box's edge: a box whose middle is inside the outline is enclosed (the wall bulges out round
+ * A closed outline made to go around the boxes (building footprints, grown by `pad`) it would otherwise run through. Where the outline crosses a box,
+ * the stretch inside it is replaced by a walk around the box's edge: a box whose middle is inside the outline is enclosed (the wall bulges out round
  * it), one whose middle is outside is left out (the wall bends in round it). Rings and the ring wall use it so a wall never cuts a house in two.
  * Returns the outline unchanged when it clears every box, or when the result would cross itself. Pure (tested).
  */
@@ -316,7 +316,7 @@ export function avoidRects(poly: readonly Pt[], boxes: readonly Box[], pad = 0.5
         let m = i; while (m < n && edgeIn((s0 + m) % n)) m++;
         const from = withX[k], to = withX[(s0 + m) % n];
         out.push(from);
-        // enclose: keep the box on the outline's inside (walk round it with the box on the left for a counter-clockwise outline)
+        // enclose: keep the box on the outline's inside (walk around it with the box on the left for a counter-clockwise outline)
         const walkCcw = enclose === ccwPoly;
         for (const c of boxRoute(b, perimT(b, from), perimT(b, to), walkCcw)) out.push(c);
         i = m;

@@ -203,8 +203,8 @@ export function landMarketDay(s: GameState, day: number): string | null {
   const p = open[Math.floor(r() * open.length)];
   p.forSale = true;
   const n = s.neighbors.find(x => x.id === p.owner);
-  const why = n?.kind === 'old_farmer' ? 'is retiring' : n?.kind === 'widow' ? 'is moving in with her daughter' : 'needs the money';
-  const line = `For sale: ${p.name} — ${n ? n.name[0].toUpperCase() + n.name.slice(1) : 'the owner'} ${why}. ${pluralize(acresOf(p.rect), 'acre')} of ${LAND_NAME[p.kind]}.`;
+  const why = n?.kind === 'old_farmer' ? 'are retiring' : n?.kind === 'widow' ? 'are moving in with their daughter' : 'need the money';
+  const line = `For sale: ${p.name}. ${n ? n.name[0].toUpperCase() + n.name.slice(1) : 'The owner'} ${n ? why : why.replace(/^are /, 'is ').replace('need ', 'needs ').replace('their', 'their')}. ${pluralize(acresOf(p.rect), 'acre')} of ${LAND_NAME[p.kind]}.`;
   log(s, line);
   return line;
 }

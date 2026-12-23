@@ -226,7 +226,7 @@ export interface StayOption {
 export function ownBuildKind(n: number): string | null {
   return (['guest_house', 'cottage', 'timber_cabin', 'log_house'] as const).find(k => HOME_BEDS[k] >= n) ?? null;
 }
-const KIND_NAME: Record<string, string> = { guest_house: 'guest house', cottage: 'cottage', timber_cabin: 'timber cabin', log_house: 'log house', moms_house: 'Mom’s house', modular_home: 'modular home', travel_trailer: 'travel trailer', rv_camper: 'RV' };
+const KIND_NAME: Record<string, string> = { guest_house: 'guest house', cottage: 'cottage', timber_cabin: 'timber cabin', log_house: 'log house', moms_house: 'Mom\'s house', modular_home: 'modular home', travel_trailer: 'travel trailer', rv_camper: 'RV' };
 const kindName = (k: string) => KIND_NAME[k] ?? k.replace(/_/g, ' ');
 
 const purchasable = (kind: string): OrderLine[] => (Object.entries(totalBill(BLUEPRINTS[kind])) as Array<[MaterialId, number]>).filter(([m]) => MATERIALS[m].price !== null).map(([material, qty]) => ({ material, qty }));
@@ -326,7 +326,7 @@ export function stayOptions(s: GameState, e: Pick<Encounter, 'people' | 'extras'
     const waitDays = s.disaster.phase === 'warning' ? 75 : 150;
     out.push({ kind: 'player_build', label: 'You build them a place first', off: null,
       line: `Your materials and crew · they wait up to ${pluralize(waitDays, 'day')} in town · they come anyway if it hits first`,
-      tip: `Stake a guest house, a cottage or Mom’s house (Build → Home & work) and the family builds it from the stockpile. They are tagged as waiting for it, move in the day it is finished, and give up and make other plans if it takes too long. If the heat comes first, they come anyway and take whatever room there is.` });
+      tip: `Stake a guest house, a cottage or Mom's house (Build → Home & work) and the family builds it from the stockpile. They are tagged as waiting for it, move in the day it is finished, and give up and make other plans if it takes too long. If the heat comes first, they come anyway and take whatever room there is.` });
   }
 
   // 6. a tent
@@ -400,7 +400,7 @@ function stakeFor(s: GameState, kind: string, ids: string[], stay: StayKind): St
   const st: Structure = { id: `s${s.nextId++}`, kind, x: spot.x, z: spot.z, rot: spot.rot, stage: 0, done: 0, supplied: false, finishedAt: null };
   st.joiner = { ids, kind: stay, spotted: false };
   s.structures.push(st);
-  log(s, `Staked out a ${kindName(kind)} for ${ids.map(i => s.people.find(p => p.id === i)?.first ?? '').filter(Boolean).join(' and ')}.`);
+  log(s, `Staked out ${/^[A-Z]/.test(kindName(kind)) ? "" : "the "}${kindName(kind)} for ${ids.map(i => s.people.find(p => p.id === i)?.first ?? '').filter(Boolean).join(' and ')}.`);
   applyForPermit(s, st);
   joinersOf(s).stays.push({ ids, kind: stay, structure: st.id, day: dayIndex(s.clock.t) });
   return st;

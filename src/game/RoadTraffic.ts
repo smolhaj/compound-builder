@@ -421,7 +421,7 @@ export class RoadTraffic {
   }
   private _lastUsed = new Map<Kind, number>();
 
-  /** A moving car goes round a dead one in its lane. */
+  /** A moving car goes around a dead one in its lane. */
   private _swerve(z: number, lat: number): number {
     if (Math.abs(lat) > 0.3) return 0;
     for (const c of this._stalled) {

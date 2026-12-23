@@ -3,7 +3,7 @@
  * where the pad meets the hill a wall holds the cut (ground above the pad: the face looks into the pad) or the fill (ground below it: the face looks
  * out). This module is the pure plan of that wall, from the pad's rectangle and the natural ground: where it runs, how high it stands at every point,
  * where a stair is set through it, and the flat apron that is left round a graded building so a stair has room. The same plan is drawn by
- * game/terrain/RetainWalls.ts, walked round by the people (game/HomesteadWorld `hard`) and read by the sim (sim/retaining.ts: mud, slumps, raiders).
+ * game/terrain/RetainWalls.ts, walked around by the people (game/HomesteadWorld `hard`) and read by the sim (sim/retaining.ts: mud, slumps, raiders).
  * No state: the wall is a function of the pad and the land, so no save change. Lengths in world units (1 u = 6 m).
  */
 

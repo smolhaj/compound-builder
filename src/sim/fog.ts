@@ -252,7 +252,7 @@ export function fogForecast(seed: number, doy: number, region: RegionId, place: 
   if (d.valley >= 0.4) {
     const where = dawn.inFog ? `the camp will be in it (sight ${lengthText(Math.round(dawn.sightM / 10) * 10)} at first light)` : `down to ${lengthText(Math.max(0, Math.round(dawn.belowCampM)))} below the camp`;
     return d.inversion
-      ? `Forecast: a winter inversion sets in tonight. Valley fog ${where}; it will not burn off tomorrow.`
+      ? `Forecast: a winter inversion sets in tonight. Valley fog by dawn, ${where}; it will not burn off tomorrow.`
       : `Forecast: valley fog by dawn, ${where}; it should lift about ${lift}:00.`;
   }
   return d.drizzle >= 0.5 ? 'Forecast: low cloud and drizzle tomorrow; the ridges will be in cloud.' : 'Forecast: a gray, overcast day tomorrow; solar will be poor.';

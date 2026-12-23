@@ -17,7 +17,7 @@ import { pluralize } from './words';
 /** Homes the advice may pick, in the order they are listed (a guest house and Mom's house only once the family has a home). */
 const FIRST_HOMES = ['modular_home', 'cottage', 'timber_cabin', 'log_house'] as const;
 const MORE_HOMES = ['guest_house', 'modular_home', 'cottage', 'moms_house', 'timber_cabin', 'log_house'] as const;
-const NAME: Record<string, string> = { modular_home: 'modular home', guest_house: 'guest house', cottage: 'cottage', moms_house: 'Mom’s house', timber_cabin: 'timber cabin', log_house: 'log house' };
+const NAME: Record<string, string> = { modular_home: 'modular home', guest_house: 'guest house', cottage: 'cottage', moms_house: 'Mom\'s house', timber_cabin: 'timber cabin', log_house: 'log house' };
 
 export interface HomeAdvice {
   kind: string;

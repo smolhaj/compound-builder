@@ -6,9 +6,10 @@
  *    which holds only with a drainage channel near it;
  *  - a tall wall with no channel can let go in the thaw and in a rain storm (`slumpDay`): the pad is mud again until the family restacks it (a quarter of the
  *    pallets the wall cost, after a few days, as the stone comes);
- *  - people walk round it to its stairs (game/HomesteadWorld `hard`), and a raid has to get over the tall ones (`wallHoldSeconds`, a few seconds each, at most two).
+ *  - people walk around it to its stairs (game/HomesteadWorld `hard`), and a raid has to get over the tall ones (`wallHoldSeconds`, a few seconds each, at most two).
  * Pure; the plan is a function of the lot and the structures, so there is no new state but one optional day on the structure.
  */
+import { sentenceName } from './kindName';
 import { siteLot } from './lotListing';
 import { KIT, footprint } from '../game/buildkit/kit';
 import { BLUEPRINTS } from './blueprints';
@@ -119,7 +120,7 @@ export const slumped = (s: GameState): Array<{ st: Structure; w: WallInfo }> => 
 /** Pallets to restack a fallen wall. */
 export const restackPallets = (w: WallInfo): number => Math.max(1, Math.ceil(w.pallets * WALL.RESTACK_SHARE));
 
-const label = (k: string) => k.replace(/_/g, ' ');
+const label = sentenceName;
 
 /**
  * Once a day: a tall wall with no drainage channel behind it may let go in the thaw (days 60-150) or on a day of rain storm, more likely the taller it

@@ -21,7 +21,7 @@ import type { GameState } from './state';
 import type { Person } from './family';
 
 export type QuartersRole = 'sickbay' | 'guards';
-export const ROLE_NAME: Record<QuartersRole, string> = { sickbay: 'Sick bay', guards: 'Guards’ quarters' };
+export const ROLE_NAME: Record<QuartersRole, string> = { sickbay: 'Sick bay', guards: 'Guards\' quarters' };
 export const ROLE_HINT: Record<QuartersRole, string> = {
   sickbay: 'The sick are housed here when the family keeps them apart; illness spreads from here slowly.',
   guards: 'The people who live here are the watch. Near the gate or in a tower they are up faster in a raid.',

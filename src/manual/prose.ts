@@ -539,7 +539,7 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
-A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes round again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
+A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes around again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
 
 ### Habits and household stories
 
@@ -571,7 +571,7 @@ What happens, and what it needs:
 - **Frostbite** needs warming up fast, or fingertips are lost.
 - **A toothache** left past a week becomes an abscess. Antibiotics settle it for a while; pulling the tooth ends it (a dental kit, or pliers if you must).
 - **Dysentery** comes from bad water and a house without soap: days of cramps and fever, deadly to the little and the old if they dry out. Rehydration salts help, and it spreads.
-- **Flu** goes round a house in winter, and the weak get pneumonia.
+- **Flu** goes around a house in winter, and the weak get pneumonia.
 - **Childbirth** is safer with a medic and a birthing kit, and safest at a hospital. Plan for weeks of recovery afterward.
 
 Antibiotics are the scarce item once the pharmacy shuts. The **Spend antibiotics on** switch decides whether they go to every infection or only to serious cases (the very young, the old, deep infections), which is the default and saves them for when it counts. When flu or dysentery starts to go round, press **Keep the sick apart** to separate them from the rest of the house; a clinic bay does this best. While the county hospital and the banks still work, a very bad case (a deep infection, a broken hip, severe dysentery) goes there for $3,500 if you have the cash.

@@ -370,7 +370,7 @@ export function addFitWork(s: GameState, f: Fitting, hours: number, mechanic: nu
   if (f.done >= f.hours) {
     f.finishedAt = s.clock.t;
     const st = s.structures.find(x => x.id === f.building);
-    log(s, `The ${st?.kind.replace('_', ' ') ?? 'building'} is ${f.kind === 'plumb' ? 'plumbed: water on tap' : 'wired: lights on'}.`);
+    log(s, `The ${st ? sentenceName(st.kind) : 'building'} is ${f.kind === 'plumb' ? 'plumbed: water on tap' : 'wired: lights on'}.`);
   }
 }
 
@@ -611,6 +611,6 @@ export function replaceFried(s: GameState, id: string): string | null {
   if (s.stock.hardware < 1) return 'needs a hardware kit';
   s.stock[spare]--; s.stock.hardware--;
   s.utilities.fried = s.utilities.fried.filter(x => x !== id);
-  log(s, `New ${spare} in: the ${st.kind.replace('_', ' ')} runs again.`);
+  log(s, `New ${spare} in: the ${sentenceName(st.kind)} runs again.`);
   return null;
 }

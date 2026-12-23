@@ -22,7 +22,7 @@
  *              pulling the tooth ends it (dental kit; pliers if you must).
  *  Dysentery   bad water and a house without soap: days of flux, deadly to the
  *              little and the old if they dry out; rehydration salts; spreads.
- *  Flu         goes round a house in the winter, from the gate, the market, a
+ *  Flu         goes around a house in the winter, from the gate, the market, a
  *              scavenging run: the sick can be kept apart (quarantine), at a
  *              price; the weak get pneumonia.
  *  Childbirth  a pregnancy runs nine months; the delivery is safer with a
@@ -366,7 +366,7 @@ function course(x: Ctx): boolean {
           c.care = hand ? 'toothache: a pull is best done now' : 'toothache: turning to an abscess; needs the tooth out';
           if (hand && !c.tried) {
             c.tried = true; if (dkit) s.stock.dental_kit -= 1; practiceIt(1);
-            if (r() < MD.PULL + MD.PULL_SKILL * care.skill) { h.sev = 0; out.push(`${care.medic?.first ?? 'Someone'} pulled ${nameOf}'s bad tooth before it could turn${dkit ? '' : ' with pliers'}.`); }
+            if (r() < MD.PULL + MD.PULL_SKILL * care.skill) { h.sev = 0; out.push(`${care.medic?.first ?? 'Someone'} pulled ${nameOf}'s bad tooth${dkit ? '' : ' with pliers'} before it could turn.`); }
             else { c.day -= 3; h.sev += 8; out.push(`${care.medic?.first ?? 'Someone'} tried to pull ${nameOf}'s tooth and it broke off. It will not wait long now.`); }
           }
         }
@@ -392,7 +392,7 @@ function course(x: Ctx): boolean {
       if (c.abx !== undefined && day - c.abx < 5) heal += 4;
       h.sev = Math.max(0, h.sev + (fluids === 0 ? 2.5 : -heal));
       if (fluids < 0.5 && (little || harsh(s) && n.health < 60) && h.sev >= 65 && r() < (harsh(s) ? 0.09 : 0.05)) return die('dehydration');
-      // it goes round a house without soap and clean water
+      // it goes around a house without soap and clean water
       if (!hygieneOk(s) || !s.utilities.report || s.utilities.report.shortL > 0) spread(x, 0.03);
       else spread(x, 0.01);
       if (h.sev <= 0) out.push(`${nameOf} is over the dysentery.`);

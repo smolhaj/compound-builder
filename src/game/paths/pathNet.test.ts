@@ -240,7 +240,7 @@ describe('the self-sufficient interior and the family on the paths', () => {
     }
   });
 
-  it('a walk goes round the cars standing in the yard', () => {
+  it('a walk goes around the cars standing in the yard', () => {
     const g = full();
     const car = { x: 48, z: 38, rot: 0, hw: 0.17, hl: 0.46 };
     const n = planned(g, [car]);

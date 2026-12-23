@@ -2,7 +2,7 @@
  * Rings within the compound (docs/DECISIONS.md, "Rings within the compound"):
  * defense in depth, a la Minas Tirith. The outer ring is the Fortify ring; each
  * ring inside it has its own wall, its own gate (on the far side from the one
- * outside it, so a crew has to walk round) and its own towers. On a slope the
+ * outside it, so a crew has to walk around) and its own towers. On a slope the
  * rings follow the contour, each higher up the hill; on level ground they are
  * the outer outline stepped in. Pure (tested).
  *
@@ -62,7 +62,7 @@ export interface RingOptions {
   count: number;
   /** What the inner rings are built of. */
   wall: PerimeterKind;
-  /** Gates on opposite sides ring by ring (a crew has to walk round) or all on the road side. */
+  /** Gates on opposite sides ring by ring (a crew has to walk around) or all on the road side. */
   gates: RingGates;
   /** Towers on each inner ring. */
   towers: number;

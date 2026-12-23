@@ -1039,7 +1039,7 @@ export function resolve(s: GameState, stance: Stance): Outcome {
       if (scoutPlan === 'drive_off') {
         const cal = (Object.keys(s.armory.ammo) as Array<keyof typeof s.armory.ammo>).sort((a, b) => (s.armory.ammo[b] ?? 0) - (s.armory.ammo[a] ?? 0))[0];
         if (cal && (s.armory.ammo[cal] ?? 0) >= 6) { s.armory.ammo[cal] = (s.armory.ammo[cal] ?? 0) - 6; lines.push('Six rounds over their heads. The scouts ran.'); } else lines.push('You shouted and waved. The scouts ran.');
-        if (r() < driveOffDeters(sc)) { title = 'They thought better of it'; text = 'A shot over the ridge and two men running. The crew behind them turned round in the road.'; tone = 'good'; skipFight = true; g.respect = Math.min(1, (g.respect ?? 0) + 0.15); }
+        if (r() < driveOffDeters(sc)) { title = 'They thought better of it'; text = 'A shot over the ridge and two men running. The crew behind them turned around in the road.'; tone = 'good'; skipFight = true; g.respect = Math.min(1, (g.respect ?? 0) + 0.15); }
       } else if (scoutPlan === 'capture') {
         if (r() < captureOdds(sc)) {
           (g.prisoners ??= []).push({ id: `pr${s.nextId++}`, name: raiderName(s.seed + e.day), since: e.day, sev: Math.round(r() * 12), talked: false, trust: 10 });
@@ -1139,7 +1139,7 @@ export function resolve(s: GameState, stance: Stance): Outcome {
       // a crew up inside the wall (tunnelers), or one that finds a hatch outside it (an underground passage's way in): no wall to get over
       // first contact (sim/deterrence.ts): guards, dogs, cameras, the wall and towers can turn the crew back before a shot
       if (!e.dig && !e.insiderHelp && !talkAmbush && r() < turnBackChance(deter, e, angry)) {
-        title = 'They thought better of it'; tone = 'good'; text = `They looked the place over from the road${deterAll?.lines.length ? `: ${deterAll.lines.join(', ')}` : ''}, and the crew turned round. No shot was fired.`;
+        title = 'They thought better of it'; tone = 'good'; text = `They looked the place over from the road${deterAll?.lines.length ? `: ${deterAll.lines.join(', ')}` : ''}, and the crew turned around. No shot was fired.`;
         g.respect = Math.min(1, (g.respect ?? 0) + 0.12); g.next = Math.max(g.next, e.day + Math.round(12 + 30 * g.respect)); g.raidsHeld++;
         skipFight = true;
       }

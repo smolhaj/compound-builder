@@ -130,7 +130,7 @@ describe('the fortress ring in each shape keeps the whole system', () => {
   });
 });
 
-describe('a wall that goes round what is already built (avoidRects)', () => {
+describe('a wall that goes around what is already built (avoidRects)', () => {
   const sq = (): Pt[] => [[0, 0], [20, 0], [20, 20], [0, 20]];
   const inside = (poly: readonly Pt[], b: { x0: number; z0: number; x1: number; z1: number }) => [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]].every(([x, z]) => pointInPolygon(poly, x, z));
   const clear = (poly: readonly Pt[], b: { x0: number; z0: number; x1: number; z1: number }) => [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1], [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]].every(([x, z]) => !pointInPolygon(poly, x, z));

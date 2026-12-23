@@ -238,7 +238,7 @@ export function planNetwork(game: GameState, ex: PathExtras, world: NetWorld, ca
     let cells = cache.routes.get(key);
     if (cells === undefined) {
       cells = findCells(a, b, { blocked: world.blocked, cost, solid: world.wall });
-      // a walk that has to go round a wall to its gate or a cliff to its stair is farther off its own line than the default search wanders
+      // a walk that has to go around a wall to its gate or a cliff to its stair is farther off its own line than the default search wanders
       if (!cells) cells = findCells(a, b, { blocked: world.blocked, cost, margin: 24, solid: world.wall });
       cache.routes.set(key, cells);
     }

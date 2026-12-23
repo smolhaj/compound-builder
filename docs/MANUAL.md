@@ -1123,7 +1123,7 @@ Prices are at the start of a game on Standard.
 | Gate intercom and camera | a weatherproof intercom with a camera on the gate post: you see and speak to whoever is at the gate before it opens (needs power) | $1,800 | Buy as much as the plans need. |
 | Caged gate motor | a sliding-gate motor inside a welded steel cage with anti-lift brackets, so it cannot be lifted off its rack (needs power to run; a manual release opens the gate by hand without it) | $3,500 | Buy as much as the plans need. |
 | Double gate (vehicle sally port) | a second gate and two steel side walls inside the first: the outer gate shuts behind a vehicle before the inner one opens, so it is never exposed to the road with a gate open | $16,000 | Buy as much as the plans need. |
-| Steel bollards | a row of steel posts set in concrete across the gate and the approach: a truck cannot run the wall or the gate at speed (it does nothing against a charge, and a man walks round it) | $4,500 | Buy as much as the plans need. |
+| Steel bollards | a row of steel posts set in concrete across the gate and the approach: a truck cannot run the wall or the gate at speed (it does nothing against a charge, and a man walks around it) | $4,500 | Buy as much as the plans need. |
 | Illumination flares | a box of six hand-launched flares: one turns a dark yard into a lit one for half a minute, for both sides | $90 | Buy as much as the plans need. |
 | Ring mount & machine gun | a pintle ring on a pedestal with a registered belt-fed 7.62 machine gun and a feed tray | $9,500 | One is enough. Never added by "everything": a weapon system; choose it on purpose. |
 | Remote turret head | a gyro-stabilized remote weapon station: gun cradle, servos, optics and a controller (needs power and cameras) | $26,000 | One is enough. Never added by "everything": a weapon system; choose it on purpose. |
@@ -1794,7 +1794,7 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
-A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes round again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
+A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes around again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
 
 ### Habits and household stories
 
@@ -1826,7 +1826,7 @@ What happens, and what it needs:
 - **Frostbite** needs warming up fast, or fingertips are lost.
 - **A toothache** left past a week becomes an abscess. Antibiotics settle it for a while; pulling the tooth ends it (a dental kit, or pliers if you must).
 - **Dysentery** comes from bad water and a house without soap: days of cramps and fever, deadly to the little and the old if they dry out. Rehydration salts help, and it spreads.
-- **Flu** goes round a house in winter, and the weak get pneumonia.
+- **Flu** goes around a house in winter, and the weak get pneumonia.
 - **Childbirth** is safer with a medic and a birthing kit, and safest at a hospital. Plan for weeks of recovery afterward.
 
 Antibiotics are the scarce item once the pharmacy shuts. The **Spend antibiotics on** switch decides whether they go to every infection or only to serious cases (the very young, the old, deep infections), which is the default and saves them for when it counts. When flu or dysentery starts to go round, press **Keep the sick apart** to separate them from the rest of the house; a clinic bay does this best. While the county hospital and the banks still work, a very bad case (a deep infection, a broken hip, severe dysentery) goes there for $3,500 if you have the cash.
@@ -2285,7 +2285,7 @@ The raid choices. Defending is a fight; the others try to end it first. A small 
 | Choice | What it does |
 | --- | --- |
 | Hide | Lights out, everyone underground or into the timber. They may never know you're here, or they may take what they find. |
-| Take cover and send for help | Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets round that this place gives way. |
+| Take cover and send for help | Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets around that this place gives way. |
 | Parley | Talk at the gate. A good negotiator can send them off with little. |
 | Warn off | Show the walls and the rifles. Opportunists turn around; some don't. |
 | Defend | Hold the line. Walls, fighters, the armory and allies on the radio decide it. |
@@ -2334,10 +2334,10 @@ A crew sends a man forward to ask for something.
 
 | Choice | What it does |
 | --- | --- |
-| Let them pass | They ask only for the road. Open the gate and let them by: no cost, no fight; word gets round that you let a crew through. |
+| Let them pass | They ask only for the road. Open the gate and let them by: no cost, no fight; word gets around that you let a crew through. |
 | Bluff: we are ready | Tell the man under the flag how many guns are behind the wall. Your best talker and a hard-looking place make them back off; if he calls it, the crew is angrier. |
 | Shoot the envoy | A man under a white flag. It costs humanity, takes one off the crew and almost always enrages the rest; a few run. |
-| Pay what they ask | Hand the man under the white flag exactly what he asked for. Nobody is hurt; word gets round that this place pays. |
+| Pay what they ask | Hand the man under the white flag exactly what he asked for. Nobody is hurt; word gets around that this place pays. |
 
 ### Terms at a parley
 
@@ -2379,7 +2379,7 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A barn raising | Summer, if a neighbor is home; most often on plains and in the Midwest. | Send two people and a dish (2 canned), send lumber too (2 lumber, 2 canned, a plate of food back), wish them well, or stay home. A neighbor remembers it later. |
 | Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road. |
 | A swarm in the orchard | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
-| A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes round), or let her wander. A neighbor remembers it later. |
+| A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes around), or let her wander. A neighbor remembers it later. |
 | A thin cat in the barn | Any season, Standard only, while the place keeps fewer than four cats. | Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off. |
 | A pet that is suffering | Standard only, after five days of a dog or a cat (not old) badly sick or hurt. | Let it go (a vet's bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier). |
 | A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck. |
