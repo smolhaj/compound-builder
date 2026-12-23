@@ -180,7 +180,7 @@ varying float vGcSnow;
 const FRAG_MAP = /* glsl */`
 vec4 gcTex = texture2D(uGcAtlas, vGcUv, -0.5);
 if (gcTex.a < 0.5) discard;
-vec3 gcCol = vGcTint * (0.22 + 1.0 * gcTex.r);
+vec3 gcCol = vGcTint * (0.36 + 0.86 * gcTex.r);   // (gfx116: the base was 0.22, so a tuft's dark lower blades printed 2.3 times darker than the lawn at dusk, black specks all over the ground round the camp: the floor is lifted, the top of the blade is as bright as before)
 if (vGcFlag > 0.5) {
   float pm = smoothstep(0.55, 0.85, gcTex.g);
   float ctr = smoothstep(0.35, 0.5, gcTex.g) * (1.0 - pm);

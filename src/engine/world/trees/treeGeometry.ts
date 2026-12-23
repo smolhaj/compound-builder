@@ -1326,7 +1326,7 @@ export function buildDesertScrub(seed: number, cards = true): THREE.BufferGeomet
   let x = 0.3, y = 0.035, z = -0.1;
   for (let i = 0; i < 5; i++) {
     const g = new THREE.SphereGeometry(1, 7, 5).scale(0.05, 0.062, 0.017).rotateZ((rng() - 0.5) * 1.1).rotateY(rng() * 3).translate(x, y, z);
-    parts.push(finalize(g, 1, new THREE.Vector3(x, y, z), () => [0.6, 0.92, 0.72]));
+    parts.push(finalize(g, 1, new THREE.Vector3(x, y, z), () => [0.46, 0.7, 0.62]));   // (gfx116: 0.6 / 0.92 / 0.72 under a sage palette tint read as a lime lobe, the brightest thing in a desert scrub clump)
     x += (rng() - 0.5) * 0.07; z += (rng() - 0.5) * 0.07; y += 0.03 + rng() * 0.03;
     if (y > 0.18) { y = 0.04 + rng() * 0.03; x += (rng() - 0.5) * 0.1; }
   }
