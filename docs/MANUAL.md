@@ -434,7 +434,7 @@ The **Food** chip colors:
 
 ### The bottom bar and the panels
 
-The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Each panel opens from the right (Build and Projects from the left) and only one is open at a time.
+The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Every panel opens at the right edge (the What to do now card stays at the left) and only one is open at a time.
 
 <!-- gen:drawers -->
 | Panel | Key | Bar group | What is in it | Pages |
@@ -801,11 +801,11 @@ A neighbor in a bad way may offer to sell. When a household next door has a burn
 ### How the family lives
 
 <!-- gen:lifestyles -->
-| Way of living | Starting money | What it means |
+| Way of living | Money to spend | What it means |
 | --- | --- | --- |
-| Weekend getaway | $450,000 | They keep the town house and both jobs and drive up Friday night to Sunday afternoon, on holidays and on vacations. The place stands empty the rest of the week. When the warning signs grow, they decide whether to move in for good. |
-| Full-time, with jobs | $800,000 | They sold the town house and live on the place. Both still work in town on weekdays. |
-| Financially independent | $1,400,000, plus $45,000 a year | No nine-to-five: they live on the place full time on savings and investment income. |
+| Weekend getaway | $400,000 to $750,000 | They keep the town house and both jobs and drive up Friday night to Sunday afternoon, on holidays and on vacations. The place stands empty the rest of the week. When the warning signs grow, they decide whether to move in for good. |
+| Full-time, with jobs | $450,000 to $1,100,000 | They sold the town house and live on the place. Both still work in town on weekdays. |
+| Financially independent | $1,000,000 to $2,000,000, plus investment income | No nine-to-five: they live on the place full time on savings and investment income. |
 <!-- /gen:lifestyles -->
 
 ### Their outlook (optional)
