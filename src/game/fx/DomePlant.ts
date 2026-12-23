@@ -253,7 +253,10 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   const rOf = (o: { r: number; tint?: string }) => o.tint === 'grow' ? o.r : Math.min(o.r, WINDOW_POOL_MAX);
   if (lampList.length && !look.dark) {
     const n = lampList.length, ng = glows.length;
-    const headGeo = new THREE.BoxGeometry(0.06, 0.044, 0.06), heads = new THREE.InstancedMesh(headGeo, kitMaterial('lamp'), n);
+    const headGeo = new THREE.BoxGeometry(0.06, 0.044, 0.06), lampMat = kitMaterial('lamp') as THREE.MeshStandardMaterial, headMat = lampMat.clone(), heads = new THREE.InstancedMesh(headGeo, headMat, n);
+    // (the dome's own lens: the shared lamp material keeps a 0.18 day glow that still printed as a bright tan block at eye level under the glass; this clone takes the shared night-driven glow less its day floor, so it is a dark lens by day and the same lit lens at night)
+    heads.onBeforeRender = () => { headMat.emissiveIntensity = Math.max(0.02, lampMat.emissiveIntensity - 0.16); };
+    owned.push(headMat);
     const poolGeo = new THREE.CircleGeometry(0.55, 20); poolGeo.rotateX(-Math.PI / 2);
     const pools = new THREE.InstancedMesh(poolGeo, kitMaterial('spill_electric'), n + ng);
     const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), q0 = new THREE.Quaternion(), pos = new THREE.Vector3();

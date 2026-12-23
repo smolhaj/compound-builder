@@ -227,7 +227,7 @@ import { apronSpan, insideLane, onApron, portCycleSeconds, vehicleTail, type Por
 /** Clear ground round a dome's shell and apron (world units: 2 = 40 ft). */
 const KILL_ZONE = 2.0;
 import { guardCount } from '../sim/guards';
-import { makeLinkFixtures, linksKey, type LinkFixtureInput, type LinkFixtures } from './fx/DomeLinks';
+import { makeLinkFixtures, linkRunInside, linksKey, type LinkFixtureInput, type LinkFixtures } from './fx/DomeLinks';
 import { domeFrom, domesOf as standingDomes } from '../sim/dome/standing';
 import { campClashesDome, type CampDome } from './fx/campInDome';
 import { linkState, linksOf } from '../sim/dome/linkGraph';
@@ -777,6 +777,9 @@ export class HomesteadWorld {
   /** The dome shells and which run joins which two domes, for the walk between linked domes (people take the covered way: `_viaDomeLink`). */
   private _linkShells: Array<{ id: string; x: number; z: number; r: number }> = [];
   private _linkEnds = new Map<string, [string, string]>();
+  /** The runs that are dome links: a link walkway is drawn right up to its airlock module's outer door, not trimmed a margin clear of the shell like a wall or a drain. */
+  private _linkRunIds = new Set<string>();
+  private _linkInside: (x: number, z: number) => boolean = () => false;
   /** Put the finished dome links into the corridor net, so a walk from one dome to its linked partner goes through the tunnel or walkway. */
   private _syncLinkRoutes(game: GameState, domes: ReturnType<typeof standingDomes>): void {
     this._linkShells = domes.map(d => ({ id: d.id, x: d.x, z: d.z, r: d.r }));
@@ -807,6 +810,8 @@ export class HomesteadWorld {
   /** The link airlocks, vent stacks and buried sleeves of the dome links (game/fx/DomeLinks), redrawn when a link is built or changes state. */
   private _syncLinks(game: GameState): void {
     const ls = linksOf(game);
+    this._linkRunIds = new Set(ls.map(l => l.runId));
+    this._linkInside = linkRunInside(standingDomes(game));
     if (!ls.length && !this._links) return;
     const domes = standingDomes(game), ins: LinkFixtureInput[] = ls.map(link => ({
       link, state: linkState(game, link),
@@ -1898,7 +1903,7 @@ export class HomesteadWorld {
     for (const r of runs) {
       // old posts lean and rails sag (atmosphere/aging): rebuilt as the lean steps
       const lean = LEANS.has(r.kind) && r.finishedAt !== null ? Math.round(fenceLean((t - r.finishedAt) / 365) * 10) / 10 : 0;
-      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${this._moatCaps.get(r.id)?.map(Number).join('') ?? ''}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
+      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${this._linkRunIds.has(r.id) ? 'L' : ''}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${this._moatCaps.get(r.id)?.map(Number).join('') ?? ''}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
       const cur = this._runGroups.get(r.id);
       if (cur?.key === key) continue;
       if (cur) { this._root.remove(cur.group); cur.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
@@ -1907,7 +1912,7 @@ export class HomesteadWorld {
       const rg = r.kind === 'moat' ? { ...r, gates: openGates(r) } : r;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
+        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => (this._linkRunIds.has(r.id) ? this._linkInside(x, z) : this.onDome(x, z, 0.6)) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
