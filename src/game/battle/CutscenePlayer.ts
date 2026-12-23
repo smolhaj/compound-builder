@@ -236,6 +236,7 @@ export class CutscenePlayer {
       this._road = { x: rx / l, z: rz / l };
     }
     this._dir.night = lightLabel(hourAfter(plan, loc.game)) === 'Night'; this._dir.variant = loc.segment.scene; this._dir.sealed = !!b.sealed;
+    { const gs = this.d.gates?.stage() ?? null; this._dir.gate = gs?.kind === 'wall' ? gs : null; }
     let shot;
     if (battle.playing !== this._wasPlaying) { this._wasPlaying = battle.playing; this._dir.shot = null; this._lastKind = ''; }
     const inner = battle.playing ? (interiorShot(battle.battle?.invasion, battle.time, ground, this._boxes, this._focusOf(battle), this._doorBeats(battle), this._crewOf(battle), battle.actors().filter(a => !a.gone).map(a => ({ x: a.x, y: ground(a.x, a.z) + a.y + 0.14, z: a.z }))) ?? breachShot(battle.battle?.invasion, battle.time, ground, this._boxes)) : null;

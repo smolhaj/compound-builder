@@ -51,7 +51,7 @@ const SEP = 0.09;
 export interface Pt { x: number; z: number }
 export interface Clip { unit: string; t: number; from: Pt; to: Pt }
 
-interface K { topAt?: number; id: string; x: number; z: number; tx: number; tz: number; speed: number; wound: number; dead: boolean; frozen: boolean; carriedBy?: string; y: number; ty: number; queue: Array<{ x: number; z: number; kind: 'move' | 'cover' | 'hide'; walk?: boolean; how?: string; ty?: number } | { flee: BattleEvent }> ; fleeing: boolean; moved: boolean; heldFor?: object; settleAt?: number; lastKind?: string; /** The foot of the ladder he is up (he goes back down it before going anywhere else). */ foot?: Pt; /** Where he is finally going (the end of the chain of legs). */ dest?: Pt }
+interface K { topAt?: number; id: string; x: number; z: number; tx: number; tz: number; speed: number; wound: number; dead: boolean; frozen: boolean; carriedBy?: string; y: number; ty: number; queue: Array<{ x: number; z: number; kind: 'move' | 'cover' | 'hide'; walk?: boolean; how?: string; ty?: number } | { flee: BattleEvent }> ; fleeing: boolean; moved: boolean; heldFor?: object; settleAt?: number; lastKind?: string; /** The foot of the ladder he is up (he goes back down it before going anywhere else). */ foot?: Pt; /** The ladder's head, in front of the platform's edge (defenders on a step): crossed at full height, up and down. */ top?: Pt; /** Where he is finally going (the end of the chain of legs). */ dest?: Pt }
 
 /** How long a raider stays on the top rungs of a ladder (battle seconds) before he comes back down. */
 const TOP_HOLD = 0.5;
@@ -565,9 +565,9 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
   const side = new Map(b.units.map(u => [u.id, u.side]));
 
   /** Send a unit toward (x, z): straight when that is clear, else through the openings. */
-  const lifts: Array<{ e: Extract<BattleEvent, { kind: 'lift' | 'hostage' }>; v: K; c: K; until: number }> = [];
+  const lifts: Array<{ e: Extract<BattleEvent, { kind: 'lift' | 'hostage' | 'taken' }>; v: K; c: K; until: number }> = [];
   const pending: Array<{ at: number; k: K; x: number; z: number; kind: 'move' | 'cover' | 'hide'; walk?: boolean; y?: number; how?: string }> = [];
-  const issue = (k: K, t: number, x: number, z: number, kind: 'move' | 'cover' | 'hide', walk: boolean | undefined, y?: number, how?: string, vias?: Pt[]) => {
+  const issue = (k: K, t: number, x: number, z: number, kind: 'move' | 'cover' | 'hide', walk: boolean | undefined, y?: number, how?: string, vias?: Pt[], head?: { up?: Pt; down?: Pt }) => {
     k.queue = []; k.heldFor = undefined; k.settleAt = undefined; k.lastKind = kind; k.ty = kind === 'move' ? (y ?? 0) : 0;
     if (!o.route) { k.tx = x; k.tz = z; if (walk) k.speed = WALK; out.push({ t: r2(t), kind, unit: k.id, x, z, ...(walk ? { walk: true } : {}), ...(y ? { y } : {}), ...(how ? { how } : {}) } as BattleEvent); return; }
     if (walk) k.speed = WALK;
@@ -604,6 +604,11 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
       if (Math.hypot(last.x - prev.x, last.z - prev.z) > 1 && Math.hypot(foot.x - last.x, foot.z - last.z) < 0.8) path = [...path.slice(0, -1), { x: r2(foot.x), z: r2(foot.z) }, last];
     }
     if (path) path = splitAtTimed(w, here, path);
+    // a platform's edge is crossed at full height, at the ladder's head: out to it before the way down, and up to it before the last step onto the planks
+    const high = new Map<Pt, number>();
+    if (path && head?.down && k.y > 0.04) { const p = { x: r2(head.down.x), z: r2(head.down.z) }; high.set(p, r2(k.y)); path = [p, ...path]; }
+    if (path && path.length && head?.up && y && y > 0.05) { const p = { x: r2(head.up.x), z: r2(head.up.z) }; high.set(p, y); path = [...path.slice(0, -1), p, path[path.length - 1]]; }
+    const yAt = (p: Pt, last: boolean): number => (kind !== 'move' && last ? 0 : high.get(p) ?? (last ? y ?? 0 : 0));
     if (!path) {
       // shut doors in the way: wait where he stands until the first one that gives a way opens, then go
       const opens = [...new Set(w.barriers.map(b2 => b2.openAt).filter(a => a > t))].sort((p, q) => p - q);
@@ -621,14 +626,33 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
     if (shutNow(w, here, path[0], t, speed)) {
       k.tx = k.x; k.tz = k.z;
       out.push({ t: r2(t), kind: 'move', unit: k.id, x: r2(k.x), z: r2(k.z) });
-      k.queue = path.map((p, i) => ({ x: p.x, z: p.z, kind: i === path.length - 1 ? kind : 'move' as const, walk, how: i === path.length - 1 ? how : undefined, ty: i === path.length - 1 && kind === 'move' ? y ?? 0 : 0 }));
+      k.queue = path.map((p, i) => ({ x: p.x, z: p.z, kind: i === path.length - 1 ? kind : 'move' as const, walk, how: i === path.length - 1 ? how : undefined, ty: yAt(p, i === path.length - 1) }));
       return;
     }
     path.forEach((p, i) => {
       const last = i === path.length - 1;
-      if (i === 0) { k.tx = p.x; k.tz = p.z; k.ty = last && kind === 'move' ? y ?? 0 : 0; out.push({ t: r2(t), kind: last ? kind : 'move', unit: k.id, x: r2(p.x), z: r2(p.z), ...(walk ? { walk: true } : {}), ...(last && y ? { y } : {}), ...(last && how ? { how } : {}) } as BattleEvent); }
-      else k.queue.push({ x: p.x, z: p.z, kind: last ? kind : 'move', walk, how: last ? how : undefined, ty: last && kind === 'move' ? y ?? 0 : 0 });
+      if (i === 0) { k.tx = p.x; k.tz = p.z; k.ty = yAt(p, last); out.push({ t: r2(t), kind: last ? kind : 'move', unit: k.id, x: r2(p.x), z: r2(p.z), ...(walk ? { walk: true } : {}), ...(yAt(p, last) ? { y: yAt(p, last) } : {}), ...(last && how ? { how } : {}) } as BattleEvent); }
+      else k.queue.push({ x: p.x, z: p.z, kind: last ? kind : 'move', walk, how: last ? how : undefined, ty: yAt(p, last) });
     });
+  };
+
+  /** Off the place (a flight, or someone led away): through an opening to a point well beyond the walls. */
+  const runOut = (k: K, e: BattleEvent, t: number): void => {
+    if (!o.route) { out.push({ ...e, t: r2(t) }); const dx = k.x - center.x, dz = k.z - center.z, d = Math.hypot(dx, dz) || 1; k.tx = k.x + dx / d * 60; k.tz = k.z + dz / d * 60; k.speed = FLEE; k.fleeing = true; return; }
+    // out through an opening to a point well beyond the walls, then the usual run away
+    const dx = k.x - center.x, dz = k.z - center.z, d = Math.hypot(dx, dz) || 1;
+    const goal = nearestFree(w, k.x + dx / d * 40, k.z + dz / d * 40, t, 6) ?? { x: k.x, z: k.z };
+    let path: Pt[] | null;
+    if (k.foot && k.y > 0.04) {
+      const p1 = findPath(w, { x: k.x, z: k.z }, k.foot, t, RUN), p2 = p1 ? findPath(w, p1[p1.length - 1], goal, t, RUN) : null;
+      path = p1 && p2 ? [...p1, ...p2].map(p => ({ x: r2(p.x), z: r2(p.z) })) : null;
+      if (path && k.top) { path = [{ x: r2(k.top.x), z: r2(k.top.z) }, ...path]; k.ty = k.y; } else k.ty = 0;   // (out over the platform's edge at full height first)
+    } else path = findPath(w, { x: k.x, z: k.z }, goal, t, RUN)?.map(p => ({ x: r2(p.x), z: r2(p.z) })) ?? null;
+    if (!path || path.length === 1 && Math.hypot(path[0].x - k.x, path[0].z - k.z) < 0.5) { if (!path) unrouted++; out.push({ ...e, t: r2(t) }); k.tx = k.x + dx / d * 60; k.tz = k.z + dz / d * 60; k.speed = FLEE; k.fleeing = true; return; }
+    k.queue = path.slice(1).map(p => ({ x: p.x, z: p.z, kind: 'move' as const }));
+    k.queue.push({ flee: e });
+    k.tx = path[0].x; k.tz = path[0].z;
+    out.push({ t: r2(t), kind: 'move', unit: k.id, x: r2(path[0].x), z: r2(path[0].z), ...(k.top && k.foot && k.y > 0.04 ? { y: r2(k.y) } : {}) });
   };
 
   for (let i = 0, t = 0; t <= end; i++, t = i * STEP) {
@@ -651,29 +675,26 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
           k.fleeing = false;
           const own = e.kind === 'move' ? e.via : undefined;
           const vias: Pt[] = [];
+          const head = { ...(k.top && k.foot && k.y > 0.04 ? { down: k.top } : {}), ...(e.kind === 'move' && e.top ? { up: e.top } : {}) };
           if (k.foot && k.y > 0.04) vias.push(k.foot);   // (up a ladder: down it first)
           if (own) vias.push({ x: r2(own.x), z: r2(own.z) });
-          if (own) k.foot = { x: r2(own.x), z: r2(own.z) };
-          else if (!(e.kind === 'move' && (e.y ?? 0) > 0.05) && k.y <= 0.04) k.foot = undefined;
-          issue(k, e.t, x, z, e.kind, 'walk' in e ? e.walk : undefined, e.kind === 'move' ? e.y : undefined, e.kind === 'hide' ? e.how : undefined, vias);
+          if (own) { k.foot = { x: r2(own.x), z: r2(own.z) }; k.top = e.kind === 'move' ? e.top : undefined; }
+          else if (!(e.kind === 'move' && (e.y ?? 0) > 0.05) && k.y <= 0.04) k.foot = k.top = undefined;
+          issue(k, e.t, x, z, e.kind, 'walk' in e ? e.walk : undefined, e.kind === 'move' ? e.y : undefined, e.kind === 'hide' ? e.how : undefined, vias, head);
           break;
         }
         case 'flee': case 'taken': {
           if (!k || k.dead) { out.push(e); break; }
-          if (!o.route) { out.push(e); const dx = k.x - center.x, dz = k.z - center.z, d = Math.hypot(dx, dz) || 1; k.tx = k.x + dx / d * 60; k.tz = k.z + dz / d * 60; k.speed = FLEE; k.fleeing = true; break; }
-          // out through an opening to a point well beyond the walls, then the usual run away
-          const dx = k.x - center.x, dz = k.z - center.z, d = Math.hypot(dx, dz) || 1;
-          const goal = nearestFree(w, k.x + dx / d * 40, k.z + dz / d * 40, e.t, 6) ?? { x: k.x, z: k.z };
-          let path: Pt[] | null;
-          if (k.foot && k.y > 0.04) {
-            const p1 = findPath(w, { x: k.x, z: k.z }, k.foot, e.t, RUN), p2 = p1 ? findPath(w, p1[p1.length - 1], goal, e.t, RUN) : null;
-            path = p1 && p2 ? [...p1, ...p2].map(p => ({ x: r2(p.x), z: r2(p.z) })) : null;
-          } else path = findPath(w, { x: k.x, z: k.z }, goal, e.t, RUN)?.map(p => ({ x: r2(p.x), z: r2(p.z) })) ?? null;
-          if (!path || path.length === 1 && Math.hypot(path[0].x - k.x, path[0].z - k.z) < 0.5) { if (!path) unrouted++; out.push(e); k.tx = k.x + dx / d * 60; k.tz = k.z + dz / d * 60; k.speed = FLEE; k.fleeing = true; break; }
-          k.queue = path.slice(1).map(p => ({ x: p.x, z: p.z, kind: 'move' as const }));
-          k.queue.push({ flee: e });
-          k.tx = path[0].x; k.tz = path[0].z;
-          out.push({ t: r2(e.t), kind: 'move', unit: k.id, x: r2(path[0].x), z: r2(path[0].z) });
+          // (seized: the one taken stands where they are with their hands up until the raider has walked up to them; they do not run off on their own before he has a hand on them)
+          const by = e.kind === 'taken' && o.route && !k.carriedBy && k.y < 0.05 ? ks.get(e.by) : undefined;
+          if (by && !by.dead && !by.carriedBy && by.y < 0.05 && Math.hypot(by.x - k.x, by.z - k.z) > 0.2) {
+            k.tx = k.x; k.tz = k.z; k.queue = []; k.heldFor = undefined;
+            out.push({ t: r2(e.t), kind: 'freeze', unit: k.id, by: by.id });
+            issue(by, e.t, k.x + 0.07, k.z, 'move', undefined);
+            lifts.push({ e: e as Extract<BattleEvent, { kind: 'taken' }>, v: k, c: by, until: e.t + 9 });
+            break;
+          }
+          runOut(k, e, e.t);
           break;
         }
         case 'death': if (k) { k.dead = true; k.queue = []; k.y = 0; } out.push(e); break;
@@ -712,8 +733,11 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
     }
     for (let i2 = lifts.length - 1; i2 >= 0; i2--) {
       const L = lifts[i2];
-      if (L.v.dead || L.c.dead || t > L.until) { lifts.splice(i2, 1); continue; }
-      if (Math.hypot(L.c.x - L.v.x, L.c.z - L.v.z) <= 0.2) { lifts.splice(i2, 1); L.v.carriedBy = L.e.by; out.push({ ...L.e, t: r2(t) }); }
+      if (L.v.dead || L.c.dead || t > L.until) { lifts.splice(i2, 1); if (L.e.kind === 'taken' && !L.v.dead && !L.v.carriedBy) runOut(L.v, L.e, t); continue; }   // (his man never got to him: led off all the same, as the sim says)
+      if (Math.hypot(L.c.x - L.v.x, L.c.z - L.v.z) <= 0.2 && L.e.kind === 'taken') {
+        lifts.splice(i2, 1);
+        if (L.v.carriedBy || lifts.some(o2 => o2.v === L.v)) out.push({ ...L.e, t: r2(t) }); else runOut(L.v, L.e, t);
+      } else if (Math.hypot(L.c.x - L.v.x, L.c.z - L.v.z) <= 0.2) { lifts.splice(i2, 1); L.v.carriedBy = L.e.by; out.push({ ...L.e, t: r2(t) }); }
     }
     for (const k of ks.values()) {
       if (k.dead || k.frozen) continue;

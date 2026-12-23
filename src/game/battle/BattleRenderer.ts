@@ -8,6 +8,7 @@
  * canvas applies.
  */
 import * as THREE from 'three';
+import { bodySeg, lieYaw, type Seg } from './lieClear';
 import { LightReserve } from '../lightReserve';
 import { puffSprite } from '../../engine/world/fx/fxSprites';
 import { FigureLayer, FIG_POSE, FIG_SCALE, FIG_TOOL, GEAR, HEADWEAR, stridePhase } from '../../engine/world/people/figureKit';
@@ -101,6 +102,8 @@ interface U {
   hidden?: boolean; hideHow?: string; ledBy?: string;
   /** Lasting wounds (drawn for the rest of the scene): a limp (a hit leg), a crawl (a leg gone or a bad hit), an arm held to the chest (a hit arm). */
   limp?: boolean; crawl?: boolean; sling?: boolean;
+  /** The heading it lies along once down (`lieYaw`: clear of walls, bodies and ladders). */
+  lieRot?: number;
   /** Heading to settle into once at the target (a digger turns to face the mound). */
   face?: number;
   /** Frozen with fear until this time (sim `panic`), and the one who stands over a fallen friend (sim `heroic`). */
@@ -171,6 +174,15 @@ export class BattleRenderer {
     if (this._navFor?.battle !== b) this._navFor = { battle: b, nav: navFor(b, this.walkSolid) };
     const nav = this._navFor.nav, t = this.time;
     return (x, z) => blockedAt(nav, x, z, t);
+  }
+  /** On the ground for good: dead, laid down, or too hurt to stand. */
+  private _isDown(u: U): boolean { return !u.carriedBy && !u.gone && (u.dead || u.layAt != null || (!!u.crawl && Math.hypot(u.tx - u.x, u.tz - u.z) < 0.03)); }
+  private _lying(): U[] { return [...this._units.values()].filter(u => !u.def.machine && u.y < 0.05 && this._isDown(u)); }
+  /** Turn a figure that goes down so it does not lie through a wall, across another body or under a ladder that still stands: eased in over the fall. */
+  private _lieDown(u: U): void {
+    const others: Seg[] = this._lying().filter(o => o !== u).map(o => bodySeg(o.x, o.z, o.lieRot ?? o.rot));
+    for (const l of this.props.ladderSegs()) if (l.tip === 0) others.push({ a: l.a, b: l.a });
+    u.lieRot = lieYaw(this._solidNow(), u.x, u.z, u.rot, others, u.scale);
   }
   private _coverIdx: { src: unknown; push: (x: number, z: number) => { x: number; z: number } } | null = null;
   private _clearOfCover(x: number, z: number, now?: { x: number; z: number }, unit?: string): { x: number; z: number } {
@@ -475,7 +487,7 @@ export class BattleRenderer {
     this._moveUnits(dt);
     this.invasion.update(dt);
     this.heavy.update(dt);
-    this.props.update(dt, id => { const u = this._units.get(id); return u ? { x: u.x, y: u.y, z: u.z, rot: u.rot, dead: u.dead, gone: u.gone } : null; });
+    this.props.update(dt, id => { const u = this._units.get(id); return u ? { x: u.x, y: u.y, z: u.z, rot: u.rot, dead: u.dead, gone: u.gone, down: this._isDown(u) } : null; }, this._lying(), this._solidNow());
     this._tickFx(dt);
     if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 2 : 0;
     this.shake = Math.max(0, this.shake - dt * 1.5);
@@ -581,7 +593,7 @@ export class BattleRenderer {
         }
         break;
       }
-      case 'lay': { const u = U_(e.unit); if (u && !u.dead && u.layAt == null) { u.tx = u.x; u.tz = u.z; u.layAt = this.time + 0.2; u.crouch = false; if (this._graphic) this._stain({ x: u.x, y: this._ground(u.x, u.z) + 0.01, z: u.z, r: 0.01, stretch: 1.2, rot: u.rot, color: 0x4d0a09, born: this.time + 0.6, r1: 0.05 }); } break; }
+      case 'lay': { const u = U_(e.unit); if (u && !u.dead && u.layAt == null) { u.tx = u.x; u.tz = u.z; u.layAt = this.time + 0.2; u.crouch = false; this._lieDown(u); if (this._graphic) this._stain({ x: u.x, y: this._ground(u.x, u.z) + 0.01, z: u.z, r: 0.01, stretch: 1.2, rot: u.rot, color: 0x4d0a09, born: this.time + 0.6, r1: 0.05 }); } break; }
       case 'hide': { const u = U_(e.unit); if (u && !u.dead) { u.tx = e.x; u.tz = e.z; u.ty = 0; u.crouch = true; u.lean = 0; u.hideHow = e.how; } break; }
       case 'freeze': { const u = U_(e.unit); if (u && !u.dead) { u.tx = u.x; u.tz = u.z; u.hands = true; u.crouch = false; } break; }
       case 'shield': { const u = U_(e.unit), o = U_(e.over); if (u && o && !u.dead) { u.crouch = true; o.crouch = true; u.rot = Math.atan2(o.x - u.x, o.z - u.z); } break; }   // (the planner walks the shielder to a free spot beside the other)
@@ -595,7 +607,7 @@ export class BattleRenderer {
         break;
       }
       case 'lift': { const v = U_(e.unit), c = U_(e.by); if (v && c) { v.carriedBy = c.def.id; v.crouch = false; } break; }
-      case 'lower': { const v = U_(e.unit); if (v?.carriedBy) { const c = U_(v.carriedBy); if (c) { v.x = v.tx = c.x + Math.sin(c.rot) * 0.1; v.z = v.tz = c.z + Math.cos(c.rot) * 0.1; v.rot = c.rot + Math.PI / 2; } v.carriedBy = undefined; if (!v.dead) v.crouch = true; } break; }
+      case 'lower': { const v = U_(e.unit); if (v?.carriedBy) { const c = U_(v.carriedBy); if (c) { v.x = v.tx = c.x + Math.sin(c.rot) * 0.1; v.z = v.tz = c.z + Math.cos(c.rot) * 0.1; v.rot = c.rot + Math.PI / 2; } v.carriedBy = undefined; if (!v.dead) v.crouch = true; else this._lieDown(v); } break; }
       case 'shot': {
         const a = U_(e.from), t = U_(e.to);
         if (!a || !t || a.dead) break;
@@ -722,7 +734,7 @@ export class BattleRenderer {
       case 'death': {
         const u = U_(e.unit);
         if (u) {
-          u.dead = true; u.wound = 1; this._tint(u); u.y = 0; u.fallAt = this.time + 0.3;
+          u.dead = true; u.wound = 1; this._tint(u); u.y = 0; u.fallAt = this.time + 0.3; this._lieDown(u);
           if (this._graphic) this._stain({ x: u.x, y: this._ground(u.x, u.z) + 0.009, z: u.z, r: 0.01, stretch: 1.25, rot: u.rot, color: 0x4a0908, born: this.time + 0.7, r1: u.def.side === 'home' ? 0.115 : 0.095 });
         }
         break;
@@ -915,6 +927,9 @@ export class BattleRenderer {
         }
         if (u.speed === FLEE && Math.hypot(u.x - this._center.x, u.z - this._center.z) > 50) { u.gone = true; continue; }
       }
+      // (down: turned clear of the wall and of whoever lies there already; a hurt one who has stopped crawling the same, once per stop)
+      if (u.crawl && !u.dead && u.layAt == null && !u.carriedBy) { if (moving) u.lieRot = undefined; else if (u.lieRot === undefined) this._lieDown(u); }
+      if (u.lieRot !== undefined && !u.carriedBy && !u.sink) { let dr = u.lieRot - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); u.rot += dr * Math.min(1, dt * 5); }
       // the stride follows the ground covered, so the planted foot does not slide; the swing grows with the pace
       const stepD = u.px === undefined ? 0 : Math.hypot(u.x - u.px, u.z - (u.pz ?? u.z));
       u.px = u.x; u.pz = u.z;

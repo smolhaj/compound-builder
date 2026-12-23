@@ -53,7 +53,7 @@ export type BattleEvent =
   /** `masts`: floodlights on towers (sim/towers.ts), aimed at `aim`; absent, the yard lights come on round the house. */
   | { t: number; kind: 'lights'; masts?: Array<{ x: number; z: number; y: number }>; aim?: { x: number; z: number } }
   /** `walk`: at a walking pace (the wake). `near`: go to the point `r` away from another unit's place now, at angle `a` (a body that fell where it fell). */
-  | { t: number; kind: 'move'; unit: string; x: number; z: number; y?: number; /** Go to this point first (the foot of a ladder), then on to (x, z): the climb (sim/cutLive.ts). */ via?: { x: number; z: number }; walk?: boolean; near?: { unit: string; r: number; a: number } }
+  | { t: number; kind: 'move'; unit: string; x: number; z: number; y?: number; /** Go to this point first (the foot of a ladder), then on to (x, z): the climb (sim/cutLive.ts). */ via?: { x: number; z: number }; /** The head of that ladder, clear of the platform's edge: he rises to it at full height, then steps across (never up through the planks). */ top?: { x: number; z: number }; walk?: boolean; near?: { unit: string; r: number; a: number } }
   | { t: number; kind: 'shot'; from: string; to: string; hit: boolean; auto?: boolean }
   | { t: number; kind: 'mine'; x: number; z: number; hits: string[] }
   /** A raider hurt getting over the wall (the wire, the thorns, the ditch, the sharpened logs): `what` is what caught him. */
@@ -135,7 +135,7 @@ export type BattleEvent =
   /** Goes to ground at (x, z): a closet or the cellar hatch (not drawn until found), a corner, under a bed. */
   | { t: number; kind: 'hide'; unit: string; x: number; z: number; how: 'closet' | 'cellar' | 'corner' | 'under_bed' }
   /** Rooted to the spot, hands to the face. */
-  | { t: number; kind: 'freeze'; unit: string }
+  | { t: number; kind: 'freeze'; unit: string; /** Cutscene only (sim/cutNav.ts): the raider who is walking up to seize them; they stand with their hands up until he has them. */ by?: string }
   /** Covers another with their own body. */
   | { t: number; kind: 'shield'; unit: string; over: string }
   /** Pulled out of hiding by a raider (`kick`: the door gave, `order`: told to come out with their hands up). */

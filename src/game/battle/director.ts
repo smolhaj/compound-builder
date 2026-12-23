@@ -15,7 +15,7 @@ export type { Box } from './cameraObstacles';
 export interface Actor { id: string; side: 'home' | 'raider'; post?: string; x: number; y: number; z: number; dead: boolean; gone: boolean }
 export interface V3 { x: number; y: number; z: number }
 export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'close' | 'gate' | 'vigil' | 'strike' | 'fire' | 'shoulder';
-export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean }
+export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean; /** The lens walks with the tracked one (a captive led off): it never falls further than `d` units behind, `h` above the ground. */ follow?: { d: number; h: number } }
 
 const MIN_HOLD = 3.2;
 /** The vigil's subject while a grave is open: the pit itself (see `Director._grave`). */
@@ -475,8 +475,13 @@ export class Director {
   private _with: string[] | undefined;
   /** The close shot now being cut is a grab: the captive and his captor in one frame. */
   private _pairClose = false;
+  /** The close shot now being cut is the moment before a grab: over the captive toward the raider coming. */
+  private _seize = false;
   /** The lead-in (the approach, time-lapsed): the camera shows the raiders coming, whatever the caption says is out there. */
   leadIn = false;
+  /** The gate on the road (HomesteadWorld `gateStage`), and how many lead-in cuts have been taken with it known. */
+  gate: { x: number; z: number; ox: number; oz: number } | null = null;
+  private _gateCuts = 0;
   /** Far-crew lead-in cuts so far: every second one is the closer picture of the compound. */
   private _farCuts = 0;
   /** The scene is the envoy under the white flag at the gate (sim/siege.ts `Scene.envoy`): the rotation opens on him. */
@@ -621,6 +626,24 @@ export class Director {
     return treed ?? (bestN === 0 ? best : null);
   }
 
+  /**
+   * The road gate as an establishing shot: from out on the road, to one side, a little over head height, with the gate (and the garage or court built on it) across the
+   * middle of the picture. Null when no angle shows it clear.
+   */
+  private _gateShot(time: number, g: { x: number; z: number; ox: number; oz: number }, hold: number, ctx: ShotCtx): Shot | null {
+    const ground = ctx.ground, pt = (out: number, side: number, h: number): V3 => { const x = g.x + g.ox * out - g.oz * side, z = g.z + g.oz * out + g.ox * side; return { x, y: ground(x, z) + h, z }; };
+    // (the gate's road face: out from the crossing until the ground is clear of the garage's or the court's own boxes)
+    let face = 0.3;
+    while (face < 6 && ctx.boxes.some(b => b.kind !== 'brush' && b.kind !== 'tree' && flatDist(pt(face, 0, 0).x, pt(face, 0, 0).z, b) < 0.25)) face += 0.2;
+    const mark = pt(face, 0, 0.45), sg = this.variant % 2 ? -1 : 1;
+    for (const out of [3.2, 4.2, 5.4, 7]) for (const lift of [0.45, 0.8, 1.3, 1.9]) for (const side of [2, -2, 3.2, -3.2, 0.8, -0.8]) {
+      const eye = pt(face + out, side * sg, lift), look = pt(Math.max(0, face - 1), 0, 0.3);
+      const s: Shot = { kind: 'establish', since: time, hold, fov: 52, eye, look, mustSee: [mark], drift: { x: -g.ox * 0.05, y: 0, z: -g.oz * 0.05 } };
+      if (!shotProblems(s, ctx).length && !this._repeats(s)) return s;
+    }
+    return null;
+  }
+
   /** Standing inside a building's walls (not on top of it, not on its porch). */
   private _indoors(a: Actor, _ground: Ground): boolean {
     return this._boxes.some(b => b.kind !== 'tree' && flatDist(a.x, a.z, b) <= 0 && a.y < b.h - 0.4 - 0.17 && b.h > 0.5);
@@ -635,7 +658,7 @@ export class Director {
     const road = (() => { const d = sub(rc, house); const l = len2(d); return { x: d.x / l, z: d.z / l }; })();
     const byId = new Map(actors.map(a => [a.id, a]));
     // something happened that the camera should see
-    let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[]; pair?: boolean; loose?: boolean } | null = null;
+    let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[]; pair?: boolean; loose?: boolean; seize?: boolean } | null = null;
     this._byId = byId;
     for (const e of fresh) {
       if (e.kind === 'grave') this._grave = { x: e.x, z: e.z, until: time + e.secs + (e.stage === 'lower' ? 1.2 : 0.6) };
@@ -672,9 +695,11 @@ export class Director {
       // his route, by then out of the picture; so the pair shot is cut on 'hostage', the moment the captor has him
       else if (e.kind === 'hostage') { const u = byId.get(e.unit), c = byId.get(e.by); if (u && c && !u.dead && !u.gone && !c.dead && !c.gone) want = captorFar(u, c) ? { kind: 'close', subject: e.by, hold: 4.4, force: true, with: [e.unit], pair: true } : { kind: 'close', subject: e.unit, hold: 4.4, force: true, with: [e.by], pair: true }; }
       // a parley called under fire (tribute or passage): the crew at the gate with the compound beyond, not the fence from outside with specks on the deck
+      // the seconds before it: the one with their hands up in the foreground and the raider coming at them (not when he is at arm's length already: the pair cut is a moment away)
+      else if (e.kind === 'freeze' && e.by) { const u = byId.get(e.unit), c = byId.get(e.by); if (u && c && !u.dead && !u.gone && !c.dead && !c.gone && Math.hypot(u.x - c.x, u.z - c.z) > GRAB_NEAR) want = { kind: 'close', subject: e.unit, hold: 3.4, force: true, with: [e.by], seize: true }; }
       else if (e.kind === 'parley' && raiders.length && !this.sealed) want = { kind: 'gate', hold: 5, force: true };
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
-      else if (e.kind === 'alarm' && !this.shot && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
+      else if (e.kind === 'alarm' && !this.shot && !this.leadIn && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
         const u = byId.get(e.who); const lastSaid = this._last.get(e.who) ?? -99;
         if (u && !u.dead && !u.gone && time - lastSaid > 9 && (this.shot?.subject !== e.who)) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
@@ -693,6 +718,17 @@ export class Director {
         cur.look = { x: cur.look.x + (c.x - cur.look.x) * k, y: cur.look.y + (c.y - cur.look.y) * k, z: cur.look.z + (c.z - cur.look.z) * k };
       }
     }
+    // walked off by the arm: the lens goes along at the distance it was cut at (a pair led across the yard was a speck by the end of the hold), as long as the way is open
+    if (cur?.follow && cur.track) {
+      const a = byId.get(cur.track);
+      if (a && !a.dead && !a.gone) {
+        const dx = a.x - cur.eye.x, dz = a.z - cur.eye.z, d = Math.hypot(dx, dz), over = d - cur.follow.d;
+        if (over > 0) {
+          const k = Math.min(1, Math.max(0, time - this._t) * 4), x = cur.eye.x + dx / d * over * k, z = cur.eye.z + dz / d * over * k, p = { x, y: ground(x, z) + cur.follow.h, z };
+          if (!this._boxes.some(b => nearBox(p, b, ground, CLEAR))) cur.eye = p;
+        }
+      }
+    }
     this._t = time;
     const held = cur ? time - cur.since : 99;
     let due = !cur || held >= cur.hold || (cur.kind === 'close' && cur.subject !== undefined && (byId.get(cur.subject)?.gone || false));
@@ -705,7 +741,7 @@ export class Director {
       if (cur.subjects?.length && shotProblems(now, ctx).length) due = true;   // (a subject that fell or left counts: nobody left to show)
     }
     if (want && (!cur || want.force || held >= MIN_HOLD || (want.kind === 'wide' && held >= 2))) {
-      this._with = want.with; this._pairClose = !!want.pair;
+      this._with = want.with; this._pairClose = !!want.pair; this._seize = !!want.seize;
       // (the wake's opening: the fallen at once, with the mourners still on their way, not the assault's last wall shot for the 5 s it had left to run)
       this._loose = !!want.loose;
       let shot: Shot;
@@ -802,6 +838,9 @@ export class Director {
     // branches shows nothing), from outside the wall on the approach side, cleared of the trees; each cut takes another distance and side
     if (this.leadIn && !this.envoy && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {   // (the envoy walks up alone: the picture is the man and his flag, not the far compound with a speck on the plain)
       const ring = compoundRing(this._boxes, house, road), cc = centroid(raiders);
+      // a big ring (a fortress round tens of acres) with the crew at its foot: the wall is a dark line behind them and the road gate is nowhere. The lead-in opens on the
+      // gate itself, near enough that its garage and court fill the lens, and comes back to it; the cuts between are the crew as before.
+      if (ring && this.gate && ring.R >= BIG_RING && this._gateCuts++ % 3 === 0) { const gs = this._gateShot(time, this.gate, hold, ctx); if (gs) return this._set(gs); }
       if (ring && Math.hypot(cc.x - ring.c.x, cc.z - ring.c.z) >= ring.R * 3.6) {
         // a far crew is a speck, so the picture is the compound: every second cut of the lead-in takes it close (the wall and gate fill the lens), the others from further back
         const closer = this._farCuts++ % 2 === 1;
@@ -909,14 +948,10 @@ export class Director {
         const dir = fd ? norm3({ x: fd.x * 0.8 - fd.z * 0.35, y: 0, z: fd.z * 0.8 + fd.x * 0.35 }) : norm3({ x: -road.x * 0.4 * side + px * 0.42, y: 0, z: -road.z * 0.4 * side + pz * 0.42 });
         const c = chest(u);
         // a grab: the captive and the man who has him, side on, both in the picture (not the captive alone, his captor out of frame)
+        const by = facing[0];
+        if (this._seize && by) { const sh = this._seizeShot(u, by, base, ctx); if (sh) return this._set(sh); }
         const mate = this._pairClose ? facing.find(a => Math.hypot(a.x - u.x, a.z - u.z) < 3.5) : undefined;
-        if (mate) {
-          const mc = chest(mate), mid = { x: (c.x + mc.x) / 2, y: (c.y + mc.y) / 2, z: (c.z + mc.z) / 2 }, sep = Math.hypot(mc.x - c.x, mc.z - c.z), nx = -(mc.z - c.z) / (sep || 1), nz = (mc.x - c.x) / (sep || 1), sd = (nx * -road.x + nz * -road.z) >= 0 ? 1 : -1;
-          return this._set(this._search((rot, k, hb) => {
-            const o = rotate({ x: nx * sd * (1.5 + sep), z: nz * sd * (1.5 + sep) }, rot, k);
-            return { ...base, kind: 'close', subject, subjects: [subject, mate.id], track: subject, need: 1, eye: at(mid.x + o.x, mid.z + o.z, u.y + 0.2 + hb), look: mid, fov: 46, drift: { x: road.x * 0.02, y: 0, z: road.z * 0.02 } };
-          }, ctx));
-        }
+        if (mate) return this._set(this._pairShot(u, mate, road, base, ctx));
         return this._set(this._search((rot, k, hb) => {
           const o = rotate({ x: dir.x * 0.95, z: dir.z * 0.95 }, rot, k);
           return { ...base, kind: 'close', subject, subjects: [subject], track: subject, need: 1, eye: at(u.x + o.x, u.z + o.z, u.y + 0.2 + hb), look: c, fov: 38, drift: { x: road.x * 0.02, y: 0, z: road.z * 0.02 } };
@@ -1012,6 +1047,37 @@ export class Director {
       const o = rotate({ x: -road.x * back + px * 1.5, z: -road.z * back + pz * 1.5 }, rot, k);
       return { ...base, kind: 'wide', subjects, need: 0.5, eye: at(hc.x + o.x, hc.z + o.z, height + hb), look, fov: 52, drift: { x: px * 0.04, y: 0, z: pz * 0.04 } };
     }, ctx));
+  }
+
+  /**
+   * A grab: the captive and the man who has him, side on, both in the picture and large (a standing figure 100 px and up), close enough that the scrub of the yard is
+   * behind them and not in front. Nearest first; where they stand in a clump, that clump is left out and the lens looks down over its crown. The lens then walks with them.
+   */
+  private _pairShot(u: Actor, mate: Actor, road: { x: number; z: number }, base: { since: number; hold: number }, ctx: ShotCtx): Shot {
+    const g = ctx.ground, c = chestOf(u, g), mc = chestOf(mate, g), mid = { x: (c.x + mc.x) / 2, y: (c.y + mc.y) / 2, z: (c.z + mc.z) / 2 }, sep = Math.hypot(mc.x - c.x, mc.z - c.z);
+    const nx = sep > 1e-3 ? -(mc.z - c.z) / sep : -road.z, nz = sep > 1e-3 ? (mc.x - c.x) / sep : road.x, sd = nx * -road.x + nz * -road.z >= 0 ? 1 : -1;
+    const mk = (rot: number, k: number, hb: number): Shot => {
+      const o = rotate({ x: nx * sd * (1.15 + sep * 0.8), z: nz * sd * (1.15 + sep * 0.8) }, rot, k), ex = mid.x + o.x, ez = mid.z + o.z, h = 0.24 + hb;
+      return { ...base, kind: 'close', subject: u.id, subjects: [u.id, mate.id], track: u.id, need: 1, eye: { x: ex, y: g(ex, ez) + h, z: ez }, look: mid, fov: 46, drift: { x: 0, y: 0, z: 0 }, follow: { d: Math.hypot(o.x, o.z), h } };
+    };
+    const inClump = (b: Box) => b.kind === 'brush' && [u, mate].some(p => p.x >= b.x0 && p.x <= b.x1 && p.z >= b.z0 && p.z <= b.z1);
+    const over: ShotCtx = ctx.boxes.some(inClump) ? { ...ctx, boxes: ctx.boxes.filter(b => !inClump(b)) } : ctx;
+    for (const k of PAIR_K) for (const hb of PAIR_HB) for (const rot of SWING) {
+      const s = mk(rot, k, hb);
+      if (!shotProblems(s, hb >= 0.7 ? over : ctx).length) return s;
+    }
+    return this._search(mk, ctx) ?? mk(0, 1, 0);
+  }
+
+  /** The moment before: from behind the one with their hands up, over the shoulder at the raider coming at them. Null when no angle shows them both. */
+  private _seizeShot(u: Actor, by: Actor, base: { since: number; hold: number }, ctx: ShotCtx): Shot | null {
+    const g = ctx.ground, d = norm3({ x: by.x - u.x, y: 0, z: by.z - u.z }), gap = Math.min(5, Math.hypot(by.x - u.x, by.z - u.z));
+    for (const k of [1, 1.35, 1.8, 2.4]) for (const h of [0.34, 0.55, 0.85]) for (const a of [0.45, -0.45, 0.8, -0.8, 1.2, -1.2]) {
+      const o = rotate({ x: -d.x * 1.1, z: -d.z * 1.1 }, a, k), ex = u.x + o.x, ez = u.z + o.z, lx = u.x + d.x * gap * 0.35, lz = u.z + d.z * gap * 0.35;
+      const s: Shot = { ...base, kind: 'close', subject: u.id, subjects: [u.id, by.id], need: 1, eye: { x: ex, y: g(ex, ez) + h, z: ez }, look: { x: lx, y: g(lx, lz) + CHEST, z: lz }, fov: 48, drift: { x: 0, y: 0, z: 0 } };
+      if (!shotProblems(s, ctx).length) return s;
+    }
+    return null;
   }
 
   /** A wall shot over a defender's shoulder toward the nearest raider, as a candidate maker for `_search`. */
@@ -1131,6 +1197,13 @@ export function yardSideOf(p: { x: number; z: number }, boxes: readonly Box[], h
 }
 const VIGIL_K = [0.7, 1, 1.3, 1.7, 2.2, 3];
 const VIGIL_HB = [0, 0.3, 0.7, 1.1, 1.8];
+/** The grab's candidate distances and eye heights over the first, nearest first. */
+const PAIR_K = [1, 1.25, 1.6, 2.1];
+const PAIR_HB = [0, 0.25, 0.5, 0.8, 1.2];
+/** A captor this near (units) has the captive in a moment: no cut to him coming. */
+const GRAB_NEAR = 1.4;
+/** From this reach of the wall ring (units, about 280 ft) on, a lead-in opens on the road gate (`_gateShot`). */
+export const BIG_RING = 14;
 const SWING = [0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3, Math.PI];
 const rotate = (o: { x: number; z: number }, a: number, k: number): { x: number; z: number } => ({ x: (o.x * Math.cos(a) - o.z * Math.sin(a)) * k, z: (o.x * Math.sin(a) + o.z * Math.cos(a)) * k });
 
