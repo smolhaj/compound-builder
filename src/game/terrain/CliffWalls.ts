@@ -111,7 +111,7 @@ export class CliffWalls {
     const b = buildCliffGeometry(segs, color, quality);
     if (!b) return;
     // gfx116: the rock face took no night treatment while the retaining wall beside it (the same white vertex-colored stone) did, so one night frame held a dimmed wall (a6a6a6) next to an undimmed cliff (ffffff): the same dim and moon floor as the wall (RetainWalls.ts)
-    this._mat = addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.FrontSide }), 0.62), VEG_NIGHT, 1.8);
+    this._mat = addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.FrontSide }), 0.74), VEG_NIGHT, 1.8);
     this._mesh = new THREE.Mesh(b.geometry, this._mat);
     this._mesh.name = 'cliff_walls';
     this._mesh.userData = { type: 'cliff_walls' };
