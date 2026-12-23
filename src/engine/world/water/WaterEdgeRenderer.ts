@@ -160,8 +160,8 @@ function stoneGeometry(): THREE.BufferGeometry {
  * rounded crown whose rim hangs in a curtain of long drooping streamers
  * to a hem above head height. Vertex color R = shade, G = 1 for foliage.
  */
-/** Lowest frond tip as a fraction of the willow's height (the shortest willow is 1.1 u tall: 0.33 x 1.1 = 0.36 u, above a 0.28 u person). */
-export const WILLOW_HEM = 0.33;
+/** Lowest frond tip as a fraction of the willow's height (the shortest willow is 1.1 u tall: 0.31 x 1.1 = 0.34 u, above a 0.28 u person; gfx116: the frond skirt's underside was the darkest part of the crown, so from the air a bank willow read as a dome hovering on a black skirt: the low fronds are lighter now and the hem 2 points lower). */
+export const WILLOW_HEM = 0.31;
 
 export function willowGeometry(seed: number): THREE.BufferGeometry {
   const r = rng(seed);
@@ -229,7 +229,7 @@ export function willowGeometry(seed: number): THREE.BufferGeometry {
     const nx = x / l * 0.8, ny = 0.45, nz = z / l * 0.8, nl = Math.hypot(nx, ny, nz);
     sn.setXYZ(i, nx / nl, ny / nl, nz / nl);
   }
-  parts.push(colorize(st, (x, y, z) => [0.38 + 0.45 * y + 0.18 * vnoise(x * 15 + 2, z * 15), 1, 1]));
+  parts.push(colorize(st, (x, y, z) => [0.5 + 0.33 * y + 0.18 * vnoise(x * 15 + 2, z * 15), 1, 1]));
   const g = mergeGeometries(parts.map(p => { if (!p.attributes.normal) p.computeVertexNormals(); return p; }))!;
   parts.forEach(p => p.dispose());
   return g;
