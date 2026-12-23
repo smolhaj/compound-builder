@@ -1190,5 +1190,5 @@ First row that names each save version (a row may bump several). Current value: 
 ### 2026-12-23
 
 - Batch low 126 ([row](DECISIONS.md#L836))
-- Raids 117: raid scene camera rules, round 2 (presentation only: no rule, balance or state change, save unch... ([row](DECISIONS.md#L838))
-- UX 115: first-hour card words and row order (no rule, balance or save change; perf budgets untouched) ([row](DECISIONS.md#L840))
+- Raids 117: raid scene camera rules, round 2 (presentation only: no rule, balance or state change, save unch... ([row](DECISIONS.md#L837))
+- UX 115: first-hour card words and row order (no rule, balance or save change; perf budgets untouched) ([row](DECISIONS.md#L838))
