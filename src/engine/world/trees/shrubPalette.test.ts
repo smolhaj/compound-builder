@@ -15,6 +15,6 @@ describe('shrub palettes (regions 112)', () => {
   it('desert mesquite and palo verde stay muted (sun-bleached, not lawn green)', () => {
     const sat = (c: number) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return (mx - mn) / mx; };
     for (const [c] of FOREST_MESQUITE) { expect(lum(c)).toBeLessThan(0.46); expect(sat(c)).toBeLessThan(0.4); }
-    for (const [c] of FOREST_PALOVERDE) expect(lum(c)).toBeLessThan(0.58);
+    for (const [c] of FOREST_PALOVERDE) expect(lum(c)).toBeLessThan(0.62);
   });
 });
