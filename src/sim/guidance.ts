@@ -329,7 +329,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
       const idle = lw.crewed ? ' The hired crew stands idle until the logs are in.' : '';
       out.push(lw.need > 0
         ? { id: 'logs', kind: '', title: `Mark trees for logs: the ${lw.label.toLowerCase()} needs ${pluralize(lw.need, 'more log')}`, urgency: loud ? 99 : 98, ...(loud ? { tone: 'alarm' as const } : {}),
-            why: `Logs are not for sale; they come from your own trees. Only pines and aspens give logs (cottonwoods are firewood), and about ${pluralize(Math.max(1, Math.ceil(lw.need / 3)), 'tree')} will do. The family fells what you mark in work hours.${lw.queued > 0 ? ` ${pluralize(lw.queued, 'log')} from trees already marked ${lw.queued === 1 ? 'is' : 'are'} on the way.` : ''}${idle}`,
+            why: `Logs are not for sale; they come from your own trees.${s.site.timber < 0.5 ? ' This lot is mostly open ground: if Mark finds no pines or aspens, drop the log plan and stake a modular home or a cottage instead.' : ''} Only pines and aspens give logs (cottonwoods are firewood), and about ${pluralize(Math.max(1, Math.ceil(lw.need / 3)), 'tree')} will do. The family fells what you mark in work hours.${lw.queued > 0 ? ` ${pluralize(lw.queued, 'log')} from trees already marked ${lw.queued === 1 ? 'is' : 'are'} on the way.` : ''}${idle}`,
             acts: [{ label: `Mark trees for ${pluralize(lw.need, 'log')}`, act: { type: 'markTrees' as const, n: 10, logs: lw.need } }, ...(lw.at ? [{ label: 'Show me', act: { type: 'select' as const, id: lw.at } }] : [])] }
         : { id: 'logs', kind: '', title: `Waiting for ${pluralize(lw.short, 'log')}: the marked trees are being felled`, urgency: loud ? 99 : 60, ...(loud ? { tone: 'alarm' as const } : {}),
             why: `The trees you marked will cover it (${pluralize(lw.queued, 'log')} coming). The family fells them in work hours, so keep someone on wood.${idle}`,
@@ -354,7 +354,9 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
           { label: 'Show me', act: { type: 'select' as const, id: pw.longestId } },
         ] }); } }
   // the cash shelter bridge: a rental for the people with no roof, a rushed permit (sim/shelterBridge.ts, bridgeText.ts)
-  for (const c of bridgeCards(s, housingShortfall(s).outside)) out.push({ id: c.id, kind: '', title: c.title, urgency: c.urgency, why: c.why, acts: c.acts });
+  // (the permit rush waits until the plans' materials are ordered: UX 115, the order leads and the rush is an add-on to it)
+  const unordered = plansNeedLines(s).length > 0;
+  for (const c of bridgeCards(s, housingShortfall(s).outside)) if (!(c.id === 'rush_permit' && unordered)) out.push({ id: c.id, kind: '', title: c.title, urgency: c.urgency, why: c.why, acts: c.acts });
   // the family's own hands would take weeks on the house and the cash covers a crew: say so, with the price and a one-click hire (sim/crewNudge.ts)
   { const n = crewNudge(s);
     if (n) out.push({ id: 'house_crew', kind: '', title: n.title, urgency: 93, why: n.why,

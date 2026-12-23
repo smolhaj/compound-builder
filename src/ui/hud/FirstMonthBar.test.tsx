@@ -26,7 +26,7 @@ describe('the first-month bar', () => {
   it('offers Fix the basics with its total, and the card can leave the ETA to the line above', () => {
     setup(true);
     const html = renderToStaticMarkup(<FirstMonthBar />);
-    expect(html).toContain('data-testid="fix-basics"'); expect(html).toMatch(/Fix the basics \(\$[\d,]+\)/);
+    expect(html).toContain('data-testid="fix-basics"'); expect(html).toMatch(/Buy [a-z ,]+ \(\$[\d,]+\)/);
     expect(html).toContain('data-testid="home-eta"');
     expect(renderToStaticMarkup(<FirstMonthBar eta={false} />)).not.toContain('data-testid="home-eta"');
   });

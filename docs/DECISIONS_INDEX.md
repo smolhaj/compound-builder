@@ -1190,4 +1190,4 @@ First row that names each save version (a row may bump several). Current value: 
 ### 2026-12-23
 
 - Batch low 126 ([row](DECISIONS.md#L836))
-- Gfx 116: leftover visual defects from the night 107, regions 112, place 106, playthru 109 and longgame 111... ([row](DECISIONS.md#L837))
+- UX 115: first-hour card words and row order (no rule, balance or save change; perf budgets untouched) ([row](DECISIONS.md#L837))
