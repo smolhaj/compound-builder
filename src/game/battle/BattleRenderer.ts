@@ -120,6 +120,8 @@ interface U {
 /** A flat mark on the ground or a wall: pools, spatter. `born`: a pool still spreading (radius `r1` after a few seconds). */
 interface Stain { clean?: { t0: number; secs: number }; x: number; y: number; z: number; r: number; stretch: number; rot: number; color: number; wall?: { nx: number; nz: number }; born?: number; r1?: number; /** A prop on the ground (a dropped rifle): drawn in Restrained too. */ prop?: boolean }
 const WALK = 0.8;
+/** The fall pose's phase for a body at rest: its arms lie along it (figureKit's fall swings them from -0.35 by 2.15 rad over the phase). */
+const LIMP = -0.15;
 const MAX_STAINS = 200;
 interface Tracer { ttl: number; a: THREE.Vector3; b: THREE.Vector3 }
 interface Puff { mesh: THREE.Sprite; mat: THREE.SpriteMaterial; age: number; life: number; r0: number; r1: number; rise: number; o0: number }
@@ -945,9 +947,12 @@ export class BattleRenderer {
       const ducking = u.duckUntil != null && this.time < u.duckUntil;
       const aiming = u.aimUntil != null && this.time < u.aimUntil && !moving && !u.dead && !u.hands;
       const fallT = u.dead ? Math.max(0, Math.min(1, (this.time - (u.fallAt ?? 0)) / 0.95)) : -1;
+      // (down for good: the arms fly up as he goes over, then drop to his sides within half a second and lie still; one laid down alive rests the same way)
+      const layT = !u.dead && u.layAt != null && !u.carriedBy ? this.time - u.layAt - 0.7 : -1;
+      const limpT = u.dead ? (fallT < 1 ? fallT : Math.max(LIMP, 1 - (this.time - (u.fallAt ?? 0) - 0.95) * 2.6)) : layT >= 0 ? LIMP : -1, limp = limpT !== -1;
       let pose: number = FIG_POSE.STAND, tool: number = FIG_TOOL.NONE;
       if ((u.hands && !moving) || (u.y > 0.06 && u.def.side === 'raider' && !u.dead)) pose = FIG_POSE.REACH;   // (a raider off the ground is on a ladder's rungs: arms up, reaching for the next one)
-      else if (fallT >= 0 && fallT < 1) pose = FIG_POSE.FALL;
+      else if (limp) pose = FIG_POSE.FALL;   // (and down he stays in it: the standing pose's idle motions had the dead raise an arm and look about)
       else if (ducking && !moving) pose = FIG_POSE.COVER;
       else if (aiming && u.armed) { pose = FIG_POSE.AIM; tool = FIG_TOOL.RIFLE; }
       else if ((u.bound || u.stance === 'kneel') && !moving) pose = FIG_POSE.KNEEL;
@@ -960,7 +965,7 @@ export class BattleRenderer {
       let look: number | undefined, pitch: number | undefined;
       if (u.flinchAt != null && !moving) { const k = this.time - u.flinchAt; if (k >= 0 && k < 2.6) look = -0.75 * Math.min(1, k / 0.2) * (1 - Math.max(0, Math.min(1, (k - 1.5) / 1.1))); }
       if (u.stance === 'loom' && !moving && !u.dead) pitch = 0.13;
-      this._layer.setPose(n, { x: u.x, y: gy, z: u.z, rot: u.rot, scale: gs, pose, tool, slope, phase: pose === FIG_POSE.FALL ? fallT : u.phase, amp, look, pitch });
+      this._layer.setPose(n, { x: u.x, y: gy, z: u.z, rot: u.rot, scale: gs, pose, tool, slope, phase: pose === FIG_POSE.FALL ? limpT : u.phase, amp, look, pitch });
       u.gs = gs;
       const down = u.carriedBy ? 1 : u.dead ? Math.max(0, Math.min(1, (this.time - (u.fallAt ?? 0)) / 0.95)) : u.layAt != null ? Math.max(0, Math.min(1, (this.time - u.layAt) / 0.7)) : -1;
       const flat = ((u.proneUntil != null && this.time < u.proneUntil && !moving) || !!u.crawl) && !u.dead && u.layAt == null && !u.carriedBy && !u.hands && u.frozenUntil == null;
