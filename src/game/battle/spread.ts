@@ -54,3 +54,43 @@ export function escapeSolid(solid: (x: number, z: number) => boolean, p: { x: nu
   }
   return null;
 }
+
+/** Two figures standing this close are one figure to the eye (stacked at the palisade foot): units, 1 = 6 m (a shoulder width is about 0.07). */
+export const STAND_APART = 0.085;
+/**
+ * The step (x, z) that `a` takes away from `b` when they stand closer than `min`, at most `max` long. Symmetric when `b` takes the opposite step; two at
+ * exactly the same spot split along a heading taken from their ids (so both agree). Zero when they are apart. Pure (tested).
+ */
+export function standApart(a: { x: number; z: number }, b: { x: number; z: number }, idA: string, idB: string, min = STAND_APART, max = 0.04): { x: number; z: number } {
+  const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz);
+  if (d >= min) return { x: 0, z: 0 };
+  let ux: number, uz: number;
+  if (d < 1e-4) {
+    let h = 7; for (const c of idA < idB ? idA + idB : idB + idA) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const ang = (h % 628) / 100, sgn = idA < idB ? 1 : -1;
+    ux = Math.cos(ang) * sgn; uz = Math.sin(ang) * sgn;
+  } else { ux = dx / d; uz = dz / d; }
+  const s = Math.min(max, (min - d) * 0.5 + 0.005);
+  return { x: ux * s, z: uz * s };
+}
+
+/** A figure's clear radius: its back, its pack and a little air, so it does not stand flush against a wall (units; the wall-back probe is 0.075). */
+export const STAND_CLEAR = 0.17;
+/** Is the spot free of solids all round, at `STAND_CLEAR`? */
+export function standsClear(solid: (x: number, z: number) => boolean, p: { x: number; z: number }, rad = STAND_CLEAR): boolean {
+  if (solid(p.x, p.z)) return false;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (solid(p.x + Math.sin(a) * rad, p.z + Math.cos(a) * rad)) return false; }
+  return true;
+}
+/**
+ * The spot at radius `r` and angle `a` round `c`, or the nearest to it (other angles, then a little further out) that stands clear of every solid; the
+ * asked-for spot when nothing does. A guard sent to stand beside a man lying by the barn does not end up with his back against its wall. Pure (tested).
+ */
+export function clearSpotAround(solid: (x: number, z: number) => boolean, c: { x: number; z: number }, r: number, a: number): { x: number; z: number } {
+  const at = (rr: number, aa: number) => ({ x: c.x + Math.cos(aa) * rr, z: c.z + Math.sin(aa) * rr });
+  for (const k of [1, 1.35, 1.8]) for (const da of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
+    const p = at(r * k, a + da);
+    if (standsClear(solid, p)) return p;
+  }
+  return at(r, a);
+}
