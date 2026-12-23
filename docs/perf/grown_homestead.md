@@ -53,9 +53,7 @@ meshes. Medium, 1000x640, aerial pose, one cell (draw calls, scene census):
 Findings. (1) A finished building is 14 to 20 visible meshes and a batch draws one per material for the whole cell (47 meshes at 5 buildings, 75 at 24), so it already
 saves 55 calls at 5 buildings and 100 at 8: there is no size at which it loses on calls. (2) Unfinished buildings cost little (3 stuck projects added 14 calls over 24
 finished) and never defeated the batches by themselves; what did was the old rule counting finished buildings, so three stuck projects pulled a 24-building place
-under the mark. (3) The memory cost is the baked geometry, which a played game frees after the GPU upload (`onUpload`): drawn-heap readings (two drawn frames) are 85
-(5 buildings), 91 (8), 97 (12), 102 (16), 104 (20), 109 (24) MB against 94 / 98 / 103 / 106 / 110 / 124 without batches in the same lowrender reading; only a
-`?lowrender` page that never draws keeps the arrays, so `perfBudget.mjs` now reads the heap after two drawn frames (`--lowheap` for the old reading).
+under the mark. (3) The memory cost is the baked geometry, which a played game frees after the GPU upload (`onUpload`): two drawn frames read 85 (5 buildings), 91 (8), 97 (12), 102 (16), 104 (20), 109 (24) MB, against 94 / 98 / 103 / 106 / 110 / 124 for the same places without batches in a never-drawn `?lowrender` page (the batched lowrender reading is higher, 94 to 141, because it keeps the arrays). `perfBudget.mjs` therefore reports the heap net of the baked copies' CPU arrays (`BuildingBatch.stats().cpuBytes`), which is what a drawn game holds (mountain Medium 94.14 MB drawn after, 94.16 before).
 
 The rule is now savings-based (`BuildingBatch.update`): `saved` = visible takeable meshes of the finished buildings minus the distinct material/attribute sets the
 batch would draw. The batches start at `BATCH_MIN` (4) finished buildings and `BATCH_SAVE_ON` (40) calls saved, and stay until the place is under `BATCH_KEEP` (3)
