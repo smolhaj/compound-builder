@@ -546,7 +546,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Raids 114 (2026-12-23): raid scene QA
 - [S] (raids114, done) `cutSceneSet.mjs --seek-ev` built (BACKLOG scenes95 harness line); low quality (`--quality low`) captures a scene in about a minute, use medium only for light checks
-- [S] (raids114, hostage day f4-f6) the grab is a lone defender on the wall deck: no captor within 3.5 units, no bound hands; the yard grab needs the raider walking him off in frame (`raidOpeners`/`battle.ts` `taken`: captor far from captive at the event)
+- [S] (raids117, PARTLY: captor is set at the captive's side and the cut falls back to the captor, unit-tested, but the 38.9 s grab in the day capture still did not cut to either man (frames `hostage2_day`): trace why `taken` does not reach a close shot in the live player) (raids114, hostage day f4-f6) the grab is a lone defender on the wall deck: no captor within 3.5 units, no bound hands; the yard grab needs the raider walking him off in frame (`raidOpeners`/`battle.ts` `taken`: captor far from captive at the event)
 - [S] (raids114, burial day) wake opening: the helper still stands on the porch while the caption says somebody kneels by the wounded (`raidDrama.ts` tend beat); crawling kin tended on the ground has nobody beside her for ~10 s
 - [S] (raids114, burial night f30/f32) the 'They carry X to the grave' cut is a far wide of two 30 px carriers; carry beat should be a vigil on the carriers
 - [S] (raids114, prisoner scene) the 'close' search falls to a steep top-down with the barn eave across a third of the frame when the low angles are blocked; the guard stands flush against the barn wall
@@ -554,6 +554,14 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] (raids114, white flag) first ~4 s of the lead-in look over a defender's shoulder at an empty plain (envoy beyond 22 units); crew is 20-25 px tall in the day wides; night wide shots have no pixel rule (`DAY_PX` unset at night)
 - [S] (raids114, white flag night f6/f9) a silvery sheen patch on the ground under the lantern light reads like water
 - [M] (raids114) fortress pieces in raid view (`cutSceneSet --fortress`) and questioning night: see PR text for what was rendered; fortress siting PR #819 had not merged
+## Raids 117 (2026-12-23): raid scene QA, round 2
+- [S] (raids117, done) pixel floor day and night (`minSubjectPx`), steep-lens and roof-cover caps, stacked raiders set apart (`standApart`), guard spots clear of walls (`clearSpotAround`), white-flag wall shot only with the envoy in reach, envoy raiders shot is the envoy alone, short idle wall holds
+- [S] (raids117, burial day/night wake opening) the first 5 to 6 s still hold on the barn wall with the hurt person a speck at the fence (`burial2_day f2-f7`): the tend victim crawls against the barn; find which cut path chooses the barn (log shot choice with a trace on `Director`)
+- [S] (raids117, burial carry) the carry cut is now close (100 px carriers) but still steep top-down in two frames (`burial2_day f15`, `burial2_med f14`): the last-resort `_search` ignores the pitch cap; make the fallback rank by pitch
+- [S] (raids117, rake) the raker under the wall walk has the deck across the top fifth of the frame (`burial2_day f33`); acceptable but the same fallback
+- [S] (raids117, night) a silvery sheen patch on the ground at night (low and medium: `flag2_night`, `raid2_night_med f0/f3/f6`, `burial2_night f35/f40`): cool white, with an edge, not a lantern (the lanterns are warm); suspect moon specular on the terrain normal map at grazing angles
+- [M] (raids117, fortress) the gate garage and motor court were never in a raid frame (`fort2_day`, `fort2_night`: the camera stays at the house and the far wall with a tower); stage the fortress scene with the raid at the road gate and frame the garage
+- [S] (raids117) the first 2 s of the white-flag scene (`flag2_day f0-f1`) is still a far crew wide before the envoy appears
 ## UX 113 (2026-12-22): the first hour with fresh eyes (Standard, Mountain West, 5 acres; frames in `/tmp/claude-0/ux113/fh/`)
 - [S] (done, ux113) Day 0 (`05-day0-first-view.png`): the Operational Power row was a plain green tick beside "0 kW" and the card line "Well drilled: the pump needs a power cable". The tick stays (a source stands) but now carries the caveat "the pump is not wired".
 - [S] (done, ux113) Placement refusals "Too steep", "Overlaps another building", "near water", "too little earth", "too deep" now say the move (slide it, turn it with R, higher ground); the hand-dug well's ghost turns red with "Water is N ft down here" while hovering (it used to show green and refuse at the click).

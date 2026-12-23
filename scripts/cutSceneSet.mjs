@@ -55,7 +55,7 @@ try {
     G.getState().plan('timber_cabin', sp[0], sp[1], 0);
     for (const [k, dx, dz] of [['workshop', -5, -4], ['chicken_coop', 6, -4], ['barn', -6, 7], ['outhouse', 7, 6]]) { const q = cb.tool.findSpot(k, sp[0] + dx, sp[1] + dz, 0); if (q) G.getState().plan(k, q[0], q[1], 0); }
     const h = 10;
-    if (fortress) { const m = await import('/src/store/worldStore.ts'); G.getState().fortifyRing(m.useWorldStore.getState().siteGeo ?? {}, { towers: 5, towerKind: 'watchtower_wood', passage: false }); } else
+    if (fortress) { const m = await import('/src/store/worldStore.ts'); G.getState().fortifyRing(m.useWorldStore.getState().siteGeo ?? {}, { towers: 5, towerKind: 'watchtower_wood', passage: false, motorCourt: true, gate: true }); } else
     G.getState().planRun('log_palisade', [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]], [], 0);
     G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } return { game: g }; });
     const g = structuredClone(G.getState().game);

@@ -937,7 +937,7 @@ export class Director {
     if (kind === 'raiders' && raiders.length) {
       // from the side of the approach, low: the crew coming on with the compound beyond
       const front = raiders.reduce((a, b) => (Math.hypot(b.x - house.x, b.z - house.z) < Math.hypot(a.x - house.x, a.z - house.z) ? b : a));
-      const crew = raiders.filter(a => Math.hypot(a.x - front.x, a.z - front.z) < 5).slice(0, 6);
+      const crew = this.envoy ? [front] : raiders.filter(a => Math.hypot(a.x - front.x, a.z - front.z) < 5).slice(0, 6);   // (the envoy scene is about the one man with the flag: he is the subject, not the crew far behind him)
       const look = at(front.x - road.x * 0.8, front.z - road.z * 0.8, front.y + CHEST);
       return this._set(this._search((rot, k, hb) => {
         const o = rotate({ x: road.x * 1.6 + px * 1.5, z: road.z * 1.6 + pz * 1.5 }, rot, k);
@@ -1044,7 +1044,7 @@ export const WALL_IDLE_HOLD = 3.4;
 /** How far below the horizon (degrees) a shot about people may look: past this it is a top-down plan of the yard, with a roof eave across the frame. */
 export const MAX_PITCH = 48;
 /** The steepest look down per kind of shot (degrees): a vigil may go higher than the rest, to clear a scrub clump the people lie in, but never to a plan view. */
-export const MAX_VIGIL_PITCH = 62;
+export const MAX_VIGIL_PITCH = 55;
 const PITCH_KINDS = new Set<ShotKind>(['close', 'shoulder', 'wall', 'raiders', 'gate', 'vigil']);
 /** A picture about one or two people may not have a roof or deck across more than this much of it (the wide shots keep `MAX_SURFACE_COVER`). */
 export const MAX_TIGHT_SURFACE_COVER = 0.22;
