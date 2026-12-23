@@ -177,6 +177,7 @@ describe('buildingBatch', () => {
     batch.update(ents(4)); expect(batch.bakes).toBe(2);
     batch.update(ents(5)); expect(batch.bakes).toBe(3);
     batch.update(ents(8)); expect(batch.bakes).toBe(4);   // three at once: one bake
+    expect(batch.stats().cpuBytes).toBeGreaterThan(0);    // (the baked copy holds its arrays until a draw uploads them)
     batch.update(ents(8)); expect(batch.bakes).toBe(4);
   });
 });

@@ -227,10 +227,14 @@ export class BuildingBatch {
   }
 
   /** Draw calls the batches add and the source meshes they replace (QA, the census prints the rest). */
-  stats(): { cells: number; batchMeshes: number; buildings: number; sources: number } {
-    let b = 0, bl = 0, s = 0;
-    for (const c of this._cells.values()) { b += c.meshes.length; bl += c.sources.size; for (const l of c.sources.values()) s += l.length; }
-    return { cells: this._cells.size, batchMeshes: b, buildings: bl, sources: s };
+  stats(): { cells: number; batchMeshes: number; buildings: number; sources: number; cpuBytes: number } {
+    let b = 0, bl = 0, s = 0, cpu = 0;
+    for (const c of this._cells.values()) {
+      b += c.meshes.length; bl += c.sources.size; for (const l of c.sources.values()) s += l.length;
+      // the arrays a baked copy still holds on the CPU: a drawn game lets them go after the GPU upload (`freeArray`), a ?lowrender page never uploads them
+      for (const m of c.meshes) { for (const a of Object.values(m.geometry.attributes)) cpu += (a as THREE.BufferAttribute).array?.byteLength ?? 0; cpu += m.geometry.index?.array?.byteLength ?? 0; }
+    }
+    return { cells: this._cells.size, batchMeshes: b, buildings: bl, sources: s, cpuBytes: cpu };
   }
 
   /** Bring the batches in line with the buildings. Cheap when nothing changed (one signature per building). `max`: cells re-baked per call. */
