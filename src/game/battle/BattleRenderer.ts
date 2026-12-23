@@ -18,7 +18,7 @@ import { blockedAt, keepPush } from '../../sim/cutNav';
 import { navFor } from '../../sim/cutLive';
 import { coverPusher, type Box } from './cameraObstacles';
 import { capturePlace } from './director';
-import { spreadApart, offWall, escapeSolid } from './spread';
+import { spreadApart, offWall, escapeSolid, standApart, STAND_APART, clearSpotAround } from './spread';
 import { MUZZLE, OWN_BOX, TORSO, WALL_POST, faceNormal, lineOfFire } from './lineOfFire';
 import { chooseCover, dropsProne, type Round } from './coverChoice';
 import { getViolence, poolRadius, spatter, stain, woundSpot } from './bloodFx';
@@ -553,7 +553,7 @@ export class BattleRenderer {
   private _near(e: { x: number; z: number; near?: { unit: string; r: number; a: number } }): { x: number; z: number } {
     if (!e.near) return e;
     const o = this._units.get(e.near.unit);
-    return o ? { x: o.x + Math.cos(e.near.a) * e.near.r, z: o.z + Math.sin(e.near.a) * e.near.r } : e;
+    return o ? clearSpotAround(this._solidNow(), o, e.near.r, e.near.a) : e;
   }
 
   private _apply(e: BattleEvent): void {
@@ -899,6 +899,16 @@ export class BattleRenderer {
             const out = escapeSolid(solidNow, { x: u.x, z: u.z });
             const w = out ? { x: (out.x - u.x) * Math.min(1, dt * 6), z: (out.z - u.z) * Math.min(1, dt * 6) } : offWall(solidNow, { x: u.x, z: u.z }, u.rot, Math.min(0.06, 0.4 * dt));
             if (w.x || w.z) { u.x += w.x; u.z += w.z; u.tx = u.x; u.tz = u.z; }
+          }
+          // (two raiders stacked on one spot at a wall foot read as one: they stand a shoulder apart)
+          if (u.y < 0.03 && !u.dead && !u.hidden && !u.carriedBy && !u.ledBy && u.layAt == null) {
+            solidNow ??= this._solidNow();
+            for (const o of this._units.values()) {
+              if (o === u || o.dead || o.gone || o.hidden || o.def.machine || o.y >= 0.03 || o.def.side !== u.def.side || o.carriedBy || o.ledBy) continue;
+              if (Math.abs(o.tx - o.x) > 0.02 || Math.abs(o.tz - o.z) > 0.02) continue;   // (one still on the move walks on by)
+              const q = standApart(u, o, u.def.id, o.def.id, STAND_APART, Math.min(0.04, 0.5 * dt));
+              if ((q.x || q.z) && !solidNow(u.x + q.x, u.z + q.z)) { u.x += q.x; u.z += q.z; u.tx = u.x; u.tz = u.z; }
+            }
           }
           u.y += (u.ty - u.y) * Math.min(1, dt * 4);
           if (u.face !== undefined) { let dr = u.face - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); u.rot += dr * Math.min(1, dt * 8); }

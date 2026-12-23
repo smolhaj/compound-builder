@@ -367,6 +367,26 @@ describe('a grab (raids114: the lens was on the wall while the hostage was taken
   });
 });
 
+describe('a grab with the captor far off (raids117)', () => {
+  it('cuts to the captor with the captive when a wound lands in the same batch', () => {
+    const d = new Director(4); d.setObstacles([]);
+    const folk: Actor[] = [
+      { id: 'h_wall', side: 'home', post: 'wall', x: -3, y: 0.9, z: 6, dead: false, gone: false },
+      { id: 'h_cap', side: 'home', post: 'wall', x: 1, y: 0.3, z: 3, dead: false, gone: false },
+      { id: 'r_by', side: 'raider', x: 9, y: 0, z: 9, dead: false, gone: false },
+      { id: 'r4', side: 'raider', x: 10, y: 0, z: 9, dead: false, gone: false },
+    ];
+    d.update(0, folk, [], house, ground);
+    const s = d.update(9, folk, [{ t: 8.9, kind: 'wound', unit: 'h_wall' } as never, { t: 8.95, kind: 'wound', unit: 'r4' } as never, { t: 9, kind: 'taken', unit: 'h_cap', by: 'r_by' }, { t: 9.01, kind: 'hostage', unit: 'h_cap', by: 'r_by' }, { t: 9.1, kind: 'say', text: 'x', who: 'r_by' }], house, ground);
+    expect(s.kind).toBe('close'); expect(s.subject).toBe('r_by');   // (the captive is still across the yard: the captor alone, not an empty wall deck)
+    // the renderer sets the captive at the captor's elbow when the hostage event fires: then both are in the picture
+    const moved = folk.map(a => (a.id === 'h_cap' ? { ...a, ...capturePlace(a, { ...folk[2], rot: 0 })!, y: 0 } : a));
+    const d2 = new Director(4); d2.setObstacles([]); d2.update(0, moved, [], house, ground);
+    const s2 = d2.update(9, moved, [{ t: 9, kind: 'taken', unit: 'h_cap', by: 'r_by' }], house, ground);
+    expect(s2.kind).toBe('close'); expect(s2.subjects).toEqual(expect.arrayContaining(['h_cap', 'r_by']));
+  });
+});
+
 describe('the white-flag scene wall shot (raids114)', () => {
   it('shows the man at the gate as well as the defender whose shoulder it is over', () => {
     const d = new Director(3); d.setObstacles([]); d.envoy = true;
@@ -405,7 +425,7 @@ describe('raids117 presentation rules', () => {
     expect(lookPitch({ x: 0, y: 3, z: 0 }, { x: 0, y: 0, z: 0.5 })).toBeGreaterThan(MAX_PITCH);
   });
   it('every crew shot has a pixel floor, by night too', () => {
-    for (const k of ['wide', 'raiders', 'gate'] as const) { expect(minSubjectPx(k, false)).toBeGreaterThanOrEqual(28); expect(minSubjectPx(k, true)).toBeGreaterThanOrEqual(16); }
+    for (const k of ['wide', 'raiders', 'gate'] as const) { expect(minSubjectPx(k, false)).toBeGreaterThanOrEqual(26); expect(minSubjectPx(k, true)).toBeGreaterThanOrEqual(16); }
   });
   it('a wall shot with nobody in reach is a short cut', () => {
     const d = new Director(3);

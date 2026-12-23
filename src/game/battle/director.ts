@@ -344,7 +344,7 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
         if (dep > L * 1.15) continue;
         if (Math.hypot(dx, dz) < Math.max(ACTOR_LENS_R, u * th + 0.06)) { out.push(`a figure stands in the lens at t=${t.toFixed(1)}`); break; }
       } }
-    if (PITCH_KINDS.has(s.kind) && lookPitch(eye, look) > MAX_PITCH) out.push(`the lens looks steeply down (${Math.round(lookPitch(eye, look))} deg) at t=${t.toFixed(1)}`);
+    if (PITCH_KINDS.has(s.kind) && lookPitch(eye, look) > (s.kind === 'vigil' ? MAX_VIGIL_PITCH : MAX_PITCH)) out.push(`the lens looks steeply down (${Math.round(lookPitch(eye, look))} deg) at t=${t.toFixed(1)}`);
     { const cov = surfaceCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (cov > (TIGHT_KINDS.has(s.kind) ? MAX_TIGHT_SURFACE_COVER : MAX_SURFACE_COVER)) out.push(`a surface covers ${Math.round(cov * 100)}% of the picture at t=${t.toFixed(1)}`); }
     if (ctx.brush) { const nb = brushCover(eye, look, s.fov, ctx.brush, ctx.ground); if (nb > NIGHT_BRUSH_COVER) out.push(`a bush covers ${Math.round(nb * 100)}% of the picture at t=${t.toFixed(1)} (night)`); }
     { const bc = brushCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (bc > MAX_BRUSH_COVER) out.push(`a bush covers ${Math.round(bc * 100)}% of the picture at t=${t.toFixed(1)}`); }
@@ -623,7 +623,7 @@ export class Director {
 
   /** Standing inside a building's walls (not on top of it, not on its porch). */
   private _indoors(a: Actor, _ground: Ground): boolean {
-    return this._boxes.some(b => b.kind !== 'tree' && flatDist(a.x, a.z, b) <= 0.02 && a.y < b.h - 0.4 - 0.17 && b.h > 0.5);
+    return this._boxes.some(b => b.kind !== 'tree' && flatDist(a.x, a.z, b) <= 0 && a.y < b.h - 0.4 - 0.17 && b.h > 0.5);
   }
 
   /** Pick the shot for `time`. `fresh` are the events applied since the last call. */
@@ -667,7 +667,7 @@ export class Director {
       else if (e.kind === 'probe') { this._probe = { unit: e.unit, t: time }; if (e.what !== 'rifle' && this._r() < 0.85) want = { kind: 'close', subject: e.unit, hold: 3.8 }; }
       else if (e.kind === 'fire' && !this._fireCut && !this.sealed) { this._fire = { x: e.x, z: e.z }; this._fireCut = true; want = { kind: 'fire', hold: 4.6, force: true }; }
       // a grab: the one taken is the picture (the captor beside him), not whatever the wall was showing
-      else if (e.kind === 'taken') { const u = byId.get(e.unit), c = byId.get(e.by); if (u && !u.dead && !u.gone) { const far = !!c && !c.dead && !c.gone && captorFar(u, c); want = far ? { kind: 'close', subject: e.by, hold: 4.6, force: true, with: [e.unit], pair: true } : { kind: 'close', subject: e.unit, hold: 4.2, force: true, with: [e.by], pair: true }; } }
+      else if (e.kind === 'taken') { const u = byId.get(e.unit), c = byId.get(e.by);  if (u && !u.dead && !u.gone) { const far = !!c && !c.dead && !c.gone && captorFar(u, c); want = far ? { kind: 'close', subject: e.by, hold: 4.6, force: true, with: [e.unit], pair: true } : { kind: 'close', subject: e.unit, hold: 4.2, force: true, with: [e.by], pair: true }; } }
       // a parley called under fire (tribute or passage): the crew at the gate with the compound beyond, not the fence from outside with specks on the deck
       else if (e.kind === 'parley' && raiders.length && !this.sealed) want = { kind: 'gate', hold: 5, force: true };
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
@@ -964,7 +964,7 @@ export class Director {
       const look = at(c.x, c.z, 0.2);
       return this._set(this._search((rot, k, hb) => {
         const o = rotate({ x: road.x * 2.6 + px * 0.9, z: road.z * 2.6 + pz * 0.9 }, rot, k);
-        return { ...base, kind: 'house', subjects: who.map(a => a.id), need: 0.7, eye: at(c.x + o.x, c.z + o.z, 0.35 + hb), look, fov: 58, drift: { x: -road.x * 0.025, y: 0, z: -road.z * 0.025 } };
+        return { ...base, kind: 'house', subjects: who.map(a => a.id), need: 0.7, minPx: minSubjectPx('house', this.night), eye: at(c.x + o.x, c.z + o.z, 0.35 + hb), look, fov: 58, drift: { x: -road.x * 0.025, y: 0, z: -road.z * 0.025 } };
       }, ctx));
     }
     // the daylight lead-in, and a fight still far from the house: the crew itself is the picture (a field of specks tells nothing),
@@ -1043,7 +1043,9 @@ export const WALL_IDLE_REACH = 26;
 export const WALL_IDLE_HOLD = 3.4;
 /** How far below the horizon (degrees) a shot about people may look: past this it is a top-down plan of the yard, with a roof eave across the frame. */
 export const MAX_PITCH = 48;
-const PITCH_KINDS = new Set<ShotKind>(['close', 'shoulder', 'wall', 'raiders', 'gate']);
+/** The steepest look down per kind of shot (degrees): a vigil may go higher than the rest, to clear a scrub clump the people lie in, but never to a plan view. */
+export const MAX_VIGIL_PITCH = 62;
+const PITCH_KINDS = new Set<ShotKind>(['close', 'shoulder', 'wall', 'raiders', 'gate', 'vigil']);
 /** A picture about one or two people may not have a roof or deck across more than this much of it (the wide shots keep `MAX_SURFACE_COVER`). */
 export const MAX_TIGHT_SURFACE_COVER = 0.22;
 const TIGHT_KINDS = new Set<ShotKind>(['close', 'shoulder', 'vigil']);
@@ -1067,11 +1069,11 @@ export function capturePlace(captive: { x: number; z: number }, captor: { x: num
 
 /** Swings tried round the subject, nearest the designed angle first (radians). */
 /** By day the crew must be drawn at least this tall (px on a 720-line picture) in the shots about it: a speck is not a raid. */
-const DAY_PX = { raiders: 28, gate: 26, wide: 28 };
+const DAY_PX = { raiders: 28, gate: 26, wide: 28, house: 20 };
 /** By night the crew is lit by lanterns and carries rings and pips, so the rule is lower, but it is there: a wide of 8 px specks tells nothing. */
-const NIGHT_PX = { raiders: 18, gate: 16, wide: 18 };
+const NIGHT_PX = { raiders: 18, gate: 16, wide: 18, house: 14 };
 /** The fewest pixels tall (720-line picture) the crew must stand in a shot of `kind`, day or night; the pixel rule that was missing at night. Pure. */
-export function minSubjectPx(kind: 'raiders' | 'gate' | 'wide', night: boolean): number { return (night ? NIGHT_PX : DAY_PX)[kind]; }
+export function minSubjectPx(kind: 'raiders' | 'gate' | 'wide' | 'house', night: boolean): number { return (night ? NIGHT_PX : DAY_PX)[kind]; }
 
 /**
  * The wall ring round a house, read from the wall boxes within 40 of it: its centre `c` (the mean of the boxes), its reach `R` (the farthest box
