@@ -81,7 +81,7 @@ export function StarterCompound({ first, wanted, guided = false }: { first: bool
   return <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><b>Starter compound</b><span style={{ color: DIM, fontSize: FS.small }}>ghosts on the map</span></div>
     {!plan ? <Note>Planning…</Note> : <>
-      <div title={`Materials (less what you have in stock), permit fees and hours of work. About ${usd(plan.reserve)} of your ${usd(plan.cash)} is kept back for living costs.`} style={{ margin: '3px 0' }}>{plan.line}</div>
+      {!plan.problem && <div title={`Materials (less what you have in stock), permit fees and hours of work. About ${usd(plan.reserve)} of your ${usd(plan.cash)} is kept back for living costs.`} style={{ margin: '3px 0' }}>{plan.line}</div>}
       {plan.pieces.map(p => <div key={p.key} title={p.laterWhy ?? p.why} style={{ display: 'flex', gap: 6, alignItems: 'baseline', padding: '1px 0', opacity: p.later ? 0.55 : 1, fontSize: FS.small }}>
         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}{p.later && <span style={{ color: '#e0b050' }}> · later</span>}</span>
         <span style={{ fontVariantNumeric: 'tabular-nums', color: DIM }}>{p.later && p.laterWhy === 'left out by you' ? '' : p.laterWhy === NO_ROOM ? 'no room' : `~${usd(p.usd + p.permit)}`}</span>
@@ -93,7 +93,7 @@ export function StarterCompound({ first, wanted, guided = false }: { first: bool
         <button style={{ ...btn(), ...miniBtn }} title="Leave the fence out" onClick={() => toggle('yard')}>×</button>
       </div>}
       {skip.includes('yard') && <div style={{ fontSize: FS.small, opacity: 0.55 }}>Fence left out <button style={{ ...btn(), ...miniBtn }} onClick={() => toggle('yard')}>+</button></div>}
-      {plan.problem && <Note tone="warn">{plan.problem[0].toUpperCase() + plan.problem.slice(1)}.</Note>}
+      {plan.problem && <Note tone="warn">{plan.problem[0].toUpperCase() + plan.problem.slice(1).replace(/\.+$/, '')}.</Note>}
       <div style={{ display: 'flex', gap: 4, marginTop: 5 }}>
         {!one ? <>
           <button style={{ ...btn(true), flex: 1 }} disabled={!!plan.problem} onClick={placeAll}>Place all</button>

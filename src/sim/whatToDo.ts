@@ -13,7 +13,7 @@ import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
 import { issueOf } from './issueIds';
 import { orderCost, orderProblem, orderShortfall, prices } from './economy';
-import { foodNudge, monthOfStaples, spendCheck, usdShort } from './spendGuard';
+import { committedCrewWages, foodNudge, monthOfStaples, spendCheck, spendCheckCommitted, staplesToDays, usdShort } from './spendGuard';
 import { drawLabel, needsHookup } from './hookups';
 import { KIT } from '../game/buildkit/kit';
 import { dayIndex, type GameState, type OrderLine } from './state';
@@ -202,6 +202,12 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   if (goal && fh.current?.id === 'mid_year_food' && goal.act?.act.type === 'open' && (pantryLow(s) || foodDaysAhead(s) < FALLING_DAYS) && !alarms.some(a => a.act?.act.type === 'order')) {
     const m = monthOfStaples(s);
     if (m && !spendCheck(s.money, m.cost).below) goal.act = { ...fix({ type: 'order', lines: m.lines }, s, `Stock a month of staples (${usdShort(m.cost)})`)!, note: 'The pantry is falling: a month on the shelf buys time. The pantry page has the rest.' };
+  }
+
+  // the same goal with cash sitting idle (UX 115: it led the card for 15 to 20 years with only "Open the pantry"): the row offers the buy, up to 90 days
+  if (goal && fh.current?.id === 'mid_year_food' && goal.act?.act.type === 'open' && !alarms.some(a => a.act?.act.type === 'order')) {
+    const m = staplesToDays(s, 90, foodDaysAhead(s));
+    if (m && s.money >= m.cost * 3 && !spendCheckCommitted(s.money, m.cost, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: m.lines }, s, `Stock to 90 days (about ${usdShort(m.cost)})`)!, note: 'Cash is sitting idle: staples to 90 days on the shelf, a start on the year. The pantry page has the rest.' };
   }
 
   // next steps: what the board says waits on the player, then the suggestions; while a goal is up only the urgent ones
