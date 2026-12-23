@@ -35,9 +35,10 @@ const CLIMBS = new Set<RegionId>(['mountain_west', 'hill_country', 'pnw', 'new_e
 const WALLED = new Set<LotKind>(['plateau', 'river_bend', 'canyon_mouth', 'alpine_bowl']);
 
 /** The sides the road may be on for this ground. */
-export function facingsFor(region: RegionId, lot: LotSpec | null | undefined): Facing[] {
+export function facingsFor(region: RegionId, lot: LotSpec | null | undefined, acres: Acres = 40): Facing[] {
   if (!lot) return CLIMBS.has(region) ? ['E', 'S', 'W'] : [...FACINGS];
-  if (WALLED.has(lot.kind) || lot.cutbank) return ['E', 'S', 'W'];
+  // (on an eighty a wall turned to the back would stand across the middle of the place)
+  if (WALLED.has(lot.kind) || lot.cutbank) return acres === 80 && 'turn' in lotLay(lot, 'S') ? ['E', 'W'] : ['E', 'S', 'W'];
   if (lot.kind === 'hillside') return lot.flip > 0 ? ['E', 'S', 'W'] : ['E', 'W', 'N'];
   return [...FACINGS];
 }
@@ -66,7 +67,7 @@ const NARROW = new Set<RegionId>(['appalachia', 'ozarks']);
  */
 export function rollLayout(r: () => number, region: RegionId, acres: Acres, lot: LotSpec | null, creek: boolean, used: readonly Facing[] = []): SiteLayout {
   const [a, b, c, d, e] = [r(), r(), r(), r(), r()];
-  const sides = facingsFor(region, lot);
+  const sides = facingsFor(region, lot, acres);
   const facing = pick(a, sides.map(f => [f, 1 / (1 + 3 * used.filter(u => u === f).length)] as const));
   const out: SiteLayout = { facing };
   if (lot) return out;   // (an archetype brings its own water, woods and camp)

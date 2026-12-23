@@ -196,13 +196,13 @@ export function listings(seed: number, region: RegionId = 'mountain_west', wish:
     const clearing = lr?.spec.kind === 'forest_clearing', timber = clearing ? Math.max(1.3, timberRoll) : timberRoll, soil: Soil = clearing && soilRoll === 'deep' ? 'fair' : soilRoll;
     const gwLot = lr ? Math.max(3, Math.min(140, Math.round(gwDepth * GW_FACTOR[lr.spec.kind]))) : gwDepth;
     const improved = rollImprovements(ri, acres, miles, gwLot, wish.built ?? 'any', region);
-    // the drive is as long as the run from the county road up to the best flat on this ground
-    const driveFt = lr ? lotDriveFt({ lot: lr.spec, home: HOME_RECT[acres] }) : null;
-    const improvements = driveFt ? { ...improved, driveFt } : improved;
     // which side the road is on, how the water lies, the woods and the house (sim/layout.ts), on a stream of its own too
     const layout = rollLayout(mulberry32(seed * 9176 + REGION_IDS.indexOf(region) * 389 + k * 61 + 7), region, acres, lr?.spec ?? null, lr ? lr.creek : creek, sides);
     sides.push(layout.facing!);
     const lot = lr ? { ...lr.spec, ...lotLay(lr.spec, layout.facing!) } : null;
+    // the drive is as long as the run from the county road up to the best flat on this ground
+    const driveFt = lr ? lotDriveFt({ lot, home: HOME_RECT[acres] }) : null;
+    const improvements = driveFt ? { ...improved, driveFt } : improved;
     const base = { region, acres, home: HOME_RECT[acres], creek: lr ? lr.creek : creek, spring: lr ? lr.spring : spring, gwDepth: gwLot, gwQuality, timber, soil, miles, improvements, lot, layout, ...(lr ? { listed: true as const } : {}) };
     out.push({ id: `${region}-${k}`, name: `${ROADS[Math.floor(r() * ROADS.length)]} Road ${KIND[acres][Math.floor(r() * 2)]}`, ...base, price: sitePrice(base) });
   }

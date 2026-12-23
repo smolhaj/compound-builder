@@ -155,7 +155,7 @@ describe('listings', () => {
     for (const region of REGION_IDS) for (let seed = 1; seed <= 25; seed++) {
       const ls = listings(seed, region);
       expect(new Set(ls.map(l => l.layout?.facing)).size, `${region} ${seed}`).toBeGreaterThanOrEqual(3);
-      for (const l of ls) { n++; face[l.layout!.facing!] = (face[l.layout!.facing!] ?? 0) + 1; for (const [k, v] of Object.entries(l.layout!)) seen.add(`${k}:${v}`); expect(facingsFor(region, l.lot)).toContain(l.layout!.facing); if (l.layout!.road?.startsWith('corner')) expect(l.layout!.creek).toBeUndefined(); }
+      for (const l of ls) { n++; face[l.layout!.facing!] = (face[l.layout!.facing!] ?? 0) + 1; for (const [k, v] of Object.entries(l.layout!)) seen.add(`${k}:${v}`); expect(facingsFor(region, l.lot, l.acres)).toContain(l.layout!.facing); if (l.layout!.road?.startsWith('corner')) expect(l.layout!.creek).toBeUndefined(); }
     }
     for (const f of FACINGS) expect(face[f] / n, f).toBeGreaterThan(0.12);
     expect(Math.max(...Object.values(face)) / n).toBeLessThan(0.4);

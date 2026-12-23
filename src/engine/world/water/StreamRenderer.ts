@@ -14,7 +14,7 @@ import { computeWaterFlow, encodeFlow, flowSpeedAt, type FlowField } from './wat
 import { patchWaterMaterial, WATER_LOOKS } from './waterShading';
 import { WaterEdgeRenderer, type EdgeSite } from './WaterEdgeRenderer';
 import type { Quality } from '../WorldScene';
-import { creekDir, creekOff, creekU, creekXZ, type CreekFrame } from '../../../sim/creekLine';
+import { creekDir, creekOff, creekU, creekXZ, creekY, type CreekFrame } from '../../../sim/creekLine';
 
 export interface StreamOptions {
   /** Course from x0 to x1 (flows toward +x, or along the frame's first axis: then x is the stream coordinate). */
@@ -178,7 +178,7 @@ export class StreamRenderer {
       speed: (x, z) => this.speedAt(x, z),
       rocks: flow.rocks.map(r => ({ x: ox + r.x * texel, z: oz + r.y * texel, r: Math.max(0.06, r.r * texel) })),
       site: o.site,
-      waterY: o.waterY((o.x0 + o.x1) / 2),
+      waterY: (x, z) => creekY(o, x, z),
       quality: o.quality,
       season: o.season,
       seed: o.seed,
