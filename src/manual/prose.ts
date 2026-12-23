@@ -256,7 +256,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 
 ### Pages inside the panels
 
-A long panel shows one page at a time, chosen with the row of chips under its title.
+A long panel shows one page at a time, chosen with the row of chips under its title. A page with nothing in it yet has no chip, so a young game shows fewer chips than the lists below (Outside begins with The world and Security; Utilities has no Dome page until you build a dome).
 
 {{gen:drawer-pages}}
 

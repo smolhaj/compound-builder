@@ -409,18 +409,18 @@ The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the
 Two chips hold two things so the bar stays short, which is why the table below lists ten rows for seven chips. The **Threat** chip also shows the defense score when the clock is quiet and your defense is weak. The **Mood and fuel** chip shows whichever of the two is worse. A shared chip takes the worst color of its parts, and its hover card lists every part, so a critical one is never hidden. An **Owed** chip joins after cash only while you owe money on the card.
 
 <!-- gen:chips -->
-| Chip | Name | What it tells you |
-| --- | --- | --- |
-| threat | Threat | The next thing to fear: warning signs, the wave clock, or "All quiet". Open the Board for the reasons. |
-| cash | Checking balance | Your checking balance. Hover for net worth and what you owe. |
-| debt | Owed | Only shows when you owe money on the card. It grows at the card rate and can bring a lien on the land. |
-| food | Food | Days of food in the pantry at the family's pace, with nothing grown or bought. |
-| water | Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
-| power | Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
-| needs | Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
-| defense | Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
-| morale | Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
-| fuel | Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
+| Chip | What it tells you |
+| --- | --- |
+| Threat | The next thing to fear: warning signs, the wave clock, or "All quiet". Open the Board for the reasons. |
+| Checking balance | Your checking balance. Hover for net worth and what you owe. |
+| Owed | Only shows when you owe money on the card. It grows at the card rate and can bring a lien on the land. |
+| Food | Days of food in the pantry at the family's pace, with nothing grown or bought. |
+| Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
+| Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
+| Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
+| Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
+| Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
+| Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
 <!-- /gen:chips -->
 
 The **Food** chip colors:
@@ -455,7 +455,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 
 ### Pages inside the panels
 
-A long panel shows one page at a time, chosen with the row of chips under its title.
+A long panel shows one page at a time, chosen with the row of chips under its title. A page with nothing in it yet has no chip, so a young game shows fewer chips than the lists below (Outside begins with The world and Security; Utilities has no Dome page until you build a dome).
 
 <!-- gen:drawer-pages -->
 **Family**

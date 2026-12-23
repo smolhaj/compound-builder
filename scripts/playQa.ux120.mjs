@@ -23,7 +23,7 @@ export async function play(A) {
   note('CHEAT ' + await page.evaluate(() => document.body.innerText.match(/Keys[\s\S]{0,900}/)?.[0].replace(/\n+/g, ' | ') ?? null));
   const sheet = () => page.locator('[data-testid=keys-sheet]').count();
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  note('ESC after ? : sheet still up = ' + await sheet());
+  note('ESC after ? : sheet still up = ' + await sheet() + ' welcome=' + await page.evaluate(() => window.__cb.game.getState().welcome) + ' drawer=' + await page.evaluate(() => document.querySelector('[data-drawer]')?.getAttribute('data-drawer')) + ' active=' + await page.evaluate(() => document.activeElement?.tagName + ':' + (document.activeElement?.getAttribute('data-testid') ?? '')));
   if (await sheet()) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); note('ESC 2 : sheet still up = ' + await sheet()); }
   for (const [k, name] of [['KeyP', 'projects'], ['KeyS', 'supplies'], ['KeyT', 'utilities'], ['KeyL', 'land'], ['KeyF', 'family'], ['KeyO', 'outside'], ['KeyD', 'defense'], ['KeyN', 'board']]) {
     await page.keyboard.press(k); await page.waitForTimeout(700); await page.mouse.move(640, 420);
@@ -37,11 +37,10 @@ export async function play(A) {
     if (await c.isVisible().catch(() => false)) { await c.click(); await page.waitForTimeout(400); await page.mouse.move(640, 420); await shot('guide-' + chip); } else note('chip not visible ' + chip);
   }
   // the Keys table inside Reading the screen, and a plain-words search
-  if (await page.getByTestId('guide-chip-hud').isVisible().catch(() => false) || true) {
-    await page.getByText(/^All \d+ sections/).click().catch(() => {}); await page.waitForTimeout(200);
-    await page.getByTestId('guide-chip-hud').click().catch(() => {}); await page.waitForTimeout(300);
-    await page.getByRole('heading', { name: 'Keys' }).first().scrollIntoViewIfNeeded().catch(() => note('no Keys heading')); await page.waitForTimeout(300); await shot('guide-keys');
-  }
+  await page.getByTestId('guide-search').fill('').catch(() => {});
+  if (!(await page.getByTestId('guide-chip-hud').isVisible().catch(() => false))) { await page.getByText(/^All \d+ sections/).click().catch(() => {}); await page.waitForTimeout(250); }
+  await page.getByTestId('guide-chip-hud').click().catch(() => note('hud chip click failed')); await page.waitForTimeout(400);
+  await page.getByRole('heading', { name: 'Keys' }).first().scrollIntoViewIfNeeded().catch(() => note('no Keys heading')); await page.waitForTimeout(400); await page.mouse.move(640, 420); await shot('guide-keys');
   await page.getByTestId('guide-search').fill('how do I start').catch(() => {}); await page.waitForTimeout(500); await page.mouse.move(640, 420); await shot('guide-search-start');
   note('SEARCH ' + await page.evaluate(() => document.querySelector('[data-testid=field-guide]')?.innerText.slice(0, 600).replace(/\n+/g, ' | ')));
   const chips = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="guide-chip-"]')].map(e => e.getAttribute('data-testid')));
