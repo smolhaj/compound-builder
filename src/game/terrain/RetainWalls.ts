@@ -489,6 +489,7 @@ export class RetainWallLayer {
       if (geo.index) geo.index.onUpload(function (this: THREE.BufferAttribute) { (this as unknown as { array: unknown }).array = null; });
       const mesh = new THREE.Mesh(geo, this._mat);
       mesh.name = 'retaining_merged'; mesh.castShadow = false; mesh.receiveShadow = true;
+      mesh.raycast = () => {};   // (gfx116: its arrays are let go after upload, so a raycaster that reached it threw on a null position array; the sources are the pickable walls)
       this.group.add(mesh);
       for (const m of l) m.layers.set(WALL_MERGED_LAYER);
       this._cells.set(k, { sig, mesh, srcs: l });

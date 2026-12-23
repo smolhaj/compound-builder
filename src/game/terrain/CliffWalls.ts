@@ -5,6 +5,9 @@
  */
 import * as THREE from 'three';
 import type { CliffSeg } from './cliffFaces';
+import { registerNightDim } from '../buildkit/nightDim';
+import { addNightFill } from '../../engine/world/materials/nightFill';
+import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
 
 const ROWS: Record<'low' | 'medium' | 'high', number> = { low: 10, medium: 16, high: 22 };
 const SKIRT = 0.6;
@@ -107,7 +110,8 @@ export class CliffWalls {
     this.clear();
     const b = buildCliffGeometry(segs, color, quality);
     if (!b) return;
-    this._mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.FrontSide });
+    // gfx116: the rock face took no night treatment while the retaining wall beside it (the same white vertex-colored stone) did, so one night frame held a dimmed wall (a6a6a6) next to an undimmed cliff (ffffff): the same dim and moon floor as the wall (RetainWalls.ts)
+    this._mat = addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.FrontSide }), 0.62), VEG_NIGHT, 1.8);
     this._mesh = new THREE.Mesh(b.geometry, this._mat);
     this._mesh.name = 'cliff_walls';
     this._mesh.userData = { type: 'cliff_walls' };

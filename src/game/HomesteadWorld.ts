@@ -1203,6 +1203,13 @@ export class HomesteadWorld {
     return false;
   }
 
+  /** Does a perimeter line (a hedge, a fence, a wall) pass within `pad` of the box (its corners, edge midpoints and center)? */
+  private _boxOnLine(x0: number, x1: number, z0: number, z1: number, pad: number): boolean {
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [mx, z0], [mx, z1], [x0, mz], [x1, mz], [mx, mz]]) if (this.onPerimeterLine(x, z, pad)) return true;
+    return false;
+  }
+
   /** The built set the camp props were last cleared against. */
   private _propsClearKey = '';
   private _yardClash = false;
@@ -1212,7 +1219,7 @@ export class HomesteadWorld {
    * Look only; the sim and the walkers' keep-out boxes are unchanged. Re-run when a building is added or removed.
    */
   private _clearCampProps(): void {
-    const key = [...this._built.values()].filter(b => !b.cover).map(b => b.placed.id).join('|');
+    const key = [...this._built.values()].filter(b => !b.cover).map(b => b.placed.id).join('|') + '#' + this._runIds;   // (gfx116: and the fence runs: a stack slid onto a hedge line by a later fence)
     const sp = this._stockpile;
     if (key === this._propsClearKey && !(sp && sp.userData.cleared === undefined)) return;
     this._propsClearKey = key;
@@ -1235,7 +1242,8 @@ export class HomesteadWorld {
         sp.position.set(base.x + dx, this.groundAt(base.x + dx, base.z + dz), base.z + dz);
         sp.updateMatrixWorld(true);
         box.setFromObject(sp);
-        if (!this._footClash(box.min.x, box.max.x, box.min.z, box.max.z, PAD)) { placed = true; break; }
+        // (gfx116: and off every fence, hedge and wall line: a firewood stack stood against a hedge with its roof in the leaves)
+        if (!this._footClash(box.min.x, box.max.x, box.min.z, box.max.z, PAD) && !this._boxOnLine(box.min.x, box.max.x, box.min.z, box.max.z, 0.16)) { placed = true; break; }
       }
       sp.visible = placed;
       sp.userData.cleared = placed;
