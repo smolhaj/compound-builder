@@ -117,6 +117,19 @@ import { buildLayers, footingKeyOf, type Seat } from './buildkit/buildings';
 import { treadHeight } from './buildkit/terraceProps';
 import { farHiddenLayers, isFar } from './buildkit/buildingLod';
 import { BATCH_DEBUG, BuildingBatch, whyNot, type BatchEntry } from './buildkit/buildingBatch';
+
+/** QA: `?batchsave=N` overrides the saving (calls) the batches start at (0 = by building count alone; the stop mark is half of it). */
+function batchQuerySaves(): [number | undefined, number | undefined] {
+  if (typeof location === 'undefined') return [undefined, undefined];
+  const v = new URLSearchParams(location.search).get('batchsave');
+  return v === null || v === '' || !Number.isFinite(Number(v)) ? [undefined, undefined] : [Number(v), Math.floor(Number(v) / 2)];
+}
+/** QA: `?batchmin=N&batchkeep=M` overrides the building count the batches start and stop at (calls-vs-size curves, docs/perf/grown_homestead.md). */
+function batchQueryMarks(): [number | undefined, number | undefined] {
+  if (typeof location === 'undefined') return [undefined, undefined];
+  const q = new URLSearchParams(location.search), a = Number(q.get('batchmin')), b = Number(q.get('batchkeep'));
+  return [a > 0 ? a : undefined, b > 0 ? b : undefined];
+}
 import { LightReserve } from './lightReserve';
 import { LIGHT_BUDGET, pickLights, type LightCandidate } from './lightPool';
 import { hashStr } from './buildkit/clutter';
@@ -3484,7 +3497,7 @@ export class HomesteadWorld {
   }
 
   /** Finished buildings baked into one mesh per material per cell (buildkit/buildingBatch.ts); `?nobatch` turns it off for before / after frames. */
-  private readonly _batch = new BuildingBatch(() => this._ws.invalidateShadows(), undefined, undefined, () => this._warmBatchSoon());
+  private readonly _batch = new BuildingBatch(() => this._ws.invalidateShadows(), ...batchQueryMarks(), () => this._warmBatchSoon(), ...batchQuerySaves());
   private _warmT = 0;
   /** A new wear material has a batch copy on a hidden mesh: link its program on an idle moment (not on the frame the 24th building finishes). */
   private _warmBatchSoon(): void {
@@ -3500,7 +3513,7 @@ export class HomesteadWorld {
   /** A restored graphics context: the batches let go of their CPU copies after upload, so they are baked again. */
   private readonly _onCtxRestored = (): void => { this._batch.dispose(); this._batchClock = 0; this.walls.reset(); };
   /** What the batches draw now (QA, the perf census). */
-  batchStats(): ReturnType<BuildingBatch['stats']> { return this._batch.stats(); }
+  batchStats(): ReturnType<BuildingBatch['stats']> & { saved: number; bakes: number } { return { ...this._batch.stats(), saved: this._batch.lastSaved, bakes: this._batch.bakes }; }
   private _batchEntries(): BatchEntry[] {
     const plain = this._view === 'full' && !this._under;
     return [...this._built.values()].map(b => ({ id: b.placed.id, group: b.group, eligible: plain && b.finished && !b.under && !b.cover && !b.opts.rig && b.group.visible && this._section?.id !== b.placed.id }));
