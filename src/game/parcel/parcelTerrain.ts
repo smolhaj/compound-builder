@@ -180,6 +180,8 @@ function terrace(u: number, r: number): number {
 const CREEK_DEPTH = 0.42;
 const CREEK_HALF = 0.7;
 const FLOODPLAIN_HALF = 4.5;
+/** How much farther upstream a turned creek runs before its channel fades out (units). */
+export const CREEK_HEAD = 55;
 /** The creek valley-floor table (non-bench reliefs): x from FP_X0, one entry a unit. */
 const FP_X0 = -70, FP_N = 210;
 
@@ -555,7 +557,9 @@ export class ParcelTerrain {
     const dz = creekDist(this.creek, x, z);
     const cu = creekU(this.creek, x, z), fp = this._floodplainY(cu);
     const valley = fp + 0.25 * Math.max(0, dz - FLOODPLAIN_HALF) ** 1.2;
-    const along = 1 - sstep(PARCEL_SIZE + 20, PARCEL_SIZE + 65, Math.abs(cu - PARCEL_SIZE / 2) + PARCEL_SIZE / 2);
+    // (a turned course does not leave the lot toward the hills, so its head is carried farther up country than the old one's, out of the picture)
+    const far = this.creek.frame && !this.lot && cu < PARCEL_SIZE / 2 ? CREEK_HEAD : 0;
+    const along = 1 - sstep(PARCEL_SIZE + 20 + far, PARCEL_SIZE + 65 + far, Math.abs(cu - PARCEL_SIZE / 2) + PARCEL_SIZE / 2);
     if (along > 0) {
       // (a lot archetype carves its own valley; only the channel is cut here)
       if (!this.lot) h = h + (Math.min(h, valley) - h) * along;

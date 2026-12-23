@@ -95,6 +95,7 @@ export function sitePrice(s: Omit<Site, 'price' | 'id' | 'name'>): number {
   k *= s.timber > 1.1 ? 1.08 : s.timber < 0.5 ? 0.95 : 1;
   k *= s.soil === 'deep' ? 1.1 : s.soil === 'thin' ? 0.9 : 1;
   k *= 1 + 0.2 * Math.max(0, 1 - s.miles / 20);       // close to town costs more
+  if (s.layout?.creek === 'front') k *= 0.9;           // the drive needs its own way over the creek
   k *= lotPriceFactor(s);                              // flat pads and an easy road raise it, a lake raises it, cliffs lower it
   return Math.round(s.acres * r.perAcre * SIZE_FACTOR[s.acres] * k / 500) * 500 + improvementValue(s.improvements, s.gwDepth);
 }

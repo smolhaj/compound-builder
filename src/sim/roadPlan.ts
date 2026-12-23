@@ -252,11 +252,11 @@ function search(style: RoadStyle, ph: Phase, grid: GridData): Search {
     }
     // the creek: square across it (north / south), at the price of whatever the region builds there
     if (grid.creek) {
-      // (a creek that runs more north-south than east-west is crossed going east or west)
-      const ew = !!grid.creek.frame && Math.abs(grid.creek.frame.s) > Math.abs(grid.creek.frame.c);
-      for (const sg of [1, -1]) {
+      // (a creek in a turned frame is crossed on either axis, over at most 4 cells: the narrow way across it, never a long skewed deck)
+      const turned = !!grid.creek.frame;
+      for (const sg of [1, -1]) for (const ew of turned ? [false, true] : [false]) {
         const d = ew ? (sg > 0 ? 0 : 8) : sg > 0 ? 4 : 12, h = hopFrom(grid, style, ph, cx, cz, ew ? sg : 0, ew ? 0 : sg);
-        if (h) relax(cx + (ew ? sg * h.k : 0), cz + (ew ? 0 : sg * h.k), d, h.cost);
+        if (h && (!turned || h.k <= 4)) relax(cx + (ew ? sg * h.k : 0), cz + (ew ? 0 : sg * h.k), d, h.cost);
       }
     }
     if (ph.bore) {
@@ -300,6 +300,11 @@ function buildGrid(inp: RoadInput, style: RoadStyle): GridData {
     const z = gz0 + j;
     gateOk[j] = z >= Math.ceil(frontage.zMin) && z <= Math.floor(frontage.zMax) ? 1 : 0;
     gateBand[j] = gateOk[j] && z >= Math.ceil(band[0]) && z <= Math.floor(band[1]) ? 1 : 0;
+  }
+  // (a creek in a turned frame may run out by the entrance: no gate where the apron would need a bridge of its own)
+  if (creek?.frame) {
+    const near = (j: number) => [0, 1.5, 3].some(d => creekDist(creek, gx1 + d, gz0 + j) < creek.halfWidth + 1.6);
+    for (let j = 0; j < nz; j++) if (near(j)) { gateOk[j] = 0; gateBand[j] = 0; }
   }
   if (!gateBand.some(v => v)) gateBand.set(gateOk);
   const hw = creek ? creek.halfWidth + 0.35 : 0;

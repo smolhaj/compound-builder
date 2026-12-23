@@ -160,7 +160,7 @@ import type { Pad, Pit } from './parcel/parcelTerrain';
 import { pitReach } from './parcel/parcelTerrain';
 import { SeasonController, climateFor, type ClimateOverlay, type SeasonMode } from '../engine/world/season/seasonState';
 import { writeSeasonUniforms, writeWaterLock } from '../engine/world/season/seasonShader';
-import { PARCEL_SIZE, ParcelTerrain } from './parcel/parcelTerrain';
+import { CREEK_HEAD, PARCEL_SIZE, ParcelTerrain } from './parcel/parcelTerrain';
 import { CLASSIC, type Site as LandSite } from '../sim/site';
 import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
@@ -2056,7 +2056,7 @@ export class HomesteadWorld {
     if ((this.parcel.relief === 'bajada' && !this.parcel.creekHome) || !this.parcel.hasStream) this.stream.clear();
     else this.stream.build({
       // the course runs on past the county road, thins into a marsh and sinks away there (not cut off square in the neighbor's field)
-      x0: this.center.x - 62, x1: this.center.x + 92, zAt: c.zAt, waterY: c.waterY, frame: c.frame, band: 3, taper: { from: this.center.x + 54, to: this.center.x + 88 },
+      x0: this.center.x - 62 - (c.frame && !this.parcel.lot ? CREEK_HEAD : 0), x1: this.center.x + 92, zAt: c.zAt, waterY: c.waterY, frame: c.frame, band: 3, taper: { from: this.center.x + 54, to: this.center.x + 88 },
       site: {
         ground: this.groundAt,
         blocked: (x, z, r, tree) => tree && this.treeClearance(x, z) < r,

@@ -72,9 +72,9 @@ export function rollLayout(r: () => number, region: RegionId, acres: Acres, lot:
   if (lot) return out;   // (an archetype brings its own water, woods and camp)
   const roomy = acres !== 5;
   if (creek) {
-    // (in the old industrial country the creek runs in a ravine 40 to 60 ft deep: no drive goes over it to the house)
+    // (in the old industrial country the creek runs in a ravine 40 to 60 ft deep: no drive goes over it to the house; a small New England lot has no room to climb out of its brook either)
     // (a hollow's or a ridge's sides climb from the creek: with the creek at the back the road would run along the ridge top)
-    const lay = pick<CreekLay | null>(b, roomy ? [[null, 3], ['diagL', 2.5], ['diagR', 2.5], ['front', region === 'rust_belt' ? 0 : 2.5], ['back', NARROW.has(region) ? 0 : 2.5]] : [[null, 2], ['diagL', 1.5], ['diagR', 1.5]]);
+    const lay = pick<CreekLay | null>(b, roomy ? [[null, 3], ['diagL', 2.5], ['diagR', 2.5], ['front', region === 'rust_belt' || (region === 'new_england' && acres < 40) ? 0 : 2.2], ['back', NARROW.has(region) ? 0 : 2.5]] : [[null, 2], ['diagL', 1.5], ['diagR', 1.5]]);
     if (lay) out.creek = lay;
   }
   // (a second road along a side only where no creek would cross it)
