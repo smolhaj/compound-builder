@@ -635,7 +635,7 @@ export class Director {
     const road = (() => { const d = sub(rc, house); const l = len2(d); return { x: d.x / l, z: d.z / l }; })();
     const byId = new Map(actors.map(a => [a.id, a]));
     // something happened that the camera should see
-    let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[]; pair?: boolean } | null = null;
+    let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[]; pair?: boolean; loose?: boolean } | null = null;
     this._byId = byId;
     for (const e of fresh) {
       if (e.kind === 'grave') this._grave = { x: e.x, z: e.z, until: time + e.secs + (e.stage === 'lower' ? 1.2 : 0.6) };
@@ -653,7 +653,7 @@ export class Director {
         // the wake's opening beat names mourners who are still walking in: the yard shot stays until one of them is beside the fallen (the next beat, once they have come, cuts to them)
         if ((e.role === 'vigil' || e.role === 'tend') && e.with?.length) {
           const f0 = byId.get(e.unit);
-          if (f0 && !e.with.some(id => { const m = byId.get(id); return !!m && !m.dead && !m.gone && Math.hypot(m.x - f0.x, m.z - f0.z) < 1.4; })) { this._pend = { unit: e.unit, with: e.with, until: time + 24 }; continue; }
+          if (f0 && !e.with.some(id => { const m = byId.get(id); return !!m && !m.dead && !m.gone && Math.hypot(m.x - f0.x, m.z - f0.z) < 1.4; })) { this._pend = { unit: e.unit, with: e.with, until: time + 24 }; want = { kind: 'vigil', subject: e.unit, hold: 4, force: true, with: e.with, loose: true }; continue; }
           this._pend = null;
         }
         want = e.role === 'aim' || e.role === 'fall' ? { kind: 'close', subject: e.unit, hold: long, force: true, ...(e.with ? { with: e.with } : {}) } : { kind: 'vigil', subject: e.unit, hold: long, force: true, with: e.with };
@@ -703,7 +703,10 @@ export class Director {
     }
     if (want && (!cur || want.force || held >= MIN_HOLD || (want.kind === 'wide' && held >= 2))) {
       this._with = want.with; this._pairClose = !!want.pair;
-      const shot = this._cut(time, want.kind, want.subject, want.hold, home, raiders, hc, rc, road, house, ground);
+      // (the wake's opening: the fallen at once, with the mourners still on their way, not the assault's last wall shot for the 5 s it had left to run)
+      this._loose = !!want.loose;
+      let shot: Shot;
+      try { shot = this._cut(time, want.kind, want.subject, want.hold, home, raiders, hc, rc, road, house, ground); } finally { this._loose = false; }
       if (want.force) shot.pinUntil = time + want.hold;
       return shot;
     }

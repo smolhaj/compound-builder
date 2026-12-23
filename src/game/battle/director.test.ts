@@ -231,7 +231,10 @@ describe('the grave and the wake opening', () => {
     ];
     const first = d.update(0, far, [], house, ground);
     const s = d.update(1, far, [{ t: 1, kind: 'beat', role: 'vigil', unit: 'h_dead', with: ['h_m'] }], house, ground);
-    expect(s).toBe(first);   // (no cut to a lone body)
+    // (raids119: the cut is at once, onto the fallen with the mourners coming; the assault's last wall shot did not run on for its remaining seconds)
+    expect(s).not.toBe(first);
+    expect(s.kind).toBe('vigil');
+    expect(s.subject).toBe('h_dead');
     const near: Actor[] = [far[0], { ...far[1], x: 1.2, z: 2.1 }];
     const v = d.update(9, near, [{ t: 9, kind: 'beat', role: 'vigil', unit: 'h_dead', with: ['h_m'] }], house, ground);
     expect(v.kind).toBe('vigil');
