@@ -727,6 +727,8 @@ export class Director {
           const k = Math.min(1, Math.max(0, time - this._t) * 4), x = cur.eye.x + dx / d * over * k, z = cur.eye.z + dz / d * over * k, p = { x, y: ground(x, z) + cur.follow.h, z };
           if (!this._boxes.some(b => nearBox(p, b, ground, CLEAR))) cur.eye = p;
         }
+        // (gone behind a wall or a building: another angle on the same two, not a held picture of the wall)
+        if (!want && cur.pinUntil !== undefined && cur.pinUntil - time > 0.8 && time - cur.since > 1.2 && blockedBetween(cur.eye, chestOf(a, ground), this._boxes.filter(b => b.kind !== 'brush'), ground)) want = { kind: 'close', subject: a.id, hold: Math.max(2.2, cur.pinUntil - time), force: true, with: (cur.subjects ?? []).filter(id => id !== a.id), pair: true };
       }
     }
     this._t = time;

@@ -2,7 +2,7 @@
  * What a raid leaves standing, checked in the live game (raids135): a raid with fire and a breach is laid down with the sim's own functions (`applyRaidDamage`,
  * `addBurnScar`), then the real clock runs (`step`) and the same marks are photographed on the day, that night, and while the family is mending them, at eye level with a
  * person for scale. The console lists the open marks and the drawn mesh after each step, so a frame can be read against the state.
- *   flock /tmp/cb.lock node scripts/raidMarksShots.mjs [--port 6236] [--out /tmp/claude-0/marks] [--wall log_palisade|stone_wall] [--stages day,night,later,mended] [--views scorch,pocks,rubble,wall,burn,air] [--weather auto|clear|rain] [--f90 1] (views ground, groundsun: low over the grass, away from and toward the sun) [--quality medium]
+ *   flock /tmp/cb.lock node scripts/raidMarksShots.mjs [--port 6236] [--out /tmp/claude-0/marks] [--wall log_palisade|stone_wall] [--stages day,night,work,later,mended] [--views scorch,pocks,rubble,wall,burn,air] [--weather auto|clear|rain] [--f90 1] (views ground, groundsun: low over the grass, away from and toward the sun) [--quality medium]
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -43,7 +43,12 @@ try {
     g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.t = 30.25; g.clock.speed = 0; g.gate.pending = null; g.gate.incoming = null;
     for (const p of g.personState) p.needs.dragged = 0;
     Object.assign(g.stock, { canned: 60, hardware: 20, lumber: 20 });
-    const home = g.structures.find(x => x.kind === 'timber_cabin'), b = boxOf(home), cz = (b.z0 + b.z1) / 2, ev = [{ t: 1, kind: 'rocket', from: 'r_2', x: b.x1 + 1.3, z: cz }, { t: 2, kind: 'breach', x: sp[0] + 3, z: sp[1] + 9.2 }];
+    const home = g.structures.find(x => x.kind === 'timber_cabin'), b = boxOf(home), cz = (b.z0 + b.z1) / 2, 
+      // (the blast on a side of the house with open ground in front of it, so the marks can be seen)
+      cx = (b.x0 + b.x1) / 2, sides = [[b.x1 + 1.1, cz, 1, 0], [b.x0 - 1.1, cz, -1, 0], [cx, b.z1 + 1.1, 0, 1], [cx, b.z0 - 1.1, 0, -1]],
+      open = (await import('/src/sim/raidWear.ts')).fullBoxOf(home), free = sides.map(([x, z, nx, nz]) => { let k = 0; for (let i = 0; i < 6; i++) for (let j = -2; j <= 2; j++) if (cb.world.walkBlocked(x + nx * i * 0.4 + nz * j * 0.4, z + nz * i * 0.4 + nx * j * 0.4, 0.05)) k++; const porch = nx > 0 ? open.x1 > b.x1 + 0.05 : nx < 0 ? open.x0 < b.x0 - 0.05 : nz > 0 ? open.z1 > b.z1 + 0.05 : open.z0 < b.z0 - 0.05; return k + (porch ? 50 : 0); }),
+      [bx, bz] = sides[free.indexOf(Math.min(...free))],
+      ev = [{ t: 1, kind: 'rocket', from: 'r_2', x: bx, z: bz }, { t: 2, kind: 'breach', x: sp[0] + 3, z: sp[1] + 9.2 }];
     for (let i = 0; i < 18; i++) ev.push({ t: 4 + i, kind: 'shot', from: 'r_1', to: 'h_1', hit: false });
     const lines = applyRaidDamage(g, { events: ev, units: [] }, true, mulberry32(5));
     const coop = g.structures.find(x => x.kind === 'chicken_coop');
@@ -74,8 +79,8 @@ try {
       const home = cb.game.getState().game.structures.find(x => x.kind === 'timber_cabin');
       // looked at from its open side: a mark on a wall from out along its normal, the wall from the yard, the rest from beside the house
       let nx = Math.sin(d.face ?? 0), nz = Math.cos(d.face ?? 0);
-      if (view === 'wall') { const dx = home.x - d.x, dz = home.z - d.z, l = Math.hypot(dx, dz); nx = dx / l; nz = dz / l; } else if (d.face === undefined) { nx = 0.5; nz = 0.866; }
-      const r = view === 'burn' ? 5 : view === 'wall' ? 3.2 : 1.9, sx = nz, sz = -nx, x = d.x + nx * r + sx * r * 0.45, z = d.z + nz * r + sz * r * 0.45;
+      if (view === 'wall') { const dx = home.x - d.x, dz = home.z - d.z, l = Math.hypot(dx, dz); nx = dx / l; nz = dz / l; } else if (d.face === undefined) { const dx = home.x - d.x, dz = home.z - d.z, l = Math.hypot(dx, dz) || 1, s = view === 'burn' ? 1 : -1; nx = dx / l * s; nz = dz / l * s; }
+      const r = view === 'burn' ? 3.4 : view === 'wall' ? 3.2 : 1.9, sx = nz, sz = -nx, x = d.x + nx * r + sx * r * 0.45, z = d.z + nz * r + sz * r * 0.45;
       if (f) { f.userData.__mine = true; f.visible = true; const q = view === 'burn' ? 1.9 : view === 'wall' ? 1 : 0.55, px = d.x + nx * 0.55 - sx * q, pz = d.z + nz * 0.55 - sz * q; f.position.set(px, W.walkHeight ? W.walkHeight(px, pz) : gr(px, pz), pz); }
       cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: d.x, ly: gr(d.x, d.z) + 0.15, lz: d.z, fov: 56 }; void T;
       return !!f || 'no figure';
@@ -83,10 +88,12 @@ try {
     if (!ok) { console.log(stage, view, 'no such mark'); return; }
     if (ok !== true) console.log(view, ok);
     await frames(first ? 14 : 5); first = false;
+    for (const n of ['OK', 'Close', 'Got it']) { const btn = page.getByRole('button', { name: n, exact: true }); if (await btn.count()) await btn.first().evaluate(e => e.click()).catch(() => {}); }
+    await page.addStyleTag({ content: '[role=dialog],[role=status]{visibility:hidden!important}' });
     await page.evaluate(q => window.__cb.qa.renderFull(q), quality);
     await page.screenshot({ path: `${outDir}/${stage}-${view}.jpg`, type: 'jpeg', quality: 85 });
   };
-  for (const [stage, days, hour] of [['day', 0, 13], ['night', 0, 22], ['later', 1, 13], ['mended', 6, 13]]) {
+  for (const [stage, days, hour] of [['day', 0, 13], ['night', 0, 22], ['work', 0.12, 13], ['later', 1, 13], ['mended', 6, 13]]) {
     if (days || stages.includes(stage)) await run(days, hour);
     console.log(await state(stage));
     if (stages.includes(stage)) for (const v of views) await shoot(stage, v);

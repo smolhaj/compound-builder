@@ -889,9 +889,9 @@ export class BattleRenderer {
       if (u.frozenUntil != null) { u.tx = u.x; u.tz = u.z; }   // (rooted to the spot, hands to the face, until the fear lets go)
       // (someone who has gone to ground is crouched where they hide, in plain sight of the camera: nobody blinks out of the picture)
       if (u.ledBy && !u.dead) {
-        // led by the arm: a step behind the captor, wherever they go
+        // led by the arm: a step behind the captor and to one side of him (two people, not one shape), wherever they go
         const c = this._units.get(u.ledBy);
-        if (c && !c.dead) { const k = Math.min(1, dt * 5); u.x += (c.x - Math.sin(c.rot) * 0.08 - u.x) * k; u.z += (c.z - Math.cos(c.rot) * 0.08 - u.z) * k; u.rot = c.rot; moving = Math.hypot(c.x - u.x, c.z - u.z) > 0.12; u.tx = u.x; u.tz = u.z; }
+        if (c && !c.dead) { const k = Math.min(1, dt * 5); const sx = Math.sin(c.rot), cx = Math.cos(c.rot); u.x += (c.x - sx * 0.1 + cx * 0.07 - u.x) * k; u.z += (c.z - cx * 0.1 - sx * 0.07 - u.z) * k; u.rot = c.rot; moving = Math.hypot(c.tx - c.x, c.tz - c.z) > 0.02; u.tx = u.x; u.tz = u.z; }
       } else if (u.carriedBy) {
         // in someone's arms: across the carrier's forearms, wherever they walk
         const c = this._units.get(u.carriedBy);

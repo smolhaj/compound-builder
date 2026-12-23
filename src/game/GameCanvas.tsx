@@ -506,6 +506,7 @@ export function GameCanvas() {
       const domes = domesOf(g);
       damageView.setLive(open.flatMap(x => { const d = domes.find(q => q.id === x.runId.slice(5)); if (!d) return []; const p = shellPointAt(d, x.at); if (d.airlocks.some(a => Math.hypot(a.x - p.x, a.z - p.z) < 0.4)) return []; return [{ id: `live:${x.runId}:${x.at.toFixed(2)}`, kind: 'panel' as const, x: p.x, z: p.z, structure: d.id, day: 0, hours: 1, done: 0, supplied: true, bill: {} }]; }));
     };
+    damageView.solid = (x, z, r) => world.walkBlocked(x, z, r) || [0, 1, 2, 3, 4, 5, 6, 7].some(i => world.walkBlocked(x + Math.cos(i * Math.PI / 4) * r * 0.6, z + Math.sin(i * Math.PI / 4) * r * 0.6, 0.02));
     const syncDamage = () => damageView.sync(useGameStore.getState().game.raidDamage, glassHomes());
     syncDamage();
     const portals = new DomePortals(ws.scene, world.groundAt);

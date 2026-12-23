@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildDamageGeometry } from './RaidDamageRenderer';
+import { buildDamageGeometry, clearSpot } from './RaidDamageRenderer';
 import type { RaidDamage } from '../../sim/raidDamage';
 
 const base = { day: 0, hours: 8, done: 0, supplied: true, bill: {}, x: 4, z: 2 };
@@ -53,5 +53,15 @@ describe('burned wreck', () => {
       }
       expect(tris).toBeLessThan(1500);
     }
+  });
+});
+
+describe('a heap of rubble is not drawn through what stands there (raids135)', () => {
+  const tent = (x: number, z: number, r: number) => Math.abs(x) < 0.5 + r && Math.abs(z) < 0.3 + r;
+  it('moves to the nearest clear ground, and stays put when it is clear', () => {
+    const p = clearSpot({ x: 0.4, z: 0.1 }, tent);
+    expect(tent(p.x, p.z, 0.42)).toBe(false);
+    expect(Math.hypot(p.x - 0.4, p.z - 0.1)).toBeLessThan(1.2);
+    expect(clearSpot({ x: 5, z: 5 }, tent)).toEqual({ x: 5, z: 5 });
   });
 });
