@@ -178,8 +178,14 @@ describe('whatToDo: the card carries the click the chips imply (playthru 74)', (
     expect(goal?.act?.label).toMatch(/^Stock a month of staples \(\$/);
   });
   it('the year-of-food goal only opens the pantry while the shelf holds plenty', () => {
-    const g = peace(); g.stock.canned = 0; g.stock.staples = 8;   // well over 75 days
+    const g = peace(); g.stock.canned = 0; g.stock.staples = 8; g.money = 2_000;   // well over 75 days, no idle cash
     expect(whatToDo(g, { goalMem: mem }).rows.find(r => r.id === 'goal:mid_year_food')?.act?.act.type).toBe('open');
+  });
+  it('the year-of-food goal offers the buy to 90 days when cash sits idle (UX 115)', () => {
+    const g = peace(); g.stock.canned = 0; g.stock.staples = 8; g.money = 400_000;
+    const goal = whatToDo(g, { goalMem: mem }).rows.find(r => r.id === 'goal:mid_year_food');
+    expect(goal?.act?.act.type).toBe('order');
+    expect(goal?.act?.label).toMatch(/^Stock to 90 days \(about \$/);
   });
   it('a loose-wiring row draws the cable, as the Projects page does', () => {
     const g = newGame(11); g.structures = []; g.utilities.grid = false; g.clock.t = 5.5; g.disaster.phase = 'peace';

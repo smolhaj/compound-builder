@@ -235,7 +235,7 @@ export function SetupScreen() {
                 </button>;
               })}
             </div>
-            <H>Or start rich (optional, sandbox-like)</H>
+            <H>Or start rich (optional, for fun: not scored)</H>
             <div data-testid="rich-starts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 8, marginBottom: 6, alignItems: 'start' }}>
               {RICH_STARTS.map(id => {
                 const R2 = RICH_START[id], on = rich === id;
@@ -335,8 +335,8 @@ export function SetupScreen() {
                       </div>
                       <div style={{ fontSize: 12, color: C.dim }}>{LIFESTYLE[life].jobs ? `Paid $${p.job.wage}/day` : 'Former career'}</div>
                       {def && <div title={`${def.title}: ${def.good}`} style={{ fontSize: 12, color: C.dim, lineHeight: 1.3 }}>{def.good}</div>}
-                    </> : <div style={{ fontSize: 12, color: C.dim }}>{p.elder ? 'Grandparent, retired' : p.kid ? (p.age < 6 ? 'little one' : p.age < 13 ? 'kid' : 'teen') : 'at home'}</div>}
-                    <div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>{(Object.entries(p.skills) as Array<[string, number]>).filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(' \u00B7 ') || 'learning'}</div>
+                    </> : <div style={{ fontSize: 12, color: C.dim }}>{p.elder ? 'Grandparent, retired' : p.kid ? (p.age < 6 ? `age ${p.age}, too young for chores` : p.age < 13 ? `age ${p.age}, in school and light chores` : `age ${p.age}, school and chores`) : 'at home'}</div>}
+                    <div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>{(Object.entries(p.skills) as Array<[string, number]>).filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(' \u00B7 ') || (p.kid ? 'no trained skills yet' : 'no standout skills')}</div>
                   </div>
                 );
               })}
@@ -391,7 +391,7 @@ export function SetupScreen() {
         {/* footer: the choice so far and the way on */}
         <div style={{ padding: '12px 24px', borderTop: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, color: C.dim, fontSize: 12.5, minWidth: 200 }}>
-            {R.name} · {LIFESTYLE[life].name}{lot ? ` · ${pluralize(lot.acres, 'acre')} for ${usd(lot.price)} · ` : ''}{lot && <span data-testid="setup-cash-left" data-tone={cashTone} style={{ color: TONE_C[cashTone], fontWeight: cashTone === 'ok' ? 400 : 700 }}>{cashTone === 'ok' ? '' : '\u25B2 '}{usd(cashLeft)} left{lot ? ` after ${usd(closingCost(lot.price))} closing costs` : ''}</span>}
+            {R.name} · {LIFESTYLE[life].name}{lot ? ` · ${picked ? '' : 'default place: '}${pluralize(lot.acres, 'acre')} for ${usd(lot.price)} · ` : ''}{lot && <span data-testid="setup-cash-left" data-tone={cashTone} style={{ color: TONE_C[cashTone], fontWeight: cashTone === 'ok' ? 400 : 700 }}>{cashTone === 'ok' ? '' : '\u25B2 '}{usd(cashLeft)} left{lot ? ` after ${usd(closingCost(lot.price))} closing costs` : ''}</span>}
           </div>
           {g.setupCanClose && <button style={chip(false)} onClick={() => g.openSetup(false)}>Back to my game</button>}
           {step > 0 && <button style={chip(false)} onClick={() => setStep(step - 1)}>Back</button>}

@@ -78,8 +78,11 @@ describe('nag snooze', () => {
     expect(snoozable('stock_food')).toBe('food');
   });
   it('hides a snoozed nag for seven days, then it wakes again', () => {
-    const g = fresh(); withHome(g);
+    const g = fresh(); const h = withHome(g);
     const has = () => suggestions(g, 12).some(x => x.id === 'rush_permit' || x.id === 'rent_shelter');
+    g.money = 400_000;
+    expect(suggestions(g, 12).some(x => x.id === 'rush_permit')).toBe(false);   // the permit rush waits for the order (UX 115)
+    orderPlans(g, h.id);
     g.money = 400_000;
     expect(has()).toBe(true);
     snoozeNag(g, 'permit'); snoozeNag(g, 'outside');
