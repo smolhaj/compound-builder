@@ -45,9 +45,7 @@ export function vehicleYard(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
   // the spur: a gravel apron from the gate across the strip of ground to the drive (a yard sited beside the road, game/buildkit/yardSite, stands YARD_SITE.gap
   // or more from its edge; `opts.spur` is that distance); it flares to the road and sinks 0.2 into the ground so it never floats over the skirt of the pad
   const spurL = opts.spur ?? 0.4, spurW = 4.2 * M + 0.1;
-  {
-    p.add('gravel', spurGeometry(hd, spurL, spurW, opts.spurH));
-  }
+  if (spurL > 0.01) p.add('gravel', spurGeometry(hd, spurL, spurW, opts.spurH));
   p.layer = 'frame';
   const H = 2.4 * M, gate = 4.2 * M;
   // the fence: steel posts every 3 m, a top and a bottom rail, wire mesh between, on all four sides; the front is split by the drive gate

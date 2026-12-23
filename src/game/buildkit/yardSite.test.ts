@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { yardPadHalf, spurGradeOk, YARD_GAPS, YARD_SITE, yardBesideDrive, yardCorners, yardSpur, spurProfileOk, spurReachesRoad } from './yardSite';
+import { yardPadHalf, spurGradeOk, YARD_GAPS, YARD_SITE, yardBesideDrive, yardCorners, yardSpur, spurProfileOk, spurReachesRoad, spurMeetsRoad } from './yardSite';
 import { distToPolyline, pointAtArc } from '../perimeter/gateKitLayout';
 import type { Pt } from '../../sim/perimeter';
 
@@ -111,5 +111,16 @@ describe('spurReachesRoad: the mesa case (a yard beside the end of a road in a s
   });
   it('the real mesa yard (drive end, 0.25 cut) is refused', () => {
     expect(spurReachesRoad(road, 1.1, 1.6, 2, HALF, W, ground, 5.45)).not.toBeNull();
+  });
+});
+
+describe('spurMeetsRoad (gfx116): no gravel stub that ends in the meadow', () => {
+  it('a yard sited beside the drive lays its spur to the road', () => {
+    const y = yardBesideDrive(straight, [10, 0.3], HALF, W, 1)!;
+    expect(spurMeetsRoad(straight, y.x, y.z, y.rot, HALF, W)).toBe(true);
+  });
+  it('a yard far from the drive, or turned away from it, does not', () => {
+    expect(spurMeetsRoad(straight, 10, 9, 0, HALF, W)).toBe(false);      // 9 units off, gate toward +z (away from a drive at z = 0)
+    expect(spurMeetsRoad(straight, 10, -9, 0, HALF, W)).toBe(false);     // 9 units off, gate toward +z (toward it, but the clamped 2 u spur ends short)
   });
 });

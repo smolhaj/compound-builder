@@ -611,10 +611,11 @@ export function buildCountyBridges(gaps: readonly CountyBridgeIn[], ground: Grou
     const plan = { pts } as RoadPlan, fr = frames(plan), a = 0, b = pts.length - 1, W = g.width + 0.12;
     bridge(parts, stone, fr, plan, a, b, ground, true, false, W);
     // a deeper girder under a long span, and piers down to the floor every ~8 units where it is far below
+    // (gfx116: the deep girder was RUST, a half-metal steel that printed from eye level as one dark flat bar floating on the skyline in PNW and Appalachia; a long county span is concrete girders, pale beside the piers, so the deck reads as a bridge)
     const len = (g.z1 - g.z0), gd = Math.min(0.5, Math.max(0.1, len * 0.012));
     if (gd > 0.12) for (const sd of [-1, 1]) for (let i = 0; i < b; i++) {
       const p = fr[i], q = fr[i + 1], y = (pts[i].y + pts[i + 1].y) / 2, rot = Math.atan2(q.x - p.x, q.z - p.z);
-      parts.box('rust', (p.x + q.x) / 2 + Math.cos(rot) * sd * W * 0.34, y - 0.07 - gd / 2, (p.z + q.z) / 2 - Math.sin(rot) * sd * W * 0.34, 0.03, gd, Math.hypot(q.x - p.x, q.z - p.z) + 0.02, rot);
+      parts.box('concrete', (p.x + q.x) / 2 + Math.cos(rot) * sd * W * 0.34, y - 0.07 - gd / 2, (p.z + q.z) / 2 - Math.sin(rot) * sd * W * 0.34, 0.03, gd, Math.hypot(q.x - p.x, q.z - p.z) + 0.02, rot);
     }
     const piers = Math.max(0, Math.round(len / 8) - 1);
     for (let k = 1; k <= piers; k++) {

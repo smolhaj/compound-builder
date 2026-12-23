@@ -118,6 +118,21 @@ export function spurDraped(ground: (x: number, z: number) => number, x: number, 
 }
 
 /**
+ * Does the gravel spur the builder lays from a yard's gate end on the roadway (across its whole width, just inside the edge)? A yard far from the drive, or turned away
+ * from it, has a spur clamped to 2 units that ends in the meadow: the world then draws no spur at all (gfx116: a gravel stub stopped 20 ft short of the county road).
+ */
+export function spurMeetsRoad(drive: readonly Pt[] | undefined, x: number, z: number, rot: number, half: number, driveW: number): boolean {
+  if (!drive || drive.length < 2) return true;
+  const th = rot * Math.PI / 2, f: Pt = [Math.sin(th), Math.cos(th)], lat: Pt = [Math.cos(th), -Math.sin(th)], spur = yardSpur(drive, x, z, rot, half, driveW);
+  const g: Pt = [x + f[0] * half, z + f[1] * half];
+  for (const k of [-1, -0.5, 0, 0.5, 1]) {
+    const hw = SPUR.halfEnd, p: Pt = [g[0] + f[0] * spur + lat[0] * hw * k, g[1] + f[1] * spur + lat[1] * hw * k], q: Pt = [p[0] + f[0] * 0.12, p[1] + f[1] * 0.12];
+    if (distToPolyline(drive, q) > driveW / 2 + 0.1) return false;
+  }
+  return true;
+}
+
+/**
  * Does the gravel spur from a yard's gate really reach the road's edge as one plain slope? A spur that stops at a ledge (a cut shoulder, a bench edge, past the end
  * of the road) is never a site. Checked on the surface the gravel is laid on (`ground` is the world's height; the draped height round each point is taken as the builder
  * does): (1) the whole width of the spur's far end lies on the roadway (the drive exists there, it is not beyond its end), (2) that end is level with the road (within

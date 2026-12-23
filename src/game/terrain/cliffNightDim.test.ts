@@ -10,7 +10,7 @@ describe('cliff wall night treatment (gfx116)', () => {
   it('the rock face dims at night like the retaining wall (one night frame held a6a6a6 and ffffff)', () => {
     const scene = new THREE.Scene(), cw = new CliffWalls(scene);
     cw.build([seg], 0x8a8478, 'medium');
-    const m = cw.mesh?.material as THREE.MeshStandardMaterial | undefined;
+    const m = cw.mesh?.material as THREE.MeshStandardMaterial;
     expect(m).toBeDefined();
     applyNightDimmed(0);
     expect(m.color.getHex()).toBe(0xffffff);

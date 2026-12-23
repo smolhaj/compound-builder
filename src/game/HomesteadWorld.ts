@@ -87,7 +87,7 @@ import { dailyCtx, wallGate, yardFx } from './people/dailyScene';
 import type { GoalCtx, Site } from './people/peopleGoals';
 import { detailGeometryOn, setDetailTier } from './buildkit/buildingDetail';
 import { CELL, type KitPieceDef } from './buildkit/kit';
-import { yardSpur } from './buildkit/yardSite';
+import { spurMeetsRoad, yardSpur } from './buildkit/yardSite';
 import { sitePad } from './buildkit/sitePad';
 import { buildBuried, buildDigSite, buildSection, SECTION_LEN, disposeSite, showBuried, type CraterPiece, type SectionRoom, type DigSite as DomeDigSite } from './buildkit/domeDig';
 import { domeAt, usableR } from '../sim/dome/bunker';
@@ -2559,7 +2559,8 @@ export class HomesteadWorld {
     if (def.level === 'cover') { const vp = domeFrom(p as unknown as Structure)?.airlocks.find(a => a.role === 'vehicle'); if (vp) opts.port = vp.angle - p.rot * Math.PI / 2; }
     if (p.kind === 'vehicle_yard') {
       const half = def.cellsX * CELL / 2;
-      opts.spur = yardSpur(this.access.drive, p.x, p.z, p.rot, half, DRIVE_W);
+      // (gfx116: a yard that is not beside the drive lays no spur: the gravel stub ended in the meadow short of the road)
+      opts.spur = spurMeetsRoad(this.access.drive, p.x, p.z, p.rot, half, DRIVE_W) ? yardSpur(this.access.drive, p.x, p.z, p.rot, half, DRIVE_W) : 0;
       // the spur is laid on the ground between the gate and the road's edge, whatever it does there (the pad stands at `y`)
       const x0 = p.x, z0 = p.z;
       opts.spurH = (lx, lz) => { const [wx, wz] = rotQ(lx, lz, p.rot); return this.groundAt(x0 + wx, z0 + wz) - y; };
