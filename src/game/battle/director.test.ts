@@ -370,6 +370,20 @@ describe('a grab (raids114: the lens was on the wall while the hostage was taken
   });
 });
 
+describe('a grab seen only as a hostage event (raids119: the live player sends `taken` when the captive is already far down his route)', () => {
+  it('cuts to the pair on the hostage event alone', () => {
+    const d = new Director(4); d.setObstacles([]);
+    const folk: Actor[] = [
+      { id: 'h_wall', side: 'home', post: 'wall', x: -3, y: 0.9, z: 6, dead: false, gone: false },
+      { id: 'h_cap', side: 'home', post: 'open', x: 1, y: 0, z: 3, dead: false, gone: false },
+      { id: 'r_by', side: 'raider', x: 1.3, y: 0, z: 3.1, dead: false, gone: false },
+    ];
+    d.update(0, folk, [{ t: 0, kind: 'alarm', what: 'watch' }], house, ground);
+    const s = d.update(9, folk, [{ t: 9, kind: 'hostage', unit: 'h_cap', by: 'r_by' }], house, ground);
+    expect(s.kind).toBe('close'); expect(s.subjects).toEqual(expect.arrayContaining(['h_cap', 'r_by']));
+  });
+});
+
 describe('a grab with the captor far off (raids117)', () => {
   it('cuts to the captor with the captive when a wound lands in the same batch', () => {
     const d = new Director(4); d.setObstacles([]);

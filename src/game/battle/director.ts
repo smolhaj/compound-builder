@@ -668,6 +668,9 @@ export class Director {
       else if (e.kind === 'fire' && !this._fireCut && !this.sealed) { this._fire = { x: e.x, z: e.z }; this._fireCut = true; want = { kind: 'fire', hold: 4.6, force: true }; }
       // a grab: the one taken is the picture (the captor beside him), not whatever the wall was showing
       else if (e.kind === 'taken') { const u = byId.get(e.unit), c = byId.get(e.by);  if (u && !u.dead && !u.gone) { const far = !!c && !c.dead && !c.gone && captorFar(u, c); want = far ? { kind: 'close', subject: e.by, hold: 4.6, force: true, with: [e.unit], pair: true } : { kind: 'close', subject: e.unit, hold: 4.2, force: true, with: [e.by], pair: true }; } }
+      // the live player turns a grab into 'hostage' (the captor has walked to the captive: `cutNav`) and sends 'taken' only when the captive reaches the far end of
+      // his route, by then out of the picture; so the pair shot is cut on 'hostage', the moment the captor has him
+      else if (e.kind === 'hostage') { const u = byId.get(e.unit), c = byId.get(e.by); if (u && c && !u.dead && !u.gone && !c.dead && !c.gone) want = captorFar(u, c) ? { kind: 'close', subject: e.by, hold: 4.4, force: true, with: [e.unit], pair: true } : { kind: 'close', subject: e.unit, hold: 4.4, force: true, with: [e.by], pair: true }; }
       // a parley called under fire (tribute or passage): the crew at the gate with the compound beyond, not the fence from outside with specks on the deck
       else if (e.kind === 'parley' && raiders.length && !this.sealed) want = { kind: 'gate', hold: 5, force: true };
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };

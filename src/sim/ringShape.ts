@@ -263,6 +263,26 @@ function boxRoute(b: Box, from0: number, to0: number, ccw: boolean): Pt[] {
   return out;
 }
 
+/**
+ * Boxes that overlap or touch become the one box round them all, repeated until none do (raids119: the router's walk round a box lands inside the next
+ * one in a dense hamlet, so every pass wound the outline round them again and the planner gave the ring up; round the union's bounding box it is one clean lap).
+ * The box is a little more than the buildings, never less, so a ring round it still clears every one of them.
+ */
+export function mergeOverlapping(boxes: readonly Box[]): Box[] {
+  const out = boxes.map(b => ({ ...b }));
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < out.length && !again; i++) for (let j = i + 1; j < out.length; j++) {
+      const a = out[i], b = out[j];
+      if (a.x0 <= b.x1 && b.x0 <= a.x1 && a.z0 <= b.z1 && b.z0 <= a.z1) {
+        out[i] = { x0: Math.min(a.x0, b.x0), z0: Math.min(a.z0, b.z0), x1: Math.max(a.x1, b.x1), z1: Math.max(a.z1, b.z1) };
+        out.splice(j, 1); again = true; break;
+      }
+    }
+  }
+  return out;
+}
+
 /** Does the outline (closed, or an open run with `closed` false) run through (or lie inside) any of these boxes, grown by `pad`? */
 export function outlineCuts(poly: readonly Pt[], boxes: readonly Box[], pad = 0.05, closed = true): boolean {
   for (const b0 of boxes) {
@@ -285,7 +305,7 @@ export function avoidRects(poly: readonly Pt[], boxes: readonly Box[], pad = 0.5
   let cur: Pt[] = poly.map(p => [p[0], p[1]] as Pt);
   if (cur.length < 3) return cur;
   const ccwPoly = signedArea(cur) > 0;
-  const grown = boxes.map(b => ({ x0: b.x0 - pad, z0: b.z0 - pad, x1: b.x1 + pad, z1: b.z1 + pad }));
+  const grown = mergeOverlapping(boxes.map(b => ({ x0: b.x0 - pad, z0: b.z0 - pad, x1: b.x1 + pad, z1: b.z1 + pad })));
   // (a dense hamlet with boxes that overlap each other can make every pass wind the outline round them again: it grew past 20,000 points and the planner never came back. Past a generous size the outline is given up as it came: `outlineCuts` then tells the caller it still runs through a building.)
   const cap = 60 + 12 * boxes.length;
   for (let pass = 0; pass < 6; pass++) {
