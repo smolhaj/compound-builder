@@ -1280,10 +1280,12 @@ export class HomesteadWorld {
     this.cats.setQuality(q);
     this.contact.setQuality(q);
     this._bandKey = '';
+    // (where the county road bends away past a corner, the fine core is carried that way over the first of the bend, and is narrower across, so it costs the same: the road's bench needs its half-unit cells)
+    const lay = this.parcel.layout?.road, bend = lay === 'bendL' ? -14 : lay === 'bendR' ? 14 : 0;
     this.terrain.build({
       source: this._terrainSource,
-      kind: this.regionWorld.kind, cx: this.center.x, cz: this.center.z,
-      core: { x: PARCEL_SIZE / 2 + 70, z: PARCEL_SIZE / 2 + 22 }, quality: q, waterY: regionWaterY(this.regionWorld.kind),
+      kind: this.regionWorld.kind, cx: this.center.x, cz: this.center.z + bend, fieldOrigin: [this.center.x, this.center.z],
+      core: { x: PARCEL_SIZE / 2 + (bend ? 50 : 70), z: PARCEL_SIZE / 2 + (bend ? 36 : 22) }, quality: q, waterY: regionWaterY(this.regionWorld.kind),
     });
     this.ridges.build({ kind: this.regionWorld.kind, look: regionLookFor(this.regionWorld.kind), cx: this.center.x, cz: this.center.z, half: R_MAX, height: (x, z) => this.parcel.sample(x, z).h, quality: q });
     const gc = this.terrain.groundColors();

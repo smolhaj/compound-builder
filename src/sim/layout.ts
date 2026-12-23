@@ -79,7 +79,8 @@ export function rollLayout(r: () => number, region: RegionId, acres: Acres, lot:
   }
   // (a second road along a side only where no creek would cross it)
   const corner = !out.creek && region !== 'appalachia';
-  const road = pick<RoadLay | null>(c, [[null, 3.5], ['bendL', region === 'plains' ? 0 : 2], ['bendR', region === 'plains' ? 0 : 2], ['cornerL', corner ? 1.6 : 0], ['cornerR', corner ? 1.6 : 0]]);
+  const bends = region !== 'plains' && acres !== 80;   // (the survey grid's roads are straight; an eighty needs the fine ground on its back forty)
+  const road = pick<RoadLay | null>(c, [[null, 3.5], ['bendL', bends ? 2 : 0], ['bendR', bends ? 2 : 0], ['cornerL', corner ? 1.6 : 0], ['cornerR', corner ? 1.6 : 0]]);
   if (road) out.road = road;
   const woods = pick<WoodsLay | null>(d, WOODED.has(region)
     ? [[null, 2], ['front', 1.6], ['back', 1.2], ['left', 1.3], ['right', 1.3], ['belt', 1], ['meadow', 1.2]]
