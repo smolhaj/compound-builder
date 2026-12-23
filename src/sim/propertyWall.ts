@@ -15,6 +15,7 @@ import { PERIMETER, isContainerKind, planRun, runBill, runHours, wallLength, typ
 import type { GameState } from './state';
 import { ROAD_GATE_W, cutRoadGates, firstEntry, gateWidthFor } from './roadGate';
 import type { Region } from './ringShape';
+import type { SiteQuery } from '../game/buildkit/kit';
 import { lengthText } from './units';
 
 export { ROAD_GATE_W };
@@ -42,6 +43,12 @@ export interface PropertyGeometry {
   center?: Pt;
   /** Ground height at a point (world units): a ring that follows the land reads it. */
   ground?: (x: number, z: number) => number;
+  /** Open water at a point: the lake, or the creek's channel (not a dry low pocket). A wall that meets it is cut and closed with bars, never stood in the water (fortress sweep, place108). */
+  water?: (x: number, z: number) => boolean;
+  /** How far the road's bench moves the ground at a point (natural height minus ground with the drive and county road cut in; positive = cut, negative = fill). A gate garage or court stands across the drive: it needs ground the bench barely changes. */
+  bedDelta?: (x: number, z: number) => number;
+  /** The ground's rules (the placement tool's `SiteQuery`): the fortress picks its garage, court and tower sites through the same pad, water and slope rules a hand placement meets. */
+  site?: SiteQuery;
 }
 
 /** The kinds that make sense as the one wall round a property. */
@@ -219,6 +226,7 @@ export function planPropertyWall(s: GameState, kind: PerimeterKind, geo: Propert
   const loops = region.loops.map(p => new Loop(p));
   const walls = s.perimeter.filter(holdsLine), bars = s.perimeter.filter(r => r.kind === 'creek_bars' && r.pts.length > 1);
   const creek = s.site.creek && geo.creekZ ? geo : null;
+  const water = geo.water ?? null;
   const gh = (geo.creekHalf ?? 0.7) + BANK;
   const out: PlannedRun[] = [];
   let lineLen = 0, held = 0, crossings = 0, barsLen = 0, gateCount = 0;
@@ -292,6 +300,17 @@ export function planPropertyWall(s: GameState, kind: PerimeterKind, geo: Propert
         if (Math.abs(z - creek.creekZ!(x)) < half) { const reach = Math.ceil(gh / seg); for (let k = -reach; k <= reach; k++) creekCut[(((i + k) % N) + N) % N] = true; }
       }
     }
+    // open water the line meets that the creek line does not describe (a lake, a pond, the island lot's shore): barred the same way, so the water is never a way in and no post stands in it
+    if (water) {
+      const reach = Math.ceil(gh / seg);
+      let prevWet = false;
+      for (let i = 0; i < N; i++) {
+        let wet = false;
+        for (const f of [0, 0.5, 1]) { const [x, z] = loop.at((i + f) * seg); if (water(x, z)) { wet = true; break; } }
+        if (wet) { if (!prevWet && !creekCut[i]) crossings++; for (let k = -reach; k <= reach; k++) creekCut[(((i + k) % N) + N) % N] = true; }
+        prevWet = wet;
+      }
+    }
     // stretches something already holds
     const heldCut = Array.from({ length: N }, (_, i) => { const [x, z] = mid(i); return walls.some(r => distToPolyline(r.pts, x, z) <= REACH); });
     const barCut = Array.from({ length: N }, (_, i) => { const [x, z] = mid(i); return bars.some(r => distToPolyline(r.pts, x, z) <= REACH); });
@@ -347,7 +366,7 @@ export function planPropertyWall(s: GameState, kind: PerimeterKind, geo: Propert
       gateCount += gates.length;
     });
     // the bars across the creek
-    if (creek) for (const [i, n] of intervals(creekCut.map(c => !c))) {
+    if (creek || water) for (const [i, n] of intervals(creekCut.map(c => !c))) {
       if (n === N) continue;
       // `intervals` of the inverse gives the creek gaps; leave those a bar run already stands in
       const mids = Array.from({ length: n }, (_, k) => (i + k) % N);

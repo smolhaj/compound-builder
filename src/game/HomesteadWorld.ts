@@ -2522,6 +2522,7 @@ export class HomesteadWorld {
       isLot: !!this.parcel.lot, touchesAccess: (rr, m) => this._touchesAccess(rr, m),
       waterLevel: x => this.parcel.lakeY ?? this.parcel.creek.waterY(x),
       near: [...this._built.values()].filter(b => !b.under && !b.cover && b.placed.id !== p.id).map(b => b.wall?.rect ?? b.fpPorch),
+      garage: [...this._built.values()].find(b => b.placed.kind === 'gate_garage' && b.placed.id !== p.id)?.placed ?? null,
     });
     let y = padLevel;
     // a dome's pad goes under the pads already graded, so the buildings that stand in it keep their own level

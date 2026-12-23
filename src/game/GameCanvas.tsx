@@ -358,14 +358,17 @@ export function GameCanvas() {
     const rebuildBoundary = () => boundary.build([world.home, ...ownedRects(useGameStore.getState().game)]);
     const showBoundary = () => { boundary.visible = useWorldStore.getState().showBoundary || !!useGameStore.getState().tool?.startsWith('fence:'); };
     rebuildBoundary(); showBoundary();
-    useWorldStore.getState().setSiteGeo({ creekZ: x => world.parcel.creek.zAt(x), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h });
-    useWorldStore.getState().setSiteQuery({
+    const siteQ: SiteQuery = {
       height: (x, z) => world.parcel.natural(x, z).h,
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
       water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => world.onCamp(x, z) || world.onAccess(x, z, 0.1) || world.onRoadBed(x, z),
       lat: REGION_LAT[useGameStore.getState().game.site.region],
-    });
+    };
+    // open water for the fortress planners: the lake, or the creek's channel (a low dry pocket is not water); the same test the placement sweep holds walls to
+    const openWater = (x: number, z: number): boolean => world.parcel.isCreek(x, z) && (!!world.parcel.lakeY || Math.abs(z - world.parcel.creek.zAt(x)) < world.parcel.creek.halfWidth + 0.6);
+    useWorldStore.getState().setSiteGeo({ creekZ: x => world.parcel.creek.zAt(x), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), water: openWater, bedDelta: (x, z) => { const n = world.parcel.natural(x, z).h, b = world.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; }, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h, site: { ...siteQ, lot: !!world.parcel.lot } });
+    useWorldStore.getState().setSiteQuery(siteQ);
     const starter = new StarterPreview(ws.scene, world);
     world.setBurnedFarms(burnedFarms(useGameStore.getState().game));
     // FL2: persistent world state (flood, cracks, roadside set, dark and boarded farms, fires): rebuilt only when the marks change

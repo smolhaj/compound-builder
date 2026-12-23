@@ -16,7 +16,7 @@
  * Whatever the line already has is kept: a stretch already held is skipped,
  * a wall that can take a deck gets one. Pure (tested).
  */
-import { layRings, planRings, type RingGates, type RingPlan } from './rings';
+import { layRings, planRings, type RingGates, type RingPlan, type TowerFit } from './rings';
 import { MATERIALS, type MaterialId, type Stock } from './materials';
 import { BLUEPRINTS, isHome, totalBill, totalHours } from './blueprints';
 import { log, orderCost } from './economy';
@@ -30,8 +30,11 @@ import { TOWERS, stampHighGround, type TowerKind } from './towers';
 import { ownedRects } from './enclosure';
 import { buildingRects } from './obstacles';
 import { planPropertyWall, regionFromRects, type GateSpot, type PropertyGeometry, type WallPlan } from './propertyWall';
-import { cornersOf, regionFromPolygon, ringPolygon, type Region, type RingShape } from './ringShape';
-import { CELL, KIT, footprint } from '../game/buildkit/kit';
+import { cornersOf, outlineCuts, regionFromPolygon, ringPolygon, type Region, type RingShape } from './ringShape';
+import { CELL, KIT, footprint, type Placed, type SiteQuery } from '../game/buildkit/kit';
+import { DRIVE_W, distToLine } from '../game/region/access';
+import { siteProblem } from '../game/buildkit/underground';
+import { gentlePadClash, padClash } from '../game/buildkit/padRules';
 import type { Rect } from './land';
 import type { GameState } from './state';
 import { lengthText } from './units';
@@ -110,7 +113,7 @@ const GARAGE_D = GARAGE_CELLS_Z * CELL;
 
 /** The area a ring of this shape encloses in the core compound (or in `rect`): the outline is cut flat at the gate. */
 export function compoundRegion(s: GameState, geo: PropertyGeometry, shape: RingShape, gateW: number, rect: Rect = coreRect(s, geo)): Region {
-  const avoid = buildingRects(s).filter(b => b.x1 > rect.x0 - 1 && b.x0 < rect.x1 + 1 && b.z1 > rect.z0 - 1 && b.z0 < rect.z1 + 1);
+  const avoid = buildingRects(s, { domes: true }).filter(b => b.x1 > rect.x0 - 1 && b.x0 < rect.x1 + 1 && b.z1 > rect.z0 - 1 && b.z0 < rect.z1 + 1);
   // a square wall stays the plain rectangle (the fast path) unless it would cut a building: then it is an outline that bends round it
   if (shape === 'square') {
     const poly = ringPolygon('square', rect, { gateW, seed: s.seed, avoid });
@@ -154,7 +157,7 @@ const footprintInside = (region: Pick<Region, 'contains'>, x: number, z: number,
   [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([sx, sz]) => region.contains(x + sx * (half + pad), z + sz * (half + pad)));
 
 /** Candidate tower sites on a ring of any shape: the real corners, and a point every few units of wall, each pushed in until the footprint is inside. */
-function polygonCandidates(loop: readonly Pt[], region: Region, kind: TowerKind): Array<{ line: Pt; site: Pt }> {
+function polygonCandidates(loop: readonly Pt[], region: Region, kind: TowerKind, every = 6): Array<{ line: Pt; site: Pt }> {
   const half = TOWERS[kind].cells * CELL / 2, inset = towerInset(kind), cand: Array<{ line: Pt; site: Pt }> = [];
   const push = (line: Pt, inward: Pt, scale: number) => {
     for (let k = 0; k < 8; k++) {
@@ -170,11 +173,11 @@ function polygonCandidates(loop: readonly Pt[], region: Region, kind: TowerKind)
     const a = loop[i], b = loop[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (l < 1e-6) continue;
     const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l;
-    for (let d = carry; d < l; d += 6) {
+    for (let d = carry; d < l; d += every) {
       const q: Pt = [a[0] + dx * d, a[1] + dz * d];
       const nrm: Pt = region.contains(q[0] - dz * 0.1, q[1] + dx * 0.1) ? [-dz, dx] : [dz, -dx];
       push(q, nrm, 1);
-      carry = d + 6 - l;
+      carry = d + every - l;
     }
     if (l <= carry) carry -= l;
   }
@@ -182,7 +185,7 @@ function polygonCandidates(loop: readonly Pt[], region: Region, kind: TowerKind)
 }
 
 /** Sites for `n` towers just inside the wall: corners first, then the middle of the longest sides, spread out and clear of the gate. */
-export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateSpot | null, taken: ReadonlyArray<{ x: number; z: number }> = [], area: readonly Rect[] | Region = ownedRects(s), wet?: (x: number, z: number) => boolean): Pt[] {
+export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateSpot | null, taken: ReadonlyArray<{ x: number; z: number }> = [], area: readonly Rect[] | Region = ownedRects(s), wet?: (x: number, z: number) => boolean, fits?: TowerFit): Pt[] {
   const region: Region = 'loops' in area ? area : regionFromRects(area);
   const loops = region.loops.slice().sort((a, b) => b.length - a.length);
   if (!loops.length || n <= 0) return [];
@@ -190,7 +193,8 @@ export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateS
   const owned = region.contains;
   const rects = region.rects;
   const cand: Array<{ line: Pt; site: Pt }> = [];
-  if (!rects) cand.push(...polygonCandidates(loop, region, kind));
+  // (with the ground's rules on, every few units of wall are tried as well, the corners and mid-spans alone are too few where the ground is broken)
+  if (!rects || fits) cand.push(...polygonCandidates(loop, region, kind, fits ? 3 : 6));
   const m = loop.length;
   for (let i = 0; rects && i < m; i++) {
     const a = loop[i], b = loop[(i + 1) % m], pa = loop[(i + m - 1) % m];
@@ -226,13 +230,84 @@ export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateS
       if (dd > bd) { bd = dd; best = i; }
     });
     const [c] = pool.splice(best, 1);
-    out.push(c.site);
+    // on stable ground only (the pad, water, slope and road-bank rules a hand placement meets): a site that fails is slid further in off the wall, a few steps, before it is dropped
+    let site: Pt | null = c.site;
+    if (fits && !fits(site[0], site[1], out)) {
+      site = null;
+      const dl = Math.hypot(c.site[0] - c.line[0], c.site[1] - c.line[1]) || 1, ux = (c.site[0] - c.line[0]) / dl, uz = (c.site[1] - c.line[1]) / dl;
+      // inward in 0.4 u steps, and along the wall (both ways) a little further out each time: the nearest spot that fits
+      const offs: Array<[number, number]> = [];
+      for (let k = 0; k <= 8; k++) for (const t of [0, 0.6, -0.6, 1.2, -1.2, 2.4, -2.4]) if (k > 0 || t !== 0) offs.push([k * 0.4, t]);
+      offs.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+      for (const [k, t] of offs) {
+        const x = c.site[0] + ux * k - uz * t, z = c.site[1] + uz * k + ux * t;
+        if (footprintInside(region, x, z, half) && clearOf(s, x, z, half) && dry(x, z) && taken.every(q => Math.abs(q.x - x) > half + 0.8 || Math.abs(q.z - z) > half + 0.8) && out.every(o => Math.abs(o[0] - x) > half + 0.8 || Math.abs(o[1] - z) > half + 0.8) && fits(x, z, out)) { site = [x, z]; break; }
+      }
+    }
+    if (!site) continue;
+    out.push(site);
     ref.push(c.line);
   }
   return out;
 }
 
+/** The deepest cut or fill (u, 10 ft) a levelled lane may take under the garage or the court. */
+const LANE_CUT = 1.1;
+
+/** Is `kind` allowed at (x, z, rot) by the ground's rules (`geo.site`: water, slope, off the lot, the road's bank, graded pads against every other pad) with `extra` already planned beside what stands? True when the world gave no ground rules. */
+export function siteFit(s: GameState, geo: PropertyGeometry, kind: string, x: number, z: number, rot: number, extra: readonly Placed[] = []): boolean {
+  return siteWhy(s, geo, kind, x, z, rot, extra) === null;
+}
+
+/** Why `siteFit` says no (a short reason for the plan's notes), or null when the piece fits. */
+export function siteWhy(s: GameState, geo: PropertyGeometry, kind: string, x: number, z: number, rot: number, extra: readonly Placed[] = []): string | null {
+  const q0 = geo.site, def = KIT[kind];
+  if (!q0 || !def) return null;
+  // the gate garage and the motor court stand across the drive by design: the drive's own lane (and a margin for the apron) is not 'blocked' for them, the road's bank and the camp beyond it still are
+  const drive = geo.drive, onDriveKind = kind === GATE_GARAGE || kind === MOTOR_COURT;
+  // (the drive is graded at its own grade, and where it cuts into a rise or runs on a fill the bench moves the ground a floor would stand on: the garage hovered up to 12 ft over its own lane. The pad cannot fix that, the site must.)
+  let laneY: number | undefined;
+  if (geo.ground && onDriveKind) {
+    // the lane is levelled under the garage and the court (sitePad, ParcelTerrain `lane`): the floor takes the level of the drive under the middle, and the natural hill round it is cut or filled to it, so only a very deep cut or fill (22 ft) is refused
+    const f = footprint(def, x, z, rot), cx = (f.x0 + f.x1) / 2, cz = (f.z0 + f.z1) / 2;
+    laneY = geo.ground(cx, cz) - (geo.bedDelta?.(cx, cz) ?? 0);
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) if (Math.abs(geo.ground(f.x0 + (f.x1 - f.x0) * i / 4, f.z0 + (f.z1 - f.z0) * j / 4) - laneY) > LANE_CUT) return 'road_bench';
+  }
+  const q: SiteQuery = onDriveKind && q0.blocked && drive && drive.length > 1 ? { ...q0, blocked: (x, z) => q0.blocked!(x, z) && distToLine(drive, x, z) > DRIVE_W / 2 + 0.9 } : q0;
+  const placed: Placed[] = [...s.structures.filter(st => !st.unplaced).map(st => ({ id: st.id, kind: st.kind, x: st.x, z: st.z, rot: st.rot })), ...extra];
+  const pr = siteProblem(def, x, z, rot, q, placed), pc = pr === null || (onDriveKind && (pr === 'too_steep' || pr === 'cross_slope')) ? padClash(def, x, z, rot, q.height, placed, q.blocked, q.lot) : null;
+  // (the lane pad levels the ground under the garage and the court, so the slope rules that guard a floor on a hill do not apply to them: the cut is bounded above by LANE_CUT)
+  if (pr !== null && !(onDriveKind && (pr === 'too_steep' || pr === 'cross_slope'))) return String(pr);
+  if (pc) return 'pad_clash';
+  // (a wall-less piece is skipped by `padClash` on both sides: its gentle pad gets the same level and skirt test)
+  return gentlePadClash(def, x, z, rot, q.height, placed, q.lot, laneY) ? 'gentle_pad' : null;
+}
+
+/** The tower rule for a kind: stable ground, and clear of the pads of the garage, court and towers already planned (`extra`). */
+export function towerFitFor(s: GameState, geo: PropertyGeometry, kind: TowerKind, extra: readonly Placed[] = []): TowerFit | undefined {
+  if (!geo.site) return undefined;
+  const half = TOWERS[kind].cells * CELL / 2;
+  // (the same room from every other building as the outer ring's towers keep: a graded tower pad and its skirt never reach a neighbor's floor)
+  return (x, z, taken) => clearOf(s, x, z, half) && siteFit(s, geo, kind, x, z, 0, [...extra, ...taken.map((t, i): Placed => ({ id: `tw${i}`, kind, x: t[0], z: t[1], rot: 0 }))]);
+}
+
 const addBill = (into: Partial<Stock>, bill: Partial<Stock>): void => { for (const [k, q] of Object.entries(bill) as Array<[MaterialId, number]>) into[k] = (into[k] ?? 0) + q; };
+
+/** Samples of a wall's runs (every 0.25 u) on ground steeper than 200 percent: a cliff, not a riser (the same test the scene audit holds a wall to). */
+const CLIFF_SAMPLES = 8;
+/** Is the ground at (x, z) a cliff, not a riser (steeper than 200 percent)? */
+const cliffAt = (ground: (x: number, z: number) => number, x: number, z: number): boolean => (Math.abs(ground(x + 0.25, z) - ground(x - 0.25, z)) + Math.abs(ground(x, z + 0.25) - ground(x, z - 0.25))) / 0.5 > 2.0;
+export function wallOnCliff(wall: WallPlan, ground: (x: number, z: number) => number): number {
+  let n = 0;
+  for (const r of wall.runs) {
+    if (r.kind === 'creek_bars') continue;
+    for (let i = 1; i < r.pts.length; i++) {
+      const a = r.pts[i - 1], b = r.pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(L / 0.25));
+      for (let q = 0; q <= k; q++) { const x = a[0] + (b[0] - a[0]) * q / k, z = a[1] + (b[1] - a[1]) * q / k; if (cliffAt(ground, x, z)) n++; }
+    }
+  }
+  return n;
+}
 
 /** Plan the ring: nothing is laid out yet. */
 export function planFortress(s: GameState, geo: PropertyGeometry = {}, opts: Partial<FortressOptions> = {}): FortressPlan {
@@ -244,19 +319,44 @@ export function planFortress(s: GameState, geo: PropertyGeometry = {}, opts: Par
   // a shaped ring is cut inside the core rectangle; the whole property line follows the land, so it keeps its own outline
   // (a square ring is the plain rectangle unless it would cut a building: then it takes the same path and bends round it)
   const shaped = (options.shape !== 'square' || rects.length === 1) && (options.scope === 'core' || coreIsFull);
-  const region: Region = shaped ? compoundRegion(s, geo, options.shape, GARAGE_W, coreIsFull && options.scope === 'full' ? home : core) : regionFromRects(rects);
+  const wallKind = RING_WALLS.includes(options.wall) ? options.wall : 'container_wall';
+  const baseRect = coreIsFull && options.scope === 'full' ? home : core;
+  const plan1 = (shape: RingShape, rect: Rect = baseRect): { region: Region; wall: WallPlan } => {
+    const region: Region = shaped ? compoundRegion(s, geo, shape, GARAGE_W, rect) : regionFromRects(rects);
+    return { region, wall: planPropertyWall(s, wallKind, geo, { gateW: GARAGE_W, garage: options.gate, gate: options.gate, region, look: options.look }) };
+  };
+  let { region, wall } = plan1(options.shape);
   if (options.shape !== 'square' && !shaped) notes.push('The whole-property wall follows the line of the land: a round or octagonal ring is for the core compound.');
-  const wall = planPropertyWall(s, RING_WALLS.includes(options.wall) ? options.wall : 'container_wall', geo, { gateW: GARAGE_W, garage: options.gate, gate: options.gate, region, look: options.look });
+  // a square ring that would stand on a rock face (the alpine bowl's rim) is drawn in from the cliff: each side that runs on one steps in 1.5 u at a time (the ring then stands on the flat inside it)
+  if (shaped && options.shape === 'square' && geo.ground && wallOnCliff(wall, geo.ground) > CLIFF_SAMPLES) {
+    let rect: Rect = { ...baseRect };
+    for (let k = 0; k < 5; k++) {
+      const next: Rect = { ...rect };
+      const edge = (x0: number, z0: number, x1: number, z1: number) => { const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.25)); let c = 0; for (let q = 0; q <= n; q++) if (cliffAt(geo.ground!, x0 + (x1 - x0) * q / n, z0 + (z1 - z0) * q / n)) c++; return c > 2; };
+      if (edge(rect.x0, rect.z0, rect.x0, rect.z1)) next.x0 += 1.5;
+      if (edge(rect.x1, rect.z0, rect.x1, rect.z1)) next.x1 -= 1.5;
+      if (edge(rect.x0, rect.z0, rect.x1, rect.z0)) next.z0 += 1.5;
+      if (edge(rect.x0, rect.z1, rect.x1, rect.z1)) next.z1 -= 1.5;
+      if (next.x1 - next.x0 < 10 || next.z1 - next.z0 < 10 || (next.x0 === rect.x0 && next.x1 === rect.x1 && next.z0 === rect.z0 && next.z1 === rect.z1)) break;
+      rect = next;
+      const alt = plan1('square', rect);
+      const stands = buildingRects(s, { domes: true });
+      if (wallOnCliff(alt.wall, geo.ground) <= CLIFF_SAMPLES && !alt.wall.runs.some(r => r.kind !== 'creek_bars' && outlineCuts(r.pts, stands, 0.05, false))) { region = alt.region; wall = alt.wall; notes.push('The square ring would stand on a rock face: it is drawn in to the flat ground.'); break; }
+    }
+  }
 
   // the garage: in the gate gap, door side facing in; it must have the ground to itself
-  let garage: PlannedStructure | null = null;
+  let garage: PlannedStructure | null = null, garageWhy: string | null = null;
   const gs = wall.gateSpot;
   if (gs?.noGarage) notes.push('The road comes in at a bend in the wall: an ordinary gate, with no room for a gate garage beside it.');
   if (gs && !gs.noGarage) {
-    const x = gs.x + gs.inx * (GARAGE_D / 2 - 0.04), z = gs.z + gs.inz * (GARAGE_D / 2 - 0.04);
+    // (0.02 u inside the wall line: with the 0.04 u of back wall the garage's footprint would end just past the property line where the core ring stands on it, and the sweep read a garage off the lot)
+    const x = gs.x + gs.inx * (GARAGE_D / 2 + 0.02), z = gs.z + gs.inz * (GARAGE_D / 2 + 0.02);
     const half = Math.max(GARAGE_W, GARAGE_D) / 2;
-    if (clearOf(s, x, z, half - 0.5)) garage = { kind: GATE_GARAGE, x, z, rot: garageRotFor([gs.inx, gs.inz]) };
-    else notes.push('Something already stands where the gate garage would go: the gap is left as an ordinary gate.');
+    const rot = garageRotFor([gs.inx, gs.inz]);
+    if (!clearOf(s, x, z, half - 0.5)) notes.push('Something already stands where the gate garage would go: the gap is left as an ordinary gate.');
+    else if ((garageWhy = siteWhy(s, geo, GATE_GARAGE, x, z, rot)) !== null) notes.push(`The ground at the gate cannot take a gate garage (water, a steep bank, the road's cut or another building's pad; ${garageWhy}): the gap is left as an ordinary gate.`);
+    else garage = { kind: GATE_GARAGE, x, z, rot };
   } else if (!gs) notes.push(wall.gateNote ? `No gate garage: ${wall.gateNote}. Add a gate to the wall or stake the garage from the Build menu.` : 'No gate garage planned (no road side on the line).');
   // the motor court: outside the gate, back to the garage, on land you own and clear of other buildings
   let court: PlannedStructure | null = null;
@@ -264,13 +364,16 @@ export function planFortress(s: GameState, geo: PropertyGeometry = {}, opts: Par
     if (garage && gs) {
       const sp = courtSpot(gs), hx = COURT_CELLS_X * CELL / 2, owned = ownedRects(s);
       const fits = owned.some(r => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([sx, sz]) => sp.x + sx * hx > r.x0 && sp.x + sx * hx < r.x1 && sp.z + sz * hx > r.z0 && sp.z + sz * hx < r.z1));
-      if (fits && clearOf(s, sp.x, sp.z, hx - 0.5)) court = { kind: MOTOR_COURT, ...sp };
-      else notes.push('No room for the motor court outside the gate: it needs 60 ft of your land across and 39 ft out, clear of other buildings.');
+      const courtWhy = !fits ? 'off the land' : !clearOf(s, sp.x, sp.z, hx - 0.5) ? 'a building' : siteWhy(s, geo, MOTOR_COURT, sp.x, sp.z, sp.rot, [{ id: 'gg', kind: GATE_GARAGE, x: garage.x, z: garage.z, rot: garage.rot }]);
+      if (courtWhy === null) court = { kind: MOTOR_COURT, ...sp };
+      else notes.push(`No room for the motor court outside the gate: it needs 60 ft of your land across and 39 ft out, clear of other buildings (${courtWhy}).`);
     } else notes.push('No motor court: it goes in front of a gate garage, and there is none planned.');
   }
   if (!garage && gs) { wall.runs.forEach(r => r.gates.forEach(g => { delete g.garage; })); }
 
-  const towers = towerSites(s, options.towerKind, options.towers, gs, garage ? [garage] : [], region, geo.wet).map((p): PlannedStructure => ({ kind: options.towerKind, x: p[0], z: p[1], rot: 0 }));
+  const placedPlans: Placed[] = [garage, court].filter((p): p is PlannedStructure => !!p).map((p, i) => ({ id: `fp${i}`, kind: p.kind, x: p.x, z: p.z, rot: p.rot }));
+  const towerFit = towerFitFor(s, geo, options.towerKind, placedPlans);
+  const towers = towerSites(s, options.towerKind, options.towers, gs, garage ? [garage] : [], region, geo.wet, towerFit).map((p): PlannedStructure => ({ kind: options.towerKind, x: p[0], z: p[1], rot: 0 }));
   if (towers.length < options.towers) notes.push(`${towers.length} of ${options.towers} tower sites found clear of buildings.`);
 
   // the underground passage from the garage to the nearest house (staked or built)
@@ -291,8 +394,11 @@ export function planFortress(s: GameState, geo: PropertyGeometry = {}, opts: Par
   let ringPlan: RingPlan | null = null;
   if (options.rings > 1 && wall.runs.length) {
     const outerRun = wall.runs.filter(r => r.kind !== 'creek_bars').sort((a, b) => b.pts.length - a.pts.length)[0];
-    const outerPoly = outerRun ? outerRun.pts.slice(0, -1) : region.loops[0];
-    ringPlan = planRings(s, outerPoly.length >= 3 ? outerPoly : region.loops[0], gs ? [gs.x, gs.z] : null, geo, { count: options.rings, wall: options.ringWall, gates: options.ringGates, sally: options.ringSally, towers: Math.min(3, options.towers), towerKind: options.towerKind, taken: towers.map((t): Pt => [t.x, t.z]), keepClear: options.keepClear });
+    // (a wall cut by water or by the creek is several runs: the rings step in from the whole closed outline, not from the longest piece of it)
+    const closedRun = outerRun && outerRun.pts.length > 3 && Math.hypot(outerRun.pts[0][0] - outerRun.pts[outerRun.pts.length - 1][0], outerRun.pts[0][1] - outerRun.pts[outerRun.pts.length - 1][1]) < 1e-6;
+    const bigLoop = region.loops.slice().sort((a, b) => b.length - a.length)[0];
+    const outerPoly = closedRun ? outerRun.pts.slice(0, -1) : bigLoop ?? region.loops[0];
+    ringPlan = planRings(s, outerPoly.length >= 3 ? outerPoly : region.loops[0], gs ? [gs.x, gs.z] : null, geo, { count: options.rings, wall: options.ringWall, gates: options.ringGates, sally: options.ringSally, towers: Math.min(3, options.towers), towerKind: options.towerKind, taken: towers.map((t): Pt => [t.x, t.z]), keepClear: options.keepClear, fits: towerFitFor(s, geo, options.towerKind, placedPlans) });
     notes.push(...ringPlan.notes);
   }
 

@@ -18,13 +18,23 @@ import type { Collider } from './interior';
 
 const hit = (a: Collider, b: Collider) => a.x0 < b.x1 - 1e-6 && a.x1 > b.x0 + 1e-6 && a.z0 < b.z1 - 1e-6 && a.z1 > b.z0 + 1e-6;
 
-/** The solid ground-floor pieces a set added to a home, plus the shell's frame. */
-function added(kind: string, sets: readonly FurnishSet[]) {
+/** The bare home (no sets): its own furniture and shell, drawn once per kind and shared by every set (the drawing is deterministic; the second test still draws the furnished home twice to prove it). */
+const bareMemo = new Map<string, { base: Collider[]; spec: ReturnType<typeof bareOf>['spec'] }>();
+function bareOf(kind: string) {
   AUDIT.on = true; AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
   try {
     buildLayers(KIT[kind]);
-    const base = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c), spec = AUDIT.shells[0]?.spec;
-    AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
+    return { base: AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c), spec: AUDIT.shells[0]?.spec };
+  } finally { AUDIT.on = false; AUDIT.shells.length = 0; AUDIT.furniture.length = 0; }
+}
+
+/** The solid ground-floor pieces a set added to a home, plus the shell's frame. */
+function added(kind: string, sets: readonly FurnishSet[]) {
+  let bare = bareMemo.get(kind);
+  if (!bare) { bare = bareOf(kind); bareMemo.set(kind, bare); }
+  const { base, spec } = bare;
+  AUDIT.on = true; AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
+  try {
     buildLayers(KIT[kind], 1, { furnish: sets });
     const all = AUDIT.furniture.filter(f => f.kind === 'I'), withSets = all.map(f => f.c);
     return { base, spec, put: withSets.slice(base.length), built: new Set(all.filter(f => f.builtIn).map(f => f.c)) };
