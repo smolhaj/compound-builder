@@ -353,7 +353,7 @@ export const GRAVITY_MIN_HEAD_M = 7;
 /** Fall of the creek over a reach (metres), for a micro-hydro intake: `len` units upstream of `x` (stream coordinate). */
 export function creekDropM(t: Terrain, x: number, len = 10): number {
   if (!t.creek) return 0;
-  return Math.max(0, (t.creek.waterY(x - len) - creekY(t.creek, x, z))) * 6;
+  return Math.max(0, (t.creek.waterY(x - len) - t.creek.waterY(x))) * 6;
 }
 
 // ── siting ──

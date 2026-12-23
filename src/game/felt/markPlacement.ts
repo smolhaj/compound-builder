@@ -4,7 +4,6 @@
  * coordinates, never inside a building footprint or a neighbor yard (unless the mark is about that building), never on water except the flood
  * and the mud, and never on the drive. The output is plain lists the renderers turn into one decal mesh, one prop mesh and a fire source list.
  */
-import { creekNear } from '../../sim/creekLine';
 import type { FireSource } from '../../engine/world/fx/FireFx';
 import type { Anchor, WorldMark } from '../../sim/felt/types';
 import { FT_PER_UNIT, farmLooks, type FarmLook } from '../../sim/felt/marks';
