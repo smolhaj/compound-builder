@@ -493,8 +493,8 @@ export function GameCanvas() {
       if (!run) return 0;
       let best = 0, bd = Infinity;
       for (let i = 1; i < run.pts.length; i++) {
-        const [ax, az] = run.pts[i - 1], [bx, bz] = run.pts[i], dd = Math.hypot((ax + bx) / 2 - d.x, (az + bz) / 2 - d.z);
-        if (dd < bd) { bd = dd; best = -Math.atan2(bz - az, bx - ax); }
+        const [ax, az] = run.pts[i - 1], [bx, bz] = run.pts[i], ex = bx - ax, ez = bz - az, u = Math.max(0, Math.min(1, ((d.x - ax) * ex + (d.z - az) * ez) / (ex * ex + ez * ez || 1))), dd = Math.hypot(ax + ex * u - d.x, az + ez * u - d.z);   // (the stretch it is ON, not the one whose middle is nearest: near a corner that was the next wall round, and the stumps stood across the line)
+        if (dd < bd) { bd = dd; best = -Math.atan2(ez, ex); }
       }
       return best;
     });

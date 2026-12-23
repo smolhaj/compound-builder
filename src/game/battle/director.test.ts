@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, GRAVE_SUBJECT, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, captorFar, capturePlace, envoyWallPool, lookPitch, MAX_PITCH, minSubjectPx, WALL_IDLE_HOLD, type Actor } from './director';
+import { Director, GRAVE_SUBJECT, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, captorFar, capturePlace, envoyWallPool, lookPitch, MAX_PITCH, minSubjectPx, WALL_IDLE_HOLD, type Actor, figurePx, chestOf } from './director';
 import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
@@ -402,6 +402,53 @@ describe('a grab with the captor far off (raids117)', () => {
     const s2 = d2.update(9, moved, [{ t: 9, kind: 'taken', unit: 'h_cap', by: 'r_by' }], house, ground);
     expect(s2.kind).toBe('close'); expect(s2.subjects).toEqual(expect.arrayContaining(['h_cap', 'r_by']));
   });
+});
+
+describe('the grab, large and followed (raids135)', () => {
+  const folk = (over: Partial<Record<'cx' | 'bx', number>> = {}): Actor[] => [
+    { id: 'h_wall', side: 'home', post: 'wall', x: -3, y: 0.9, z: 6, dead: false, gone: false },
+    { id: 'h_cap', side: 'home', post: 'open', x: over.cx ?? 1, y: 0, z: 3, dead: false, gone: false },
+    { id: 'r_by', side: 'raider', x: over.bx ?? 1.2, y: 0, z: 3.1, dead: false, gone: false },
+  ];
+  const px = (s: { eye: { x: number; y: number; z: number }; fov: number }, a: Actor) => figurePx(s.eye, chestOf(a, ground), s.fov);
+  it('stands them at least 90 px tall, with scrub all round them', () => {
+    const d = new Director(4);
+    // a ring of clumps two units off, and one the captive stands in
+    d.setObstacles([...Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2, x = 1 + Math.cos(a) * 2, z = 3 + Math.sin(a) * 2; return { x0: x - 0.35, x1: x + 0.35, z0: z - 0.35, z1: z + 0.35, h: 0.35, kind: 'brush' as const }; }), { x0: 0.8, x1: 1.3, z0: 2.8, z1: 3.3, h: 0.25, kind: 'brush' as const }]);
+    d.update(0, folk(), [], house, ground);
+    const s = d.update(9, folk(), [{ t: 9, kind: 'hostage', unit: 'h_cap', by: 'r_by' }], house, ground);
+    expect(s.subjects).toEqual(expect.arrayContaining(['h_cap', 'r_by']));
+    expect(px(s, folk()[1])).toBeGreaterThan(90);
+  });
+  it('walks with them as he is led off, so they are not specks by the end of the hold', () => {
+    const d = new Director(4); d.setObstacles([]);
+    d.update(0, folk(), [], house, ground);
+    const s = d.update(9, folk(), [{ t: 9, kind: 'hostage', unit: 'h_cap', by: 'r_by' }], house, ground), p0 = px(s, folk()[1]);
+    let last = s;
+    for (let i = 1; i <= 40; i++) last = d.update(9 + i * 0.1, folk({ cx: 1 + i * 0.15, bx: 1.2 + i * 0.15 }), [], house, ground);
+    expect(last.kind).toBe('close');
+    expect(px(last, folk({ cx: 7 })[1])).toBeGreaterThan(p0 * 0.6);
+  });
+  it('shows the raider coming at the one with their hands up before he has them', () => {
+    const d = new Director(4); d.setObstacles([]);
+    const f = folk({ bx: 5 });
+    d.update(0, f, [], house, ground);
+    const s = d.update(9, f, [{ t: 9, kind: 'freeze', unit: 'h_cap', by: 'r_by' }], house, ground);
+    expect(s.kind).toBe('close'); expect(s.subjects).toEqual(['h_cap', 'r_by']);
+  });
+});
+
+describe('a fortress lead-in opens on the road gate (raids135)', () => {
+  const ring = (R: number) => Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R; return { x0: x - 0.5, x1: x + 0.5, z0: z - 0.5, z1: z + 0.5, h: 0.45, kind: 'wall' as const }; }).filter(b => !(b.z0 > R * 0.7 && Math.abs((b.x0 + b.x1) / 2) < 3));
+  const crew: Actor[] = [0, 1, 2].map(i => ({ id: `r${i}`, side: 'raider' as const, x: 8 + i, y: 0, z: 40, dead: false, gone: false }));
+  const run = (R: number) => { const d = new Director(3); d.setObstacles(ring(R)); d.leadIn = true; d.gate = { x: 0, z: R, ox: 0, oz: 1 }; return d.update(0, crew, [{ t: 0, kind: 'alarm', what: 'watch' }], { x: 0, y: 0, z: 0 }, ground); };
+  it('a big ring: the gate is in the lens, near', () => {
+    const s = run(24), at = { x: 0, y: 0.45, z: 24.3 };
+    expect(s.kind).toBe('establish');
+    expect(inFrame(s.eye, s.look, s.fov, at)).toBe(true);
+    expect(Math.hypot(s.eye.x, s.eye.z - 24)).toBeLessThan(14);
+  });
+  it('a small palisade keeps the crew and compound pictures', () => { expect(run(9).kind).not.toBe('establish'); });
 });
 
 describe('the white-flag scene wall shot (raids114)', () => {
