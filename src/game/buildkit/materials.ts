@@ -1202,7 +1202,7 @@ const NIGHT_ROOF_IDS: readonly KitMaterialId[] = ['metal_roof', 'metal_roof_red'
 const NIGHT_DIM = 0.5;
 /** Ripe wheat (stalks and heads), and how much albedo it loses at full night (gfx116). */
 export const NIGHT_GRAIN_IDS: readonly KitMaterialId[] = ['straw', 'grain'];
-export const NIGHT_GRAIN_DIM = 0.5;
+export const NIGHT_GRAIN_DIM = 0.6;
 /**
  * A roof's albedo at night weight `k` (0 day, 1 full night), linear RGB. The blue is cut so the sky reflection and the blue moon do not print a red or brown roof purple, but a flat
  * 80 percent cut with the green up a tenth turned rust-red sheet metal into a flat orange-brown and a gray roof into olive yellow. Now the cut follows how red the sheet is (45 percent
