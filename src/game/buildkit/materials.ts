@@ -1200,6 +1200,9 @@ const NIGHT_TRIM_WARM: readonly [number, number, number] = [1.1, 0.98, 0.62];
 /** Roofs keep their color at night: a red or brown roof under blue moonlight and a sky reflection printed purple, so the blue channel drops and the reflection fades. */
 const NIGHT_ROOF_IDS: readonly KitMaterialId[] = ['metal_roof', 'metal_roof_red', 'metal_roof_green', 'metal_roof_grey', 'shingle', 'shake'];
 const NIGHT_DIM = 0.5;
+/** Ripe wheat (stalks and heads), and how much albedo it loses at full night (gfx116). */
+export const NIGHT_GRAIN_IDS: readonly KitMaterialId[] = ['straw', 'grain'];
+export const NIGHT_GRAIN_DIM = 0.6;
 /**
  * A roof's albedo at night weight `k` (0 day, 1 full night), linear RGB. The blue is cut so the sky reflection and the blue moon do not print a red or brown roof purple, but a flat
  * 80 percent cut with the green up a tenth turned rust-red sheet metal into a flat orange-brown and a gray roof into olive yellow. Now the cut follows how red the sheet is (45 percent
@@ -1233,6 +1236,13 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     const kc = Math.max(0, Math.min(1, k)), trimLike = id === 'trim' || id === 'frame';
     tm.color.copy(base).multiplyScalar(1 - (trimLike ? NIGHT_DIM : NIGHT_DIM_WALL) * kc);
     if (trimLike) tm.color.setRGB(tm.color.r * (1 + (NIGHT_TRIM_WARM[0] - 1) * kc), tm.color.g * (1 + (NIGHT_TRIM_WARM[1] - 1) * kc), tm.color.b * (1 + (NIGHT_TRIM_WARM[2] - 1) * kc));
+  }
+  // gfx116: ripe wheat (straw stalks under grain heads) printed as the brightest thing on a night field, a self-lit gold strip beside its green neighbors: it loses albedo like the pale trim
+  for (const id of NIGHT_GRAIN_IDS) {
+    const tm = _cache.get(id) as THREE.MeshStandardMaterial | undefined;
+    if (!tm) continue;
+    const base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
+    tm.color.copy(base).multiplyScalar(1 - NIGHT_GRAIN_DIM * Math.max(0, Math.min(1, k)));
   }
   applyNightDimmed(k);
   for (const id of NIGHT_ROOF_IDS) {

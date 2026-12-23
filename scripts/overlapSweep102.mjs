@@ -106,7 +106,7 @@ try {
           console.log('PICK', JSON.stringify(await page.evaluate(([px, py, W, H]) => {
             const cb = window.__cb, T = cb.THREE, cam = cb.ws.camera, rc = new T.Raycaster();
             rc.setFromCamera(new T.Vector2(px / W * 2 - 1, -(py / H) * 2 + 1), cam);
-            const hits = rc.intersectObjects(cb.ws.scene.children, true).slice(0, 8);
+            const hits = []; cb.ws.scene.traverse(o => { if (!o.visible || !o.isMesh) return; try { hits.push(...rc.intersectObject(o, false)); } catch { /* a mesh that freed its arrays after upload */ } }); hits.sort((a, b) => a.distance - b.distance); hits.splice(8);   // (gfx116: per-mesh try, some meshes drop their position arrays after upload)
             const chain = o => { const a = []; for (let q = o; q && a.length < 6; q = q.parent) a.push(q.name || q.type); return a.join('<'); };
             return hits.map(h => ({ d: +h.distance.toFixed(2), p: [h.point.x, h.point.y, h.point.z].map(v => +v.toFixed(2)), chain: chain(h.object), mat: h.object.material?.name || h.object.material?.type, det: (m => m ? { col: m.color?.getHexString?.(), em: m.emissive?.getHexString?.(), map: !!m.map, rough: m.roughness, defs: Object.keys(m.defines ?? {}).join(), obc: !!m.onBeforeCompile && m.onBeforeCompile.toString().length, rs: h.object.receiveShadow, cs: h.object.castShadow, ro: h.object.renderOrder, y: h.object.position.y, vis: h.object.visible } : null)(h.object.material) }));
           }, [px, py, W, H])));

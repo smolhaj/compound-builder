@@ -23,7 +23,7 @@ export class StockTank {
     for (const g of [shell, rim, ...ribs]) { const m = new THREE.Mesh(g, kitMaterial('steel')); m.castShadow = true; m.receiveShadow = true; metal.add(m); }
     (metal.children[0] as THREE.Mesh).material = kitMaterial('aluminum');
     this.group.add(metal);
-    _water ??= new THREE.MeshStandardMaterial({ color: 0x1d2a2e, roughness: 0.06, metalness: 0.1 });
+    _water ??= new THREE.MeshStandardMaterial({ color: 0x4a6872, roughness: 0.12, metalness: 0 });   // (gfx116: 0x1d2a2e at roughness 0.06 mirrored nothing but the dark ground and printed from the air as a black disc hard against the barn wall)
     _ice ??= new THREE.MeshStandardMaterial({ color: 0xb9c4cc, roughness: 0.55, transparent: true, opacity: 0.95 });
     const water = new THREE.Mesh(new THREE.CircleGeometry(R - 0.004, 28).rotateX(-Math.PI / 2).translate(0, H * 0.82, 0), _water);
     water.receiveShadow = true;

@@ -190,7 +190,7 @@ const boots: Build = (p, o) => {
 const rainbarrel: Build = (p, o) => {
   const col = o.variant % 2 ? 0x6a4a30 : C.blue;
   p.cyl('matte', col, 0.3, 0.3, 0.9, 0, 0, 0, 12);
-  p.cyl('matte', 0x2c3a52, 0.31, 0.31, 0.04, 0, 0.86, 0, 12);
+  p.cyl('matte', 0x8c7c62, 0.31, 0.31, 0.04, 0, 0.86, 0, 12);   // (gfx116: a weathered plank lid; the navy 0x2c3a52 read from above as a black disc hard against the barn wall)
   for (const y of [0.18, 0.62]) p.ring('metal', C.iron, 0.305, 0.012, 0, y, 0, Math.PI / 2, 0, 14);
   p.box('metal', C.steel, 0.05, 0.05, 0.12, 0, 0.12, 0.3);
   // the downspout from the eave, with its elbow into the lid, against the wall behind (-z)

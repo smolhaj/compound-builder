@@ -29,3 +29,12 @@ describe('the yard cords are solid for the camera', () => {
     expect(yardCordDistance(YARD.poles[0].x, 0.3 - 0.008, YARD.poles[0].z)).toBeLessThan(0.005);
   });
 });
+
+describe('the washing line (gfx116)', () => {
+  it('closes its strip to bodies: nobody stands or walks through the washing hung at head height', () => {
+    const mid = (YARD.line.x0 + YARD.line.x1) / 2;
+    expect(yardBlockedLocal(mid, YARD.line.z, 0.03)).toBe(true);
+    expect(yardBlockedLocal(mid, YARD.line.z + 0.09, 0.0)).toBe(false);
+    expect(yardBlockedLocal(YARD.line.x0 - 0.2, YARD.line.z, 0.03)).toBe(false);
+  });
+});

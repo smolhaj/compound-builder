@@ -1326,7 +1326,7 @@ export function buildDesertScrub(seed: number, cards = true): THREE.BufferGeomet
   let x = 0.3, y = 0.035, z = -0.1;
   for (let i = 0; i < 5; i++) {
     const g = new THREE.SphereGeometry(1, 7, 5).scale(0.05, 0.062, 0.017).rotateZ((rng() - 0.5) * 1.1).rotateY(rng() * 3).translate(x, y, z);
-    parts.push(finalize(g, 1, new THREE.Vector3(x, y, z), () => [0.6, 0.92, 0.72]));
+    parts.push(finalize(g, 1, new THREE.Vector3(x, y, z), () => [0.34, 0.52, 0.44]));   // (gfx116: 0.6 / 0.92 / 0.72 under a sage palette tint read as a lime lobe, the brightest thing in a desert scrub clump: a frame at eye level measured it 15 percent darker at 0.46 / 0.7 / 0.62 and still lime, so cooler and darker again)
     x += (rng() - 0.5) * 0.07; z += (rng() - 0.5) * 0.07; y += 0.03 + rng() * 0.03;
     if (y > 0.18) { y = 0.04 + rng() * 0.03; x += (rng() - 0.5) * 0.1; }
   }
@@ -1338,14 +1338,23 @@ export function buildDesertScrub(seed: number, cards = true): THREE.BufferGeomet
  * a dense clump of upright lobes 2–4 m tall, leafy to the ground.
  */
 export function buildWillowClump(seed: number, cards = true): THREE.BufferGeometry {
+  // gfx116: the lowest lobes floated 0.05 to 0.12 (clump units, x the instance scale of several units) above the origin, so a bank willow hovered a hand over the ground; read the lowest vertex and sink the one geometry (no second build: the heap budget counts the garbage)
+  const g = willowClumpAt(seed, cards, 0);
+  g.computeBoundingBox();
+  const low = g.boundingBox!.min.y;
+  if (low > 0.002) { g.translate(0, -(low - 0.01), 0); g.boundingBox = null; g.boundingSphere = null; }
+  return g;
+}
+
+function willowClumpAt(seed: number, cards: boolean, drop: number): THREE.BufferGeometry {
   const rng = makeRng(seed + 6262);
   const lobes: LobeSpec[] = [];
   const n = 5 + Math.floor(rng() * 3);
   for (let i = 0; i < n; i++) {
     const a = rng() * Math.PI * 2, d = rng() * 0.22, h = 0.18 + rng() * 0.32;
-    lobes.push({ c: new THREE.Vector3(Math.cos(a) * d, h, Math.sin(a) * d), r: 0.13 + rng() * 0.08, tint: (rng() - 0.5) * 0.14 });
+    lobes.push({ c: new THREE.Vector3(Math.cos(a) * d, h - drop, Math.sin(a) * d), r: 0.13 + rng() * 0.08, tint: (rng() - 0.5) * 0.14 });
   }
-  const crown = new THREE.Vector3(0, 0.3, 0);
+  const crown = new THREE.Vector3(0, 0.3 - drop, 0);
   const parts = [makeCrownShell(lobes, crown, cards ? 9 : 6, cards ? 6 : 4, seed, 0.3, true, cards ? { shrink: 0.78, squashY: 1.1 } : {})];
   if (cards) {
     const lc = makeLeafCards(lobes, crown, 0.5, 104, 0.068, rng, { under: 0.15 });

@@ -83,6 +83,8 @@ export function yardSolidLocal(lx: number, ly: number, lz: number, pad = 0): boo
 
 /** Does a body of radius r standing at the camp-local (lx, lz) overlap a yard prop? */
 export function yardBlockedLocal(lx: number, lz: number, r: number): boolean {
+  // gfx116: the washing hangs at head height (line 0.27, a person 0.28), so nobody stands or walks along the line: its strip is closed to bodies too
+  if (lx > YARD.line.x0 - r && lx < YARD.line.x1 + r && Math.abs(lz - YARD.line.z) < 0.07 + r) return true;
   return yardSolidLocal(lx, 0, lz, r);
 }
 
