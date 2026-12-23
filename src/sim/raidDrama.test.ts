@@ -93,16 +93,32 @@ describe('the death and the wake', () => {
     expect(dig.t).toBeLessThan(lift.t);
     expect(b.events.filter(e => e.kind === 'tool' && e.what === 'shovel').length).toBeGreaterThanOrEqual(4);   // two diggers, twice
   });
-  it('the camera at the dig and the fill follows a digger on his feet, not one still crawling in', () => {
+  it('a crawling person is not given a shovel or the carry while anyone on his feet is free (raids114), and the lens leads with one on his feet', () => {
     const crawls = (bb: Battle, u: string) => bb.events.some(e => e.kind === 'wound' && !e.stopped && e.unit === u && ((e.part === 'leg' && e.sev >= 45) || (e.part === 'torso' && e.sev >= 60)));
-    // a burial where one of the shovel carriers crawls (the hurt kin): the lead of the vigil beats at the grave is the other one
-    const a = find(st => !!st.drama && st.battles.some(bb => { const d = [...new Set(bb.events.filter(e => e.kind === 'tool' && e.what === 'shovel').map(e => (e as { unit: string }).unit))]; return d.length >= 2 && d.some(u => crawls(bb, u)) && d.some(u => !crawls(bb, u)); }));
-    expect(a, 'a burial with a crawling shovel carrier').toBeTruthy();
+    let checked = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      const g = base(seed), st = stageRaid(g, 'defend');
+      if (!st.drama) continue;
+      const b = st.battles[st.drama.scene], v = st.drama.victim.unit;
+      const shovels = [...new Set(b.events.filter(e => e.kind === 'tool' && e.what === 'shovel').map(e => (e as { unit: string }).unit))];
+      if (!shovels.length) continue;
+      void v;
+      // (the shovels go to people on their feet first: a burial where some dig on their feet has no crawler among its first two shovel carriers)
+      const firstTwo = shovels.slice(0, 2), upright = shovels.filter(u => !crawls(b, u));
+      if (upright.length >= 2) { expect(firstTwo.every(u => !crawls(b, u)), `seed ${seed}: a crawler digs beside two who stand`).toBe(true); checked++; }
+      const graveTs = b.events.filter(e => e.kind === 'grave' && (e.stage === 'dig' || e.stage === 'fill')).map(e => e.t);
+      for (const e of b.events.filter(e => e.kind === 'beat' && e.role === 'vigil' && graveTs.some(t => Math.abs(t - e.t) < 0.5))) if (e.kind === 'beat' && e.unit && shovels.some(u => !crawls(b, u))) expect(crawls(b, e.unit), `beat subject ${e.unit}`).toBe(false);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+  it('the dig caption does not outlast the digging: the next aftermath line comes within a few seconds of the dig (raids114)', () => {
+    const a = find(st => !!st.drama && st.battles.some(bb => bb.events.some(e => e.kind === 'grave' && e.stage === 'dig')));
+    expect(a).toBeTruthy();
     const b = a!.st.battles[a!.st.drama!.scene];
-    const graveTs = b.events.filter(e => e.kind === 'grave' && (e.stage === 'dig' || e.stage === 'fill')).map(e => e.t);
-    const beats = b.events.filter(e => e.kind === 'beat' && e.role === 'vigil' && graveTs.some(t => Math.abs(t - e.t) < 0.5));
-    expect(beats.length).toBeGreaterThan(0);
-    for (const e of beats) if (e.kind === 'beat' && e.unit) expect(crawls(b, e.unit), `beat subject ${e.unit}`).toBe(false);
+    const caps = b.events.filter(e => e.kind === 'say' && e.ctx === 'aftermath').map(e => e as { t: number; text: string }).sort((x, y) => x.t - y.t);
+    const i = caps.findIndex(c => /dig the grave/.test(c.text));
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(caps[i + 1].t - caps[i].t).toBeLessThanOrEqual(6.5);
   });
   it('the shaken freeze in the wake, in plain sight, and the caption is backed by the freeze', () => {
     let seen = false;

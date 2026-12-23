@@ -11,7 +11,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useBattleStore } from '../../store/battleStore';
 import { useCutsceneView } from '../../store/cutsceneStore';
 import type { CutsceneState } from '../../store/gameStore';
-import { hourAfter, locate, sceneCaption, sceneTitle, sceneWindow } from '../../sim/siege';
+import { hourAfter, locate, segments, sceneCaption, sceneTitle, sceneWindow } from '../../sim/siege';
 import { lightLabel } from './lightLabel';
 import { Director, auditPose, chestOf, poseAt, type PoseAudit, type V3, type Box, type Shot } from './director';
 import type { BattleRenderer } from './BattleRenderer';
@@ -119,6 +119,17 @@ export class CutscenePlayer {
     const loc = locate(c.plan, this._real);
     this._endBattle();
     this._real = sceneWindow(c.plan, loc.segment.scene).end + 1e-6;
+  }
+
+  /** QA (scripts/cutSceneSet.mjs --scene/--seek): jump to battle second `t` of scene `scene`'s fight (a negative `t` plays the lead-in from its start); the cast of the fight is the timeline's own. */
+  qaSeek(scene: number, t: number): boolean {
+    const c = this._c; if (!c?.plan || this._done || c.offer != null) return false;
+    const segs = segments(c.plan), fight = segs.find(sg => sg.kind === 'fight' && sg.scene === scene), lead = segs.find(sg => sg.kind === 'lead' && sg.scene === scene);
+    if (!fight) return false;
+    this._endBattle(); this._startedScene = -1; this._seen = false;
+    if (t < 0 && lead) { this._real = lead.real0 + 1e-6; return true; }
+    this._real = fight.real0 + 1e-6; this._seekTo = Math.max(0, t); this._dir.shot = null;
+    return true;
   }
 
   skipAll(): void {

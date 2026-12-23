@@ -472,6 +472,8 @@ export class Director {
   private _g: Ground = () => 0;
   private _byId: ReadonlyMap<string, Actor> = new Map();
   private _with: string[] | undefined;
+  /** The close shot now being cut is a grab: the captive and his captor in one frame. */
+  private _pairClose = false;
   /** The lead-in (the approach, time-lapsed): the camera shows the raiders coming, whatever the caption says is out there. */
   leadIn = false;
   /** Far-crew lead-in cuts so far: every second one is the closer picture of the compound. */
@@ -496,9 +498,12 @@ export class Director {
   constructor(seed: number) { this._r = mulberry32(seed * 3119 + 11); }
 
   /** The buildings and walls the camera must keep out of. */
-  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; this._grave = null; }
+  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; this._grave = null; this._pend = null; }
   /** The quiet after the fight: ground cover counts at night too (a bush in front of the people being shown hides them). */
   private _quiet = false;
+  /** The wake's opening beat, deferred while its mourners are still walking in: until then the picture is the fallen with the mourners coming (a looser group), not the rotation (raiders, house). */
+  private _pend: { unit: string; with: string[]; until: number } | null = null;
+  private _loose = false;
   private _nightBoxes: { src: readonly Box[]; list: Box[] } | null = null;
   /**
    * The obstacles a shot is checked against. By night ground cover is left out (a dark figure in the sage is a silhouette against the moonlit field,
@@ -629,7 +634,7 @@ export class Director {
     const road = (() => { const d = sub(rc, house); const l = len2(d); return { x: d.x / l, z: d.z / l }; })();
     const byId = new Map(actors.map(a => [a.id, a]));
     // something happened that the camera should see
-    let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[] } | null = null;
+    let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[]; pair?: boolean } | null = null;
     this._byId = byId;
     for (const e of fresh) {
       if (e.kind === 'grave') this._grave = { x: e.x, z: e.z, until: time + e.secs + (e.stage === 'lower' ? 1.2 : 0.6) };
@@ -647,7 +652,8 @@ export class Director {
         // the wake's opening beat names mourners who are still walking in: the yard shot stays until one of them is beside the fallen (the next beat, once they have come, cuts to them)
         if ((e.role === 'vigil' || e.role === 'tend') && e.with?.length) {
           const f0 = byId.get(e.unit);
-          if (f0 && !e.with.some(id => { const m = byId.get(id); return !!m && !m.dead && !m.gone && Math.hypot(m.x - f0.x, m.z - f0.z) < 1.4; })) continue;
+          if (f0 && !e.with.some(id => { const m = byId.get(id); return !!m && !m.dead && !m.gone && Math.hypot(m.x - f0.x, m.z - f0.z) < 1.4; })) { this._pend = { unit: e.unit, with: e.with, until: time + 24 }; continue; }
+          this._pend = null;
         }
         want = e.role === 'aim' || e.role === 'fall' ? { kind: 'close', subject: e.unit, hold: long, force: true, ...(e.with ? { with: e.with } : {}) } : { kind: 'vigil', subject: e.unit, hold: long, force: true, with: e.with };
         continue;
@@ -659,6 +665,10 @@ export class Director {
       else if (e.kind === 'heavy') { this._probe = { unit: e.unit, t: time }; this._strike = e; want = { kind: 'strike', subject: e.unit, hold: e.weapon === 'tank' ? 5.2 : e.weapon === 'thermite' ? 5 : 3.6, force: true }; }
       else if (e.kind === 'probe') { this._probe = { unit: e.unit, t: time }; if (e.what !== 'rifle' && this._r() < 0.85) want = { kind: 'close', subject: e.unit, hold: 3.8 }; }
       else if (e.kind === 'fire' && !this._fireCut && !this.sealed) { this._fire = { x: e.x, z: e.z }; this._fireCut = true; want = { kind: 'fire', hold: 4.6, force: true }; }
+      // a grab: the one taken is the picture (the captor beside him), not whatever the wall was showing
+      else if (e.kind === 'taken') { const u = byId.get(e.unit); if (u && !u.dead && !u.gone) want = { kind: 'close', subject: e.unit, hold: 4.2, force: true, with: [e.by], pair: true }; }
+      // a parley called under fire (tribute or passage): the crew at the gate with the compound beyond, not the fence from outside with specks on the deck
+      else if (e.kind === 'parley' && raiders.length && !this.sealed) want = { kind: 'gate', hold: 5, force: true };
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
       else if (e.kind === 'alarm' && !this.shot && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
@@ -691,7 +701,7 @@ export class Director {
       if (cur.subjects?.length && shotProblems(now, ctx).length) due = true;   // (a subject that fell or left counts: nobody left to show)
     }
     if (want && (!cur || want.force || held >= MIN_HOLD || (want.kind === 'wide' && held >= 2))) {
-      this._with = want.with;
+      this._with = want.with; this._pairClose = !!want.pair;
       const shot = this._cut(time, want.kind, want.subject, want.hold, home, raiders, hc, rc, road, house, ground);
       if (want.force) shot.pinUntil = time + want.hold;
       return shot;
@@ -710,6 +720,11 @@ export class Director {
       if (this._quiet && live.length) {
         const pick = this._quietPick(live, cur);
         if (pick) { this._with = pick.with; return this._cut(time, 'vigil', pick.id, 4.5 + this._r() * 2, home, raiders, hc, rc, road, house, ground); }
+        // the wake has opened (the beat is deferred) but nobody has reached the fallen: the fallen and the mourners on their way, from the yard, never the raiders or the house wall
+        if (this._pend && time < this._pend.until && byId.get(this._pend.unit)) {
+          this._with = this._pend.with; this._loose = true;
+          try { return this._cut(time, 'vigil', this._pend.unit, 4, home, raiders, hc, rc, road, house, ground); } finally { this._loose = false; }
+        }
       }
       // next in the rotation that has something to show
       const order = this.envoy && raiders.length && !this.sealed ? ENVOY_ORDER : this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER;
@@ -795,11 +810,13 @@ export class Director {
       const gc = gp ? { x: gp.x, z: gp.z } : null;   // (the point is an offset from the ground, like every actor's y: 0 here)
       const f: Actor | undefined = gc ? { id: GRAVE_SUBJECT, side: 'home', x: gc.x, y: 0, z: gc.z, dead: false, gone: false } : this._byId.get(subject);
       if (f) {
-        const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : 1.4));
+        const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : this._loose ? 8 : 1.4));
         const look = at(f.x, f.z, f.y + 0.08);
         const track = gp ? undefined : !f.dead ? f.id : folk[0]?.id;
+        // two at the pit: the lens stands at right angles to the line between them (from the pit's long side), so neither digger stands in front of the other
+        const axis = gp && folk.length >= 2 ? (() => { const a = norm3({ x: folk[1].x - folk[0].x, y: 0, z: folk[1].z - folk[0].z }); const n = { x: -a.z, z: a.x }; return n.x * -road.x + n.z * -road.z < 0 ? { x: -n.x, z: -n.z } : n; })() : null;
         const mk = (rot: number, k: number, hb: number): Shot => {
-          const o = rotate({ x: -road.x * 1.0 + px * 1.1, z: -road.z * 1.0 + pz * 1.1 }, rot, k);
+          const o = rotate(axis ? { x: axis.x * 1.7, z: axis.z * 1.7 } : { x: -road.x * 1.0 + px * 1.1, z: -road.z * 1.0 + pz * 1.1 }, rot, k);
           return { ...base, kind: 'vigil', subject, subjects: folk.map(a => a.id), need: folk.length > 1 ? 0.6 : 1, ...(track ? { track } : {}), eye: at(f.x + o.x, f.z + o.z, f.y + 0.4 + hb * 0.7), look, fov: 50, drift: { x: px * 0.015, y: 0, z: pz * 0.015 } };
         };
         // the place itself must be in view: no bush, rock or wall between the eye and the people (the body is not a subject, so it is checked here)
@@ -884,6 +901,15 @@ export class Director {
         const fc = facing.length ? centroid(facing) : null, fd = fc ? norm3({ x: fc.x - u.x, y: 0, z: fc.z - u.z }) : null;
         const dir = fd ? norm3({ x: fd.x * 0.8 - fd.z * 0.35, y: 0, z: fd.z * 0.8 + fd.x * 0.35 }) : norm3({ x: -road.x * 0.4 * side + px * 0.42, y: 0, z: -road.z * 0.4 * side + pz * 0.42 });
         const c = chest(u);
+        // a grab: the captive and the man who has him, side on, both in the picture (not the captive alone, his captor out of frame)
+        const mate = this._pairClose ? facing.find(a => Math.hypot(a.x - u.x, a.z - u.z) < 3.5) : undefined;
+        if (mate) {
+          const mc = chest(mate), mid = { x: (c.x + mc.x) / 2, y: (c.y + mc.y) / 2, z: (c.z + mc.z) / 2 }, sep = Math.hypot(mc.x - c.x, mc.z - c.z), nx = -(mc.z - c.z) / (sep || 1), nz = (mc.x - c.x) / (sep || 1), sd = (nx * -road.x + nz * -road.z) >= 0 ? 1 : -1;
+          return this._set(this._search((rot, k, hb) => {
+            const o = rotate({ x: nx * sd * (1.5 + sep), z: nz * sd * (1.5 + sep) }, rot, k);
+            return { ...base, kind: 'close', subject, subjects: [subject, mate.id], track: subject, need: 1, eye: at(mid.x + o.x, mid.z + o.z, u.y + 0.2 + hb), look: mid, fov: 46, drift: { x: road.x * 0.02, y: 0, z: road.z * 0.02 } };
+          }, ctx));
+        }
         return this._set(this._search((rot, k, hb) => {
           const o = rotate({ x: dir.x * 0.95, z: dir.z * 0.95 }, rot, k);
           return { ...base, kind: 'close', subject, subjects: [subject], track: subject, need: 1, eye: at(u.x + o.x, u.z + o.z, u.y + 0.2 + hb), look: c, fov: 38, drift: { x: road.x * 0.02, y: 0, z: road.z * 0.02 } };
@@ -985,11 +1011,13 @@ export class Director {
     const near = raiders.length ? raiders.reduce((a, b) => (Math.hypot(b.x - u.x, b.z - u.z) < Math.hypot(a.x - u.x, a.z - u.z) ? b : a)) : null;
     const dx = near ? near.x - u.x : road.x, dz = near ? near.z - u.z : road.z, l = len2({ x: dx, z: dz });
     const tower = u.post === 'tower';
+    // (the white-flag scene: the man at the gate must be in the picture, not an empty plain past the defender's shoulder)
+    const pair = this.envoy && !!near && Math.hypot(near.x - u.x, near.z - u.z) < 22;
     // the defender in the shoulder of the frame, the threat beyond: a metre behind and a little to the side
     const look = near ? { x: near.x, y: this._g(near.x, near.z) + near.y + (tower ? 0.2 : 0.17), z: near.z } : at(u.x + road.x * 14, u.z + road.z * 14, tower ? 0.2 : 0.17);
     return (rot, k, hb) => {
       const o = rotate({ x: -dx / l * 1.0 + px * 0.25, z: -dz / l * 1.0 + pz * 0.25 }, rot, k);
-      return { ...base, kind: 'wall', subject: u.id, subjects: [u.id], need: 1, eye: at(u.x + o.x, u.z + o.z, u.y + 0.27 + (tower ? 0.1 : 0) + hb), look, fov: 50, drift: { x: px * 0.03, y: 0, z: pz * 0.03 } };
+      return { ...base, kind: 'wall', subject: u.id, subjects: pair && near ? [u.id, near.id] : [u.id], need: 1, eye: at(u.x + o.x, u.z + o.z, u.y + 0.27 + (tower ? 0.1 : 0) + hb), look, fov: 50, drift: { x: px * 0.03, y: 0, z: pz * 0.03 } };
     };
   }
 

@@ -23,11 +23,13 @@ const hideRe = opt('--hide', null);   // --hide REGEX: objects whose name matche
 const evalExpr = opt('--eval', null);   // --eval 'JS': an expression evaluated in the page for every saved frame (window.__cb in scope), its value goes to log.json as `ev`
 const fxDump = args.includes('--fxdump');   // --fxdump: list what the battle-fx group holds (not sprites or points) in log.json: type, name, material colour and opacity, world position
 const scanOn = args.includes('--scan');   // --scan: add the nearest lens-overlapping objects (qa.lensScan) to each frame's log entry
+const seekScene = opt('--scene', null), seekT = opt('--seek', null), seekEv = opt('--seek-ev', null);   // --scene N (scene index) --seek S (battle seconds; -1 = from the lead-in) | --seek-ev kind[:stage][:lead] (first such event, `lead` seconds before it, default 3): jump there instead of pumping from t=0 (CutscenePlayer.qaSeek)
+const fortress = args.includes('--fortress');   // --fortress: the 40-acre fortress ring (container wall, walkway, gate garage, towers) instead of the small palisade
 const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite exited ' + c))); });
-const browser = await chromium.launch();
+const browser = await chromium.launch(args.includes('--angle') ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {});
 const log = [];
 try {
   const page = await browser.newPage({ viewport: { width: Number(opt('--w', 1280)), height: Number(opt('--h', 800)) }, deviceScaleFactor: 1 });
@@ -46,13 +48,14 @@ try {
   if (quality) await page.evaluate(q => window.__cb.store.getState().setQuality(q), quality);
   console.log('quality', await page.evaluate(() => window.__cb.store.getState().quality));
   const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
-  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind]) => {
+  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress]) => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp;
     const { stageRaid } = await import('/src/sim/raidCutscene.ts');
     const sp = cb.tool.findSpot('timber_cabin', c.x, c.z, 0);
     G.getState().plan('timber_cabin', sp[0], sp[1], 0);
     for (const [k, dx, dz] of [['workshop', -5, -4], ['chicken_coop', 6, -4], ['barn', -6, 7], ['outhouse', 7, 6]]) { const q = cb.tool.findSpot(k, sp[0] + dx, sp[1] + dz, 0); if (q) G.getState().plan(k, q[0], q[1], 0); }
     const h = 10;
+    if (fortress) { const m = await import('/src/store/worldStore.ts'); G.getState().fortifyRing(m.useWorldStore.getState().siteGeo ?? {}, { towers: 5, towerKind: 'watchtower_wood', passage: false }); } else
     G.getState().planRun('log_palisade', [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]], [], 0);
     G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } return { game: g }; });
     const g = structuredClone(G.getState().game);
@@ -74,6 +77,8 @@ try {
       const ok = find === 'burial' ? !!st.drama && (res === 'repelled' || res === 'fled') && any(e => e.kind === 'grave' && e.stage === 'dig')
         : find === 'hostage' ? (res !== 'overrun' && any(e => e.kind === 'hostage' && e.t < 60))   // (a yard grab in the first minute; an overrun assault's house fight starts after 100 s)
         : find === 'flag' ? any(e => e.kind === 'flag')
+        : find === 'fire' ? any(e => e.kind === 'fire')
+        : find === 'parley' ? any(e => e.kind === 'parley')
         : true;
       if (ok) { ed = d; seen.push({ d, res, scenes: st.plan.scenes.map(s => s.kind), drama: !!st.drama }); }
     }
@@ -82,7 +87,7 @@ try {
     { const t = structuredClone(g); t.gate.pending = mk(ed); const st = stageRaid(t, stance); dump = { scenes: st.plan.scenes.map(sc => ({ k: sc.kind, wake: sc.wake, tail: sc.tail, len: sc.len })), grave: st.battles.flatMap((b, i) => b.events.filter(e => e.kind === 'grave' || (e.kind === 'tool' && e.what === 'shovel')).map(e => ({ b: i, t: e.t, k: e.kind, stage: e.stage, u: e.unit }))), total: st.plan.totalReal }; }
     G.getState().load(g);
     return { day: ed, seen, dump };
-  }, [hour0, wantDay, find, stance, size, temper, kind]);
+  }, [hour0, wantDay, find, stance, size, temper, kind, fortress]);
   console.log(JSON.stringify(info));
   await frames(10);
   await page.waitForTimeout(3500);
@@ -95,6 +100,26 @@ try {
   await page.evaluate(() => { window.__fakeNow = performance.now(); window.__pump(16); window.__pump(16); });
   console.log('phase', await page.evaluate(() => window.__cb.game.getState().cutscene?.phase));
   console.log('scenes', await page.evaluate(() => window.__cb.game.getState().cutscene?.plan?.scenes.map(sc => sc.kind).join(',')), 'totalReal', await page.evaluate(() => window.__cb.game.getState().cutscene?.plan?.totalReal));
+  const seekList = (seekEv ?? '').split(';').filter(Boolean), perSeek = Number(opt('--per', 6));   // --seek-ev 'a;b;c' --per 6: several jumps in one launch (the start-up is minutes), `per` frames after each
+  let seekIdx = 0, segN = 0;
+  const doSeek = async (ev) => {
+    const r = await page.evaluate(([sc, t, ev]) => {
+      const c = window.__cb.game.getState().cutscene; let scene = sc === null ? 0 : Number(sc), at = t === null ? 0 : Number(t);
+      const m = /^at=(\d+):(-?[\d.]+)$/.exec(ev ?? '');   // at=SCENE:SECONDS (negative: the lead-in from its start)
+      if (m) { scene = Number(m[1]); at = Number(m[2]); ev = null; }
+      if (ev) {
+        const [k, stage, lead, nth] = ev.split(':'), L = Number(lead ?? 3);
+        const hits = c.battles.map((b, i) => ({ i, e: b.events.filter(e => e.kind === k && (!stage || stage === 'any' || e.stage === stage || e.what === stage || e.role === stage)) })).filter(h => (sc === null || h.i === scene) && h.e.length);
+        const hit = hits[0] && { i: hits[0].i, e: hits[0].e[Number(nth ?? 0)] ?? hits[0].e[0] };
+        if (!hit) return { ok: false, why: 'no event ' + ev };
+        scene = hit.i; at = Math.max(0, hit.e.t - L);
+      }
+      return { ok: window.__cb.player.qaSeek(scene, at), scene, at, ev, evs: c.battles[scene].events.filter(e => e.t >= at && e.t <= at + 14 && e.kind !== 'move' && e.kind !== 'shot').map(e => `${e.t}:${e.kind}${e.unit ? '/' + e.unit : ''}${e.by ? '<' + e.by : ''}${e.role ? '/' + e.role : ''}${e.stage ? '/' + e.stage : ''}${e.text ? ' ' + e.text.slice(0, 30) : ''}`) };
+    }, [seekScene, seekT, ev ?? null]);
+    console.log('seek', JSON.stringify(r));
+    await page.evaluate(() => { window.__pump(16); window.__pump(16); });
+  };
+  if (seekScene !== null || seekT !== null || seekList.length) { await doSeek(seekList[0]); seekIdx = 1; }
   let n = 0, p = 0, tAfter = 0, offerHold = 0;
   const t0 = Date.now();
   if (!globalThis.__cdp) globalThis.__cdp = await page.context().newCDPSession(page);
@@ -127,6 +152,7 @@ try {
       if (n % 8 === 0) writeFileSync(`${outDir}/log.json`, JSON.stringify(log, null, 1));
       if (n % 20 === 0) console.log(`frame ${n} (${secs.toFixed(0)}s) ${meta.label} seg=${meta.seg}`);
     }
+    if (seekList.length > 1 && seekIdx < seekList.length && n - segN >= perSeek) { segN = n; await doSeek(seekList[seekIdx++]); }
     if (st.offer != null) { offerHold++; if (offerHold >= 3 * FPS) { await page.evaluate(() => window.__cb.game.getState().midStance(null)); offerHold = 0; } } else offerHold = 0;
     if (st.phase === 'aftermath') { tAfter++; if (tAfter >= afterSecs * FPS) break; }
     else if (st.phase !== 'playing' && st.phase !== 'prompt') { console.log('phase', st.phase); if (++tAfter > 2 * FPS) break; }
