@@ -23,7 +23,7 @@
  * Pure (no three.js): one height/cover function the renderer, the camera
  * floor, placement and (later) water flow all share. 1 unit ≈ 6 m.
  */
-import { creekDist, creekOff, creekY, creekU, creekXZ, frameAt, type CreekFrame } from '../../sim/creekLine';
+import { creekDist, creekOff, creekY, creekYNear, creekU, creekXZ, frameAt, type CreekFrame } from '../../sim/creekLine';
 import { createNoise2D } from 'simplex-noise';
 import { RegionalField, TOWN_Y } from '../../engine/world/terrain/regionalLandscape';
 import { regionWorld, type Relief, type RegionWorld } from '../region/regionWorld';
@@ -747,7 +747,7 @@ export class ParcelTerrain {
   isCreek(x: number, z: number): boolean {
     const h = this.natural(x, z).h;
     if (this.lot?.lake && h < TOWN_Y + this.lot.lake.y + 0.02) return true;
-    return h < creekY(this.creek, x, z) - 0.01;
+    return h < creekYNear(this.creek, x, z) - 0.01;
   }
 
   /** The lake's water plane (world y), or null. */

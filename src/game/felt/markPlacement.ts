@@ -25,6 +25,7 @@ export interface PlaceHost {
   /** The point of the course abreast of (x, z). */
   creekNear(x: number, z: number): [number, number];
   creekWaterY(x: number, z: number): number;
+  creekFar?: ((x: number, z: number) => number) | undefined;
   farms: ReadonlyArray<{ x: number; z: number; rot: number }>;
   boxOf(structureId: string): Box | undefined;
   /** Inside a building, the drive, a neighbor yard or a fence line: nothing is laid there. */

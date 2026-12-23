@@ -22,7 +22,7 @@ export function debrisAt(i: number, n: number, t: number, speed = 0.018): { alon
 
 const N_LOGS = 30;
 
-export interface FloodHost { size: number; groundAt(x: number, z: number): number; creekWaterY(x: number, z: number): number; creekPt(u: number, lat?: number): [number, number] }
+export interface FloodHost { size: number; groundAt(x: number, z: number): number; creekWaterY(x: number, z: number): number; creekPt(u: number, lat?: number): [number, number]; /** Distance to a creek that may have lower dry land beyond its bank (the flood then thins with the distance); absent: the land falls with the water. */ creekFar?(x: number, z: number): number }
 
 export class FloodPlane {
   readonly mesh: THREE.Mesh;
@@ -88,7 +88,7 @@ export class FloodPlane {
     const data = new Uint16Array(RES * RES * 2), toH = THREE.DataUtils.toHalfFloat;
     for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
       const x = (i + 0.5) / RES * h.size, z = (j + 0.5) / RES * h.size, cy = h.creekWaterY(x, z);
-      data[(j * RES + i) * 2] = toH(h.groundAt(x, z) - cy); data[(j * RES + i) * 2 + 1] = toH(cy);
+      data[(j * RES + i) * 2] = toH(h.creekFar ? Math.max(h.groundAt(x, z) - cy, 0.12 * (h.creekFar(x, z) - 8)) : h.groundAt(x, z) - cy); data[(j * RES + i) * 2 + 1] = toH(cy);
     }
     const t = new THREE.DataTexture(data, RES, RES, THREE.RGFormat, THREE.HalfFloatType);
     t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;

@@ -1,6 +1,6 @@
+import { creekDist, creekOff, creekY, creekU, creekV, creekXZ, creekAt, creekNear, frameAt } from './creekLine';
 import { describe, expect, it } from 'vitest';
 import { LONG_TEST_MS } from '../testTime';
-import { creekAt, creekDist, creekNear, creekOff, creekU, creekV, creekXZ, creekY, frameAt } from './creekLine';
 import { FACINGS, fromCompass, homeYaw, southOf, toCompass, turnWords } from './compass';
 import { facingsFor, layText, lotLay, parseLayout, rollLayout, type SiteLayout } from './layout';
 import { CLASSIC, HOME_RECT, listings, type Acres, type Site } from './site';
@@ -89,6 +89,8 @@ describe('layouts on the ground', () => {
       if (creek === 'back') expect(Math.max(...xs), tag).toBeLessThan(28);
       const c = pickCamp(t, s.home), d = creekDist(t.creek, c.x, c.z);
       expect(d, tag).toBeGreaterThanOrEqual(5); expect(d, tag).toBeLessThan(40);
+      // the land beyond the banks is dry ground, even where it lies lower than a creek that runs along a bench
+      for (let x = 3; x < 65; x += 4) for (let z = 3; z < 65; z += 4) if (creekDist(t.creek, x, z) > 7) expect(t.isCreek(x, z), `${tag} dry land at ${x},${z} reads as water`).toBe(false);
       if (creek === 'front') expect(c.x, `${tag}: the creek is between the house and the road`).toBeLessThan(Math.max(...xs));
     }
   });
