@@ -342,7 +342,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
                 float pa = atan(qf.y - 67.5, qf.x - 67.5);
                 float wedge = rNoise(vec2(cos(pa), sin(pa)) * 2.6 + qi * 7.3 + rr * 0.03);   // soft sectors that drift outward
                 float blot = rNoise((qf + qi * 135.0) * 0.05 + 3.0);
-                pc *= (0.78 + 0.36 * wedge) * (0.86 + 0.28 * blot);
+                pc *= (0.7 + 0.5 * wedge) * (0.82 + 0.36 * blot);
+                pc *= mix(vec3(1.0), mix(vec3(1.0), vec3(0.88, 0.93, 0.84), smoothstep(0.0, 0.08, pc.g - max(pc.r, pc.b))), 1.0 - uDry);   // region regions112: a corn or bean canopy in July is a deep blue-green, not lawn green
                 pc = mix(pc, uDryGrass * (0.8 + 0.25 * blot), (0.2 + 0.3 * uDry) * smoothstep(0.25, 0.8, wedge));
               }
               crop = mix(uDryGrass * (0.8 + 0.2 * nb), pc, inC);
