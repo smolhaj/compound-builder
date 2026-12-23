@@ -163,6 +163,8 @@ export class BattleRenderer {
   readonly heavy: HeavyFx;
   /** The door leaf, the loot packs and the set fires (game/battle/SceneProps.ts). */
   readonly props: SceneProps;
+  /** The quiet after the fight (the wake, the burial): no rings under people's feet (set by the cutscene player). */
+  quiet = false;
   battle: Battle | null = null;
   /** Sagebrush, willow and rocks (set by the canvas): a raider is never put down inside a bush, so a crew is not half hidden behind one. */
   coverSource: () => ReadonlyArray<{ x: number; z: number; r: number }> = () => [];
@@ -1014,7 +1016,7 @@ export class BattleRenderer {
     let ri = 0;
     (this._rings.material as THREE.MeshBasicMaterial).opacity = this.lightNight ?? this.battle?.night ? 0.62 : 0.85;
     for (const u of this._units.values()) {
-      if (u.gone || u.dead || u.def.machine || ri >= 64 || this.battle?.scene) continue;   // (no ground markers in a scene filmed at eye level: the people are the picture)
+      if (u.gone || u.dead || u.def.machine || ri >= 64 || this.battle?.scene || this.quiet) continue;   // (no ground markers in a scene filmed at eye level: the people are the picture)
       const gy = this._ground(u.x, u.z) + u.y;
       // from afar the markers grow with the distance (a ring 0.22 wide is under a pixel at 30 units, and a sliver at a low angle)
       const d = this.viewer ? Math.hypot(u.x - this.viewer.x, gy - this.viewer.y, u.z - this.viewer.z) : 0;
@@ -1085,7 +1087,7 @@ export class BattleRenderer {
     // on the figures: the wound as a dark patch on the shirt, then a pale bandage with the blood coming through
     const vw = this.viewer;
     for (const u of this._units.values()) {
-      if (!u.marks?.length || u.dead || u.gone || u.layAt != null || u.carriedBy || u.def.machine) continue;
+      if (!u.marks?.length || u.dead || u.gone || u.layAt != null || u.carriedBy || u.def.machine || (u.crawl && this._isDown(u))) continue;   // (the spots are for someone upright: on one lying flat they hung in the air over the feet as red balls)
       const gs = u.gs ?? u.scale, gy = this._ground(u.x, u.z) + u.y;
       const fx0 = vw ? vw.x - u.x : Math.sin(u.rot), fz0 = vw ? vw.z - u.z : Math.cos(u.rot), fl = Math.hypot(fx0, fz0) || 1, fx = fx0 / fl, fz = fz0 / fl;
       const yaw = Math.atan2(fx, fz);

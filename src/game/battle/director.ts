@@ -507,6 +507,7 @@ export class Director {
   setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; this._grave = null; this._pend = null; }
   /** The quiet after the fight: ground cover counts at night too (a bush in front of the people being shown hides them). */
   private _quiet = false;
+  get quiet(): boolean { return this._quiet; }
   /** The wake's opening beat, deferred while its mourners are still walking in: until then the picture is the fallen with the mourners coming (a looser group), not the rotation (raiders, house). */
   private _pend: { unit: string; with: string[]; until: number } | null = null;
   private _loose = false;

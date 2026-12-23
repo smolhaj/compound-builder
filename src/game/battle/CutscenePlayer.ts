@@ -108,7 +108,7 @@ export class CutscenePlayer {
   stop(): void {
     if (this.active && useBattleStore.getState().battle) useBattleStore.getState().endBattle();
     this.active = false; this._c = null;
-    this.d.battle.lightNight = null;
+    this.d.battle.lightNight = null; this.d.battle.quiet = false;
     liveBreach.clear(); this._setInside(false); setViewPeel(null);
     this._endLock(); this.d.gates?.end();
     useCutsceneView.getState().set(null);
@@ -256,6 +256,7 @@ export class CutscenePlayer {
       if (!this._dir.shot || this._lastKind !== `est${loc.segment.scene}`) { this._dir.establish(this._time, house, this._road, ground, undefined, 2 * loc.segment.scene); this._lastKind = `est${loc.segment.scene}`; }
       shot = this._dir.shot!;
     }
+    battle.quiet = this._dir.quiet;
     this._publish(false);
     return poseAt(shot, this._time);
   }
