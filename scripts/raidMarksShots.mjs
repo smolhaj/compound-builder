@@ -80,9 +80,9 @@ try {
       // looked at from its open side: a mark on a wall from out along its normal, the wall from the yard, the rest from beside the house
       let nx = Math.sin(d.face ?? 0), nz = Math.cos(d.face ?? 0);
       if (view === 'wall') { const dx = home.x - d.x, dz = home.z - d.z, l = Math.hypot(dx, dz); nx = dx / l; nz = dz / l; } else if (d.face === undefined) { const dx = home.x - d.x, dz = home.z - d.z, l = Math.hypot(dx, dz) || 1, s = view === 'burn' ? 1 : -1; nx = dx / l * s; nz = dz / l * s; }
-      const r = view === 'burn' ? 3.4 : view === 'wall' ? 3.2 : 1.9, sx = nz, sz = -nx, x = d.x + nx * r + sx * r * 0.45, z = d.z + nz * r + sz * r * 0.45;
+      let r = view === 'burn' ? 3.4 : view === 'wall' ? 3.2 : 1.9; const seen = q => { for (let k = 0.5; k <= q; k += 0.1) if (W.walkBlocked(d.x + nx * k + nz * k * 0.45, d.z + nz * k - nx * k * 0.45, 0.05)) return false; return true; }; while (d.face !== undefined && r > 0.8 && !seen(r)) r -= 0.1; const up = view === 'burn' ? 1.1 : 0.3, sx = nz, sz = -nx, x = d.x + nx * r + sx * r * 0.45, z = d.z + nz * r + sz * r * 0.45;
       if (f) { f.userData.__mine = true; f.visible = true; const q = view === 'burn' ? 1.9 : view === 'wall' ? 1 : 0.55, px = d.x + nx * 0.55 - sx * q, pz = d.z + nz * 0.55 - sz * q; f.position.set(px, W.walkHeight ? W.walkHeight(px, pz) : gr(px, pz), pz); }
-      cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: d.x, ly: gr(d.x, d.z) + 0.15, lz: d.z, fov: 56 }; void T;
+      cb.qa.pose = { x, y: gr(x, z) + up, z, lx: d.x, ly: gr(d.x, d.z) + 0.15, lz: d.z, fov: 56 }; void T;
       return !!f || 'no figure';
     }, view);
     if (!ok) { console.log(stage, view, 'no such mark'); return; }

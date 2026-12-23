@@ -41,7 +41,7 @@ const BLOCK: Record<string, number[]> = { stone: [0x5f6266, 0x4c5157, 0x72726e, 
 function collapsePieces(d: Pick<RaidDamage, 'id' | 'mat'>): THREE.BufferGeometry[] {
   const r = mulberry32(hashOf(d.id) + 11), out: THREE.BufferGeometry[] = [], cols = BLOCK[d.mat ?? 'stone'];
   const c = () => cols[Math.floor(r() * cols.length)];
-  out.push(raw(new THREE.CylinderGeometry(0.85, 0.95, 0.008, 13), 0x544d42, 0, 0.005, 0.05));                                  // dust and trampled ground
+  out.push(groundPatch(r, 0.98, 0x544d42, 0, 0.007, 0.05));                                  // dust and trampled ground
   // the stumps: a stepped, jagged top where the wall broke off
   // (the hole cut in the drawn wall is GAP wide: the stumps reach its edges, or a strip of lawn showed between the wall's clean end and the ruin)
   for (const sx of [-1, 1]) {
@@ -70,19 +70,27 @@ function collapsePieces(d: Pick<RaidDamage, 'id' | 'mat'>): THREE.BufferGeometry
 export function rubblePieces(d: Pick<RaidDamage, 'id'>): THREE.BufferGeometry[] {
   const r = mulberry32(hashOf(d.id) + 5), out: THREE.BufferGeometry[] = [];
   const grey = [0x7b776e, 0x5f5b54, 0x8b857a, 0x4a4540, 0x6a5a48];
-  out.push(raw(new THREE.CylinderGeometry(0.42, 0.5, 0.008, 11), 0x2a241e, 0, 0.005, 0));                                       // the crater's scorched ring
-  out.push(raw(new THREE.CylinderGeometry(0.2, 0.26, 0.012, 9), 0x18140f, 0.02, 0.01, 0.02));
+  for (const [k, col, y] of [[0.52, 0x3d3428, 0.006], [0.4, 0x2a241e, 0.009], [0.22, 0x18140f, 0.012]] as const) out.push(groundPatch(r, k, col, 0, y, 0));   // earth thrown out, the scorched ring, the crater
   for (let i = 0; i < 11; i++) { const s = 0.035 + r() * 0.07, a = r() * Math.PI * 2, rr = 0.06 + r() * 0.3; out.push(raw(new THREE.IcosahedronGeometry(1, 0), grey[i % grey.length], Math.cos(a) * rr, s * 0.35 + (rr < 0.15 ? 0.04 : 0), Math.sin(a) * rr, r() * 3, r() * 3, 0, s * 1.2, s * 0.7, s)); }
   for (let i = 0; i < 5; i++) out.push(raw(box(0.2 + r() * 0.16, 0.012, 0.035), i % 2 ? 0x6b5a45 : 0x8a7355, (r() - 0.5) * 0.5, 0.03 + r() * 0.05, (r() - 0.5) * 0.5, (r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5));
   for (let i = 0; i < 5; i++) out.push(raw(box(0.045, 0.02, 0.022), 0x8a4a3a, (r() - 0.5) * 0.7, 0.012, (r() - 0.5) * 0.7, 0, r() * 3, 0));
   return out;
 }
 
+/** A ragged flat patch of burnt or trampled ground (a disc's clean many-sided rim read as a mat laid on the lawn). */
+function groundPatch(r: () => number, rad: number, color: number, x: number, y: number, z: number): THREE.BufferGeometry {
+  const g = new THREE.CircleGeometry(1, 26), p = g.attributes.position;
+  let k = 1;
+  for (let i = 1; i < p.count - 1; i++) { k = Math.max(0.72, Math.min(1.14, k + (r() - 0.5) * 0.3)); p.setXY(i, p.getX(i) * k, p.getY(i) * k); }
+  p.setXY(p.count - 1, p.getX(1), p.getY(1));
+  return raw(g, color, x, y, z, -Math.PI / 2, 0, r() * 6, rad, rad, 1);
+}
+
 /** Soot on a house wall (local: origin at the wall's foot, +z outward): a fan of black blots rising from the ground, streaks above, and a scorched patch on the ground. */
 export function scorchPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
   const r = mulberry32(hashOf(d.id) + 3), out: THREE.BufferGeometry[] = [], span = Math.min(0.6, (d.w ?? 1.2) / 3);
-  const cx = (r() - 0.5) * span, sooty = [0x14110e, 0x1d1915, 0x26201b];
-  out.push(raw(new THREE.CylinderGeometry(0.34, 0.4, 0.008, 11), 0x17130f, cx, 0.005, 0.4));                                     // scorched ground at its foot
+  const cx = (r() - 0.5) * span, sooty = [0x17130f, 0x2a211b, 0x3a2c25];
+  for (const [k, col, y] of [[1, 0x2b241c, 0.006], [0.7, 0x1c1713, 0.009]] as const) out.push(groundPatch(r, 0.38 * k, col, cx, y, 0.42));   // scorched ground at its foot
   // the fan, widest low and narrowing up: overlapping ragged blots with tongues, not clean discs (which read as a brown door painted on the wall)
   const blot = (x: number, y: number, rx: number, ry: number, z: number, col: number): void => {
     const g = new THREE.CircleGeometry(1, 14), p = g.attributes.position;
@@ -90,9 +98,10 @@ export function scorchPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeome
     p.setXY(p.count - 1, p.getX(1), p.getY(1));
     out.push(raw(g, col, x, Math.max(y, ry * 1.25 + 0.005), z, 0, 0, 0, rx, ry, 1));
   };
-  blot(cx, 0.08, 0.24, 0.07, 0.004, sooty[0]);
+  blot(cx, 0.1, 0.27, 0.09, 0.0036, sooty[2]); blot(cx, 0.24, 0.14, 0.1, 0.0037, sooty[2]);   // (browned paint round the edge, then the soot)
+  blot(cx, 0.08, 0.2, 0.06, 0.004, sooty[0]);
   for (let i = 0; i < 7; i++) { const u = i / 6; blot(cx + (r() - 0.5) * 0.26 * (1 - u * 0.6), 0.09 + u * 0.2, 0.13 - u * 0.05 + r() * 0.03, 0.06 + r() * 0.03, 0.0042 + i * 0.0002, sooty[i % 3]); }
-  for (let i = 0; i < 4; i++) out.push(raw(box(0.018 + r() * 0.012, 0.16 + r() * 0.1, 0.002), sooty[i % 3], cx + (r() - 0.5) * 0.36, 0.2 + r() * 0.12, 0.0055));   // streaks licking up
+  for (let i = 0; i < 4; i++) blot(cx + (r() - 0.5) * 0.24, 0.24 + r() * 0.06, 0.018 + r() * 0.012, 0.07 + r() * 0.03, 0.0056, sooty[i % 2]);   // tongues licking up
   for (let i = 0; i < 3; i++) out.push(raw(box(0.06, 0.008, 0.05), 0x2b2520, cx + (r() - 0.5) * 0.5, 0.01, 0.12 + r() * 0.2, 0, r() * 3, 0));                // charred scraps on the ground
   return out;
 }
@@ -223,7 +232,7 @@ export function glassPieces(h: GlassHome, ground: Ground): THREE.BufferGeometry[
   const r = mulberry32(seed + 3), out: THREE.BufferGeometry[] = [];
   const along = (t: number, side: number): [number, number] => side === 0 ? [h.x0 + (h.x1 - h.x0) * t, h.z1 + 0.04 + r() * 0.22] : [h.x1 + 0.04 + r() * 0.22, h.z0 + (h.z1 - h.z0) * t];
   for (let i = 0; i < 40; i++) {
-    const [x, z] = along(r(), i % 2), w = 0.02 + r() * 0.04;
+    const [x, z] = along(r(), i % 2), w = 0.012 + r() * 0.024;
     out.push(wpart(new THREE.BoxGeometry(w, 0.004, w * (0.4 + r() * 0.6)), i % 3 ? 0xa9bcc6 : 0x8ea6b3, x, ground(x, z) + 0.004 + r() * 0.002, z, 0, r() * 3.14, 0));
   }
   for (let i = 0; i < 2; i++) { const [x, z] = along(0.25 + i * 0.45, 0); out.push(wpart(new THREE.BoxGeometry(0.16, 0.012, 0.1), 0x2a2a28, x, ground(x, z) + 0.01, z + 0.1, 0, r() * 1.2, 0)); }
