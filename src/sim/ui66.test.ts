@@ -21,7 +21,10 @@ describe('first hour 66: presentation', () => {
     const only = { ...plan, steps: plan.steps.filter(x => x.id === 'food') };
     const row = { act: { act: { type: 'order', lines: [{ material: 'staples' as const, qty: 3 }] } } };
     expect(fixBasicsDuplicatesRow({ ...only, steps: only.steps.length ? only.steps : [{ id: 'food', label: 'x', usd: 1 }] }, [row])).toBe(true);
-    // a motel or crew step is not a duplicate; neither is a card with no staples row
+    // a motel step with no motel row is not a duplicate; with a staples row, a motel row and a crew row every step is offered (UX 120)
+    const all = [{ id: 'food' as const, label: 'x', usd: 1 }, { id: 'motel' as const, label: 'm', usd: 2 }, { id: 'crew' as const, label: 'c', usd: 3 }];
+    expect(fixBasicsDuplicatesRow({ ...only, steps: all }, [row, { act: { act: { type: 'rent', kind: 'motel' } } }, { act: { act: { type: 'crew' } } }])).toBe(true);
+    expect(fixBasicsDuplicatesRow({ ...only, steps: all }, [row, { act: { act: { type: 'crew' } } }])).toBe(false);
     expect(fixBasicsDuplicatesRow({ ...only, steps: [{ id: 'food', label: 'x', usd: 1 }, { id: 'motel', label: 'm', usd: 2 }] }, [row])).toBe(false);
     expect(fixBasicsDuplicatesRow({ ...only, steps: [{ id: 'food', label: 'x', usd: 1 }] }, [{ act: { act: { type: 'shop' } } }, {}])).toBe(false);
   });
