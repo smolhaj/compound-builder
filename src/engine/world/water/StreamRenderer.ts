@@ -37,6 +37,8 @@ export interface StreamOptions {
    * and the reeds crowd the shallows): a creek that runs into a marsh and sinks away, not a ribbon cut off square in a field.
    */
   taper?: { from: number; to: number };
+  /** The same at the upstream end (`from` down to `to`): the course begins as a trickle in the brush, not a square end of open water. */
+  head?: { from: number; to: number };
 }
 
 /** The depth a tapering creek has left at `x`: the water's `d` thinned by how far into the taper it is (0 at the start, past 1 at the end). Pure, tested. */
@@ -85,6 +87,7 @@ export class StreamRenderer {
     if (turned) { xMin -= o.band + 1; xMax += o.band + 1; }
     const ox = xMin, oz = zMin - o.band - 1;
     const W = Math.ceil((xMax - xMin) / texel), H = Math.ceil((zMax - zMin + 2 * o.band + 2) / texel);
+    const head = o.head ? { from: -o.head.from, to: -o.head.to } : undefined, headed = (d: number, u: number): number => taperedDepth(d, -u, head);
     const depth = new Float32Array(W * H);
     const wet = new Uint8Array(W * H);
     const data = new Uint8Array(W * H * 4);
@@ -92,7 +95,7 @@ export class StreamRenderer {
       const x = ox + (i + 0.5) * texel, z = oz + (j + 0.5) * texel;
       const k = j * W + i;
       const u = turned ? creekU(o, x, z) : x;
-      const d = Math.abs(creekOff(o, x, z)) > o.band || (turned && (u < o.x0 || u > o.x1)) || o.dry?.(x, z) ? -1 : taperedDepth(o.waterY(u) - o.site.ground(x, z), u, o.taper);
+      const d = Math.abs(creekOff(o, x, z)) > o.band || (turned && (u < o.x0 || u > o.x1)) || o.dry?.(x, z) ? -1 : headed(taperedDepth(o.waterY(u) - o.site.ground(x, z), u, o.taper), u);
       depth[k] = d;
       if (d > 0) wet[k] = 1;
       data[k * 4] = Math.round(Math.min(1, Math.max(0, (d + DEPTH_OFF) / DEPTH_RANGE)) * 255);

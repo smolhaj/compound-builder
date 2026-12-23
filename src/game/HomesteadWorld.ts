@@ -2057,6 +2057,7 @@ export class HomesteadWorld {
     else this.stream.build({
       // the course runs on past the county road, thins into a marsh and sinks away there (not cut off square in the neighbor's field)
       x0: this.center.x - 62 - (c.frame && !this.parcel.lot ? CREEK_HEAD : 0), x1: this.center.x + 92, zAt: c.zAt, waterY: c.waterY, frame: c.frame, band: 3, taper: { from: this.center.x + 54, to: this.center.x + 88 },
+      head: c.frame && !this.parcel.lot ? { from: this.center.x - 62 - CREEK_HEAD + 40, to: this.center.x - 62 - CREEK_HEAD + 4 } : undefined,
       site: {
         ground: this.groundAt,
         blocked: (x, z, r, tree) => tree && this.treeClearance(x, z) < r,

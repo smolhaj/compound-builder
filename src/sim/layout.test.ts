@@ -168,6 +168,12 @@ describe('listings', () => {
     expect(parseLayout('bench')).toBeNull();
     expect(rollLayout(mulberry32(1), 'plains', 5 as Acres, null, true).camp).toBeUndefined();
   });
+  it('a corner lot is not sold the land across its second road', () => {
+    const g = (road?: SiteLayout['road']) => newGame(4, undefined, undefined, { site: place('plains', { facing: 'N', ...(road ? { road } : {}) }, { creek: false }) }).land.parcels;
+    expect(g('cornerL').some(p => p.rect.z1 <= 0)).toBe(false); expect(g('cornerR').some(p => p.rect.z0 >= PARCEL_SIZE)).toBe(false);
+    expect(g('cornerL').length).toBeGreaterThan(3); expect(g().length).toBeGreaterThan(g('cornerL').length);
+    expect(g().find(p => p.rect.x0 === 0 && p.rect.z0 === -PARCEL_SIZE)!.name).toBe('the west forty');
+  });
   it('survives a save; an older save has no layout', () => {
     const site = listings(4, 'plains')[2], g = newGame(4, undefined, undefined, { site });
     expect(importJson(exportJson(g)).site.layout).toEqual(site.layout);

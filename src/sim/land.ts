@@ -106,7 +106,9 @@ export function newLand(seed: number, neighborIds: string[], home: Rect = { x0: 
     forSale: false,
   }));
   // (the names are the compass's: the west forty is west of the place whichever side its road is on)
-  return { surveyed: false, parcels: [...ring1, ...newRing2(seed, neighborIds, home, ring1.length)].map(p => ({ ...p, name: turnWords(p.name, site) })) };
+  // on a corner lot the second county road is the end of the place on that side: the land across it is not offered (a line round it would shut a public road)
+  const road = site?.layout?.road, across = (r: Rect) => (road === 'cornerL' ? r.z1 <= 0 : road === 'cornerR' ? r.z0 >= F : false);
+  return { surveyed: false, parcels: [...ring1, ...newRing2(seed, neighborIds, home, ring1.length)].filter(p => !across(p.rect)).map(p => ({ ...p, name: turnWords(p.name, site) })) };
 }
 
 export const acresOf = (p: Rect) => Math.round((p.x1 - p.x0) * (p.z1 - p.z0) * ACRES_PER_UNIT2);
