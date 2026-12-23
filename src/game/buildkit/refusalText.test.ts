@@ -25,3 +25,9 @@ describe('placement refusal words', () => {
     for (const [k, t] of Object.entries(PROBLEM_TEXT)) expect(t.length, k).toBeGreaterThan(24);
   });
 });
+
+describe('refusal words say what to do (UX 113)', () => {
+  it.each(['too_steep', 'overlaps', 'near_water', 'thin_cover', 'too_deep'] as const)('%s names a move to make', k => {
+    expect(PROBLEM_TEXT[k]).toMatch(/slide|move|turn|higher|flatter/i);
+  });
+});

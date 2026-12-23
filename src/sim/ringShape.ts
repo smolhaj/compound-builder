@@ -252,12 +252,27 @@ function perimT(b: Box, p: Pt): number {
 }
 
 /** The corners passed walking the box's boundary from perimeter position `from` to `to`, counter-clockwise (ccw) or clockwise. */
-function boxRoute(b: Box, from: number, to: number, ccw: boolean): Pt[] {
+function boxRoute(b: Box, from0: number, to0: number, ccw: boolean): Pt[] {
+  // (a crossing a hair off the boundary reads a perimeter position far outside 0..4, which once walked tens of thousands of corners and then grew the outline without end: the walk is at most one lap)
+  const lap = (t: number): number => (Number.isFinite(t) ? (t >= 0 && t <= 4 ? t : ((t % 4) + 4) % 4) : 0);
+  const from = lap(from0), to = lap(to0);
   const corners: Pt[] = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]];   // at positions 0, 1, 2, 3
   const out: Pt[] = [];
   if (ccw) { const t = from; const end = to > from ? to : to + 4; for (let k = Math.floor(t) + 1; k < end; k++) out.push(corners[k % 4]); }
   else { const start = from, end = to < from ? to : to - 4; for (let k = Math.ceil(start) - 1; k > end; k--) out.push(corners[((k % 4) + 4) % 4]); }
   return out;
+}
+
+/** Does the outline (closed, or an open run with `closed` false) run through (or lie inside) any of these boxes, grown by `pad`? */
+export function outlineCuts(poly: readonly Pt[], boxes: readonly Box[], pad = 0.05, closed = true): boolean {
+  for (const b0 of boxes) {
+    const b = { x0: b0.x0 - pad, z0: b0.z0 - pad, x1: b0.x1 + pad, z1: b0.z1 + pad };
+    for (let i = 0; i < (closed ? poly.length : poly.length - 1); i++) {
+      const a = poly[i], c = poly[(i + 1) % poly.length];
+      if (crossings(a, c, b).length > 0 || strictlyIn(b, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2)) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -271,9 +286,13 @@ export function avoidRects(poly: readonly Pt[], boxes: readonly Box[], pad = 0.5
   if (cur.length < 3) return cur;
   const ccwPoly = signedArea(cur) > 0;
   const grown = boxes.map(b => ({ x0: b.x0 - pad, z0: b.z0 - pad, x1: b.x1 + pad, z1: b.z1 + pad }));
+  // (a dense hamlet with boxes that overlap each other can make every pass wind the outline round them again: it grew past 20,000 points and the planner never came back. Past a generous size the outline is given up as it came: `outlineCuts` then tells the caller it still runs through a building.)
+  const cap = 60 + 12 * boxes.length;
   for (let pass = 0; pass < 6; pass++) {
+    if (cur.length > cap) return poly.map(p => [p[0], p[1]] as Pt);
     let changed = false;
     for (const b of grown) {
+      if (cur.length > cap) break;
       const enclose = pointInPolygon(cur, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
       // 1. every point where the outline crosses the box's boundary becomes a vertex
       const withX: Pt[] = [];
@@ -303,7 +322,9 @@ export function avoidRects(poly: readonly Pt[], boxes: readonly Box[], pad = 0.5
         i = m;
       }
       // drop repeated points
-      const dedup = out.filter((p, q) => Math.hypot(p[0] - out[(q + out.length - 1) % out.length][0], p[1] - out[(q + out.length - 1) % out.length][1]) > 1e-6);
+      const spaced = out.filter((p, q) => Math.hypot(p[0] - out[(q + out.length - 1) % out.length][0], p[1] - out[(q + out.length - 1) % out.length][1]) > 1e-6);
+      // (and the vertices a crossing left in the middle of a straight stretch: each pass cut every edge at every box it met, so a dense hamlet grew the outline to tens of thousands of points and the planner never came back)
+      const dedup = spaced.filter((p, q) => { const a = spaced[(q + spaced.length - 1) % spaced.length], c = spaced[(q + 1) % spaced.length]; return Math.abs((p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0])) > 1e-9 || (p[0] - a[0]) * (c[0] - p[0]) + (p[1] - a[1]) * (c[1] - p[1]) < 0; });
       if (dedup.length >= 3 && !selfIntersects(dedup)) { cur = dedup; changed = true; }
     }
     if (!changed) break;

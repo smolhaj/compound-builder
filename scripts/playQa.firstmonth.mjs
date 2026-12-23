@@ -22,7 +22,7 @@ export async function play(A) {
     const m = t.match(/stuck[^|]{0,40}?([\d,]{4,}) days/i);
     if (m) issue(`${tag}: absurd stuck days "${m[0]}"`);
   };
-  await wizard({ region: process.env.REGION || undefined, difficulty: 'Standard', lotPick: process.env.LOT || 'bare', extra: process.env.LIFESTYLE ? { lifestyle: process.env.LIFESTYLE } : undefined });
+  await wizard({ region: process.env.REGION || undefined, difficulty: process.env.DIFF || 'Standard', lotPick: process.env.LOT || 'bare', extra: process.env.LIFESTYLE ? { lifestyle: process.env.LIFESTYLE } : undefined });
   // the lots the wizard offers mostly come with an old house; the playtest's bare-lot opening ("No roof yet") is one without. BARE=1 takes the house, barn, well and septic off the lot.
   if (process.env.BARE !== '0') await page.evaluate(() => { const gs = window.__cb.game, g = structuredClone(gs.getState().game); g.structures = g.structures.filter(s => !s.pre); for (const k of ['house', 'barn', 'well', 'septic']) delete g.site.improvements[k]; gs.setState({ game: g }); });
   await frameCamp(); await page.waitForTimeout(500);

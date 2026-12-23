@@ -1,7 +1,8 @@
 /** HUD styling constants shared by the panels. */
 import type { CSSProperties } from 'react';
 
-export const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+/** Whole dollars; a negative reads "-$1" (never "$-1"), and a hair under zero reads "$0" (never "$-0"). */
+export const usd = (n: number) => { const r = Math.round(n); return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('en-US'); };
 /** The floating panel surface: same backing as the drawers (tokens `panel`), so small text stays readable over snow and sky. */
 export const panel: CSSProperties = { background: 'rgba(20,22,18,0.9)', border: '1px solid rgba(255,255,255,0.16)', boxShadow: '0 6px 18px rgba(0,0,0,.5)', borderRadius: 8, padding: '8px 10px', fontSize: 12.5, color: '#eee' };
 export const btn = (on = false): CSSProperties => ({ padding: '4px 9px', borderRadius: 6, border: 0, cursor: 'pointer', background: on ? '#d8c9a0' : '#3a3d34', color: on ? '#1c1d18' : '#eee', fontSize: 12.5 });

@@ -1,5 +1,5 @@
 import { REGION_IDS } from '../../sim/regions';
 import { sweepRegions } from './placementSweepCases';
 
-// shard B: half of the regions (see placementSweepCases.ts)
-sweepRegions(REGION_IDS.slice(Math.ceil(REGION_IDS.length / 2)));
+// shard B: every fourth case of all the regions, from 1 (see placementSweepCases.ts)
+sweepRegions(REGION_IDS, [1, 4]);

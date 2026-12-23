@@ -109,3 +109,18 @@ describe('planPropertyWall', () => {
     expect(plan.lineM).toBe(Math.round(2 * ((h.x1 - h.x0 + 10) + (h.z1 - h.z0)) * 6));
   });
 });
+
+describe('open water on the line (Fort 108)', () => {
+  it('bars a stretch of line that stands in a lake, and lays no wall post in it', () => {
+    const g = game(false);
+    const h = g.site.home, mx = (h.x0 + h.x1) / 2;
+    // a pond over the south side of the line, middle third
+    const water = (x: number, z: number) => Math.abs(x - mx) < 4 && Math.abs(z - h.z1) < 1.5;
+    const plan = planPropertyWall(g, 'stone_wall', { water });
+    expect(plan.runs.some(r => r.kind === 'creek_bars')).toBe(true);
+    for (const r of plan.runs) if (r.kind !== 'creek_bars') for (let i = 1; i < r.pts.length; i++) for (let k = 0; k <= 10; k++) {
+      const x = r.pts[i - 1][0] + (r.pts[i][0] - r.pts[i - 1][0]) * k / 10, z = r.pts[i - 1][1] + (r.pts[i][1] - r.pts[i - 1][1]) * k / 10;
+      expect(water(x, z)).toBe(false);
+    }
+  });
+});
