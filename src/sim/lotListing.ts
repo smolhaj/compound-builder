@@ -7,6 +7,8 @@
 import { ALT_RANGE, LOT_BLURB, LOT_NAME, lotField, lotStats, profileLine, type LotField, type LotKind, type LotSpec, type LotStats } from './lots';
 import { HOME_RECT, sitePrice, RAW, type Acres, type Fact, type Site } from './site';
 import type { RegionId } from './regions';
+import { compassRot, quarterTurns, southOf, turnWords } from './compass';
+import { lotLay, type SiteLayout } from './layout';
 import { listingRoad } from './roadState';
 import { planWords } from './roadPlan';
 import { pluralize } from './words';
@@ -21,28 +23,34 @@ export function lotStatsOf(f: LotField): LotStats {
   return s;
 }
 
-const fieldCache = new Map<string, LotField>();
+const fieldCache = new Map<string, LotField>(), turnedStats = new Map<string, LotStats>();
 /** The field and stats of a site's lot (null on the classic ground); cached by the spec and the home rect. */
-export function siteLot(site: Pick<Site, 'lot' | 'home'>): { field: LotField; stats: LotStats } | null {
+export function siteLot(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Site, 'layout'>>): { field: LotField; stats: LotStats } | null {
   const spec = site.lot;
   if (!spec) return null;
-  const h = site.home, key = `${spec.kind}:${spec.seed}:${spec.relief}:${spec.flip}:${spec.creek ? 1 : 0}:${spec.cutbank ? 1 : 0}:${spec.outlier ? 1 : 0}:${h.x0},${h.z0},${h.x1},${h.z1}`;
+  const h = site.home, key = `${spec.kind}:${spec.seed}:${spec.relief}:${spec.flip}:${spec.creek ? 1 : 0}:${spec.cutbank ? 1 : 0}:${spec.outlier ? 1 : 0}:${spec.turn ? 1 : 0}${spec.mirror ? 1 : 0}:${h.x0},${h.z0},${h.x1},${h.z1}`;
   let field = fieldCache.get(key);
   if (!field) { if (fieldCache.size > 64) fieldCache.clear(); field = lotField(spec, h); fieldCache.set(key, field); }
-  return { field, stats: lotStatsOf(field) };
+  const stats = lotStatsOf(field), south = southOf(site);
+  // (which way the pad faces against the sun: the ground is the same, the compass is the place's)
+  if (!south) return { field, stats };
+  const sk = `${key}:${quarterTurns(site)}`;
+  let turned = turnedStats.get(sk);
+  if (!turned) { if (turnedStats.size > 64) turnedStats.clear(); turned = lotStats(field, 2, south); turnedStats.set(sk, turned); }
+  return { field, stats: turned };
 }
 
 /**
  * A place on a given lot (QA, tests, and the listings' base): raw land with the lot's water, a middling well, nothing built.
  * `?lot=gorge&relief=9&acres=40&region=mountain_west&seed=3` starts one.
  */
-export function makeLotSite(o: { region?: RegionId; kind: LotKind; acres?: Acres; relief?: number; seed?: number; outlier?: boolean; elevM?: number; flip?: 1 | -1; creek?: boolean; cutbank?: boolean }): Site {
+export function makeLotSite(o: { region?: RegionId; kind: LotKind; acres?: Acres; relief?: number; seed?: number; outlier?: boolean; elevM?: number; flip?: 1 | -1; creek?: boolean; cutbank?: boolean; layout?: SiteLayout | null }): Site {
   const region = o.region ?? 'mountain_west', acres = o.acres ?? 40;
   const kind = o.kind;
   const lake = kind === 'bluff' || kind === 'island' || kind === 'alpine_bowl' || kind === 'lake_cove';
   const creek = kind === 'bench' || kind === 'gorge' || kind === 'canyon_mouth' || kind === 'river_bend' ? true : kind === 'hillside' ? !!o.creek : false;
   const spec: LotSpec = { kind, seed: o.seed ?? 1, relief: o.relief ?? 8, outlier: !!o.outlier, elevM: o.elevM ?? 2000, flip: kind === 'bench' && o.cutbank ? -1 : o.flip ?? 1, creek: kind === 'hillside' ? creek : undefined, ...((kind === 'hillside' && !creek || kind === 'ridge' || kind === 'bench') && o.cutbank ? { cutbank: true } : {}) };
-  const base = { region, acres, home: HOME_RECT[acres], creek: creek || lake, spring: kind === 'saddle', gwDepth: 40, gwQuality: 'good' as const, timber: 1, soil: 'thin' as const, miles: 8, improvements: { ...RAW, poleFt: 600, driveFt: 600 }, lot: spec };
+  const base = { region, acres, home: HOME_RECT[acres], creek: creek || lake, spring: kind === 'saddle', gwDepth: 40, gwQuality: 'good' as const, timber: 1, soil: 'thin' as const, miles: 8, improvements: { ...RAW, poleFt: 600, driveFt: 600 }, lot: spec, ...(o.layout ? { layout: o.layout, lot: { ...spec, ...lotLay(spec, o.layout.facing ?? 'E') } } : {}) };
   return { id: `${region}-lot-${kind}-${spec.seed}`, name: `Test ${kind} lot`, ...base, price: sitePrice(base) };
 }
 
@@ -173,6 +181,14 @@ export function lotPriceFactor(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<S
 
 // ── the listing card ──
 
+/** The kind's one line with its compass words as they are on this place (the shape may be turned or mirrored on the lot, and the lot on the compass). */
+export function lotBlurb(site: Pick<Site, 'lot'> & Partial<Pick<Site, 'layout'>>): string {
+  const spec = site.lot!;
+  // (a wall that stands north in the frame is laid to the north again by lotLay; the other words follow the road)
+  if (spec.kind === 'river_bend' || spec.kind === 'plateau') return LOT_BLURB[spec.kind];
+  return turnWords(LOT_BLURB[spec.kind], site);
+}
+
 const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const n0 = (n: number) => Math.round(n).toLocaleString('en-US');
 const acresOfM2 = (m2: number) => Math.round(m2 / 4047 * 10) / 10;
@@ -187,13 +203,13 @@ export function aspectWord(aspect: number): string {
  * The rows of the listing card's terrain block: what the ground is like, in plain words. Numbers come from the lot's
  * own ground (sim/lots.ts lotStats); the sim's costs and climate read the same numbers (sim/slope.ts).
  */
-export function terrainFacts(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Site, 'region' | 'creek' | 'timber' | 'id'>>): Fact[] {
+export function terrainFacts(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Site, 'region' | 'creek' | 'timber' | 'id' | 'layout'>>): Fact[] {
   const lot = siteLot(site);
   if (!lot) return [];
-  const { stats: s } = lot, spec = site.lot!;
+  const { stats: s } = lot, spec = site.lot!, turn = compassRot(site);
   const out: Fact[] = [];
   out.push({ label: 'Ground', value: `${LOT_NAME[spec.kind]}${spec.outlier ? ', extreme relief' : ''}, ${feetText(spec.elevM)}` });
-  out.push({ label: 'Lay of the land', value: LOT_BLURB[spec.kind] });
+  out.push({ label: 'Lay of the land', value: lotBlurb(site) });
   out.push({ label: 'Relief', value: `${feetText(s.dropM)} from low to high · slopes avg ${Math.round(s.meanSlopePct)}%, steepest ${n0(s.maxSlopePct)}%`, tone: s.dropM > 140 ? 'bad' : undefined });
   if (spec.cutbank) out.push({ label: 'Rock face', value: spec.kind === 'hillside' ? 'Rock face above the pad: a cutbank over a level shelf: a compound can be notched into it, and a crew on foot needs ladders to cross it' : 'A rock scarp stands to the north over a level shelf: a compound sits at its foot, out of the north wind, and a crew on foot needs ladders to cross it', tone: 'good' });
   const flat = Math.round(s.padFrac * 100);
@@ -202,12 +218,12 @@ export function terrainFacts(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Sit
   const rp = listingRoad({ region: site.region ?? 'mountain_west', creek: site.creek ?? false, timber: site.timber ?? 1, home: site.home, lot: site.lot }), words = planWords(rp);
   out.push({ label: 'Road in', value: `${words[0]}${words.length > 1 ? ': ' + words.slice(1).filter(w => !/cattle guard|^\d* ?culverts?$|^a culvert$/.test(w)).join(', ') : ''}`.replace(/: $/, ''), tone: rp.engineer || rp.hairpins.length >= 3 || rp.structures.some(x => x.kind === 'bridge' || x.kind === 'bridge1' || x.kind === 'tunnel') ? 'bad' : rp.maxGradePct <= 8 && !rp.hairpins.length ? 'good' : undefined });
   out.push({ label: 'Road cost', value: `about $${Math.round(rp.usd / 1000).toLocaleString('en-US')}k to put in, ${pluralize(rp.days, 'day')}`, tone: rp.usd > 150_000 ? 'bad' : rp.usd < 30_000 ? 'good' : undefined });
-  out.push({ label: 'Sun', value: s.sun >= 1.08 ? `Faces ${aspectWord(s.aspect)}: warm, good for solar and gardens` : s.sun <= 0.93 ? `Faces ${aspectWord(s.aspect)}: cool, slow to thaw` : 'Even sun', tone: s.sun >= 1.08 ? 'good' : s.sun <= 0.93 ? 'bad' : undefined });
+  out.push({ label: 'Sun', value: s.sun >= 1.08 ? `Faces ${aspectWord(s.aspect + turn)}: warm, good for solar and gardens` : s.sun <= 0.93 ? `Faces ${aspectWord(s.aspect + turn)}: cool, slow to thaw` : 'Even sun', tone: s.sun >= 1.08 ? 'good' : s.sun <= 0.93 ? 'bad' : undefined });
   const head = s.reservoirM;
   out.push({ label: 'Water head', value: head >= 7 ? `A bench ${lengthText(head)} above the camp: a tank there feeds the house by gravity` : head > 0 ? `Highest bench is ${lengthText(head)} above the camp: pump it` : 'Nothing above the camp: pump everything', tone: head >= 7 ? 'good' : undefined });
   if (s.creekDropM >= 3) out.push({ label: 'Creek', value: `Falls ${lengthText(s.creekDropM)} across the place: room for a micro-hydro`, tone: 'good' });
   out.push({ label: 'High ground', value: s.standM >= 5 ? `The pad stands ${lengthText(s.standM)} above the land around it: it sees far` : s.standM <= -5 ? `The pad sits ${lengthText(-s.standM)} down in a bowl: easy to be seen into` : 'Neither high nor low', tone: s.standM >= 5 ? 'good' : s.standM <= -5 ? 'bad' : undefined });
-  out.push({ label: 'Approaches', value: s.lanesOpen <= 2 ? `Only ${s.lanesOpen} of 8 ways in on foot are open, easiest from the ${COMPASS[s.easiestLane]}: a natural choke` : `${s.lanesOpen} of 8 ways in on foot are open, easiest from the ${COMPASS[s.easiestLane]}`, tone: s.lanesOpen <= 3 ? 'good' : s.lanesOpen >= 7 ? 'bad' : undefined });
+  out.push({ label: 'Approaches', value: s.lanesOpen <= 2 ? `Only ${s.lanesOpen} of 8 ways in on foot are open, easiest from the ${COMPASS[(s.easiestLane + 2 * quarterTurns(site)) % 8]}: a natural choke` : `${s.lanesOpen} of 8 ways in on foot are open, easiest from the ${COMPASS[(s.easiestLane + 2 * quarterTurns(site)) % 8]}`, tone: s.lanesOpen <= 3 ? 'good' : s.lanesOpen >= 7 ? 'bad' : undefined });
   if (s.floodFrac > 0.04) out.push({ label: 'Floods', value: `${Math.round(s.floodFrac * 100)}% of the place is creek floor that floods in storms`, tone: 'bad' });
   if (site.region) for (const f of hazardFacts({ lot: site.lot, home: site.home, region: site.region, id: site.id ?? 'listing' })) out.push({ label: f.label, value: f.value, tone: f.tone });
   if (spec.kind === 'island') out.push({ label: 'Access', value: 'Reached by a causeway: one way on, one way out', tone: undefined });
@@ -217,13 +233,13 @@ export function terrainFacts(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Sit
 /** The cross-section for the chart: heights (m above the lowest point on the line), water, the pad and the road end. */
 export interface ProfileChart { pts: Array<{ d: number; yM: number; wet: boolean }>; lengthM: number; minM: number; maxM: number; padAt: number; waterM: number | null; axis: 'W-E' | 'S-N'; roadEnd: boolean }
 
-export function profileChart(site: Pick<Site, 'lot' | 'home'>, n = 60): ProfileChart | null {
+export function profileChart(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Site, 'layout'>>, n = 60): ProfileChart | null {
   const lot = siteLot(site);
   if (!lot) return null;
   const { field: f, stats: s } = lot, r = site.home, kind = site.lot!.kind;
   const we = profileLine(f, [r.x0, s.pad[1]], [r.x1, s.pad[1]], n), sn = profileLine(f, [s.pad[0], r.z0], [s.pad[0], r.z1], n);
   const range = (p: typeof we) => Math.max(...p.map(q => q.yM)) - Math.min(...p.map(q => q.yM));
-  const across = kind === 'bench' || kind === 'gorge' || kind === 'plateau' || kind === 'canyon_mouth' || kind === 'river_bend' ? true : kind === 'hillside' || kind === 'mesa' || kind === 'bluff' || kind === 'island' || kind === 'alpine_bowl' || kind === 'lake_cove' ? false : range(sn) > range(we);
+  const across = !!site.lot!.turn !== (kind === 'bench' || kind === 'gorge' || kind === 'plateau' || kind === 'canyon_mouth' || kind === 'river_bend' ? true : kind === 'hillside' || kind === 'mesa' || kind === 'bluff' || kind === 'island' || kind === 'alpine_bowl' || kind === 'lake_cove' ? false : range(sn) > range(we));
   const pts = across ? sn : we, lo = Math.min(...pts.map(q => q.yM)), hi = Math.max(...pts.map(q => q.yM));
   const L = pts[pts.length - 1].d;
   const padAt = across ? (s.pad[1] - r.z0) * 6 : (s.pad[0] - r.x0) * 6;

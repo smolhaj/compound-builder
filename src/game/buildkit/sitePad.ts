@@ -83,7 +83,7 @@ export interface SitePadCtx {
   /** The county road or the driveway within `m` of the rect. */
   touchesAccess(r: Rect, m: number): boolean;
   /** Where the water level is for a pier (lake, else creek at x). */
-  waterLevel(x: number): number;
+  waterLevel(x: number, z: number): number;
   /** The rects of the surface buildings already standing (their wall's rect, else their footprint with its porch). */
   near: readonly Rect[];
   /** The middle of the gate garage already graded on this place, if any: the motor court takes its level, so the two abut on one floor. */
@@ -111,7 +111,7 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
   const below = isUnderground(def);
   let y = ctx.padHeight(r.x0, r.z0, r.x1, r.z1);
   // a pier stands on the water, not on a pad (the lake bed or the bank would be graded up to it)
-  if (def.waterside) y = ctx.waterLevel(p.x) + 0.02;
+  if (def.waterside) y = ctx.waterLevel(p.x, p.z) + 0.02;
   // the gate garage and the motor court stand across the drive, and the road's bench is cut after the pads: the floor takes the level of the lane under its middle, so the lane and the floor are one surface (fortress sweep place108: the garage hovered up to 12 ft over its own lane)
   if (ON_DRIVE.test(p.kind) && ctx.seen) { const a = p.kind === 'motor_court' && ctx.garage ? ctx.garage : p; y = ctx.seen(a.x, a.z); }
   // a house on piles: the floor clears the highest ground under it (the piles run down to the low side); no pad is graded, no wall is built

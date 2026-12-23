@@ -483,6 +483,15 @@ export class WorldScene {
   } as const;
   private static readonly MOON_COLOR = new THREE.Color(0.62, 0.74, 1.0);
 
+  private _quarter = 0;
+  /** Quarter turns from the scene's axes to the compass (0: +x is east, +z is south): the sun and the moon keep to the real sky whichever way a place is laid in the scene. */
+  setCompass(quarterTurns: number): void { this._quarter = quarterTurns & 3; }
+  private _turn(v: THREE.Vector3): void {
+    if (!this._quarter) return;
+    const { x, z } = v, q = this._quarter;
+    if (q === 1) { v.x = z; v.z = -x; } else if (q === 2) { v.x = -x; v.z = -z; } else { v.x = -z; v.z = x; }
+  }
+
   /** Sun position and lighting for a time of day (0–24): sky, fog, light rig, PMREM bakes. */
   updateDayNight(timeOfDay: number): void {
     const angle = ((timeOfDay / 24) * Math.PI * 2) - Math.PI / 2;
@@ -537,7 +546,7 @@ export class WorldScene {
     const myTrue = Math.sin(moonAng) * 120;
     const my = Math.max(myTrue, 15);
     const mz = 45;
-    this._moonDir.set(mx, my, mz).normalize();
+    this._moonDir.set(mx, my, mz).normalize(); this._turn(this._moonDir);
     const moonIllum = moonIllumination(this._moonPhase);
     this._moonUp = Math.max(0, Math.min(1, myTrue / 25));
 
@@ -545,7 +554,7 @@ export class WorldScene {
     const tmp = this._c.tmp;
     const tmpV = this._c.v;
     if (wn < 0.5) {
-      this._sunDir.set(sunX, Math.max(sunY, 16), 50).normalize();
+      this._sunDir.set(sunX, Math.max(sunY, 16), 50).normalize(); this._turn(this._sunDir);
       const k = 1 - wn * 2;
       this._sunLight.intensity = (R.day.sun * wd + R.golden.sun * wg) / Math.max(wd + wg, 1e-4) * k;
       this._sunLight.color.copy(sky.sunColor);
@@ -663,9 +672,9 @@ export class WorldScene {
     if (this._particleSystem) this._particleSystem.visible = wn < 0.5 && this._quality !== 'low';
 
     if (this._sky) {
-      this._skySunDir.set(sunX, Math.max(sunY, 10), 50).normalize();
+      this._skySunDir.set(sunX, Math.max(sunY, 10), 50).normalize(); this._turn(this._skySunDir);
       this._sky.setSunDirection(this._skySunDir);
-      tmpV.set(mx, myTrue, mz).normalize();
+      tmpV.set(mx, myTrue, mz).normalize(); this._turn(tmpV);
       this._sky.setMoonDirection(tmpV);
       this._sky.setNight(wn);
       this._sky.setSmoke(col.smoke * (1 - 0.5 * overcast));

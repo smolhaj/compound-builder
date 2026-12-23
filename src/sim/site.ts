@@ -15,6 +15,8 @@ import type { LotSpec } from './lots';
 import { GW_FACTOR, lotDriveFt, lotPriceFactor, rollLot } from './lotListing';
 import { driveQuote, HOUSE_NAME, improvementValue, powerQuote, type Condition, type HouseKind, type Improvements } from './improvements';
 import { lengthText } from './units';
+import { layText, lotLay, rollLayout, type SiteLayout } from './layout';
+import type { Facing } from './compass';
 
 /** The home square on the survey grid (world units; 67 = a quarter-quarter section, 40 acres). */
 export const FORTY = 67;
@@ -57,6 +59,8 @@ export interface Site {
   improvements: Improvements;
   /** The shape of the ground (sim/lots.ts): a ridge, a gorge, a bench ...; null / absent on the classic ground. */
   lot?: LotSpec | null;
+  /** Which side the road is on, how the creek lies, where the woods and the house are (sim/layout.ts, save v161); absent: the old map, the road on the east. */
+  layout?: SiteLayout | null;
   /** A listing rolled by the land market (not a QA lot): its ground is pinned to the lot's own seed, so the listing and the game show the same road and camp (sim/lotSeed.ts). */
   listed?: boolean;
   /** Where the family chose the entrance on the east property line (z); absent: the habitual one (sim/roadEntrance.ts). Chosen before the drive is ordered. */
@@ -165,7 +169,7 @@ export function listings(seed: number, region: RegionId = 'mountain_west', wish:
   const ri = mulberry32(seed * 3301 + 71 + REGION_IDS.indexOf(region) * 104729);
   const sizes: Acres[] = [5, 20, 40, 80];
   const creekAt = Math.floor(r() * 4), dryAt = (creekAt + 1 + Math.floor(r() * 3)) % 4;
-  const out: Site[] = [];
+  const out: Site[] = [], sides: Facing[] = [];
   for (let k = 0; k < n; k++) {
     const acres: Acres = wish.acres !== 'any' ? wish.acres : k < 4 ? sizes[k] : sizes[Math.floor(r() * 4)];
     const roll = r();
@@ -194,13 +198,17 @@ export function listings(seed: number, region: RegionId = 'mountain_west', wish:
     // the drive is as long as the run from the county road up to the best flat on this ground
     const driveFt = lr ? lotDriveFt({ lot: lr.spec, home: HOME_RECT[acres] }) : null;
     const improvements = driveFt ? { ...improved, driveFt } : improved;
-    const base = { region, acres, home: HOME_RECT[acres], creek: lr ? lr.creek : creek, spring: lr ? lr.spring : spring, gwDepth: gwLot, gwQuality, timber, soil, miles, improvements, lot: lr ? lr.spec : null, ...(lr ? { listed: true as const } : {}) };
+    // which side the road is on, how the water lies, the woods and the house (sim/layout.ts), on a stream of its own too
+    const layout = rollLayout(mulberry32(seed * 9176 + REGION_IDS.indexOf(region) * 389 + k * 61 + 7), region, acres, lr?.spec ?? null, lr ? lr.creek : creek, sides);
+    sides.push(layout.facing!);
+    const lot = lr ? { ...lr.spec, ...lotLay(lr.spec, layout.facing!) } : null;
+    const base = { region, acres, home: HOME_RECT[acres], creek: lr ? lr.creek : creek, spring: lr ? lr.spring : spring, gwDepth: gwLot, gwQuality, timber, soil, miles, improvements, lot, layout, ...(lr ? { listed: true as const } : {}) };
     out.push({ id: `${region}-${k}`, name: `${ROADS[Math.floor(r() * ROADS.length)]} Road ${KIND[acres][Math.floor(r() * 2)]}`, ...base, price: sitePrice(base) });
   }
   // nothing in budget on an open search: the agent finds something that is (small, dry, way out)
   if (wish.acres === 'any' && !out.some(l => affordable(l, budget))) {
     const last = out[n - 1];
-    const cheap = { ...last, lot: null, acres: 5 as Acres, home: HOME_RECT[5], creek: false, spring: false, timber: Math.min(last.timber, 0.6), miles: 24, name: 'Two Mile Road lot', improvements: { ...RAW, poleFt: 400, driveFt: 200 } };
+    const cheap = { ...last, lot: null, layout: { facing: last.layout?.facing ?? 'E' }, acres: 5 as Acres, home: HOME_RECT[5], creek: false, spring: false, timber: Math.min(last.timber, 0.6), miles: 24, name: 'Two Mile Road lot', improvements: { ...RAW, poleFt: 400, driveFt: 200 } };
     out[n - 1] = { ...cheap, price: sitePrice(cheap) };
   }
   return out;
@@ -227,6 +235,7 @@ export interface Fact { label: string; value: string; tone?: 'good' | 'bad' }
 /** The listing card's rows. */
 export function siteFacts(s: Site): Fact[] {
   return [
+    { label: 'Lay', value: layText(s.layout, s.creek, !!s.lot) },
     { label: 'Water', value: !s.creek && !s.spring && s.lot && (s.lot.kind === 'ridge' || s.lot.kind === 'mesa' || s.lot.kind === 'saddle') ? `Dry heights: the well is ${lengthText(s.gwDepth)} down, haul or catch the rest` : s.creek ? 'Creek runs through' : s.spring ? 'Spring, no creek' : s.region === 'desert' ? 'Dry: a wash runs only after storms' : 'Dry (creek on the neighbor\'s)', tone: s.creek || s.spring ? 'good' : 'bad' },
     { label: 'Well', value: `${lengthText(s.gwDepth)}${s.gwDepth <= 9 ? ' (hand-dug OK)' : ''}`, tone: s.gwDepth <= 20 ? 'good' : s.gwDepth > 90 ? 'bad' : undefined },
     { label: 'Groundwater', value: GW_SHORT[s.gwQuality], tone: s.gwQuality === 'good' ? 'good' : s.gwQuality === 'arsenic' ? 'bad' : undefined },

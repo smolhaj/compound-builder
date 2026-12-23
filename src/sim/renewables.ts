@@ -24,6 +24,7 @@
  * and the ground, so no save bump. A broken turbine or intake goes in `utilities.broken` (the pump's
  * repair path). Pure (tested).
  */
+import { creekDist, creekU, creekAt } from './creekLine';
 import { calendarOf, dayIndex, type GameState, type Structure } from './state';
 import { creekDropM, windAt } from './terrain';
 import { groundOf, terrainOf } from './terrainState';
@@ -108,12 +109,15 @@ export function hydroSiteAt(s: GameState, x: number, z: number): HydroSite | nul
   const c = g.creek, home = s.site.home;
   const unitsMax = HYDRO.PEN_M / 6;
   // upstream along the channel, but not off the lot (the water right is for your own reach)
-  const xi = Math.max(home.x0 + 2, x - unitsMax);
-  const len = Math.max(0, x - xi) * 6;
-  if (len < 12) return { headM: 0, netM: 0, lenM: Math.round(len), intake: [xi, c.zAt(xi)], bank: Math.abs(z - c.zAt(x)) };
-  const head = Math.max(0, (c.waterY(xi) - c.waterY(x)) * 6);
+  const u = creekU(c, x, z);
+  // (stream coordinates: how far up its course the water is still on the place)
+  let ui = Math.max(home.x0 + 2, u - unitsMax);
+  if (c.frame) { ui = u; while (ui > u - unitsMax) { const [px, pz] = creekAt(c, ui - 1); if (px < home.x0 + 2 || px > home.x1 - 2 || pz < home.z0 + 2 || pz > home.z1 - 2) break; ui -= 1; } }
+  const len = Math.max(0, u - ui) * 6, intake = creekAt(c, ui);
+  if (len < 12) return { headM: 0, netM: 0, lenM: Math.round(len), intake, bank: creekDist(c, x, z) };
+  const head = Math.max(0, (c.waterY(ui) - c.waterY(u)) * 6);
   void creekDropM;
-  return { headM: head, netM: head * HYDRO.NET, lenM: Math.round(len), intake: [xi, c.zAt(xi)], bank: Math.abs(z - c.zAt(x)) };
+  return { headM: head, netM: head * HYDRO.NET, lenM: Math.round(len), intake, bank: creekDist(c, x, z) };
 }
 
 /** Why a turbine house cannot stand at (x, z) (null: it can). */

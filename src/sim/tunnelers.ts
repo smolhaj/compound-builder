@@ -18,6 +18,7 @@
  * the party is away and the line thin for a day), flood or collapse the
  * tunnel, or ignore it.
  */
+import { turnWords } from './compass';
 import { mulberry32 } from './rng';
 import { powered } from './gear';
 import { dogCount } from './pets';
@@ -238,7 +239,7 @@ const domeOfDig = (s: GameState, d: Pick<Dig, 'run'>): Dome | null => (d.run.sta
 /** The wall's compass side, for a line of text. */
 export function sideOf(s: GameState, at: Pt): string {
   const h = s.site.home, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2, dx = at[0] - cx, dz = at[1] - cz;
-  return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : (dz > 0 ? 'south' : 'north');
+  return turnWords(Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : (dz > 0 ? 'south' : 'north'), s.site);
 }
 
 const SIGN: Record<Counter, string[]> = {
@@ -324,8 +325,8 @@ export function digDay(s: GameState): string[] {
       if (lock) {
         ds.turnedToAirlock = (ds.turnedToAirlock ?? 0) + 1;
         s.gate.next = Math.min(s.gate.next, day + 2 + Math.floor(r() * 3));   // they work along the footing toward the only way in: the airlock
-        lines.push(`Scratches and a fresh hole against the buried skirt on the ${sideOfDome(dome, d.at[0], d.at[1])} side of the dome: somebody dug down ${skirtDepthFt(s, dome.structure)} ft, found concrete, and followed it along toward the ${sideOfDome(dome, lock.airlock.x, lock.airlock.z)} airlock.`);
-      } else lines.push(`Scratches and a fresh hole against the buried skirt on the ${sideOfDome(dome, d.at[0], d.at[1])} side of the dome: somebody dug down to it, found concrete, and gave up.`);
+        lines.push(`Scratches and a fresh hole against the buried skirt on the ${turnWords(sideOfDome(dome, d.at[0], d.at[1]), s.site)} side of the dome: somebody dug down ${skirtDepthFt(s, dome.structure)} ft, found concrete, and followed it along toward the ${sideOfDome(dome, lock.airlock.x, lock.airlock.z)} airlock.`);
+      } else lines.push(`Scratches and a fresh hole against the buried skirt on the ${turnWords(sideOfDome(dome, d.at[0], d.at[1]), s.site)} side of the dome: somebody dug down to it, found concrete, and gave up.`);
       return lines;
     }
     d.days = Math.round(d.days * 1.3);   // under the footing at last, slower than they thought

@@ -114,11 +114,11 @@ const BANK = 0.6;
  * Where the creek (`creekZ`, flowing west to east) crosses the closed ring `poly`, one short bar run per crossing,
  * laid along the ring's edge there so the bars close the water gap in the wall. Crossings that bars already stand across are left.
  */
-export function ringBars(poly: readonly Pt[], creekZ: (x: number) => number, half: number, existing: ReadonlyArray<readonly Pt[]> = []): Pt[][] {
+export function ringBars(poly: readonly Pt[], creekZ: (x: number) => number, half: number, existing: ReadonlyArray<readonly Pt[]> = [], off: (x: number, z: number) => number = (x, z) => z - creekZ(x)): Pt[][] {
   const out: Pt[][] = [], reach = half + BANK;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i + 1) % poly.length];
-    const da = a[1] - creekZ(a[0]), db = b[1] - creekZ(b[0]);
+    const da = off(a[0], a[1]), db = off(b[0], b[1]);
     if ((da < 0) === (db < 0)) continue;   // a vertex exactly on the creek counts as the near side once
     const f = da / (da - db), cx = a[0] + (b[0] - a[0]) * f, cz = a[1] + (b[1] - a[1]) * f;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
@@ -300,7 +300,7 @@ export function planRings(s: GameState, outer: readonly Pt[], outerGate: Pt | nu
     const level = ground ? g.poly.reduce((a, p) => a + ground(p[0], p[1]), 0) / g.poly.length : 0;
     rings.push({ tier: i + 1, poly: g.poly, gate: { at: g.at, inward: g.inward }, kind: options.wall, level, towers: spots.map(p => ({ kind: options.towerKind, x: p[0], z: p[1] })), bars: [] });
     const barsNow = () => [...s.perimeter.filter(r => r.kind === 'creek_bars').map(r => r.pts), ...rings.flatMap(q => q.bars)];
-    if (s.site.creek && geo.creekZ) rings[rings.length - 1].bars = ringBars(g.poly, geo.creekZ, geo.creekHalf ?? 0.7, barsNow());
+    if (s.site.creek && geo.creekZ) rings[rings.length - 1].bars = ringBars(g.poly, geo.creekZ, geo.creekHalf ?? 0.7, barsNow(), geo.creekOff);
     if (geo.water) rings[rings.length - 1].bars.push(...ringWaterBars(g.poly, geo.water, geo.creekHalf ?? 0.7, barsNow()));
   });
   const bill: Partial<Stock> = {};

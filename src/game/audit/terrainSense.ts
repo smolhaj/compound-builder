@@ -11,6 +11,7 @@
  *   - solar arrays are not in the hill's winter-noon shade
  * Each returns { check, detail } lines; an empty list is a pass.
  */
+import { creekDist, creekY } from '../../sim/creekLine';
 import { KIT, footprint, type KitPieceDef } from '../buildkit/kit';
 import { isUnderground } from '../buildkit/underground';
 import { RW, wallAt } from '../../sim/retainPlan';
@@ -95,9 +96,9 @@ export function terrainSense(sc: Scene): Sense[] {
       if (rise > SENSE.CLIFF_RISE) add('stands under a cliff', `${named(st)}: ground rises ${(rise * 20).toFixed(0)} ft within ${SENSE.CLIFF_REACH * 20} ft near ${at[0].toFixed(1)}, ${at[1].toFixed(1)}`);
     }
     // the flood line: a floor near the channel stands above the creek's water level
-    if (!wet && !def.waterside && !FLAT_OK.test(st.kind) && parcel.creek.waterY(st.x) > -40) {
-      const dz = Math.abs(st.z - parcel.creek.zAt(st.x)) - parcel.creek.halfWidth;
-      const floor = sp?.y ?? seen(st.x, st.z), water = parcel.creek.waterY(st.x);
+    if (!wet && !def.waterside && !FLAT_OK.test(st.kind) && creekY(parcel.creek, st.x, st.z) > -40) {
+      const dz = creekDist(parcel.creek, st.x, st.z) - parcel.creek.halfWidth;
+      const floor = sp?.y ?? seen(st.x, st.z), water = creekY(parcel.creek, st.x, st.z);
       if (dz < SENSE.FLOOD_REACH && floor < water + SENSE.FLOOD_FREEBOARD) add('below the flood line', `${named(st)}: floor ${((floor - water) * 20).toFixed(1)} ft over the creek's water, ${Math.max(0, dz * 20).toFixed(0)} ft from the bank`);
     }
   }
@@ -115,7 +116,7 @@ export function terrainSense(sc: Scene): Sense[] {
         const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, h = seen(x, z);
         if (Math.abs(h - prev) / (len / n) > SENSE.RUN_GRADE) steep++;
         dip = Math.max(dip, (h0 + (h1 - h0) * t) - h);
-        if (!wetAt && parcel.isCreek(x, z) && parcel.creek.waterY(x) > -40 && h < parcel.creek.waterY(x) + 0.05) wetAt = [x, z];
+        if (!wetAt && parcel.isCreek(x, z) && creekY(parcel.creek, x, z) > -40 && h < creekY(parcel.creek, x, z) + 0.05) wetAt = [x, z];
         prev = h;
       }
       // (a gate gap is a deliberate opening; a creek crossing by bars / bridge is its own kind of run, skipped above)
@@ -135,7 +136,7 @@ export function terrainSense(sc: Scene): Sense[] {
       for (let i = 1; i <= n; i++) {
         const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, h = seen(x, z), gr = Math.abs(h - prev) / (len / n);
         // (where the drive crosses the creek channel it stands on a deck or a ford that the road works build, not on the cut bank the ground reads: sim/roadPlan.ts bridges it)
-        const inChannel = parcel.creek.waterY(x) > -40 && Math.abs(z - parcel.creek.zAt(x)) < parcel.creek.halfWidth + 1.6;
+        const inChannel = creekY(parcel.creek, x, z) > -40 && creekDist(parcel.creek, x, z) < parcel.creek.halfWidth + 1.6;
         if (gr > worst && !inChannel) { worst = gr; at = [x, z]; }
         prev = h;
       }

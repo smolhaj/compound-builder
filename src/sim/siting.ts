@@ -60,13 +60,21 @@ export class Ground {
   private hm = new Map<number, number>();
   private wm = new Map<number, boolean>();
   readonly q: SiteQuery;
-  constructor(q: SiteQuery) { this.q = q; }
+  /** Unit vector toward the south (absent: +z). */
+  readonly south: readonly [number, number] | undefined;
+  constructor(q: SiteQuery) { this.q = q; this.south = q.south; }
   private k(x: number, z: number): number { return Math.round(x) * 100003 + Math.round(z); }
   h(x: number, z: number): number { const k = this.k(x, z); let v = this.hm.get(k); if (v === undefined) { v = this.q.height(Math.round(x), Math.round(z)); this.hm.set(k, v); } return v; }
   wet(x: number, z: number): boolean { const k = this.k(x, z); let v = this.wm.get(k); if (v === undefined) { v = this.q.water(Math.round(x), Math.round(z)); this.wm.set(k, v); } return v; }
   /** Slope (rise over run) by central differences 1 u apart. */
   slope(x: number, z: number): number { return Math.hypot(this.h(x + 1, z) - this.h(x - 1, z), this.h(x, z + 1) - this.h(x, z - 1)) / 2; }
 }
+
+/** How fast the ground climbs toward the south (rise over run, over `d` units each way): over 0 it falls to the north. */
+const southRise = (G: Ground, x: number, z: number, d: number): number => {
+  const [sx, sz] = G.south ?? [0, 1];
+  return (G.h(x + sx * d, z + sz * d) - G.h(x - sx * d, z - sz * d)) / (2 * d);
+};
 
 const AZ = 16;
 const rays = Array.from({ length: AZ }, (_, i) => { const a = i / AZ * Math.PI * 2; return [Math.cos(a), Math.sin(a)] as const; });
@@ -101,7 +109,8 @@ export function readout(G: Ground, home: Rect, x: number, z: number): Readout {
   for (const [ca, sa] of rays) {
     let hit = false;
     for (let r = 1; r <= 15; r++) if (G.h(x + ca * r, z + sa * r) - eye > 0.21 * r) { hit = true; break; }
-    if (sa < -0.3) { nn++; if (hit) nb++; } else if (sa > 0.3) { ns++; if (hit) sb++; }
+    const toS = G.south ? ca * G.south[0] + sa * G.south[1] : sa;
+    if (toS < -0.3) { nn++; if (hit) nb++; } else if (toS > 0.3) { ns++; if (hit) sb++; }
     if (hit) blocked++;
     if (G.h(x + ca * 12, z + sa * 12) - h0 > 0.5) basin++;
     for (let r = 2; r <= 12; r++) {
@@ -111,7 +120,7 @@ export function readout(G: Ground, home: Rect, x: number, z: number): Readout {
         let top = G.h(px, pz); for (let t = 1; t <= 6; t++) top = Math.max(top, G.h(px + ca * t, pz + sa * t));
         const rise = top - h0;
         if (rise > 0.6) { if (r < footU || (r === footU && rise > faceU)) { footU = r; faceU = rise; } else if (rise > faceU && r <= footU + 3) faceU = rise; }
-        if (sa < -0.3 && r >= 3 && r <= 10 && rise >= 1) cliffBack = true;
+        if (toS < -0.3 && r >= 3 && r <= 10 && rise >= 1) cliffBack = true;
         break;
       }
     }
@@ -132,7 +141,7 @@ export function readout(G: Ground, home: Rect, x: number, z: number): Readout {
     if (!G.wet(px, pz) && G.slope(px, pz) <= FLAT) flat++;
   }
   let ring = 0; for (const [ca, sa] of rays) ring += G.h(x + ca * 14, z + sa * 14);
-  const gz = (G.h(x, z + 6) - G.h(x, z - 6)) / 12;
+  const gz = southRise(G, x, z, 6);
   const hs = [G.h(x - 1.5, z - 1.5), G.h(x + 1.5, z - 1.5), G.h(x - 1.5, z + 1.5), G.h(x + 1.5, z + 1.5), h0];
   return {
     slope: (Math.max(...hs) - Math.min(...hs)) / 3,
@@ -171,9 +180,9 @@ export function homeProblem(G: Ground, home: Rect, x: number, z: number, yard: {
 
 /** Why a piece that needs the sun (solar, a garden) may not stand here: hill shade at winter noon, or a north-facing slope. */
 export function sunProblem(G: Ground, lat: number, x: number, z: number): SitingProblem | null {
-  const sh = shadeAt({ ground: (a, b) => G.h(a, b), boxes: [], elevation: winterNoonElevation(lat) }, x, z);
+  const sh = shadeAt({ ground: (a, b) => G.h(a, b), boxes: [], elevation: winterNoonElevation(lat), south: G.south }, x, z);
   if (sh > HILL_SHADE_MAX) return 'hill_shade';
-  const gz = (G.h(x, z + 2) - G.h(x, z - 2)) / 4;
+  const gz = southRise(G, x, z, 2);
   if (gz > 0.06) return 'north_facing';   // the ground climbs to the south: it falls to the north
   return null;
 }
@@ -301,7 +310,7 @@ export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQ
     // an array is long: a hill that shades the far end of it by more than a twentieth of the winter noon light spoils it (the gate reads the whole rectangle)
     if (def.id !== 'garden') {
       const odd = Math.abs(Math.round(rot)) % 2 === 1, hx = (odd ? def.cellsZ : def.cellsX) * CELL_U / 2, hz = (odd ? def.cellsX : def.cellsZ) * CELL_U / 2;
-      const sc = { ground: q.height, boxes: [], elevation: winterNoonElevation(q.lat ?? 40) };
+      const sc = { ground: q.height, boxes: [], elevation: winterNoonElevation(q.lat ?? 40), south: q.south };
       let sum = 0, n = 0;
       for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { sum += shadeAt(sc, x - hx + 2 * hx * (a + 0.5) / 3, z - hz + 2 * hz * (b + 0.5) / 3); n++; }
       if (sum / n > 0.05) return 'hill_shade';
@@ -329,8 +338,8 @@ export type GroundNote = { kind: 'good' | 'exposed' | 'shaded'; text: string };
 /** The short readout shown while placing, beside the refusal text (only when nothing refuses it): good ground, exposed (on a rise, open to the wind) or shaded in winter. */
 export function groundNote(x: number, z: number, q: SiteQuery): GroundNote {
   const G = groundOf(q);
-  const sh = shadeAt({ ground: (a, b) => G.h(a, b), boxes: [], elevation: winterNoonElevation(q.lat ?? 40) }, x, z);
-  const gz = (G.h(x, z + 2) - G.h(x, z - 2)) / 4;
+  const sh = shadeAt({ ground: (a, b) => G.h(a, b), boxes: [], elevation: winterNoonElevation(q.lat ?? 40), south: q.south }, x, z);
+  const gz = southRise(G, x, z, 2);
   if (sh > HILL_SHADE_MAX * 0.5 || gz > 0.06) return { kind: 'shaded', text: 'Shaded: a hill or a north-facing slope keeps the winter sun off it' };
   const r = readout(G, { x0: -1e9, z0: -1e9, x1: 1e9, z1: 1e9 }, x, z);
   if (r.stand > 1.2 || r.basin >= 0.6) return { kind: 'exposed', text: r.stand > 1.2 ? 'Exposed: on a rise, open to the wind' : 'Exposed: in a hollow where water and cold air pool' };

@@ -11,6 +11,7 @@
  * Northwest, oak–maple woodlots in the Upper Midwest, cottonwoods on the
  * Plains creeks.
  */
+import { creekDist, creekY } from '../../sim/creekLine';
 import type { ForestTreeSpec } from '../../engine/world/trees/ForestRenderer';
 import { PARCEL_SIZE, type ParcelTerrain } from './parcelTerrain';
 
@@ -70,9 +71,9 @@ export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[]
       if (s.forest < 0.25 || roll > Math.pow(s.forest, 1.3) * density) continue;
       if (o.blocked?.(x, z)) continue;
       // keep trunks out of the creek and off its cut bank
-      const dz = Math.abs(z - t.creek.zAt(x));
+      const dz = creekDist(t.creek, x, z);
       if (dz < t.creek.halfWidth + 0.45) continue;
-      const wy = t.creek.waterY(x);
+      const wy = creekY(t.creek, x, z);
       if (s.h < wy + 0.08) continue;
       const riparian = dz < 6.5 && s.forest < 0.85;
       let kind: ForestTreeSpec['kind'];
@@ -152,8 +153,8 @@ export function planUnderstory(t: ParcelTerrain, o: PlantOptions): ParcelTree[] 
       if (!thick && !edge) continue;
       if (roll > (thick ? 0.6 : 0.4) * density) continue;
       if (o.blocked?.(x, z)) continue;
-      const dz = Math.abs(z - t.creek.zAt(x));
-      if (dz < t.creek.halfWidth + 1.2 || s.h < t.creek.waterY(x) + 0.08) continue;
+      const dz = creekDist(t.creek, x, z);
+      if (dz < t.creek.halfWidth + 1.2 || s.h < creekY(t.creek, x, z) + 0.08) continue;
       const under = t.world.trees.under;
       const kind: ForestTreeSpec['kind'] | null = t.relief === 'benches' ? (thick ? 'conifer' : 'oval') : thick ? under.thick : under.edge;
       if (!kind) continue;

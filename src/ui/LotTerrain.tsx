@@ -1,3 +1,10 @@
+import { creekDist, creekU, creekAt } from '../sim/creekLine';
+import { fromCompass, quarterTurns, toCompass, turnWords } from '../sim/compass';
+import { layText } from '../sim/layout';
+import { parcelFor, roadPlanFor } from '../sim/roadState';
+import { pinSeed } from '../sim/lotSeed';
+import { countyRoad } from '../game/region/countyRoad';
+import { pickCamp } from '../game/parcel/campSpot';
 import { useEffect, useMemo, useRef } from 'react';
 import { profileChart, siteLot, terrainFacts } from '../sim/lotListing';
 
@@ -28,15 +35,15 @@ export function ProfileSvg({ site }: { site: Site }) {
       <g transform={`translate(${X(ch.padAt)},${Y(ch.pts[Math.min(ch.pts.length - 1, Math.round(ch.padAt / L * (ch.pts.length - 1)))].yM)})`}>
         <path d="M0,0 L0,-9" stroke={C.gold} strokeWidth={1.2} /><path d="M0,-9 L7,-7 L0,-5 Z" fill={C.gold} />
       </g>
-      <text x={4} y={Hh - 4} fontSize={12} fill={C.dim}>{ch.axis === 'W-E' ? 'back of the place' : 'south'}</text>
-      <text x={W - 4} y={Hh - 4} fontSize={12} fill={C.dim} textAnchor="end">{ch.axis === 'W-E' ? 'county road' : 'north'}</text>
+      <text x={4} y={Hh - 4} fontSize={12} fill={C.dim}>{ch.axis === 'W-E' ? 'back of the place' : turnWords('south', site)}</text>
+      <text x={W - 4} y={Hh - 4} fontSize={12} fill={C.dim} textAnchor="end">{ch.axis === 'W-E' ? 'county road' : turnWords('north', site)}</text>
       <text x={W / 2} y={Hh - 21} fontSize={12} fill={C.dim} textAnchor="middle">{lengthText(L)}{exag > 1.25 ? ` · height ×${exag.toFixed(1)}` : ''}</text>
       <text x={4} y={11} fontSize={12} fill={C.gold}>{feetText(ch.maxM)}</text>
     </svg>
   );
 }
 
-/** A small isometric view of the lot (shaded quads, back to front; no WebGL: the card is a button in a list). North is up-left, the road side is the right-hand edge. */
+/** A small isometric view of the lot (shaded quads, back to front; no WebGL: the card is a button in a list). North is up-left (up-right corner is east); the county road is the gray line along its own side. */
 export function LotPreview({ site, width = 240, height = 120 }: { site: Site; width?: number; height?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const lot = useMemo(() => siteLot(site), [site]);
@@ -49,11 +56,14 @@ export function LotPreview({ site, width = 240, height = 120 }: { site: Site; wi
     cv.width = width * dpr; cv.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const f = lot.field, r = site.home, W = r.x1 - r.x0, D = r.z1 - r.z0;
+    const f = lot.field, r = site.home, W0 = r.x1 - r.x0, D0 = r.z1 - r.z0;
+    // (the grid is laid on the compass: a place whose road is on the north shows its road on the north)
+    const q = quarterTurns(site), odd = q % 2 === 1, W = odd ? D0 : W0, D = odd ? W0 : D0, mx = (r.x0 + r.x1) / 2, mz = (r.z0 + r.z1) / 2;
+    const at = (i: number, j: number): [number, number] => { const [dx, dz] = fromCompass(q, W * (i / N - 0.5), D * (j / M - 0.5)); return [mx + dx, mz + dz]; };
     const N = 36, M = Math.max(12, Math.min(48, Math.round(N * D / W)));
     const hs: number[][] = [];
     let lo = Infinity, hi = -Infinity;
-    for (let j = 0; j <= M; j++) { const row: number[] = []; for (let i = 0; i <= N; i++) { const h = f.h(r.x0 + W * i / N, r.z0 + D * j / M); row.push(h); lo = Math.min(lo, h); hi = Math.max(hi, h); } hs.push(row); }
+    for (let j = 0; j <= M; j++) { const row: number[] = []; for (let i = 0; i <= N; i++) { const [gx, gz] = at(i, j), h = f.h(gx, gz); row.push(h); lo = Math.min(lo, h); hi = Math.max(hi, h); } hs.push(row); }
     const lake = f.lake ? f.lake.y : null;
     // isometric: x east (right-down), z south (left-down); the ground drawn at its true height scaled so the relief reads (about 45 % of the depth)
     const cos = Math.cos(Math.PI / 6), sin = 0.5, span = Math.max(1, hi - lo);
@@ -70,8 +80,8 @@ export function LotPreview({ site, width = 240, height = 120 }: { site: Site; wi
       const h00 = hs[j][i], h10 = hs[j][i + 1], h01 = hs[j + 1][i], h11 = hs[j + 1][i + 1], h = (h00 + h10 + h01 + h11) / 4;
       const dx = (h10 + h11 - h00 - h01) / 2 / (W / N), dz = (h01 + h11 - h00 - h10) / 2 / (D / M), slope = Math.hypot(dx, dz);
       const wet = lake !== null && h < lake + 0.02;
-      const x = r.x0 + W * (i + 0.5) / N, z = r.z0 + D * (j + 0.5) / M;
-      const inCreek = !!cr && Math.abs(z - cr.zAt(x)) < cr.halfWidth + 0.6 && h < cr.bedY(x) + 0.7;
+      const [x, z] = at(i + 0.5, j + 0.5);
+      const inCreek = !!cr && creekDist(cr, x, z) < cr.halfWidth + 0.6 && h < cr.bedY(creekU(cr, x, z)) + 0.7;
       // light from the north-west: faces that fall toward the viewer (south-east) are in shade
       const lit = Math.max(0.55, Math.min(1.35, 1.0 + 0.9 * (-dx * 0.6 - dz * 0.5)));
       let col: string;
@@ -84,13 +94,50 @@ export function LotPreview({ site, width = 240, height = 120 }: { site: Site; wi
       ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 0.6;
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(e[0], e[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+    // the county road along its side of the place
+    ctx.strokeStyle = 'rgba(214,208,196,0.95)'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let k = 0; k <= 24; k++) { const [e, s] = toCompass(q, r.x1 - mx, D0 * (k / 24 - 0.5)), i = (e / W + 0.5) * N, j = (s / D + 0.5) * M, p = P(i, j, f.h(r.x1, mz + D0 * (k / 24 - 0.5))); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+    ctx.stroke();
     // the camp pad
-    const pad = lot.stats.pad, pp = P((pad[0] - r.x0) / W * N, (pad[1] - r.z0) / D * M, f.h(pad[0], pad[1]));
+    const pad = lot.stats.pad, [pe, ps] = toCompass(q, pad[0] - mx, pad[1] - mz), pp = P((pe / W + 0.5) * N, (ps / D + 0.5) * M, f.h(pad[0], pad[1]));
     ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pp[0], pp[1]); ctx.lineTo(pp[0], pp[1] - 9); ctx.stroke();
     ctx.fillStyle = '#d8c9a0'; ctx.beginPath(); ctx.arc(pp[0], pp[1] - 10, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }, [lot, site, width, height]);
   if (!lot) return null;
   return <canvas ref={ref} style={{ width: '100%', aspectRatio: `${width} / ${height}`, display: 'block', borderRadius: 6, background: 'rgba(0,0,0,0.18)' }} aria-label="A small view of the land" />;
+}
+
+/** The plan of a listing from above, north up: its own woods, creek, county road, the drive's line and the house site, read from the very ground the game will build. */
+export function LotPlan({ site, seed }: { site: Site; seed: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current, ctx = cv?.getContext('2d');
+    if (!cv || !ctx) return;
+    const S = 132, dpr = Math.min(2, window.devicePixelRatio || 1), q = quarterTurns(site), r = site.home;
+    cv.width = cv.height = S * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const p = parcelFor(site, seed), plan = roadPlanFor(site, seed, p), county = countyRoad(site.region, pinSeed(site, seed), site.layout), camp = pickCamp(p, r);
+    const mx = (r.x0 + r.x1) / 2, mz = (r.z0 + r.z1) / 2, span = Math.max(r.x1 - r.x0, r.z1 - r.z0) + 30, k = S / span;
+    const px = (x: number, z: number): [number, number] => { const [e, s] = toCompass(q, x - mx, z - mz); return [S / 2 + e * k, S / 2 + s * k]; };
+    const n = 44, c = S / n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const [dx, dz] = fromCompass(q, ((i + 0.5) * c - S / 2) / k, ((j + 0.5) * c - S / 2) / k), x = mx + dx, z = mz + dz, g = p.natural(x, z);
+      const wet = p.isCreek(x, z) && (p.lakeY !== null || creekDist(p.creek, x, z) < p.creek.halfWidth + 0.8), t = Math.min(1, g.forest * 1.15);
+      ctx.fillStyle = wet ? '#4d86b8' : `rgb(${Math.round(140 - 82 * t)},${Math.round(154 - 62 * t)},${Math.round(98 - 44 * t)})`;
+      ctx.fillRect(i * c, j * c, c + 0.6, c + 0.6);
+    }
+    const line = (pts: Array<[number, number]>, col: string, w: number) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((a, i) => { const [X, Y] = px(a[0], a[1]); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }); ctx.stroke(); };
+    if (p.hasStream && !(p.relief === 'bajada' && !p.creekHome)) line(Array.from({ length: 80 }, (_, i) => creekAt(p.creek, -40 + i * 2)), '#5f9ccf', 2.2);
+    line(Array.from({ length: 70 }, (_, i) => { const z = mz - 100 + i * 3; return [county.x(z), z]; }), '#e2dccb', 3);
+    if (county.side) { const sd = county.side; line(Array.from({ length: 50 }, (_, i) => { const x = sd.x1 - i * 3; return [x, sd.z(x)]; }), '#e2dccb', 2.6); }
+    line(plan.pts.map(a => [a.x, a.z]), '#c9b88e', 1.6);
+    line([[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1], [r.x0, r.z0]], 'rgba(255,240,200,0.75)', 1);
+    const [hx, hy] = px(camp.x, camp.z);
+    ctx.fillStyle = '#b5452f'; ctx.fillRect(hx - 3.5, hy - 3, 7, 6); ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.strokeRect(hx - 3.5, hy - 3, 7, 6);
+    ctx.fillStyle = 'rgba(20,24,20,0.7)'; ctx.fillRect(3, 3, 17, 22); ctx.fillStyle = '#fff'; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', 11.5, 23);
+    ctx.beginPath(); ctx.moveTo(11.5, 5); ctx.lineTo(15, 12); ctx.lineTo(8, 12); ctx.closePath(); ctx.fill();
+  }, [site, seed]);
+  return <canvas ref={ref} style={{ width: 132, height: 132, borderRadius: 6, alignSelf: 'center' }} role="img" aria-label={`Plan of the place, north up. ${layText(site.layout, site.creek, !!site.lot)}`} />;
 }
 
 /** The terrain block of a listing card: the preview, the cross-section and the plain-language rows. */

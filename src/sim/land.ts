@@ -9,6 +9,7 @@
  * warning signs start. More land: stand-off distance, timber, water, room
  * under the county rules, tunnel routes on your own ground. Pure.
  */
+import { turnWords } from './compass';
 import { mulberry32 } from './rng';
 import { log } from './economy';
 import { tension } from './disaster';
@@ -29,7 +30,7 @@ export function perAcre(s: GameState, p: Parcel): number {
   return REGIONS[s.site.region].perAcre * size * KIND_FACTOR[p.kind] * (p.ring === 2 ? RING2_PRICE : 1);
 }
 
-import type { Rect } from './site';
+import type { Rect, Site } from './site';
 import { pluralize } from './words';
 import { closingDays, closingFee, rungFactor } from './landLadder';
 import { dayIndex } from './state';
@@ -95,7 +96,7 @@ export function newRing2(seed: number, neighborIds: string[], home: Rect, after:
 }
 
 /** The neighboring land on the survey grid round the place. */
-export function newLand(seed: number, neighborIds: string[], home: Rect = { x0: 0, z0: 0, x1: HOME, z1: HOME }): LandState {
+export function newLand(seed: number, neighborIds: string[], home: Rect = { x0: 0, z0: 0, x1: HOME, z1: HOME }, site?: Pick<Site, 'layout'>): LandState {
   const r = mulberry32(seed * 2711 + 1);
   const ring1 = blocksFor(home).map(([name, rect], k) => ({
     id: `l${k + 1}`, name,
@@ -104,7 +105,8 @@ export function newLand(seed: number, neighborIds: string[], home: Rect = { x0: 
     kind: 'grazing' as LandKind,
     forSale: false,
   }));
-  return { surveyed: false, parcels: [...ring1, ...newRing2(seed, neighborIds, home, ring1.length)] };
+  // (the names are the compass's: the west forty is west of the place whichever side its road is on)
+  return { surveyed: false, parcels: [...ring1, ...newRing2(seed, neighborIds, home, ring1.length)].map(p => ({ ...p, name: turnWords(p.name, site) })) };
 }
 
 export const acresOf = (p: Rect) => Math.round((p.x1 - p.x0) * (p.z1 - p.z0) * ACRES_PER_UNIT2);

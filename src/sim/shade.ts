@@ -77,26 +77,38 @@ export interface ShadeScene {
   elevation: number;
   /** Let the ground itself cast shade (default yes). */
   hills?: boolean;
+  /** Unit vector toward the south on this place (sim/compass.ts); absent: +z. */
+  south?: readonly [number, number];
 }
 
 /** Fraction of light cut at a point (0 lit .. 1 dark) by the hill and the boxes. `skip` ignores boxes the point stands under (its own building). */
-export function shadeAt(sc: ShadeScene, x: number, z: number, index?: BoxIndex, skip?: (b: ShadeBox) => boolean): number {
+/** A box in the axes of the sun (x across the light, z toward the south): the sides stay square, since a place faces one of the four quarters. */
+function facingBox(b: ShadeBox, sx: number, sz: number): ShadeBox {
+  const p0 = b.x0 * sz - b.z0 * sx, p1 = b.x1 * sz - b.z1 * sx, t0 = b.x0 * sx + b.z0 * sz, t1 = b.x1 * sx + b.z1 * sz;
+  return { ...b, x0: Math.min(p0, p1), x1: Math.max(p0, p1), z0: Math.min(t0, t1), z1: Math.max(t0, t1) };
+}
+
+export function shadeAt(sc: ShadeScene, x0: number, z0: number, index?: BoxIndex, skip?: (b: ShadeBox) => boolean): number {
+  let x = x0, z = z0;
   const tan = Math.tan(sc.elevation * Math.PI / 180), gy = sc.ground(x, z);
   let lit = 1;
+  const sx = sc.south ? sc.south[0] : 0, sz = sc.south ? sc.south[1] : 1;
   // hills: march south until the sun's line is above any possible ridge
   for (let d = 0.5, miss = 0; sc.hills !== false && d < 60; d += 0.5) {
-    const rise = sc.ground(x, z + d) - gy;
+    const rise = (sc.south ? sc.ground(x + sx * d, z + sz * d) : sc.ground(x, z + d)) - gy;
     if (rise > d * tan + 0.02) { lit = 0; break; }
     if (rise < d * tan - 6) { if (++miss > 8) break; } else miss = 0;
   }
   if (lit === 0) return 1;
-  for (const b of (index ? index.near(x) : sc.boxes)) {
+  for (const q of (index ? index.near(sc.south ? x * sz - z * sx : x) : sc.boxes)) {
+    const b = sc.south ? facingBox(q, sx, sz) : q;
+    if (sc.south) { const p = x0 * sz - z0 * sx, t = x0 * sx + z0 * sz; x = p; z = t; }
     if (x < b.x0 || x > b.x1 || z > b.z1) continue;
     const reach = (b.top - gy) / tan;           // how far north of the box's south face its shadow runs
     if (reach <= 0) continue;
     if (z < b.z0 - reach) continue;
     if (z >= b.z0 && z <= b.z1 && b.kind === 'building') continue;   // under the roof itself: not "in shade", it is the building
-    if (skip?.(b)) continue;
+    if (skip?.(q)) continue;
     lit *= 1 - b.opacity;
     if (lit < 0.02) return 1;
   }
@@ -107,9 +119,10 @@ export function shadeAt(sc: ShadeScene, x: number, z: number, index?: BoxIndex, 
 export class BoxIndex {
   private readonly _cols = new Map<number, ShadeBox[]>();
   private readonly _cell: number;
-  constructor(boxes: readonly ShadeBox[], cell = 2) {
+  constructor(boxes0: readonly ShadeBox[], cell = 2, south?: readonly [number, number]) {
+    const boxes = south ? boxes0.map(b => ({ b, f: facingBox(b, south[0], south[1]) })) : boxes0.map(b => ({ b, f: b }));
     this._cell = cell; const _cell = cell;
-    for (const b of boxes) for (let c = Math.floor(b.x0 / _cell); c <= Math.floor(b.x1 / _cell); c++) { let a = this._cols.get(c); if (!a) this._cols.set(c, a = []); a.push(b); }
+    for (const { b, f } of boxes) for (let c = Math.floor(f.x0 / _cell); c <= Math.floor(f.x1 / _cell); c++) { let a = this._cols.get(c); if (!a) this._cols.set(c, a = []); a.push(b); }
   }
   near(x: number): readonly ShadeBox[] { return this._cols.get(Math.floor(x / this._cell)) ?? []; }
 }
@@ -118,7 +131,7 @@ export interface ShadeGrid { nx: number; nz: number; x0: number; z0: number; ste
 
 /** The shade of every cell of a terrain grid (cell centers). */
 export function shadeGrid(sc: ShadeScene, grid: { nx: number; nz: number; x0: number; z0: number; step: number }): ShadeGrid {
-  const idx = new BoxIndex(sc.boxes), shade = new Float32Array(grid.nx * grid.nz);
+  const idx = new BoxIndex(sc.boxes, 2, sc.south), shade = new Float32Array(grid.nx * grid.nz);
   for (let j = 0; j < grid.nz; j++) for (let i = 0; i < grid.nx; i++) shade[j * grid.nx + i] = shadeAt(sc, grid.x0 + i * grid.step, grid.z0 + j * grid.step, idx);
   return { ...grid, shade };
 }
@@ -127,7 +140,7 @@ export interface SiteShade { id: string; kind: string; x: number; z: number; pct
 
 /** Share of a rectangle in shade (a 5 x 5 sample), and what mostly causes it. Its own building (when it is one) casts nothing on itself. */
 export function rectShade(sc: ShadeScene, r: { x0: number; x1: number; z0: number; z1: number }, own?: ShadeBox): { pct: number; by: SiteShade['by'] } {
-  const idx = new BoxIndex(sc.boxes);
+  const idx = new BoxIndex(sc.boxes, 2, sc.south);
   let sum = 0, n = 0; const by = { hill: 0, trees: 0, buildings: 0 };
   for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) {
     const x = r.x0 + (r.x1 - r.x0) * (a + 0.5) / 5, z = r.z0 + (r.z1 - r.z0) * (b + 0.5) / 5;
