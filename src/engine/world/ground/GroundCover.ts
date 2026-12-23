@@ -180,7 +180,7 @@ varying float vGcSnow;
 const FRAG_MAP = /* glsl */`
 vec4 gcTex = texture2D(uGcAtlas, vGcUv, -0.5);
 if (gcTex.a < 0.5) discard;
-vec3 gcCol = vGcTint * (0.22 + 1.0 * gcTex.r);
+vec3 gcCol = vGcTint * (0.22 + 1.0 * gcTex.r) * (vGcFlag > 0.5 ? 1.0 : 1.32);   // (gfx116: the blades read 2 to 3 times darker than the lawn they stand on at dusk, black specks over every meadow; the flowers keep their color)
 if (vGcFlag > 0.5) {
   float pm = smoothstep(0.55, 0.85, gcTex.g);
   float ctr = smoothstep(0.35, 0.5, gcTex.g) * (1.0 - pm);
