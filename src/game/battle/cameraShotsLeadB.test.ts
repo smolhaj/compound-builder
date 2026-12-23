@@ -2,7 +2,7 @@ import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import { Director, auditPose, poseAt, shotProblems, type Shot } from './director';
 import { mulberry32 } from '../../sim/rng';
-import { ground, house, boxes, cast, cuts } from './cameraShotsKit';
+import { ground, house, boxes, cast } from './cameraShotsKit';
 
 /** Split out of cameraShots.test.ts so the long staged-fight sweeps run in parallel workers (docs: Test cost 128). */
 describe('the daylight lead-in puts the crew in the picture, large, and varies its frames', () => {

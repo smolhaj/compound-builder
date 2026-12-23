@@ -2,7 +2,7 @@ import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import { Director, lensProblem, poseAt, type Shot } from './director';
 import { mulberry32 } from '../../sim/rng';
-import { ground, house, boxes, cast, cuts, pine } from './cameraShotsKit';
+import { ground, house, boxes, cast, pine } from './cameraShotsKit';
 
 /** Split out of cameraShots.test.ts so the long staged-fight sweeps run in parallel workers (docs: Test cost 128). */
 describe('the lens stays clear of trees and hillsides (a grove)', () => {
