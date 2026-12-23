@@ -1013,7 +1013,7 @@ export function GameCanvas() {
         await new Promise(r => setTimeout(r, 1200));
         if (w.__grownRan || cancelled) return;
         w.__grownRan = true;
-        try { w.__grown = m.buildGrownHomestead(w.__cb as Parameters<typeof m.buildGrownHomestead>[0]); } catch (e) { w.__grown = { error: String((e as Error)?.stack ?? e) }; }
+        try { const q = new URLSearchParams(location.search), n = Number(q.get('grown')); w.__grown = m.buildGrownHomestead(w.__cb as Parameters<typeof m.buildGrownHomestead>[0], n > 1 ? n : 60, Number(q.get('stuck')) || 0); } catch (e) { w.__grown = { error: String((e as Error)?.stack ?? e) }; }
       })();
     }
 

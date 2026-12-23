@@ -39,7 +39,7 @@ Compound Builder must look at least as good as **University Empire** (`smolhaj/U
 
 ## Quality tiers and performance
 - Tiers (`worldStore.quality`, remembered as `cb.quality`): Low (no shadows or post), Medium (soft shadows), High (adds ambient occlusion and a sharper pixel ratio). The game starts on Medium (Low on software GL or weak devices); `AUTO_HIGH` is off, so nothing starts on High by itself. `FrameBudget` steps down after sustained slow frames and never steps up. Frame cap 60 by default (`cb.fpscap`). The optional Diorama look (tilt-shift, `engine/world/post/tiltShift.ts`) is High only and off by default.
-- Budget: `scripts/perfBudget.json` holds draw calls (430), triangles, shadow triangles and casters, and heap per tier on the mountain showcase; `npm run perf:budget` enforces it in CI from the scene-graph census in `game/perfCensus.ts`. Lowering numbers is welcome; raising one needs a reason in `docs/DECISIONS.md` (it has not been raised since it was set).
+- Budget: `scripts/perfBudget.json` holds draw calls (225 on the batched mountain showcase), triangles, shadow triangles and casters, and heap per tier on the mountain showcase; `npm run perf:budget` enforces it in CI from the scene-graph census in `game/perfCensus.ts`. Lowering numbers is welcome; raising one needs a reason in `docs/DECISIONS.md` (it has not been raised since it was set).
 - Building far-LOD (`buildkit/buildingLod.ts`), a light budget by tier (`game/lightPool.ts`), staged boot with a loading screen (`game/bootStages.ts`).
 
 ## Views and overlays

@@ -21,11 +21,17 @@ export const BATCH_LAYER = 3;
 /** Cell size in world units (1 unit ≈ 20 ft): a homestead is one or two cells, a town a few. */
 export const BATCH_CELL = 96;
 /**
- * A place with fewer finished buildings than this keeps drawing each on its own (a baked copy costs memory, and under this a place is inside the draw-call
- * budget anyway: the budgeted mountain showcase holds 15); once it has this many the batches start, and they stay until it is down to BATCH_KEEP.
+ * When the batches start. A baked copy costs memory (the geometry twice) and a bake, and it only pays when it replaces enough draw calls, so the rule reads the
+ * calls it would save and not only a building count: `saved` = the visible, takeable meshes of the finished buildings minus the meshes the batch would draw
+ * (one per material and attribute set). The batches start at BATCH_MIN finished buildings AND a saving of BATCH_SAVE_ON calls, and stay until the place is down
+ * to BATCH_KEEP buildings or the saving falls under BATCH_SAVE_OFF (the gap is the hysteresis: a far-LOD swing or one building going must not flip them).
+ * The first cut (batch103) started at 24 buildings, which left places of 6 to 23 buildings (and any place whose stuck projects kept the finished count under
+ * 18) at 420 to 620 calls against a budget of 430 (Playthru 111); docs/perf/grown_homestead.md has the calls-against-size table.
  */
-export const BATCH_MIN = 24;
-export const BATCH_KEEP = 18;
+export const BATCH_MIN = 4;
+export const BATCH_KEEP = 3;
+export const BATCH_SAVE_ON = 40;
+export const BATCH_SAVE_OFF = 20;
 
 export interface BatchEntry {
   id: string;
@@ -173,10 +179,15 @@ export class BuildingBatch {
   private _origin: { x: number; z: number } | null = null;
   private readonly _min: number;
   private readonly _keep: number;
+  private readonly _saveOn: number;
+  private readonly _saveOff: number;
+  /** QA: the saving the rule read at the last update, and how many cells baked. */
+  lastSaved = 0;
+  bakes = 0;
   private readonly _onWarm: (() => void) | undefined;
   private readonly _warmed = new Set<THREE.Material>();
   private _warmGroup: THREE.Group | null = null;
-  constructor(onShadows: () => void, min = BATCH_MIN, keep = BATCH_KEEP, onWarm?: () => void) { this._onWarm = onWarm; this._onShadows = onShadows; this._min = min; this._keep = Math.min(keep, min); this.group.name = 'building_batch'; this.group.userData.type = 'building_batch'; }
+  constructor(onShadows: () => void, min = BATCH_MIN, keep = BATCH_KEEP, onWarm?: () => void, saveOn = BATCH_SAVE_ON, saveOff = BATCH_SAVE_OFF) { this._saveOn = saveOn; this._saveOff = Math.min(saveOff, saveOn); this._onWarm = onWarm; this._onShadows = onShadows; this._min = min; this._keep = Math.min(keep, min); this.group.name = 'building_batch'; this.group.userData.type = 'building_batch'; }
 
   /** The copies of wear materials follow what the world writes on the originals (night, weather): every frame. */
   syncMaterials(): void { syncBatchMaterials(); }
@@ -216,10 +227,14 @@ export class BuildingBatch {
   }
 
   /** Draw calls the batches add and the source meshes they replace (QA, the census prints the rest). */
-  stats(): { cells: number; batchMeshes: number; buildings: number; sources: number } {
-    let b = 0, bl = 0, s = 0;
-    for (const c of this._cells.values()) { b += c.meshes.length; bl += c.sources.size; for (const l of c.sources.values()) s += l.length; }
-    return { cells: this._cells.size, batchMeshes: b, buildings: bl, sources: s };
+  stats(): { cells: number; batchMeshes: number; buildings: number; sources: number; cpuBytes: number } {
+    let b = 0, bl = 0, s = 0, cpu = 0;
+    for (const c of this._cells.values()) {
+      b += c.meshes.length; bl += c.sources.size; for (const l of c.sources.values()) s += l.length;
+      // the arrays a baked copy still holds on the CPU: a drawn game lets them go after the GPU upload (`freeArray`), a ?lowrender page never uploads them
+      for (const m of c.meshes) { for (const a of Object.values(m.geometry.attributes)) cpu += (a as THREE.BufferAttribute).array?.byteLength ?? 0; cpu += m.geometry.index?.array?.byteLength ?? 0; }
+    }
+    return { cells: this._cells.size, batchMeshes: b, buildings: bl, sources: s, cpuBytes: cpu };
   }
 
   /** Bring the batches in line with the buildings. Cheap when nothing changed (one signature per building). `max`: cells re-baked per call. */
@@ -233,7 +248,12 @@ export class BuildingBatch {
       this._warm(items);
       elig.push({ e, items });
     }
-    this._on = elig.length >= this._min || (this._on && elig.length >= this._keep);
+    // the calls a batch would save: every taken mesh draws on its own now, the batch draws one per material and attribute set
+    let sources = 0; const kinds = new Set<string>();
+    for (const { items } of elig) { sources += items.length; for (const i of items) kinds.add(i.key); }
+    const saved = sources - kinds.size;
+    this.lastSaved = saved;
+    this._on = (elig.length >= this._min && saved >= this._saveOn) || (this._on && elig.length >= this._keep && saved >= this._saveOff);
     if (!this._on) this._origin = null;
     else if (!this._origin) {
       // the grid starts here: the middle of the place sits in the middle of a cell (a cell edge through a homestead splits it into two sets of material meshes), and it
@@ -272,6 +292,7 @@ export class BuildingBatch {
   private _bake(k: string, list: Array<{ e: BatchEntry; items: Item[] }>, sig: string): void {
     const old = this._cells.get(k);
     const shadowSig = list.map(({ e, items }) => e.id + ':' + items.filter(i => i.m.castShadow).map(i => i.m.id).join('.')).join('|');
+    this.bakes++;
     if (old) this._clear(k);
     const groups = new Map<string, Array<{ m: THREE.Mesh; origin: THREE.Group; mat: THREE.Material; wear: boolean }>>();
     const sources = new Map<string, THREE.Mesh[]>();
