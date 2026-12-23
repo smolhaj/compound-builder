@@ -40,7 +40,7 @@ describe('buildingBatch', () => {
     const mat = Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_wood' });
     const a = building(5, 5, 0, mat), b = building(20, 8, 1.2, mat);
     let shadows = 0;
-    const batch = new BuildingBatch(() => { shadows++; }, 1, 1);
+    const batch = new BuildingBatch(() => { shadows++; }, 1, 1, undefined, 0, 0);
     batch.update([{ id: 'a', group: a, eligible: true }, { id: 'b', group: b, eligible: true }]);
     expect(batch.group.children.length).toBe(1);
     expect(batch.stats()).toMatchObject({ cells: 1, batchMeshes: 1, buildings: 2, sources: 2 });
@@ -58,7 +58,7 @@ describe('buildingBatch', () => {
     const mat = Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_wood' });
     const gs = Array.from({ length: 6 }, (_, i) => building(i * 4, 0, 0, mat));
     const ents = (n: number) => gs.slice(0, n).map((g, i) => ({ id: 'b' + i, group: g, eligible: true }));
-    const batch = new BuildingBatch(() => {}, 5, 3);
+    const batch = new BuildingBatch(() => {}, 5, 3, undefined, 0, 0);
     batch.update(ents(4)); expect(batch.stats().batchMeshes).toBe(0);
     batch.update(ents(5)); expect(batch.stats().batchMeshes).toBe(1);
     batch.update(ents(3)); expect(batch.stats().batchMeshes).toBe(1);
@@ -72,7 +72,7 @@ describe('buildingBatch', () => {
     const gl = new THREE.Mesh(plain(), glass); gl.name = 'bldg_openings_glass'; g.add(gl);
     const moved = new THREE.Mesh(plain(), wood); moved.name = 'bldg_walls_door'; moved.position.set(0, 1, 0); g.add(moved);
     const other = new THREE.Mesh(plain(), wood); other.name = 'planMark'; g.add(other);
-    const batch = new BuildingBatch(() => {}, 1, 1);
+    const batch = new BuildingBatch(() => {}, 1, 1, undefined, 0, 0);
     batch.update([{ id: 'a', group: g, eligible: true }]);
     expect(batch.stats().sources).toBe(2);
     expect(gl.layers.mask).toBe(1 << BATCH_LAYER); expect(moved.layers.mask).toBe(1); expect(other.layers.mask).toBe(1);
@@ -95,7 +95,7 @@ describe('buildingBatch', () => {
       return g;
     };
     const a = mk(0, 0.1), b = mk(10, 0.9);
-    const batch = new BuildingBatch(() => {}, 1, 1);
+    const batch = new BuildingBatch(() => {}, 1, 1, undefined, 0, 0);
     batch.update([{ id: 'a', group: a, eligible: true }, { id: 'b', group: b, eligible: true }]);
     const mesh = batch.group.children.find(c => c.name.startsWith('bldg_batch_wood')) as THREE.Mesh, geo = mesh.geometry;
     expect(geo.index).not.toBeNull();
@@ -117,7 +117,7 @@ describe('buildingBatch', () => {
     THREE.BufferGeometry.prototype.dispose = function (this: THREE.BufferGeometry) { disposed.push(this); orig.call(this); };
     try {
       let warms = 0;
-      const batch = new BuildingBatch(() => {}, 1, 1, () => { warms++; });
+      const batch = new BuildingBatch(() => {}, 1, 1, () => { warms++; }, 0, 0);
       const ents = (n: number) => gs.slice(0, n).map((g, i) => ({ id: 'b' + i, group: g, eligible: true }));
       batch.update(ents(1));
       const first = batch.group.children.find(c => c.name.startsWith('bldg_batch_wood')) as THREE.Mesh;
@@ -136,5 +136,48 @@ describe('buildingBatch', () => {
       const warmGroup = batch.group.children.find(c => c.name === 'batch_warm') as THREE.Group;
       expect(warmGroup.visible).toBe(false); expect(warmGroup.children.length).toBe(1); expect(warms).toBe(1);
     } finally { THREE.BufferGeometry.prototype.dispose = orig; }
+  });
+
+  /** A building of `parts` meshes in `parts` different materials (a house is about 20), at (x, z). */
+  const house = (x: number, z: number, mats: THREE.Material[]): THREE.Group => {
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    mats.forEach((mat, i) => { const m = new THREE.Mesh(plain(), mat); m.name = 'bldg_part' + i; m.userData = { layer: 'walls' }; g.add(m); });
+    g.updateMatrixWorld(true); return g;
+  };
+  const kit = (n: number) => Array.from({ length: n }, (_, i) => Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_m' + i }));
+
+  it('starts on the calls it saves, not only on a building count, and stops on the lower mark', () => {
+    const mats = kit(10), hs = Array.from({ length: 8 }, (_, i) => house(i * 6, 0, mats));   // each house: 10 meshes, the batch draws 10 for all of them
+    const ents = (n: number) => hs.slice(0, n).map((g, i) => ({ id: 'h' + i, group: g, eligible: true }));
+    const batch = new BuildingBatch(() => {}, 2, 2, undefined, 40, 20);
+    batch.update(ents(3)); expect(batch.lastSaved).toBe(20); expect(batch.stats().batchMeshes).toBe(0);   // 30 meshes - 10 = 20 < 40
+    batch.update(ents(5)); expect(batch.lastSaved).toBe(40); expect(batch.stats().batchMeshes).toBe(10);
+    batch.update(ents(3)); expect(batch.stats().batchMeshes).toBe(10);   // saves 20: still above the stop mark
+    batch.update(ents(2)); expect(batch.lastSaved).toBe(10); expect(batch.stats().batchMeshes).toBe(0);
+    expect((hs[0].children[0] as THREE.Mesh).layers.mask).toBe(1);
+    batch.update(ents(4)); expect(batch.stats().batchMeshes).toBe(0);   // 30 < 40: it does not come back until the start mark
+  });
+
+  it('a place of stuck projects keeps its finished buildings batched: unfinished ones neither count nor block', () => {
+    const mats = kit(10), hs = Array.from({ length: 7 }, (_, i) => house(i * 6, 0, mats));
+    const batch = new BuildingBatch(() => {}, 4, 3, undefined, 40, 20);
+    const all = (fin: number) => hs.map((g, i) => ({ id: 'h' + i, group: g, eligible: i < fin }));
+    batch.update(all(7)); expect(batch.stats().buildings).toBe(7);
+    batch.update(all(4)); expect(batch.stats().buildings).toBe(4); expect(batch.stats().batchMeshes).toBe(10);   // three went back to work: the rest stay in
+    batch.update(all(3)); expect(batch.stats().buildings).toBe(3);                                             // (3 are kept)
+    batch.update(all(2)); expect(batch.stats().batchMeshes).toBe(0);
+  });
+
+  it('bakes one cell once per change: buildings finishing one by one bake one each, several at once bake once, a quiet update bakes nothing', () => {
+    const mats = kit(10), hs = Array.from({ length: 8 }, (_, i) => house(i * 6, 0, mats));
+    const batch = new BuildingBatch(() => {}, 3, 2, undefined, 0, 0);
+    const ents = (n: number) => hs.slice(0, n).map((g, i) => ({ id: 'h' + i, group: g, eligible: true }));
+    batch.update(ents(3)); expect(batch.bakes).toBe(1);
+    batch.update(ents(3)); batch.update(ents(3)); expect(batch.bakes).toBe(1);
+    batch.update(ents(4)); expect(batch.bakes).toBe(2);
+    batch.update(ents(5)); expect(batch.bakes).toBe(3);
+    batch.update(ents(8)); expect(batch.bakes).toBe(4);   // three at once: one bake
+    expect(batch.stats().cpuBytes).toBeGreaterThan(0);    // (the baked copy holds its arrays until a draw uploads them)
+    batch.update(ents(8)); expect(batch.bakes).toBe(4);
   });
 });

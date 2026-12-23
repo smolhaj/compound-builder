@@ -4,6 +4,7 @@
  * Open it with
  *
  *   /?clean&seed=7&region=appalachia&lot=bench&relief=4&acres=80&lotseed=8&elev=400&grown=1            (add `&lowrender&looktier=medium` for the perf census)
+ * `grown=N` (N > 1) lays N structures instead of 60, `&stuck=K` leaves the last K of them mid-build (calls-vs-size QA, docs/perf/grown_homestead.md).
  *
  * It is deterministic (a fixed spiral, no random). The result lands in `window.__grown`. scripts/perfBudget.json "grown" reads it; nothing in
  * here is a game rule. The mountain showcase (game/showcase.ts) is untouched.
@@ -25,7 +26,7 @@ export const GROWN_MIX: readonly string[] = [
   'modular_home', 'garden', 'field', 'chicken_coop', 'root_cellar', 'greenhouse',
 ];
 
-export function buildGrownHomestead(ctx: GrownCtx, want = 60): GrownReport {
+export function buildGrownHomestead(ctx: GrownCtx, want = 60, stuck = 0): GrownReport {
   const G = ctx.game, w = ctx.world, c = w.camp;
   G.setState((s: { game: GameState }) => {
     const g: GameState = structuredClone(s.game);
@@ -58,7 +59,11 @@ export function buildGrownHomestead(ctx: GrownCtx, want = 60): GrownReport {
   G.setState((s: { game: GameState }) => {
     const g: GameState = structuredClone(s.game);
     for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; }
-    for (const st of g.structures) { st.stage = 99; st.done = 0; st.supplied = true; st.finishedAt = 0; st.permit = 'ok'; }
+    // `stuck`: the last few stay mid-build (a stalled project: stage 1 of the plan, a third of the hours done), the rest are finished
+    g.structures.forEach((st, i) => {
+      if (i >= g.structures.length - stuck) { st.stage = 1; st.done = 3; st.supplied = true; st.permit = 'ok'; return; }
+      st.stage = 99; st.done = 0; st.supplied = true; st.finishedAt = 0; st.permit = 'ok';
+    });
     g.utilities.lit = ['x'];
     const base = g.people.slice(), bs = g.personState.slice();
     for (let i = 0; g.people.length < 22 && base.length; i++) {
