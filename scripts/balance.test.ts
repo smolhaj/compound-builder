@@ -65,7 +65,9 @@ function runGame(i: number): GameRecord {
     if (day === 0) rec.size0 = s.personState.length;
     for (const d of [0, 30, 90, 180, 365]) if (day === d) cash['d' + d] = Math.round(s.money);
     const sinceHit = s.clock.t - s.disaster.hitAt;
-    rec.lastDay = Math.max(0, Math.floor(sinceHit));
+    // (the largest day seen: when the first era closes inside the year the next disaster replaces `disaster`, `sinceHit` turns negative and a plain read gave endDay 0,
+    //  so every report that dropped `endDay 0` as "never hit" dropped survivors: docs/review/balance-main.md section 2)
+    rec.lastDay = Math.max(rec.lastDay, Math.floor(sinceHit));
     const homes = s.structures.filter(x => isHome(x.kind) && !x.unplaced);
     if (rec.homeDay === null && homes.some(isFinished)) rec.homeDay = day;
     const open = homes.find(h => !isFinished(h));
