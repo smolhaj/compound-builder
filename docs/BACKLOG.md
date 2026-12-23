@@ -614,5 +614,5 @@ Games: Standard Appalachia hillside (20 acres, `LOT=steep`), Hardcore Plains, Co
 - [S] (ux120, Build drawer, "Suggested now" rows) The two-line clamp cuts the reason mid-figure ("a modular home (~$64,585, 3..."); show the whole short reason or end at a clause.
 - [S] (ux120, Utilities key T) The drawer opens on Heat even when the blue dot on its bar button is for Power ("Pump has no power"); open on the page that holds the dot.
 - [S] (ux120, New Game land step) The footer "left after closing costs" is for Standard; the family step (after Cozy is picked) shows $56k more with no note. Say "before the difficulty is picked" on the land footer.
-- [M] (ux120) Esc after the "?" key sheet needed two presses in the harness (first press left the sheet up in all six runs; see the esc probe `scripts/playQa.ux120esc.mjs`); not yet reproduced by hand, see the PR text for the probe result.
+- [S] (ux120, fixed in code, not re-probed) One Esc now closes the "?" key sheet even with the Build drawer open (the sheet takes Esc in the capture phase); re-run `scripts/playQa.ux120esc.mjs` once the GL lock is free to confirm all five cases read "still up=0".
 - [S] (ux120) The Field Guide tables with seven or more columns (weather, "Disasters and threats") head each card with the lower-case internal id ("blizzard", "tornado"); use the display name.
