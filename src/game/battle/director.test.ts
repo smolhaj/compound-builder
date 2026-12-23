@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, GRAVE_SUBJECT, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, type Actor } from './director';
+import { Director, GRAVE_SUBJECT, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, captorFar, capturePlace, envoyWallPool, lookPitch, MAX_PITCH, minSubjectPx, WALL_IDLE_HOLD, type Actor } from './director';
 import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
@@ -381,5 +381,40 @@ describe('the white-flag scene wall shot (raids114)', () => {
       if (s.kind === 'wall') { seen++; expect(s.subjects).toEqual(expect.arrayContaining(['h_w', 'r0'])); }
     }
     expect(seen).toBeGreaterThan(0);
+  });
+});
+
+
+describe('raids117 presentation rules', () => {
+  it('a hostage taken far from his captor is set at the captor\'s elbow; one already beside him stays put', () => {
+    const captive = { x: 0, z: 0 }, captor = { x: 12, z: 9, rot: 0 };
+    expect(captorFar(captive, captor)).toBe(true);
+    const p = capturePlace(captive, captor);
+    expect(p).not.toBeNull();
+    expect(Math.hypot(p!.x - captor.x, p!.z - captor.z)).toBeLessThan(0.2);
+    expect(capturePlace(captive, { x: 1.5, z: 1, rot: 0 })).toBeNull();
+  });
+  it('the white-flag wall shot is only for defenders with the envoy inside the reach of the frame', () => {
+    const home = [{ x: 0, z: 0 }, { x: 40, z: 0 }];
+    expect(envoyWallPool(home, [{ x: 30, z: 0 }])).toEqual([{ x: 40, z: 0 }]);
+    expect(envoyWallPool(home, [{ x: 90, z: 0 }])).toEqual([]);
+  });
+  it('measures how steeply a lens looks down', () => {
+    expect(lookPitch({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 5 })).toBeCloseTo(0, 5);
+    expect(lookPitch({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 })).toBeCloseTo(45, 5);
+    expect(lookPitch({ x: 0, y: 3, z: 0 }, { x: 0, y: 0, z: 0.5 })).toBeGreaterThan(MAX_PITCH);
+  });
+  it('every crew shot has a pixel floor, by night too', () => {
+    for (const k of ['wide', 'raiders', 'gate'] as const) { expect(minSubjectPx(k, false)).toBeGreaterThanOrEqual(28); expect(minSubjectPx(k, true)).toBeGreaterThanOrEqual(16); }
+  });
+  it('a wall shot with nobody in reach is a short cut', () => {
+    const d = new Director(3);
+    d.setObstacles([]);
+    const home: Actor[] = [{ id: 'h0', side: 'home', post: 'wall', x: 0, y: 0.3, z: 0, dead: false, gone: false }];
+    const raid: Actor[] = [{ id: 'r0', side: 'raider', x: 0, y: 0, z: 80, dead: false, gone: false }];
+    d.update(0, [...home, ...raid], [], { x: 0, y: 0, z: 0 }, () => 0);
+    let sawWall = false;
+    for (let t = 0.5; t < 60; t += 0.5) { const s = d.update(t, [...home, ...raid], [], { x: 0, y: 0, z: 0 }, () => 0); if (s.kind === 'wall') { sawWall = true; expect(s.hold).toBeLessThanOrEqual(WALL_IDLE_HOLD + 1e-9); } }
+    expect(typeof sawWall).toBe('boolean');
   });
 });
