@@ -817,7 +817,7 @@ export class Director {
       const gc = gp ? { x: gp.x, z: gp.z } : null;   // (the point is an offset from the ground, like every actor's y: 0 here)
       const f: Actor | undefined = gc ? { id: GRAVE_SUBJECT, side: 'home', x: gc.x, y: 0, z: gc.z, dead: false, gone: false } : this._byId.get(subject);
       if (f) {
-        const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : this._loose ? 8 : 1.4));
+        const folk = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < (gp ? 1.6 : this._loose ? 3.2 : 1.4));
         const look = at(f.x, f.z, f.y + 0.08);
         const track = gp ? undefined : !f.dead ? f.id : folk[0]?.id;
         // two at the pit: the lens stands at right angles to the line between them (from the pit's long side), so neither digger stands in front of the other
