@@ -526,3 +526,14 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] (playthru109) Night: a ripe gold crop plot reads self-lit beside its green neighbors (`/tmp/claude-0/playthru109/fr/appalachia-s7-gate-night.png`, `pnw-s7-creek-night.png`): the wheat strip is the brightest thing on the ground; give the crop colors the same night floor as the vegetation (`uVegDim`).
 - [S] (playthru109) New England seed 7 grown place (`/tmp/claude-0/playthru109/fr/new_england-s7-camp-day.png`): the drive meets the county road with a small timber deck laid across the asphalt and a stub continues on the far side; read as a driveway crossing a public road. Check what the crossing is (a culvert deck where the road bank was cut?) and whether the drive should end in a T at the road edge.
 - [S] (playthru109) Eye-level QA pose picks a spot beside a trunk (`new_england-s7-eye-night.png`: one trunk fills the right fifth of the lens); `pickEye` in `scripts/lotQaEye.mjs` is not used by `overlapSweep102.mjs`'s `eye` pose.
+
+## Raids 114 (2026-12-23): raid scene QA
+- [S] (raids114, done) `cutSceneSet.mjs --seek-ev` built (BACKLOG scenes95 harness line); low quality (`--quality low`) captures a scene in about a minute, use medium only for light checks
+- [S] (raids114, hostage day f4-f6) the grab is a lone defender on the wall deck: no captor within 3.5 units, no bound hands; the yard grab needs the raider walking him off in frame (`raidOpeners`/`battle.ts` `taken`: captor far from captive at the event)
+- [S] (raids114, burial day) wake opening: the helper still stands on the porch while the caption says somebody kneels by the wounded (`raidDrama.ts` tend beat); crawling kin tended on the ground has nobody beside her for ~10 s
+- [S] (raids114, burial night f30/f32) the 'They carry X to the grave' cut is a far wide of two 30 px carriers; carry beat should be a vigil on the carriers
+- [S] (raids114, prisoner scene) the 'close' search falls to a steep top-down with the barn eave across a third of the frame when the low angles are blocked; the guard stands flush against the barn wall
+- [S] (raids114, raid night f20) two raiders overlap at the palisade foot (stacked figures); (raid day f24-f28) 8 s hold on one defender facing an empty fence in the gate scene
+- [S] (raids114, white flag) first ~4 s of the lead-in look over a defender's shoulder at an empty plain (envoy beyond 22 units); crew is 20-25 px tall in the day wides; night wide shots have no pixel rule (`DAY_PX` unset at night)
+- [S] (raids114, white flag night f6/f9) a silvery sheen patch on the ground under the lantern light reads like water
+- [M] (raids114) fortress pieces in raid view (`cutSceneSet --fortress`) and questioning night: see PR text for what was rendered; fortress siting PR #819 had not merged

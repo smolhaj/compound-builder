@@ -668,7 +668,7 @@ export class Director {
       // a grab: the one taken is the picture (the captor beside him), not whatever the wall was showing
       else if (e.kind === 'taken') { const u = byId.get(e.unit); if (u && !u.dead && !u.gone) want = { kind: 'close', subject: e.unit, hold: 4.2, force: true, with: [e.by], pair: true }; }
       // a parley called under fire (tribute or passage): the crew at the gate with the compound beyond, not the fence from outside with specks on the deck
-      else if (e.kind === 'parley' && raiders.length && !this.sealed) want = { kind: 'gate', hold: 5 };
+      else if (e.kind === 'parley' && raiders.length && !this.sealed) want = { kind: 'gate', hold: 5, force: true };
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
       else if (e.kind === 'alarm' && !this.shot && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
