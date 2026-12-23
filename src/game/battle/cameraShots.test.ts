@@ -1,6 +1,6 @@
 import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
-import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
+import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, minSubjectPx, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
 import { carBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
 import { VEHICLE_SIZE } from '../props/vehicleGeometry';
 import { YARD_H, yardGeometry, yardWallHeight } from '../../sim/dome/plantYard';
@@ -469,10 +469,12 @@ describe('the daylight lead-in puts the crew in the picture, large, and varies i
     }
   });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
-  it('the night lead-in keeps its own wide (no pixel rule on the crew)', () => {
-    const { out, d } = leadCuts(3, 0, true);
-    expect(d.fallbacks).toBe(0);
-    expect(out.every(c => c.s.minPx === undefined)).toBe(true);
+  it('the night lead-in has a pixel rule of its own, lower than the day one', () => {
+    expect(minSubjectPx('wide', true)).toBeLessThan(minSubjectPx('wide', false));
+    expect(minSubjectPx('wide', true)).toBeGreaterThanOrEqual(16);
+    expect(minSubjectPx('wide', false)).toBeGreaterThanOrEqual(28);
+    const { out } = leadCuts(3, 0, true);
+    for (const c of out) if (c.s.kind === 'wide' || c.s.kind === 'raiders' || c.s.kind === 'gate') expect(c.s.minPx ?? 0, c.s.kind).toBeGreaterThan(0);
   });
 
   it('measures a figure the way the picture draws it', () => {

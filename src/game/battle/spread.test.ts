@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spreadApart, offWall, escapeSolid } from './spread';
+import { spreadApart, offWall, escapeSolid, standApart, clearSpotAround, standsClear } from './spread';
 
 describe('spreadApart', () => {
   it('leaves a free target alone', () => {
@@ -38,5 +38,29 @@ describe('getting out of a wall', () => {
   it('a figure in the open stays; a figure with nothing free in reach stays too', () => {
     expect(escapeSolid(wall, { x: 0.5, z: 0 })).toBeNull();
     expect(escapeSolid(() => true, { x: 0, z: 0 })).toBeNull();
+  });
+});
+
+describe('standApart', () => {
+  it('moves two figures on one spot to opposite sides, and leaves figures a shoulder apart alone', () => {
+    const a = standApart({ x: 1, z: 1 }, { x: 1, z: 1 }, 'r1', 'r2'), b = standApart({ x: 1, z: 1 }, { x: 1, z: 1 }, 'r2', 'r1');
+    expect(Math.hypot(a.x, a.z)).toBeGreaterThan(0);
+    expect(a.x + b.x).toBeCloseTo(0, 9); expect(a.z + b.z).toBeCloseTo(0, 9);
+    expect(standApart({ x: 0, z: 0 }, { x: 0.2, z: 0 }, 'a', 'b')).toEqual({ x: 0, z: 0 });
+    let p = { x: 0, z: 0 }, q = { x: 0.02, z: 0 };
+    for (let i = 0; i < 20; i++) { const s = standApart(p, q, 'a', 'b'), t = standApart(q, p, 'b', 'a'); p = { x: p.x + s.x, z: p.z + s.z }; q = { x: q.x + t.x, z: q.z + t.z }; }
+    expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThanOrEqual(0.085 - 1e-9);
+  });
+});
+
+describe('clearSpotAround', () => {
+  it('keeps the asked-for spot in the open and swings round a wall that would touch the figure\'s back', () => {
+    const wall = (x: number, _z: number) => x > 1.0;   // a barn wall east of x = 1
+    const c = { x: 0.7, z: 0 };
+    const open = clearSpotAround(() => false, c, 0.6, 0.5);
+    expect(open.x).toBeCloseTo(c.x + Math.cos(0.5) * 0.6, 9);
+    const p = clearSpotAround(wall, c, 0.3, 0);   // asked for x = 1.0: in the wall
+    expect(standsClear(wall, p)).toBe(true);
+    expect(p.x).toBeLessThan(1.0 - 0.17);
   });
 });

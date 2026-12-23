@@ -5,7 +5,7 @@
 export interface SpotBox { x0: number; x1: number; z0: number; z1: number }
 export interface Spot { x: number; z: number; /** atan2(dx, dz) from the prisoner toward the questioners. */ face: number }
 
-const MARGIN = 0.28;
+const MARGIN = 0.45;
 const inBox = (b: SpotBox, x: number, z: number, m: number) => x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m;
 
 /** The cast's footprints for a spot: the man, the two standing places, and the line they walk in along. */
