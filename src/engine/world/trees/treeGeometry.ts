@@ -1338,14 +1338,24 @@ export function buildDesertScrub(seed: number, cards = true): THREE.BufferGeomet
  * a dense clump of upright lobes 2–4 m tall, leafy to the ground.
  */
 export function buildWillowClump(seed: number, cards = true): THREE.BufferGeometry {
+  // gfx116: the lowest lobes used to float 0.05 to 0.12 (clump units, x the instance scale of several units) above the origin, so a bank willow hovered a hand over the ground and showed its underside; build once, read the lowest vertex, then build again with every lobe lowered so the clump rests on its origin
+  const first = willowClumpAt(seed, cards, 0);
+  first.computeBoundingBox();
+  const low = first.boundingBox!.min.y;
+  if (low <= 0.002) return first;
+  first.dispose();
+  return willowClumpAt(seed, cards, low - 0.01);
+}
+
+function willowClumpAt(seed: number, cards: boolean, drop: number): THREE.BufferGeometry {
   const rng = makeRng(seed + 6262);
   const lobes: LobeSpec[] = [];
   const n = 5 + Math.floor(rng() * 3);
   for (let i = 0; i < n; i++) {
     const a = rng() * Math.PI * 2, d = rng() * 0.22, h = 0.18 + rng() * 0.32;
-    lobes.push({ c: new THREE.Vector3(Math.cos(a) * d, h, Math.sin(a) * d), r: 0.13 + rng() * 0.08, tint: (rng() - 0.5) * 0.14 });
+    lobes.push({ c: new THREE.Vector3(Math.cos(a) * d, h - drop, Math.sin(a) * d), r: 0.13 + rng() * 0.08, tint: (rng() - 0.5) * 0.14 });
   }
-  const crown = new THREE.Vector3(0, 0.3, 0);
+  const crown = new THREE.Vector3(0, 0.3 - drop, 0);
   const parts = [makeCrownShell(lobes, crown, cards ? 9 : 6, cards ? 6 : 4, seed, 0.3, true, cards ? { shrink: 0.78, squashY: 1.1 } : {})];
   if (cards) {
     const lc = makeLeafCards(lobes, crown, 0.5, 104, 0.068, rng, { under: 0.15 });
