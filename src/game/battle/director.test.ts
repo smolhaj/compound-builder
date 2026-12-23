@@ -180,6 +180,16 @@ describe('the grave and the wake opening', () => {
     expect(Math.hypot(p.eye.x - gx, p.eye.z - gz)).toBeLessThan(3.5);
     expect(Math.hypot(s.look.x - gx, s.look.z - gz)).toBeLessThan(0.1);
   });
+  it('the grave shot stands at right angles to the line between two diggers, so neither hides the other (raids114)', () => {
+    const d = new Director(5); d.setObstacles([]);
+    const folk = crowd();
+    d.update(0, folk, [], house, ground);
+    const s = d.update(6, folk, [{ t: 6, kind: 'grave', x: gx, z: gz, stage: 'fill', secs: 5 }, { t: 6.2, kind: 'beat', role: 'vigil', unit: 'h_d1', with: ['h_d2'] }], house, ground);
+    expect(s.subject).toBe(GRAVE_SUBJECT);
+    const p = poseAt(s, 6), ex = p.eye.x - gx, ez = p.eye.z - gz;
+    // (the diggers stand along x: the eye is off that line by at least 45 degrees)
+    expect(Math.abs(ez)).toBeGreaterThan(Math.abs(ex));
+  });
   it('on raised ground the grave shot looks at the ground there (not at twice its height)', () => {
     const hill = (x: number, z: number) => 2 + 0.1 * x + 0.05 * z;
     const d = new Director(5); d.setObstacles([]);
@@ -198,6 +208,20 @@ describe('the grave and the wake opening', () => {
     let later: string | undefined;
     for (let t = 12; t < 30; t += 0.5) later = d.update(t, folk, [], house, ground).subject;
     expect(later).not.toBe(GRAVE_SUBJECT);
+  });
+  it('while the mourners are still walking in, the rotation shows the fallen and the people coming, never the raiders or the house wall (raids114)', () => {
+    const d = new Director(2); d.setObstacles([]);
+    const far: Actor[] = [
+      { id: 'h_dead', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: true, gone: false },
+      { id: 'h_m', side: 'home', post: 'open', x: 5, y: 0, z: 5, dead: false, gone: false },
+      { id: 'r_down', side: 'raider', x: 0, y: 0, z: 18, dead: false, gone: false },
+    ];
+    d.update(0, far, [], house, ground);
+    d.update(1, far, [{ t: 1, kind: 'beat', role: 'vigil', unit: 'h_dead', with: ['h_m'] }], house, ground);
+    for (let t = 2; t < 18; t += 0.5) {
+      const s = d.update(t, far, [], house, ground);
+      expect(['raiders', 'house', 'gate'], `t ${t}`).not.toContain(s.kind);
+    }
   });
   it('the wake opens on the yard until a mourner is beside the fallen; then the vigil cuts in', () => {
     const d = new Director(2); d.setObstacles([]);
@@ -325,5 +349,37 @@ describe('a shot shows the action (playthru82: the assault frame was trunks and 
   });
   it('an establishing shot is exempt (it is about the place)', () => {
     expect(shotProblems(shot({ kind: 'establish', look: { x: 8, y: 0.3, z: 0 } }), { boxes: [], ground, actors }).some(p => /nearest figure/.test(p))).toBe(false);
+  });
+});
+
+describe('a grab (raids114: the lens was on the wall while the hostage was taken in the yard)', () => {
+  it('cuts to the captive with the captor beside him and holds it', () => {
+    const d = new Director(4); d.setObstacles([]);
+    const folk: Actor[] = [
+      { id: 'h_wall', side: 'home', post: 'wall', x: -3, y: 0.9, z: 6, dead: false, gone: false },
+      { id: 'h_cap', side: 'home', post: 'open', x: 1, y: 0, z: 3, dead: false, gone: false },
+      { id: 'r_by', side: 'raider', x: 1.6, y: 0, z: 3.4, dead: false, gone: false },
+    ];
+    d.update(0, folk, [{ t: 0, kind: 'alarm', what: 'watch' }], house, ground);
+    const s = d.update(9, folk, [{ t: 9, kind: 'taken', unit: 'h_cap', by: 'r_by' }, { t: 9.01, kind: 'hostage', unit: 'h_cap', by: 'r_by' }], house, ground);
+    expect(s.kind).toBe('close'); expect(s.subject).toBe('h_cap'); expect(s.subjects).toEqual(expect.arrayContaining(['h_cap', 'r_by']));
+    expect(d.update(10, folk, [{ t: 10, kind: 'say', text: 'x', who: 'h_wall' }], house, ground).subject).toBe('h_cap');
+  });
+});
+
+describe('the white-flag scene wall shot (raids114)', () => {
+  it('shows the man at the gate as well as the defender whose shoulder it is over', () => {
+    const d = new Director(3); d.setObstacles([]); d.envoy = true;
+    const folk: Actor[] = [
+      { id: 'h_w', side: 'home', post: 'wall', x: 0, y: 0.9, z: 4, dead: false, gone: false },
+      { id: 'r0', side: 'raider', x: 1, y: 0, z: 11, dead: false, gone: false },
+      { id: 'r1', side: 'raider', x: 3, y: 0, z: 22, dead: false, gone: false },
+    ];
+    let seen = 0;
+    for (let t = 0; t < 120; t += 0.5) {
+      const s = d.update(t, folk, [], house, ground);
+      if (s.kind === 'wall') { seen++; expect(s.subjects).toEqual(expect.arrayContaining(['h_w', 'r0'])); }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
