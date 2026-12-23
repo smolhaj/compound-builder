@@ -83,7 +83,7 @@ export const UTILITY: Record<string, UtilityDef> = {
   reservoir: { store: 400_000, filtered: true },
   generator_shed: { genKw: 7 },
   septic: { septic: true },
-  /** Turbine house on the creek bank: up to 3 kW round the clock (sim/renewables.ts). */
+  /** Turbine house on the creek bank: up to 3 kW around the clock (sim/renewables.ts). */
   micro_hydro: { renew: 'hydro' },
   /** 5 kW small wind turbine on an 18 m tower. */
   wind_turbine: { renew: 'wind' },

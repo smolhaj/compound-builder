@@ -10,7 +10,7 @@
  *            pear 3, apple a day after), for 8-10 days. A hard frost (28 °F or colder: the last one falls about 11 days
  *            before the median, give or take 9, seeded per game and year) takes the share of the blossom that is open:
  *            the early bloomers lose most, the apple least. A plot in a cold-air pocket (sim/terrain.ts: the ground is
- *            lower than the land round it, so cold air drains in and pools) is hit 9 days later in the season, a plot on
+ *            lower than the land around it, so cold air drains in and pools) is hit 9 days later in the season, a plot on
  *            a slope that drains the cold air away 4 days earlier. The region's own altitude and pocket (sim/climate.ts)
  *            move the median itself.
  *  Fruit     it ripens a fixed time after bloom (cherry 62 days, plum 118, pear 128, apple 140) and is picked over 3 to 9
@@ -119,7 +119,7 @@ const NEUTRAL: PlotSite = { pocket: false, drained: false, shift: 0 };
 const siteCache = new Map<string, PlotSite>();
 
 /**
- * Cold air runs downhill and pools: a plot lower than the land round it (8 units ≈ 50 m out) on near-level ground is a
+ * Cold air runs downhill and pools: a plot lower than the land around it (8 units ≈ 50 m out) on near-level ground is a
  * frost pocket (the same test as the Terrain overlay's white cells); a plot on a slope that lets it drain away is spared.
  */
 export function plotSite(s: GameState, st: Pick<Structure, 'x' | 'z'> & { kind?: string }): PlotSite {

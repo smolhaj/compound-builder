@@ -136,7 +136,7 @@ export const NEIGHBOR_BLURB: Record<NeighborKind, string> = {
   loner: 'Keeps to himself up the gully. Fixes anything with an engine.',
 };
 
-/** 4–6 households round the place (user), deterministic per seed. */
+/** 4–6 households around the place (user), deterministic per seed. */
 export function generateNeighbors(seed: number): Neighbor[] {
   const r = mulberry32(seed * 6151 + 3);
   const n = 4 + Math.floor(r() * 3);
@@ -201,7 +201,7 @@ export function postureOf(s: GameState): Posture {
     wall += len * g;
     look += len * (d.height > 0.35 ? 1 : 0.3) * g;
   }
-  // a ring round the compound, or a closed line round the whole property (gaps, open gates and an unbarred creek let them in)
+  // a ring around the compound, or a closed line around the whole property (gaps, open gates and an unbarred creek let them in)
   // (balance pass) the ring needs ≈ 40 units of wall to close, and how good it is decides the rest: a ring of woven wire holds 50, a steel one 93,
   // so every tier up the chain raises the number (it used to be held / 40, which any 80 units of woven wire already maxed out)
   const ringQuality = wall > 0 ? held / wall : 0;

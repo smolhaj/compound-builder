@@ -101,7 +101,7 @@ export function effectsDay(s: GameState): string[] {
   const out: string[] = [];
   const once = (key: string) => { if (d.done?.includes(key)) return false; (d.done ??= []).push(key); return true; };
   // (ash on the roofs is a daily load clock now: sim/disasters/ashShared.ts structureDamage, sim/ashfall.ts)
-  // the fire front: buildings burn by the fuel round them (trees close in, measured by the world); bunkers and stone don't
+  // the fire front: buildings burn by the fuel around them (trees close in, measured by the world); bunkers and stone don't
   if (d.kind === 'wildfire' && frontDue(s, day) && once('fire_front')) {
     const fuel = d.fuel ?? {};
     const deep = fireDepthOn(s), stance = stanceOf(s) ?? 'go', adults = adultsOf(s).length;   // (Standard: what burns follows the stand taken, sim/fireResponse.ts)

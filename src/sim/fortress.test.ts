@@ -345,7 +345,7 @@ describe('Fortify my ring: the core compound is the default', () => {
     expect(full.wall.lineM).toBeGreaterThan(core.wall.lineM);
   });
 
-  it('puts the ring, the garage and every tower inside a square of the core size round the family', () => {
+  it('puts the ring, the garage and every tower inside a square of the core size around the family', () => {
     const g = game();
     const geoC = centered(g), c = coreRect(g, geoC);
     expect(c.x1 - c.x0).toBe(CORE_SIDE);

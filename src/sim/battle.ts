@@ -409,7 +409,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const ax = Math.cos(ang), az = Math.sin(ang);       // unit vector from the house toward the raiders
   const lx = -az, lz = ax;                            // lateral
   const at = (d: number, lat: number) => ({ x: C.x + ax * d + lx * lat, z: C.z + az * d + lz * lat });
-  // the crew walks the lane's own path (round the cliffs, water and walls the terrain pass found), at the pace of the going (sim/laneWalk.ts)
+  // the crew walks the lane's own path (around the cliffs, water and walls the terrain pass found), at the pace of the going (sim/laneWalk.ts)
   const route = lane && lane.lane.path.length > 1 && !lane.via && !intel ? lane.lane.path : null;
   const pace = lane ? lanePace(lane.lane.hardness, lane.lane.cliff, lane.lane.fords) : 1;
   const onRoute = (rd: number, lat: number) => { const q = routeAt(route!, rd); return { x: q.x - q.dz * lat, z: q.z + q.dx * lat }; };

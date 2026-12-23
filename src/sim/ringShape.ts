@@ -278,7 +278,7 @@ export function outlineCuts(poly: readonly Pt[], boxes: readonly Box[], pad = 0.
 /**
  * A closed outline made to go around the boxes (building footprints, grown by `pad`) it would otherwise run through. Where the outline crosses a box,
  * the stretch inside it is replaced by a walk around the box's edge: a box whose middle is inside the outline is enclosed (the wall bulges out round
- * it), one whose middle is outside is left out (the wall bends in round it). Rings and the ring wall use it so a wall never cuts a house in two.
+ * it), one whose middle is outside is left out (the wall bends in around it). Rings and the ring wall use it so a wall never cuts a house in two.
  * Returns the outline unchanged when it clears every box, or when the result would cross itself. Pure (tested).
  */
 export function avoidRects(poly: readonly Pt[], boxes: readonly Box[], pad = 0.5): Pt[] {
@@ -286,7 +286,7 @@ export function avoidRects(poly: readonly Pt[], boxes: readonly Box[], pad = 0.5
   if (cur.length < 3) return cur;
   const ccwPoly = signedArea(cur) > 0;
   const grown = boxes.map(b => ({ x0: b.x0 - pad, z0: b.z0 - pad, x1: b.x1 + pad, z1: b.z1 + pad }));
-  // (a dense hamlet with boxes that overlap each other can make every pass wind the outline round them again: it grew past 20,000 points and the planner never came back. Past a generous size the outline is given up as it came: `outlineCuts` then tells the caller it still runs through a building.)
+  // (a dense hamlet with boxes that overlap each other can make every pass wind the outline around them again: it grew past 20,000 points and the planner never came back. Past a generous size the outline is given up as it came: `outlineCuts` then tells the caller it still runs through a building.)
   const cap = 60 + 12 * boxes.length;
   for (let pass = 0; pass < 6; pass++) {
     if (cur.length > cap) return poly.map(p => [p[0], p[1]] as Pt);

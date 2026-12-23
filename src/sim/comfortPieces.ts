@@ -2,7 +2,7 @@
  * Buildable comfort (GDS §2.4: "a fire pit, a kids' play area, porches ... raise morale"): three small kit pieces the player
  * places, each lifting the household a little when it stands within a short walk of the home. Pure (tested).
  *
- *   fire_pit    evenings round the fire: the same for everyone; a lit fire after dark is a give-away (`firePitGlow`, read by blackout.ts)
+ *   fire_pit    evenings around the fire: the same for everyone; a lit fire after dark is a give-away (`firePitGlow`, read by blackout.ts)
  *   play_area   swings, a slide and a sandbox: the children most, the grown-ups a little for watching them
  *   porch       a roofed deck on the house (it must stand against a finished home): the same for everyone
  *

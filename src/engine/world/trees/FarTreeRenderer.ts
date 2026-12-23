@@ -200,7 +200,7 @@ export class FarTreeRenderer {
       if (o.kind === 'mountain' && h > 120 && hash(z * 1.3, x) < 0.7) return 'fir';
       if (o.kind === 'mountain' && h < 20 && wetK > 0.2) return 'broad';
       if (o.kind === 'coast' && wetK > 0.2) return hash(x, z) < 0.7 ? 'broad' : 'liveoak';
-      // cottonwoods on the desert washes and the plains creeks; tamarack / cedar round the north-woods lakes
+      // cottonwoods on the desert washes and the plains creeks; tamarack / cedar around the north-woods lakes
       if ((o.kind === 'desert' || o.kind === 'plains') && wetK > 0.2) return 'broad';
       // bald cypress along the Hill Country rivers
       if (o.kind === 'hill_country' && wetK > 0.3) return hash(x, z) < 0.6 ? 'cypress' : 'broad';

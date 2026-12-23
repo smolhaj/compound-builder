@@ -91,7 +91,7 @@ describe('a guard on the wall watch climbs to the deck', () => {
     expect(planDeckRoute({ layout: bare, deckTop: top, from: { x: 12, z: 12, onDeck: false }, goal: { x: 0, z: 0, node: 0 }, groundVia: straight })).toBeNull();
   });
 
-  it('a ground route to the foot is kept (round the obstacles the paths know)', () => {
+  it('a ground route to the foot is kept (around the obstacles the paths know)', () => {
     const l = lay(), goal = l.goalNodes[10], gn = l.nodes[goal];
     const via = (fx: number, fz: number): Wp[] => [[fx + 1, fz + 1]];
     const r = planDeckRoute({ layout: l, deckTop: top, from: { x: 12, z: 12, onDeck: false }, goal: { x: gn.x, z: gn.z, node: goal }, groundVia: via })!;

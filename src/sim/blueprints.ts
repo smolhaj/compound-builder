@@ -763,7 +763,7 @@ export const MARINA_BLUEPRINT: Blueprint = bp('marina', [
 ]);
 
 // ── Cabin village, helipad, tower pod, stilted house (sim/outposts.ts) ──
-/** Six sleeping cabins round a green: pier footings, frames, tin roofs, doors and windows facing in. About $27,000 and 670 person-hours. */
+/** Six sleeping cabins around a green: pier footings, frames, tin roofs, doors and windows facing in. About $27,000 and 670 person-hours. */
 export const CABIN_VILLAGE_BLUEPRINT: Blueprint = bp('cabin_village', [
   ['site', 'Lay out the ring: the green, the fire circle and six cabin pads', 12, {}],
   ['foundation', 'Pour the pier footings for six cabins and dig the paths', 120, { concrete: 6, fieldstone: 4 }],

@@ -16,7 +16,7 @@ const compoundWall = (g: GameState, finished = true) => {
 };
 const goal = (g: GameState, id: string) => midGoals(g).goals.find(x => x.id === id)!;
 
-describe('mid_ring: a closed ring round the homes counts', () => {
+describe('mid_ring: a closed ring around the homes counts', () => {
   it('no wall: not done', () => { const g = game(); home(g); expect(goal(g, 'mid_ring').status).not.toBe('done'); });
   it('the bot case: a compound-only wall (property line still open) satisfies it', () => {
     const g = game(); home(g); compoundWall(g);

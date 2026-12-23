@@ -107,7 +107,7 @@ export interface DigDefense {
   ditch: boolean;
 }
 
-/** Length of wall the family has round the yards and the line, in metres. */
+/** Length of wall the family has around the yards and the line, in metres. */
 export function wallMetres(s: GameState): number {
   let m = 0;
   for (const r of s.perimeter) if (runFinished(r) && PERIMETER[r.kind].blocks.people >= 0.5 && PERIMETER[r.kind].height > 0 && !PERIMETER[r.kind].walkway) m += wallLength(r) * 6;

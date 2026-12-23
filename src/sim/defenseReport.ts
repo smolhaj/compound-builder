@@ -107,7 +107,7 @@ export function defenseReport(s: GameState, drive?: readonly Pt[]): DefenseRepor
   const walls: Check[] = [
     chk('line', 'Property line', line.openShare === 0, line.openShare === 0 ? `closed all the way around (${Math.round(line.barrier)}% strength)` : `still open along ${Math.round(line.openShare * 100)}% of it, so they can walk straight in`, line.openShare < 0.15),
   ];
-  if (s.site.creek) walls.push(chk('creek', 'Creek barred where it crosses the line', line.creekOpen === 0, line.creekOpen === 0 ? 'steel bars at both crossings' : `${line.creekOpen} crossing${line.creekOpen > 1 ? 's' : ''} open: the creek is the way round every wall and gate`));
+  if (s.site.creek) walls.push(chk('creek', 'Creek barred where it crosses the line', line.creekOpen === 0, line.creekOpen === 0 ? 'steel bars at both crossings' : `${line.creekOpen} crossing${line.creekOpen > 1 ? 's' : ''} open: the creek is the way around every wall and gate`));
   // bears, cougars, wolves and coyotes: kept out only by a line that holds them (solid fence, chain link, wrought iron, steel, container, palisade), gates shut, creek barred
   { const pl = predatorLine(s); walls.push(chk('predators', 'Keeps predators out', pl.ok, pl.detail, predatorSpecies(s).length > 0 && line.openShare < 0.15)); }
   { const rg = roadGateStatus(s, drive);

@@ -19,7 +19,7 @@ import type { SiteQuery } from '../game/buildkit/kit';
 
 const REGIONS: RegionId[] = ['mountain_west', 'plains', 'appalachia', 'new_england', 'desert'];
 
-/** A game on a listed lot with what came with the land placed round the camp (as the world does), and pools of water in the way. */
+/** A game on a listed lot with what came with the land placed around the camp (as the world does), and pools of water in the way. */
 function lotGame(seed: number, region: RegionId, k: number, pools: number) {
   const site = listings(seed, region, undefined as never, 6, 2_000_000)[k];
   const g = newGame(seed, 105, 2027, { site, grid: false });

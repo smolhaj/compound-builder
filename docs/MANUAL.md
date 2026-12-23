@@ -370,7 +370,7 @@ The buildings that make and store water and power:
 | Reservoir | stores 106,000 gal (filter it) |
 | Generator shed | 7 kW generator |
 | Septic system | lets the toilets flush |
-| Micro-hydro plant (3 kW) | falling water, up to 3 kW round the clock |
+| Micro-hydro plant (3 kW) | falling water, up to 3 kW around the clock |
 | Wind turbine (5 kW) | wind, up to 5 kW |
 <!-- /gen:utility-buildings -->
 
@@ -448,7 +448,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 | Outside | O | People & world | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
 | Defense | D | Protect | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
 | Years | Y | Records | The family chronicle, season by season | Family, Eras & milestones, Album, Chronicle |
-| Board | N | Records | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What’s different, Radio, Log |
+| Board | N | Records | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What's different, Radio, Log |
 | Log | G | Records | The latest events on the place (the Board, Log page) | none |
 | Field Guide | I | no button | The player manual: searchable, generated from the game's own data | none |
 <!-- /gen:drawers -->
@@ -497,7 +497,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Defense**
 
 - Score: How hard the place is to take, and how early you would know
-- Staff & reputation: Guards, armed response, the road’s read of you, light discipline
+- Staff & reputation: Guards, armed response, the road's read of you, light discipline
 - Walls & towers: The property line, upgrades, wall tops, gates, towers, floodlights
 - Ground: Terrain, tunnels, digging, the way in, linked yards
 - Houses: Hardening and cover for each house
@@ -521,7 +521,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Board**
 
 - Status: The vitals, days with no resupply, the wave, threats, what waits on you
-- What’s different: Today’s true changes since the hit
+- What's different: Today's true changes since the hit
 - Radio: What you heard, whether it checked out, who can go and see
 - Log: The latest events on the place
 <!-- /gen:drawer-pages -->
@@ -1289,7 +1289,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
 | --- | --- | --- | --- | --- |
-| Fire pit | $2,035 | $3,035 | 2 work days | Evenings round a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out. |
+| Fire pit | $2,035 | $3,035 | 2 work days | Evenings around a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out. |
 | Play area | $6,925 | $10,325 | 7 work days | Somewhere for the children, and a little ease for the grown-ups watching: a fenced yard with swings, a slide and a sandbox, 30 × 30 ft. A second adds little. |
 | Porch | $8,775 | $12,375 | 8 work days | A roofed deck on the front of a house, 30 × 20 ft, with a rail, steps, a bench and a rocking chair: mornings and evenings out of the weather lift everyone. |
 
@@ -2302,7 +2302,7 @@ A household decision more than a fight. The card warns when the food would not s
 | Take them in | They join the family: more hands, more mouths. |
 | A month's trial | They camp outside the wall for a month and work for their keep, fed from your supplies. You'll see what they're made of. |
 | Turn them away | The gate stays shut. |
-| Build them a place first | Not a couch in the hall: tell them to wait until there is a house of their own for them. Beds in a guest house, a cottage or Mom’s house end the wait; if the hit comes first, they come anyway. |
+| Build them a place first | Not a couch in the hall: tell them to wait until there is a house of their own for them. Beds in a guest house, a cottage or Mom's house end the wait; if the hit comes first, they come anyway. |
 
 ### A break-in at night
 
@@ -2554,7 +2554,7 @@ On Standard, the first time someone's health would reach zero from hunger, thirs
 
 ## Neighbors and trade
 
-Four to six named households live round the place. Open **Outside**, then **Neighbors**, and click a household to see what it has to spare, what it wants and what stands between you.
+Four to six named households live around the place. Open **Outside**, then **Neighbors**, and click a household to see what it has to spare, what it wants and what stands between you.
 
 ### Swap days
 
@@ -2690,7 +2690,7 @@ On Standard the insurer's check no longer arrives the morning after. A chain of 
 
 ## Flood: what to do before the water
 
-On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
+On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring around the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
 
 ## Ice storm and long blackout: what to do before
 

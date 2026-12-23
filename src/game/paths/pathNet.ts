@@ -75,7 +75,7 @@ export interface PathNetwork {
 }
 
 export interface NetWorld {
-  /** Something is in the way (padded: the path keeps off the walls, out of the water, round the trunks). */
+  /** Something is in the way (padded: the path keeps off the walls, out of the water, around the trunks). */
   blocked: (x: number, z: number) => boolean;
   /** Extra cost of walking here (slopes, rough ground); 1 = easy. */
   cost?: (x: number, z: number) => number;

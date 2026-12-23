@@ -149,7 +149,7 @@ export function slumpDay(s: GameState, rain: boolean): string[] {
   return out;
 }
 
-/** Seconds a raid spends getting over the tall retaining walls round the place (0 with none): a few seconds each, at most two count. */
+/** Seconds a raid spends getting over the tall retaining walls around the place (0 with none): a few seconds each, at most two count. */
 export function wallHoldSeconds(s: GameState): number {
   let n = 0;
   for (const { w } of walls(s)) if (w.state === 'standing' && w.tall) n++;

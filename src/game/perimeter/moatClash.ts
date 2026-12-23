@@ -37,5 +37,5 @@ export function moatStructureClash(structures: readonly Pick<Structure, 'id' | '
 /** The refusal text for the tool, or null. */
 export function moatClashProblem(structures: readonly Pick<Structure, 'id' | 'kind' | 'x' | 'z' | 'rot'>[], pts: readonly Pt[]): string | null {
   const c = moatStructureClash(structures, pts);
-  return c ? `the moat would flood the ${c.name.toLowerCase()}: run the line round it (about ${Math.round(MOAT_BANK * 20)} ft clear)` : null;
+  return c ? `the moat would flood the ${c.name.toLowerCase()}: run the line around it (about ${Math.round(MOAT_BANK * 20)} ft clear)` : null;
 }

@@ -85,7 +85,7 @@ export interface RingSpec {
   /** The gate: its middle on the wall, and the unit vector inward. */
   gate: { at: Pt; inward: Pt };
   kind: PerimeterKind;
-  /** Mean ground height round the ring (units). */
+  /** Mean ground height around the ring (units). */
   level: number;
   towers: Array<{ kind: TowerKind; x: number; z: number }>;
   /** Creek bars across the creek where it crosses this ring (a ring that overlaps the creek is barred automatically). */
@@ -247,7 +247,7 @@ function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt
   }
   const out: Pt[] = [], ref: Pt[] = [gate, ...taken];
   const half = TOWERS.watchtower_wood.cells * 0.5 / 2 + 0.3;   // (the footprint the sites above were pushed in by)
-  /** A tower keeps out of the camp, its chore yard and the stock that graze round it (the camp's tents, woodpile and herd stand within about 2.3 u). */
+  /** A tower keeps out of the camp, its chore yard and the stock that graze around it (the camp's tents, woodpile and herd stand within about 2.3 u). */
   const pass = (p: Pt): boolean => region.contains(p[0], p[1]) && region.contains(p[0] + 0.9, p[1]) && region.contains(p[0] - 0.9, p[1]) && region.contains(p[0], p[1] + 0.9) && region.contains(p[0], p[1] - 0.9) && reserved.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > RESERVE_CLEAR) && (!camp || Math.hypot(p[0] - camp[0], p[1] - camp[1]) > CAMP_CLEAR) && Math.hypot(p[0] - gate[0], p[1] - gate[1]) > 3 && avoid.every(a => Math.hypot(p[0] - a[0], p[1] - a[1]) > 2.4)
     && taken.every(t => Math.hypot(p[0] - t[0], p[1] - t[1]) > 1.6)
     && !stands.some(b => p[0] + half > b.x0 && p[0] - half < b.x1 && p[1] + half > b.z0 && p[1] - half < b.z1)
@@ -259,7 +259,7 @@ function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt
     pool.forEach((p, i) => { const d = ref.concat(out).reduce((a, q) => Math.min(a, Math.hypot(q[0] - p[0], q[1] - p[1])), Infinity); if (d > bd) { bd = d; best = i; } });
     const [pick] = pool.splice(best, 1);
     if (fits && !fits(pick[0], pick[1], [...taken.map(t => [t[0], t[1]] as Pt), ...out])) {
-      // a site the ground refuses: its neighbors (a ring of points 0.5 to 1.6 u round it) join the pool once, so a good spot beside a bad one is not lost
+      // a site the ground refuses: its neighbors (a ring of points 0.5 to 1.6 u around it) join the pool once, so a good spot beside a bad one is not lost
       const key = pick[0].toFixed(1) + ',' + pick[1].toFixed(1);
       if (!nudged.has(key)) { nudged.add(key); for (const r of [0.5, 1, 1.6]) for (let a = 0; a < 8; a++) { const q: Pt = [pick[0] + Math.cos(a * Math.PI / 4) * r, pick[1] + Math.sin(a * Math.PI / 4) * r]; if (pass(q) && !pool.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.3)) { pool.push(q); nudged.add(q[0].toFixed(1) + ',' + q[1].toFixed(1)); } } }
       continue;
@@ -279,12 +279,12 @@ export function planRings(s: GameState, outer: readonly Pt[], outerGate: Pt | nu
   const ground = geo.ground ?? groundOf(s)?.h;
   const center = centroid(outer);
   const made = ringPolygons(outer, options.count, ground, center);
-  // an inner wall bends round a building that stands where it would run (the house is inside the ring, or outside it, never cut in two)
+  // an inner wall bends around a building that stands where it would run (the house is inside the ring, or outside it, never cut in two)
   const stands = buildingRects(s, { domes: true });
   let polys = made.polys.map(p => (stands.length ? avoidRects(p, stands) : p));
   const contour = made.contour;
   // too small a compound for this many rings, or a tangled outline: fewer rings, and say so
-  // (a ring that still runs through a building after it was bent round the others is no ring: a hamlet too dense for it gets fewer)
+  // (a ring that still runs through a building after it was bent around the others is no ring: a hamlet too dense for it gets fewer)
   const ok = (p: Pt[]) => !selfIntersects(p) && polygonArea(p) > 6 && !outlineCuts(p, stands);
   const good = polys.filter(ok);
   if (good.length < options.count - 1) { notes.push(`The compound has room for ${good.length + 1} ring${good.length ? 's' : ''}, not ${options.count}.`); polys = good; }
@@ -349,7 +349,7 @@ export function ringsAround(s: GameState, p: Pt): PerimeterRun[] {
   return rings;
 }
 
-/** Number of nested finished rings round the family's home: the property line counts when it is closed. */
+/** Number of nested finished rings around the family's home: the property line counts when it is closed. */
 export function ringCount(s: GameState): number {
   const homes = s.structures.filter(st => isHome(st.kind) && isFinished(st));
   const at: Pt = homes.length ? [homes.reduce((a, st) => a + st.x, 0) / homes.length, homes.reduce((a, st) => a + st.z, 0) / homes.length] : [(s.site.home.x0 + s.site.home.x1) / 2, (s.site.home.z0 + s.site.home.z1) / 2];

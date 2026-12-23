@@ -11,7 +11,7 @@ describe('dome interior plan', () => {
     expect(p.crates.length).toBe(3); expect(p.signs.length).toBe(3);
     expect(p.plaza).not.toBeNull(); expect(p.planters.length).toBeGreaterThan(0); expect(p.lamps.length).toBeGreaterThanOrEqual(3);
   });
-  it('houses get a pool of light round them, and a ring path runs round the middle', () => {
+  it('houses get a pool of light around them, and a ring path runs around the middle', () => {
     const p = interiorPlan('glass', R, angles, [{ x: 1, z: 1, hx: 0.5, hz: 0.4, home: true }, { x: -2, z: 1, hx: 0.5, hz: 0.4 }]);
     expect(p.glows.length).toBe(1);
     expect(p.segs.filter(s => Math.abs(Math.hypot(s.x, s.z) - R * 0.6) < 0.05).length).toBeGreaterThan(20);

@@ -1,6 +1,6 @@
 /**
  * Neighbors with lives (decided with the user: "all of these",
- * docs/DECISIONS.md). The households round the place (encounters.Neighbor)
+ * docs/DECISIONS.md). The households around the place (encounters.Neighbor)
  * age, fall sick and die; get raided, burn, leave, or ask to come and live
  * with the family; refugees settle on the empty ground. The family hears of
  * it the way people did: shooting in the night, smoke on the horizon, the

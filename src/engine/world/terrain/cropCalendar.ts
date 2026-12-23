@@ -40,7 +40,7 @@ import type { RegionKind } from './regionalLandscape';
 
 /** Linear-ish diffuse color as used by the terrain shader (0–1 per channel). */
 export type Rgb = [number, number, number];
-/** [day of year, color] key; the calendar wraps round the new year. */
+/** [day of year, color] key; the calendar wraps around the new year. */
 export type CropKey = [number, Rgb];
 
 export type CropId =
@@ -175,7 +175,7 @@ export function cropTexture(id: CropId): number {
 /** Number of crop slots the shader takes. */
 export const CROP_SLOTS = 6;
 
-/** Color of one crop on a day of the year (linear interpolation, wrapping round the new year). */
+/** Color of one crop on a day of the year (linear interpolation, wrapping around the new year). */
 export function cropColor(keys: ReadonlyArray<CropKey>, doy: number): Rgb {
   const d = ((doy - 1) % 365 + 365) % 365 + 1;
   const n = keys.length;

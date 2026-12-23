@@ -51,11 +51,11 @@ export function fogSeason(doy: number): 0 | 1 | 2 | 3 {
   return 3;
 }
 
-/** The place's own shape: the camp's height over the valley floor (the lowest ground the land shows: the lot's, or the water and lowland round it) and under the ridges (m), and whether it is mountain country at all. */
+/** The place's own shape: the camp's height over the valley floor (the lowest ground the land shows: the lot's, or the water and lowland around it) and under the ridges (m), and whether it is mountain country at all. */
 export interface FogPlace {
   /** Meters the camp stands above the lowest ground of the land. */
   campAboveFloorM: number;
-  /** Meters the ridges round the camp stand above it. */
+  /** Meters the ridges around the camp stand above it. */
   ridgeAboveCampM: number;
   /** Mountain country: the valleys hold fog banks. Flat country fogs in a ground layer instead. */
   mountain: boolean;

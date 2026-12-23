@@ -48,7 +48,7 @@ describe('the network', () => {
     return { g, n: planNetwork(g, { camp: { x: 36, z: 36 }, yard: { x: 62, z: 40 }, ...ex }, world(g, wall), newNetCache()) };
   };
 
-  it('routes every walk door to door, round the buildings, and the routes merge into shared trails', () => {
+  it('routes every walk door to door, around the buildings, and the routes merge into shared trails', () => {
     const { g, n } = net(400);
     expect(n.edges.length).toBeGreaterThanOrEqual(8);
     for (const e of n.edges) {
@@ -187,7 +187,7 @@ describe('underfoot and on the way', () => {
     expect(idx(2, 2)).toBeNull();
   });
 
-  it('a walker is sent along the paths, round a wall rather than through it; or straight when the paths are no help', () => {
+  it('a walker is sent along the paths, around a wall rather than through it; or straight when the paths are no help', () => {
     const g = place(1200);
     const wall = (x: number, z: number) => Math.abs(x - 47) < 0.25 && z > 30 && z < 56 && !(z > 33 && z < 35);
     const w = world(g, wall);
@@ -221,7 +221,7 @@ describe('the self-sufficient interior and the family on the paths', () => {
     expect(roles).toMatchObject({ gh: 'greenhouse', og: 'orchard', sf: 'power', bb: 'power', pd: 'bank', rv: 'bank', sb: 'barn', ey: 'work', gu: 'guest', mh: 'guest' });
   });
 
-  it('walks to the greenhouse, the sheep barn, both houses and the water banks, to their doors and round every new structure', () => {
+  it('walks to the greenhouse, the sheep barn, both houses and the water banks, to their doors and around every new structure', () => {
     const g = full(), n = planned(g);
     for (const id of ['gh', 'sb', 'gu', 'mh', 'pd', 'rv', 'ey']) {
       const e = n.edges.find(x => x.a === id || x.b === id);

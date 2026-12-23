@@ -63,7 +63,7 @@ describe('the cutscene camera operator', () => {
   });
 
   describe('the establishing shot of a walled compound', () => {
-    // a square wall ring of half-width 9 round the house with a gap (the gate) toward +z, two towers, and forest outside
+    // a square wall ring of half-width 9 around the house with a gap (the gate) toward +z, two towers, and forest outside
     const ring = (): Box[] => {
       const out: Box[] = [];
       for (let t = -9; t <= 9; t += 1) {
