@@ -1559,7 +1559,7 @@ export class HomesteadWorld {
         const sr = mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
         for (const t of sageSatellites(ss, sr)) {
           const qx = px + t.dx, qz = pz + t.dz, qh = this.parcel.natural(qx, qz);
-          if (qh.forest > 0.25 || qh.h < creekYNear(creek, qx, qz) + 0.05 || creekDist(creek, qx, qz) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5)) continue;
+          if (qh.forest > 0.25 || qh.h < creekYNear(creek, qx, qz) + 0.05 || creekDist(creek, qx, qz) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5) || this.terrain.coverAt(qx, qz).field > 0.3) continue;
           sage.push({ x: qx, y: this.groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
         }
       }

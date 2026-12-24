@@ -16,6 +16,7 @@ describe('the farmland round the place', () => {
     expect(nearFarmland(c, 90, 30, 0)).toBe(1); expect(nearFarmland(c, -10, 30, 0)).toBe(1);
     expect(nearFarmland(c, 30, 30, 0)).toBe(0); expect(nearFarmland(c, c.county.x(30), 30, 0)).toBe(0);
     expect(nearFarmland(c, 30, c.county.side!.z(30), 0)).toBe(0);
+    expect(nearFarmland(c, 30, 68.8, 0), 'the strip along the second road').toBe(0);
     expect(nearFarmland(c, 120, 20, 0)).toBe(0); expect(nearFarmland(c, 90, 30, 0.8)).toBe(0);
     expect(nearFarmland({ ...c, owned: [{ x0: 0, z0: -67, x1: 67, z1: 0 }] }, 30, -30, 0)).toBe(0); expect(nearFarmland(c, 30, -30, 0)).toBe(1);
     expect(nearFarmland(c, 90 + 600, 30, 0)).toBe(0);

@@ -36,7 +36,12 @@ export function nearFarmland(c: FarmCtx, x: number, z: number, forest: number): 
   // (the lot lines run to the road: nothing is sown on the verge)
   if (Math.abs(rx) < 1.7 && !pastRoadEnd(c.county, z, 3)) return 0;
   if (rx < 0 && x > c.home.x1 - 1 && z > c.home.z0 - 1.4 && z < c.home.z1 + 1.4) return 0;   // (nor on the strip between the place and the road)
-  if (sideRoadDist(c.county.side, x, z) < 1.6) return 0;
+  const sd = c.county.side;
+  if (sideRoadDist(sd, x, z) < 1.6) return 0;
+  if (sd && !c.county.end && x > c.home.x0 - 1.4 && x < c.home.x1 + 4) {   // (nor on the strip between a corner lot and its second road)
+    const zs = sd.z(x), edge = zs < c.home.z0 ? c.home.z0 : c.home.z1;
+    if (Math.abs(zs - edge) < 8 && (z - zs) * (z - edge) <= 0) return 0;
+  }
   if (p.hasStream && p.creekHome && creekDist(p.creek, x, z) < 5 && creekU(p.creek, x, z) < PARCEL_SIZE / 2 + 80) return 0;   // (past there the water has sunk away: HomesteadWorld._water)
   if (p.pondOff(x, z) < 1.5) return 0;
   let f = k[0] * (1 - sst(0.18, 0.4, forest)) * (1 - sst(FAR0, FAR1, out));
