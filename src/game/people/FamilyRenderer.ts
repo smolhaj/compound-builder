@@ -126,7 +126,7 @@ export class FamilyRenderer {
         n++;
         return;
       }
-      // walk toward the goal, along the paths when they lead there (round the walls, not through them), through a tunnel when the goal is on the other side of the rock
+      // walk toward the goal, along the paths when they lead there (around the walls, not through them), through a tunnel when the goal is on the other side of the rock
       // (a goal that changes inside a tunnel is followed once they are out of it)
       if (isStop(a.via[0])) { a.retry -= dt; if (a.retry <= 0) { a.viaFor = null; a.retry = 3; } }       // (held at a fallen tunnel: look again for the way every few seconds)
       // the wall-top deck: a guard on the wall watch climbs the stair to it, walks its bays and comes down by a stair (a deck with no stair is not used)

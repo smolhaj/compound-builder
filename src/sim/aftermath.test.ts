@@ -50,7 +50,7 @@ describe('after the shooting', () => {
     expect(c.gate.humanity).toBeGreaterThan(b.gate.humanity);
   });
 
-  it('prisoners eat, may talk, may slip away; one who comes round can join the family', () => {
+  it('prisoners eat, may talk, may slip away; one who comes around can join the family', () => {
     let talked = 0, escaped = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const g = after(seed); g.gate.humanity = 80; leaveAftermath(g, 2, 0); resolveAftermath(g, 'hold');

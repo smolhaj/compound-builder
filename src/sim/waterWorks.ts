@@ -11,6 +11,7 @@
  *  Digging     a filled moat floods a tunnel dug within `DITCH_REACH` of it, as a ditch does (sim/tunnelers.ts).
  *  Rule        everything here only adds time or hurt to a crew; a lot with a moat is never easier to raid than the same lot without it.
  */
+import { creekDist, creekOff } from './creekLine';
 import type { GameState } from './state';
 import { runFinished, wallLength, type PerimeterRun, type Pt } from './perimeter';
 import { groundOf } from './terrainState';
@@ -83,7 +84,7 @@ export function moatSource(s: GameState, run: Pick<PerimeterRun, 'pts'>): FeedSo
     const c = g.creek;
     for (let i = 1; i < run.pts.length; i++) {
       const [ax, az] = run.pts[i - 1], [bx, bz] = run.pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1));
-      for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; if (Math.abs(z - c.zAt(x)) - c.halfWidth <= WATER.FEED_REACH) return 'creek'; }
+      for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; if (creekDist(c, x, z) - c.halfWidth <= WATER.FEED_REACH) return 'creek'; }
     }
   }
   const ponds = s.structures.filter(st => st.kind === 'pond' && !st.unplaced && isFinished(st));
@@ -111,7 +112,7 @@ export function bridgeOver(s: GameState, pts: readonly Pt[], moats: readonly Per
   for (const m of moats) if (polyX(m.pts, a, b)) return { over: 'moat', moat: m.id };
   const c = groundOf(s)?.creek;
   if (c) {
-    const side = (p: Pt) => Math.sign(p[1] - c.zAt(p[0]));
+    const side = (p: Pt) => Math.sign(creekOff(c, p[0], p[1]));
     if (side(a) !== side(b) && side(a) !== 0 && side(b) !== 0) return { over: 'creek' };
   }
   return { over: null };
@@ -171,7 +172,7 @@ export function moatFx(s: GameState, c: Pt, ang: number, night: boolean, detecti
   const { m, at } = best;
   // where the line meets the creek the creek itself is the moat: full water, whatever the ditch holds
   const cr = groundOf(s)?.creek;
-  const lvl = cr && Math.abs(at[1] - cr.zAt(at[0])) < cr.halfWidth + 2.5 ? 1 : m.level;
+  const lvl = cr && creekDist(cr, at[0], at[1]) < cr.halfWidth + 2.5 ? 1 : m.level;
   const ice = m.frozen;
   // the ways over it: a bridge (single file, held at its plank gate) or a gap left in the ditch for the drive (a causeway: the walk and the file, no gate)
   const ways: Array<{ at: Pt; hold: number }> = standingBridges(s).filter(b => b.over === 'moat' && b.moat === m.run.id).map(b => ({ at: b.mid, hold: WATER.FUNNEL_S + doorDelay(night, detection) }));

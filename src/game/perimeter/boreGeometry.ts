@@ -192,7 +192,7 @@ export function boreParts(pts: readonly Pt[], ground0: Ground, built: number, fi
     // a concrete cap over it
     const capD = Math.max(0.38, faceDepth + 0.08);
     add('concrete', place(new THREE.BoxGeometry(PW + 0.08, 0.05, capD), 0, PH + 0.025, capD / 2 - 0.04));
-    // voussoirs: rough stones round the arch, proud of the face
+    // voussoirs: rough stones around the arch, proud of the face
     for (let k = 0; k <= 12; k++) {
       const t = Math.PI * k / 12, lat = Math.cos(t) * (ARCH.hw + 0.05), up = ARCH.wall + Math.sin(t) * (ARCH.hw + 0.05);
       add('fieldstone', place(new THREE.BoxGeometry(0.09, 0.1, 0.08).rotateZ(t - Math.PI / 2), lat, up, -0.03 - ((k * 37) % 5) * 0.004));

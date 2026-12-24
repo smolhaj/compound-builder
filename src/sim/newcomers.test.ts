@@ -351,7 +351,7 @@ describe('neighbors', () => {
     expect(homeGoodwill('storm')).toBeGreaterThan(homeGoodwill('warning'));
     expect(homeGoodwill('fire')).toBeGreaterThanOrEqual(16);
   });
-  it('refusing costs the household and the word gets round', () => {
+  it('refusing costs the household and the word gets around', () => {
     const g = afterHit();
     const [a, ...rest] = g.neighbors;
     a.disposition = 40;

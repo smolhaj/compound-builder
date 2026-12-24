@@ -13,7 +13,7 @@ import { foodSlot, Furniture, M, wallRun, sickSlot } from './interior';
 import { buildCabinLayers } from './cabinGeometry';
 import { repairGroup } from '../integrity/integrity';
 import { kitLook, looksVary, followFinish } from './variants';
-import { ACTIVE, box, buildGabled, CUT_H, Parts, showStage, type BuildOpts, type FurnishCtx } from './shell';
+import { ACTIVE, addBeam, addSlab, box, breastHole, stairHole, buildGabled, CUT_H, Parts, showStage, type BuildOpts, type FurnishCtx } from './shell';
 import { dressCozy } from './cozyDress';
 import { cleanFinish } from '../../sim/finishes';
 import { Clutter } from './clutter';
@@ -291,7 +291,7 @@ function field(def: KitPieceDef, seed = 1): THREE.Group {
   const x0 = -LW / 2 + 0.04, x1 = LW / 2 - 0.04, z0 = -LD / 2 + 0.04, z1 = LD / 2 - 0.04, H = 0.3;
   p.layer = 'stakes';
   for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) p.add('trim', box(0.012, 0.09, 0.012, x, -0.02, z));
-  // foundation: the plowed ground, a grass headland round the edge and a lane up the middle
+  // foundation: the plowed ground, a grass headland around the edge and a lane up the middle
   p.layer = 'foundation';
   const hx0 = x0 + 0.12, hx1 = x1 - 0.12, hz0 = z0 + 0.12, hz1 = z1 - 0.32;
   p.add('plowed', box(hx1 - hx0, 0.006, hz1 - hz0, (hx0 + hx1) / 2, -0.002, (hz0 + hz1) / 2));
@@ -378,12 +378,15 @@ function logHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     ceiling: 'pine_panel', corners: 'logs', curtains: 'curtain_red',
   }, (c: FurnishCtx) => {
     const { I, L, left, right, front, back, y0, yE, parts } = c;
+    parts.partTop = yE - 0.027;   // partitions stop under the loft slab
     // bedroom (back right) and bath (middle right)
     c.partition(LH.px, back, LH.px, LH.bathZ, [{ at: (LH.bedZ - back) - 0.3, w: 0.14, sill: 0, h: 0.36 }], 'pine_panel');
     c.partition(LH.px, LH.bedZ, right, LH.bedZ, [], 'pine_panel');
     c.partition(LH.px - 0.01, LH.bathZ, right, LH.bathZ, [{ at: 0.3, w: 0.14, sill: 0, h: 0.36 }], 'pine_panel');
     // living: stone fireplace on the back wall, sofa and chairs facing it, a rug, books
+    const nFp = parts.furniture.length;
     I({ x: -0.4, z: back + 0.06 }, a => Furniture.fireplace(a, c.spec.wallH / M));
+    const fpC = parts.furniture[nFp];
     I({ x: -0.4, z: -0.62 }, a => Furniture.rug(a, 2.6, 2.0), false);
     I({ x: -0.4, z: -0.45, rot: Math.PI }, a => Furniture.sofa(a, 'quilt_blue'));
     I({ x: -0.64, z: -0.8, rot: Math.PI / 2 + 0.4 }, a => Furniture.armchair(a, 'quilt_red'));
@@ -406,7 +409,9 @@ function logHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     I({ x: 0.62, z: front - 0.04, rot: Math.PI }, a => Furniture.shelfUnit(a, 1.0, 1.6, 'food'));
     I({ x: -0.15, z: front - 0.01, rot: Math.PI }, a => Furniture.coatPegs(a, 0.9), false);
     // stairs up to the loft, rising toward the back along the partition
+    const nSt = parts.furniture.length;
     I({ x: 0.06, z: LH.loftZ + 0.3 }, a => Furniture.stairs(a, c.spec.wallH / M, 3.6, 0.85));
+    const stC = parts.furniture[nSt];
     // bedroom
     I({ x: 0.43, z: back + 0.01 + 0.18 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
     I({ x: right - 0.04, z: back + 0.05 }, a => Furniture.nightstand(a));
@@ -418,8 +423,8 @@ function logHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     I({ x: 0.25, z: LH.bedZ + 0.1 }, a => (o.plumbed && o.septic ? Furniture.flushToilet(a) : Furniture.toilet(a)));
     // the loft over the back: floor, beam, rail; bunks and a bed under the roof
     const FW = right - left;
-    parts.add('deck', box(FW, 0.025, LH.loftZ - back, 0, yE - 0.025, (LH.loftZ + back) / 2), 'loft');
-    parts.add('wood_dark', box(FW, 0.04, 0.04, 0, yE - 0.065, LH.loftZ - 0.02), 'loft');
+    addSlab(parts, { x0: left, x1: right, z0: back, z1: LH.loftZ }, yE, 0.025, [...breastHole(fpC), ...stairHole(stC)]);
+    addBeam(parts, left, right, LH.loftZ - 0.02, yE - 0.065, 0.04, 0.04);
     L({ x: -0.32, z: LH.loftZ - 0.01 }, a => Furniture.rail(a, (FW / 2 - 0.12) / M));
     L({ x: 0.45, z: LH.loftZ - 0.01 }, a => Furniture.rail(a, 0.3 / M));
     L({ x: -0.32, z: -0.85 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'));

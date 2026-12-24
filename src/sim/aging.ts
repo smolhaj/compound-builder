@@ -11,6 +11,7 @@
  *
  * Standard difficulty only; Cozy and Hardcore never wear out and never fail. State: optional `GameState.aging` (save v159).
  */
+import { sentenceName } from './kindName';
 import { dayIndex, type GameState, type Structure } from './state';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
@@ -85,7 +86,7 @@ const hash = (seed: number, id: string): number => { let h = seed >>> 0; for (le
 /** The item's own pace: 0.8 to 1.2 of the nominal life, fixed by the seed and its id. */
 export const lifeFactor = (seed: number, id: string): number => 0.8 + 0.4 * mulberry32(hash(seed, id))();
 
-const kindName = (k: string) => k.replace(/_/g, ' ');
+const kindName = sentenceName;
 
 /** The daily chance an item fails (zero below the tired line). */
 export function hazard(wear: number, deferred: number): number {

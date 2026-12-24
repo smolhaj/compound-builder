@@ -122,7 +122,7 @@ describe('raids come by the cheapest way', () => {
     if (Math.abs(z - 33) < 3.5 && x < 33) return Math.max(0, 6 - (d - 12) * 0.2);
     return Math.max(0, 6 - (d - 12) * 2.5);
   } };
-  it('a crew comes round to an easy lane when the road side is cliff; the road side stays the road side on open ground', () => {
+  it('a crew comes around to an easy lane when the road side is cliff; the road side stays the road side on open ground', () => {
     const g = game(); g.site = { ...g.site, home: { x0: 0, z0: 0, x1: 67, z1: 67 } };
     setGroundOverride(fort);
     built(g, 'h', 'timber_cabin', 33, 33);
@@ -220,7 +220,7 @@ import { ParcelTerrain } from '../game/parcel/parcelTerrain';
 describe('the same ground the world draws', () => {
   it('reads the lot profile and home block like HomesteadWorld, so a varied lot is analysed as drawn', () => {
     const g = newGame(11);
-    const pt = new ParcelTerrain(g.seed, { creek: g.site.creek, timber: g.site.timber, region: g.site.region, lot: g.site.lot ?? null, home: g.site.home });
+    const pt = new ParcelTerrain(g.seed, { creek: g.site.creek, timber: g.site.timber, region: g.site.region, lot: g.site.lot ?? null, home: g.site.home, layout: g.site.layout });
     const src = groundOf(g)!;
     for (const [x, z] of [[10, 10], [33, 40], [60, 20]]) expect(src.h(x, z)).toBeCloseTo(pt.natural(x, z).h, 6);
   });

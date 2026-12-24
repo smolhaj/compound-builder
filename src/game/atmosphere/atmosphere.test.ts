@@ -145,7 +145,7 @@ describe('night life', () => {
 });
 
 describe('season cover', () => {
-  it('mud season is the thaw round the last frost, in a cold-winter region', () => {
+  it('mud season is the thaw around the last frost, in a cold-winter region', () => {
     expect(mudSeason(60, 140, 1)).toBe(0);
     expect(mudSeason(135, 140, 1)).toBe(1);
     expect(mudSeason(200, 140, 1)).toBe(0);

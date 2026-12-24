@@ -5,9 +5,10 @@
  */
 import { useGameStore } from '../store/gameStore';
 import { dayIndex } from '../sim/state';
+import { demandNow } from '../sim/heating';
 import { fleetOf } from '../sim/vehicles';
 import {
-  BELT_MORALE, CARETAKER, CARETAKER_KINDS, caretakerProblem, dismissCaretaker, emptyNow, hireCaretaker, isRented, marketFactor, mortgagePayment, nextChange, residents, openMoveIn,
+  BELT_MORALE, CARETAKER, CARETAKER_KINDS, caretakerProblem, dismissCaretaker, emptyMultiplier, emptyNow, emptyRisk, hireCaretaker, isRented, marketFactor, mortgagePayment, nextChange, residents, openMoveIn,
   saleBlock, saleQuote, sellTown, setAwayLights, setBelt, siteDaysPerWeek, townCostPerDay, townTaxHalf, townUpkeepNow,
 } from '../sim/weekender';
 import { weekendBudget } from '../sim/weekendPlan';
@@ -77,6 +78,15 @@ export function WeekenderPanel() {
         <button style={btn(w.lights === 'dark')} title="Everything off: nothing to see from the road. In peacetime an obviously dark house invites trouble; after the warning it is what you want" onClick={() => g.daily(d => setAwayLights(d, 'dark'))}>Dark</button>
       </span>
     </div>
+    {(() => {
+      const mult = emptyMultiplier(game), risk = emptyRisk(game, demandNow(game));
+      const week = (p: number) => `${Math.round((1 - Math.pow(1 - p, 5)) * 100)}%`;
+      return <>
+        <Row label="Empty-place exposure" value={emptyNow(game) ? <span style={{ color: mult > 3.5 ? TONE.warn : undefined }}>{mult.toFixed(1)}x an occupied place</span> : 'none: people are home'}
+          title="How much likelier a break-in is while nobody is on the place than when somebody is. A caretaker and lamps on timers bring it down." />
+        {emptyNow(game) && risk.pipes > 0 && <Row label="Frozen pipes" value={`about ${week(risk.pipes)} over a weekday stretch`} tone="warn" title="It is cold enough that an empty house can freeze a line. A caretaker who comes by (not a neighbor glancing over) keeps the heat honest." />}
+      </>;
+    })()}
     <Note>The pump, the freezers and the solar and batteries (if built) keep running on their own. The stove is kept at frost protection.{emptyNow(game) ? ' The place is empty right now.' : ''}</Note>
 
     <div style={{ marginTop: 6, fontSize: 12, color: DIM }}>{rented ? 'The rented place in town' : 'The town house'}</div>

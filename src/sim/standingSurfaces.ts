@@ -65,12 +65,14 @@ export function stepSegments(runs: readonly Pick<PerimeterRun, 'id' | 'kind' | '
 }
 
 /** The height of a drawn fighting step at a point (null: none there). */
-export function stepHeightAt(segs: readonly StepSeg[], x: number, z: number): number | null {
+export function stepHeightAt(segs: readonly StepSeg[], x: number, z: number): number | null { return stepAt(segs, x, z)?.seg.y ?? null; }
+/** The stretch of fighting step a point is on, and how far the point is from the wall's center line (null: none there). */
+export function stepAt(segs: readonly StepSeg[], x: number, z: number): { seg: StepSeg; d: number } | null {
   for (const g of segs) {
     const dx = g.bx - g.ax, dz = g.bz - g.az, l = Math.hypot(dx, dz);
     if (l < 1e-9) continue;
     const t = ((x - g.ax) * dx + (z - g.az) * dz) / l, d = (x - g.ax) * g.nx + (z - g.az) * g.nz;
-    if (t >= -0.02 && t <= l + 0.02 && d >= STEP_NEAR && d <= STEP_FAR) return g.y;
+    if (t >= -0.02 && t <= l + 0.02 && d >= STEP_NEAR && d <= STEP_FAR) return { seg: g, d };
   }
   return null;
 }

@@ -5,7 +5,7 @@
  * vehicles in the bays. A raid that gets in drives off the vehicles standing in the open yard; one behind the court's bars and gate is much harder to take.
  * Pure (tested).
  */
-import { CELL } from '../game/buildkit/kit';
+import { CELL } from '../game/buildkit/cell';
 import { garageRotFor } from './garage';
 import { finishedOf } from './farm';
 import type { GameState, Structure } from './state';

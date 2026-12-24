@@ -47,7 +47,7 @@ export interface Fx {
   hum?: number;
   /** The card's neighbor: disposition, and what they owe or are owed (ledger dollars). */
   nd?: number; fav?: number;
-  /** Every neighbor at home: disposition (word goes round). */
+  /** Every neighbor at home: disposition (word goes around). */
   all?: number;
   /** Everyone alive: morale. */
   morale?: number;
@@ -496,7 +496,7 @@ const DEFS: Record<FolkId, FolkDef> = {
   doctor_back: {
     make: () => ({
       title: 'The doctor, asking a favor', kicker: 'A clinic day', size: 2,
-      dossier: ['The station wagon again, a little more tired. She says something is going round the next valley, a bad cough that is not flu, and she wants a place to see people for a day. Your barn has a floor and a stove.', 'It means neighbors through your gate, some of them sick.'],
+      dossier: ['The station wagon again, a little more tired. She says something is going around the next valley, a bad cough that is not flu, and she wants a place to see people for a day. Your barn has a floor and a stove.', 'It means neighbors through your gate, some of them sick.'],
       opts: [
         opt('Host the clinic day in the barn', { take: { canned: 4, firewood: 2 }, give: { meds: 2 }, all: 3, hum: 4, sick: 0.1, note: 'A small chance someone in the house catches it.' }, 'Thirty-one patients', 'A line down the lane by seven. She works until dark and does not eat. Before she leaves she gives you what is left of her antibiotics.', 'good'),
         opt('Send word and hold it at the grange', { take: { canned: 2 }, all: 2, hum: 2 }, 'A day at the grange', 'The grange has a bigger floor and fewer cows. She is grateful you thought of it.', 'good'),

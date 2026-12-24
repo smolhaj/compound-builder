@@ -1,5 +1,5 @@
 /**
- * Buying land (GDS §5, decided with the user): the land round the place is
+ * Buying land (GDS §5, decided with the user): the land around the place is
  * real neighbor parcels on the survey grid (40-acre quarter-quarter
  * sections, like the home place), each owned by one of the named neighbor
  * households. Whether they'll sell depends on how they feel about you; old
@@ -9,6 +9,7 @@
  * warning signs start. More land: stand-off distance, timber, water, room
  * under the county rules, tunnel routes on your own ground. Pure.
  */
+import { turnWords } from './compass';
 import { mulberry32 } from './rng';
 import { log } from './economy';
 import { tension } from './disaster';
@@ -29,7 +30,7 @@ export function perAcre(s: GameState, p: Parcel): number {
   return REGIONS[s.site.region].perAcre * size * KIND_FACTOR[p.kind] * (p.ring === 2 ? RING2_PRICE : 1);
 }
 
-import type { Rect } from './site';
+import type { Rect, Site } from './site';
 import { pluralize } from './words';
 import { closingDays, closingFee, rungFactor } from './landLadder';
 import { dayIndex } from './state';
@@ -59,7 +60,7 @@ export interface LandState {
 }
 
 const F = HOME;
-/** Survey-grid pieces round the place (east is the county road), by the size of the place. */
+/** Survey-grid pieces around the place (east is the county road), by the size of the place. */
 function blocksFor(home: Rect): Array<[string, Rect]> {
   const forty = (i: number, j: number): Rect => ({ x0: i * F, z0: j * F, x1: (i + 1) * F, z1: (j + 1) * F });
   // the 80 takes the west forty; the next ring out is one forty further west
@@ -94,8 +95,8 @@ export function newRing2(seed: number, neighborIds: string[], home: Rect, after:
   }));
 }
 
-/** The neighboring land on the survey grid round the place. */
-export function newLand(seed: number, neighborIds: string[], home: Rect = { x0: 0, z0: 0, x1: HOME, z1: HOME }): LandState {
+/** The neighboring land on the survey grid around the place. */
+export function newLand(seed: number, neighborIds: string[], home: Rect = { x0: 0, z0: 0, x1: HOME, z1: HOME }, site?: Pick<Site, 'layout'>): LandState {
   const r = mulberry32(seed * 2711 + 1);
   const ring1 = blocksFor(home).map(([name, rect], k) => ({
     id: `l${k + 1}`, name,
@@ -104,7 +105,10 @@ export function newLand(seed: number, neighborIds: string[], home: Rect = { x0: 
     kind: 'grazing' as LandKind,
     forSale: false,
   }));
-  return { surveyed: false, parcels: [...ring1, ...newRing2(seed, neighborIds, home, ring1.length)] };
+  // (the names are the compass's: the west forty is west of the place whichever side its road is on)
+  // on a corner lot the second county road is the end of the place on that side: the land across it is not offered (a line round it would shut a public road)
+  const road = site?.layout?.road, across = (r: Rect) => (road === 'cornerL' ? r.z1 <= 0 : road === 'cornerR' ? r.z0 >= F : road === 'teeL' ? r.z1 <= -HOME : road === 'teeR' ? r.z0 >= F + HOME : false);
+  return { surveyed: false, parcels: [...ring1, ...newRing2(seed, neighborIds, home, ring1.length)].filter(p => !across(p.rect)).map(p => ({ ...p, name: turnWords(p.name, site) })) };
 }
 
 export const acresOf = (p: Rect) => Math.round((p.x1 - p.x0) * (p.z1 - p.z0) * ACRES_PER_UNIT2);
@@ -203,8 +207,8 @@ export function landMarketDay(s: GameState, day: number): string | null {
   const p = open[Math.floor(r() * open.length)];
   p.forSale = true;
   const n = s.neighbors.find(x => x.id === p.owner);
-  const why = n?.kind === 'old_farmer' ? 'is retiring' : n?.kind === 'widow' ? 'is moving in with her daughter' : 'needs the money';
-  const line = `For sale: ${p.name} — ${n ? n.name[0].toUpperCase() + n.name.slice(1) : 'the owner'} ${why}. ${pluralize(acresOf(p.rect), 'acre')} of ${LAND_NAME[p.kind]}.`;
+  const why = n?.kind === 'old_farmer' ? 'are retiring' : n?.kind === 'widow' ? 'are moving in with their daughter' : 'need the money';
+  const line = `For sale: ${p.name}. ${n ? n.name[0].toUpperCase() + n.name.slice(1) : 'The owner'} ${n ? why : why.replace(/^are /, 'is ').replace('need ', 'needs ').replace('their', 'their')}. ${pluralize(acresOf(p.rect), 'acre')} of ${LAND_NAME[p.kind]}.`;
   log(s, line);
   return line;
 }

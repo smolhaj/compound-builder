@@ -50,10 +50,10 @@ export interface BattleUnit {
 
 export type BattleEvent =
   | { t: number; kind: 'alarm'; what: 'dog' | 'sensor' | 'tripwire' | 'camera' | 'watch' }
-  /** `masts`: floodlights on towers (sim/towers.ts), aimed at `aim`; absent, the yard lights come on round the house. */
+  /** `masts`: floodlights on towers (sim/towers.ts), aimed at `aim`; absent, the yard lights come on around the house. */
   | { t: number; kind: 'lights'; masts?: Array<{ x: number; z: number; y: number }>; aim?: { x: number; z: number } }
   /** `walk`: at a walking pace (the wake). `near`: go to the point `r` away from another unit's place now, at angle `a` (a body that fell where it fell). */
-  | { t: number; kind: 'move'; unit: string; x: number; z: number; y?: number; /** Go to this point first (the foot of a ladder), then on to (x, z): the climb (sim/cutLive.ts). */ via?: { x: number; z: number }; walk?: boolean; near?: { unit: string; r: number; a: number } }
+  | { t: number; kind: 'move'; unit: string; x: number; z: number; y?: number; /** Go to this point first (the foot of a ladder), then on to (x, z): the climb (sim/cutLive.ts). */ via?: { x: number; z: number }; /** The head of that ladder, clear of the platform's edge: he rises to it at full height, then steps across (never up through the planks). */ top?: { x: number; z: number }; walk?: boolean; near?: { unit: string; r: number; a: number } }
   | { t: number; kind: 'shot'; from: string; to: string; hit: boolean; auto?: boolean }
   | { t: number; kind: 'mine'; x: number; z: number; hits: string[] }
   /** A raider hurt getting over the wall (the wire, the thorns, the ditch, the sharpened logs): `what` is what caught him. */
@@ -89,7 +89,7 @@ export type BattleEvent =
   | { t: number; kind: 'cover'; unit: string; x: number; z: number; walk?: boolean; near?: { unit: string; r: number; a: number } }
   /**
    * Presentation only (sim/raidDrama.ts): a held beat. `aim`/`fall` slow the playback (`rate` for `secs` of battle time) and the camera cuts to `unit`;
-   * `vigil` / `tend` / `prisoner` / `carry` cut to the people gathered round `unit` (`with`) in the quiet after the fight.
+   * `vigil` / `tend` / `prisoner` / `carry` cut to the people gathered around `unit` (`with`) in the quiet after the fight.
    */
   | { t: number; kind: 'beat'; role: 'aim' | 'fall' | 'vigil' | 'tend' | 'prisoner' | 'carry' | 'question'; unit?: string; with?: string[]; rate?: number; secs?: number }
   /**
@@ -98,7 +98,7 @@ export type BattleEvent =
    */
   | { t: number; kind: 'bound'; unit: string; /** The way he faces (atan2(dx, dz)): toward the people who question him. */ face?: number }
   | { t: number; kind: 'lantern'; x: number; z: number; /** A harsh questioning: the lantern sits lower and dimmer. */ harsh?: boolean }
-  /** The cord round a bound man's wrists, drawn at his hands (x, z: where he kneels; face: the way he faces). Presentation only. */
+  /** The cord around a bound man's wrists, drawn at his hands (x, z: where he kneels; face: the way he faces). Presentation only. */
   | { t: number; kind: 'rope'; x: number; z: number; face: number }
   /** How a questioner holds himself once he has stopped: `kneel` down to the prisoner's level, or `loom` over him, leaning in. */
   | { t: number; kind: 'stance'; unit: string; how: 'kneel' | 'loom' }
@@ -135,7 +135,7 @@ export type BattleEvent =
   /** Goes to ground at (x, z): a closet or the cellar hatch (not drawn until found), a corner, under a bed. */
   | { t: number; kind: 'hide'; unit: string; x: number; z: number; how: 'closet' | 'cellar' | 'corner' | 'under_bed' }
   /** Rooted to the spot, hands to the face. */
-  | { t: number; kind: 'freeze'; unit: string }
+  | { t: number; kind: 'freeze'; unit: string; /** Cutscene only (sim/cutNav.ts): the raider who is walking up to seize them; they stand with their hands up until he has them. */ by?: string }
   /** Covers another with their own body. */
   | { t: number; kind: 'shield'; unit: string; over: string }
   /** Pulled out of hiding by a raider (`kick`: the door gave, `order`: told to come out with their hands up). */

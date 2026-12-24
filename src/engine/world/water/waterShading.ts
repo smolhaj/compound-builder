@@ -47,7 +47,7 @@ export const WATER_GLOBALS = {
   uLampPos:  { value: Array.from({ length: MAX_WATER_LAMPS }, () => new THREE.Vector3(0, -1e4, 0)) },
   uLampN:    { value: 0 },
   uLampCol:  { value: new THREE.Color(1.0, 0.72, 0.42) },
-  /** Wet pier piles (x, z, 0) and their bounding circle (cx, cz, r): small ripple rings round each, and the shallows round them deepen (a pier reads as long). */
+  /** Wet pier piles (x, z, 0) and their bounding circle (cx, cz, r): small ripple rings around each, and the shallows around them deepen (a pier reads as long). */
   uWPile:    { value: Array.from({ length: MAX_WATER_PILES }, () => new THREE.Vector3(0, 0, 0)) },
   uWPileN:   { value: 0 },
   uWPileB:   { value: new THREE.Vector3(0, 0, 0) },
@@ -77,6 +77,8 @@ export interface WaterLook {
 export const WATER_LOOKS = {
   campus: { shallow: new THREE.Color(0.026, 0.052, 0.044), deep: new THREE.Color(0.010, 0.034, 0.056), clarity: 0.5, bed: new THREE.Color(0.30, 0.26, 0.19) },
   pond:   { shallow: new THREE.Color(0.055, 0.092, 0.070), deep: new THREE.Color(0.014, 0.046, 0.058), clarity: 0.75, bed: new THREE.Color(0.27, 0.23, 0.16) },
+  // a dug stock pond: silty green-brown, never the navy of a deep lake
+  stock:  { shallow: new THREE.Color(0.105, 0.105, 0.062), deep: new THREE.Color(0.040, 0.058, 0.042), clarity: 0.3, bed: new THREE.Color(0.24, 0.19, 0.12) },
   river:  { shallow: new THREE.Color(0.075, 0.092, 0.070), deep: new THREE.Color(0.016, 0.046, 0.060), clarity: 0.45, bed: new THREE.Color(0.32, 0.29, 0.22) },
   bayou:  { shallow: new THREE.Color(0.075, 0.080, 0.045), deep: new THREE.Color(0.030, 0.042, 0.030), clarity: 0.15, bed: new THREE.Color(0.22, 0.19, 0.12) },
   // a still, dug ditch: dark peaty water, a muddy bank showing at the edges
@@ -202,7 +204,7 @@ function colorGLSL(o: WaterPatchOptions): string {
 #endif
   // the bed shows only in the first meter or so, then the water goes opaque
   float wSee = uWClarity * pow(smoothstep(0.45, 1.0, wShelf), 2.5) * (1.0 - 0.6 * wRiver * smoothstep(0.1, 0.4, wSpeed));
-  // round a pier's wet piles the shallows deepen: less bed showing and a darker, bluer body, so the water's edge reads against the sand and the pier reads long
+  // around a pier's wet piles the shallows deepen: less bed showing and a darker, bluer body, so the water's edge reads against the sand and the pier reads long
   float wPierK = 0.0;
   if (uWPileN > 0) { vec2 pd = wp - uWPileB.xy; wPierK = 1.0 - smoothstep(uWPileB.z, uWPileB.z + 7.0, length(pd)); }
   wSee *= 1.0 - 0.8 * wPierK;
@@ -222,7 +224,7 @@ function colorGLSL(o: WaterPatchOptions): string {
     // the swash behind it: a faint soft line a little out, drawn in and out with the lap
     float swash = smoothstep(0.34, 0.5, wEdge) * (1.0 - smoothstep(0.5, 0.66, wEdge)) * lap;
     wFoam = max(wFoam, swash * 0.1);
-    // a small ripple ring round each wet pile, widening and fading
+    // a small ripple ring around each wet pile, widening and fading
     if (uWPileN > 0 && wCamD < 80.0) {
       vec2 pc = wp - uWPileB.xy;
       if (dot(pc, pc) < (uWPileB.z + 0.5) * (uWPileB.z + 0.5)) {

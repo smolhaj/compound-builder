@@ -86,7 +86,7 @@ describe('the tractor and the tools system', () => {
     expect(tractorRuns(g)).toBe(false);
     expect(tractorBoost(g)).toBe(1);
   });
-  it('working the implements burns the tractor’s fuel and miles, not the jerry cans', () => {
+  it('working the implements burns the tractor\'s fuel and miles, not the jerry cans', () => {
     const g = rich(newGame(1)); buyVehicle(g, 'tractor');
     const t = fleetOf(g).find(v => v.kind === 'tractor')!;
     const f0 = t.fuel, cans = g.stock.fuel;

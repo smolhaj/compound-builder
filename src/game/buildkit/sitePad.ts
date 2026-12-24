@@ -18,7 +18,7 @@ export const RW_ACCESS_MARGIN = 0.5;
 /** The gentle skirt a pad gets where no retaining wall stands (u), and the widest a big cut or fill may open it to. */
 export const GENTLE_SKIRT = 0.9;
 export const GENTLE_SKIRT_MAX = 3.6;
-/** Margin (u) the level pad of a glass or arcology dome keeps round its plant yard's wall ring: the yard stands on the flat, the bank starts beyond it. */
+/** Margin (u) the level pad of a glass or arcology dome keeps around its plant yard's wall ring: the yard stands on the flat, the bank starts beyond it. */
 export const YARD_PAD_MARGIN = 0.8;
 /** How many units of skirt a unit of drop gets: the bank's steepest part (a smoothstep, 1.5 times the mean grade) then stays near 1 : 4, a grade the ground shader reads as meadow and not as rock. */
 export const SKIRT_PER_DROP = 6;
@@ -46,9 +46,9 @@ export function embankSkirt(r: Rect, level: number, ground: Natural): number {
 }
 
 /**
- * The skirt of a pad that has no wall: the old 0.9 u, wider when the ground round the pad differs from its level by more than that can carry.
+ * The skirt of a pad that has no wall: the old 0.9 u, wider when the ground around the pad differs from its level by more than that can carry.
  * A dome on a slope (a drive ran to it, so no wall may stand) was cut 0.5 u (10 ft) into a 0.9 u bank: a 35 degree face that the terrain shader painted as dark rock,
- * a square outline round the pad. `drop` is the largest |ground - pad level| round the pad's edge.
+ * a square outline around the pad. `drop` is the largest |ground - pad level| around the pad's edge.
  */
 export function gentleSkirt(drop: number): number {
   return Math.min(GENTLE_SKIRT_MAX, Math.max(GENTLE_SKIRT, drop * SKIRT_PER_DROP));
@@ -83,7 +83,7 @@ export interface SitePadCtx {
   /** The county road or the driveway within `m` of the rect. */
   touchesAccess(r: Rect, m: number): boolean;
   /** Where the water level is for a pier (lake, else creek at x). */
-  waterLevel(x: number): number;
+  waterLevel(x: number, z: number): number;
   /** The rects of the surface buildings already standing (their wall's rect, else their footprint with its porch). */
   near: readonly Rect[];
   /** The middle of the gate garage already graded on this place, if any: the motor court takes its level, so the two abut on one floor. */
@@ -111,7 +111,7 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
   const below = isUnderground(def);
   let y = ctx.padHeight(r.x0, r.z0, r.x1, r.z1);
   // a pier stands on the water, not on a pad (the lake bed or the bank would be graded up to it)
-  if (def.waterside) y = ctx.waterLevel(p.x) + 0.02;
+  if (def.waterside) y = ctx.waterLevel(p.x, p.z) + 0.02;
   // the gate garage and the motor court stand across the drive, and the road's bench is cut after the pads: the floor takes the level of the lane under its middle, so the lane and the floor are one surface (fortress sweep place108: the garage hovered up to 12 ft over its own lane)
   if (ON_DRIVE.test(p.kind) && ctx.seen) { const a = p.kind === 'motor_court' && ctx.garage ? ctx.garage : p; y = ctx.seen(a.x, a.z); }
   // a house on piles: the floor clears the highest ground under it (the piles run down to the low side); no pad is graded, no wall is built
@@ -119,17 +119,17 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
   // bunker rooms take no pad (the yard above stays as it is); an entrance's hatch or headhouse gets a small one
   let pad: Pad | null = (!below || (isEntry(def) && p.kind !== 'bunker_floorhatch')) && !def.waterside && !def.stilts && (def.level !== 'cover' || isGradedTier(tierOfKind(p.kind))) ? { x0: r.x0 - 0.05, z0: r.z0 - 0.05, x1: r.x1 + 0.05, z1: r.z1 + 0.05, y, skirt: below ? 0.4 : p.kind === 'vehicle_yard' ? YARD_SITE.skirt : 0.9 } : null;
   if (pad && ON_DRIVE.test(p.kind)) pad = { ...pad, lane: true, skirt: LANE_SKIRT };
-  // a yard turned to a diagonal drive is graded on a pad between its own size and the box round it (game/buildkit/yardSite), so the road's bed is left alone
+  // a yard turned to a diagonal drive is graded on a pad between its own size and the box around it (game/buildkit/yardSite), so the road's bed is left alone
   if (pad && p.kind === 'vehicle_yard' && !Number.isInteger(p.rot)) { const hp = yardPadHalf(p.rot, def.cellsX * CELL / 2) + 0.05; pad = { ...pad, x0: p.x - hp, z0: p.z - hp, x1: p.x + hp, z1: p.z + hp }; }
   // a glass or arcology dome's plant yard stands partly outside the square footprint: the level pad takes in the yard's wall ring and tower slab (and a margin), so the yard's wall is seated on flat ground and the bank falls away beyond it, never under it
   if (pad && def.level === 'cover' && isGradedTier(tierOfKind(p.kind))) {
     const tier = tierOfKind(p.kind), yg = tier ? yardGeometry(tier, shellFt(tier, cellsOfKind(p.kind) ?? TIER[tier].cells) / 40, p.rot) : null;
     if (yg) for (const [cx, cz] of [...yg.corners, yg.towerSlot]) pad = { ...pad, x0: Math.min(pad.x0, p.x + cx - YARD_PAD_MARGIN), z0: Math.min(pad.z0, p.z + cz - YARD_PAD_MARGIN), x1: Math.max(pad.x1, p.x + cx + YARD_PAD_MARGIN), z1: Math.max(pad.z1, p.z + cz + YARD_PAD_MARGIN) };
   }
-  // a pad cut into a slope is held by a dry-stack wall (sim/retainPlan): a flat apron round the building on the walled sides, the terrain eased only over the wall
+  // a pad cut into a slope is held by a dry-stack wall (sim/retainPlan): a flat apron around the building on the walled sides, the terrain eased only over the wall
   let wall: PadPlan | null = null;
   // (the big domes are walled like a building; the small ones and every other wall-less kind are not)
-  // (a wheeled rig, the joiner's RV or travel trailer, is drawn on its gravel pad with the gentle skirt and no wall, stair or flagstone landing: they read as stray slabs round a 17 ft vehicle. Render only: sim/retaining.ts still plans and prices the wall, claude/hover63)
+  // (a wheeled rig, the joiner's RV or travel trailer, is drawn on its gravel pad with the gentle skirt and no wall, stair or flagstone landing: they read as stray slabs around a 17 ft vehicle. Render only: sim/retaining.ts still plans and prices the wall, claude/hover63)
   if (!below && pad && ctx.isLot && !RIG_PAD.test(p.kind) && (isGradedTier(tierOfKind(p.kind)) || !WALLLESS.test(p.kind))) {
     // the ground as it is now (earlier pads and the road bed included), so a wall never floats over or sinks into what they graded
     wall = planPad(r, ctx.natural, ctx.near, ctx.seen);

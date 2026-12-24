@@ -49,6 +49,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   // 91 → 92: life on the county road (sim/roadPassers.ts, sim/roadWarn.ts): `road` is optional and made on first use
   // 93 → 94: the road post (sim/roadPost.ts): `RoadBlock.crew`, `Order.held`, both optional; no old-save work
   // 97 → 98: the per-kind disaster hook seam (sim/disasterFx.ts): `disaster.fx` is optional, made on first use; no old-save work
+  // 160 → 161: how a place is laid out (sim/layout.ts): optional `Site.layout`, `LotSpec.turn` and `LotSpec.mirror`; absent is the old map, the road on the east. Nothing to back-fill
+  160: s => ({ ...s, version: 161 }),
   98: s => ({ ...s, version: 99 }),
   99: s => ({ ...s, version: 100 }),
   // 100 → 101: the cash shelter bridge (sim/shelterBridge.ts): optional GameState.rental and Structure.rushed, nothing to back-fill

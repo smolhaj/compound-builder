@@ -34,6 +34,7 @@
  *     table in sim/roadStyle.ts.
  * Pure (tested): no three.js.
  */
+import { creekDist, creekY, creekU, type CreekFrame } from './creekLine';
 import type { RegionId } from './regions';
 import type { Rect } from './land';
 import { mulberry32 } from './rng';
@@ -50,9 +51,11 @@ export interface RoadGround {
   h(x: number, z: number): number;
   /** Height and timber (0-1) in one call, when the ground can give both at once (the search reads both at every cell). */
   sample?: (x: number, z: number) => { h: number; forest: number };
-  creek?: { zAt(x: number): number; waterY(x: number): number; halfWidth: number } | null;
+  creek?: { zAt(x: number): number; waterY(x: number): number; halfWidth: number; frame?: CreekFrame | null } | null;
   /** Still water level (a lake): never driven through. */
   lakeY?: number | null;
+  /** Water the road keeps right off (a farm pond and its bank): never crossed. */
+  still?: (x: number, z: number) => boolean;
   /** Bare rock 0-1 (blasting) and timber 0-1 (clearing); optional. */
   rock?: (x: number, z: number) => number;
   cover?: (x: number, z: number) => number;
@@ -251,9 +254,11 @@ function search(style: RoadStyle, ph: Phase, grid: GridData): Search {
     }
     // the creek: square across it (north / south), at the price of whatever the region builds there
     if (grid.creek) {
-      for (const sg of [1, -1]) {
-        const d = sg > 0 ? 4 : 12, h = hopFrom(grid, style, ph, cx, cz, sg);
-        if (h) relax(cx, cz + sg * h.k, d, h.cost);
+      // (a creek in a turned frame is crossed on either axis, over at most 4 cells: the narrow way across it, never a long skewed deck)
+      const turned = !!grid.creek.frame;
+      for (const sg of [1, -1]) for (const ew of turned ? [false, true] : [false]) {
+        const d = ew ? (sg > 0 ? 0 : 8) : sg > 0 ? 4 : 12, h = hopFrom(grid, style, ph, cx, cz, ew ? sg : 0, ew ? 0 : sg);
+        if (h && (!turned || h.k <= 4)) relax(cx + (ew ? sg * h.k : 0), cz + (ew ? 0 : sg * h.k), d, h.cost);
       }
     }
     if (ph.bore) {
@@ -298,14 +303,19 @@ function buildGrid(inp: RoadInput, style: RoadStyle): GridData {
     gateOk[j] = z >= Math.ceil(frontage.zMin) && z <= Math.floor(frontage.zMax) ? 1 : 0;
     gateBand[j] = gateOk[j] && z >= Math.ceil(band[0]) && z <= Math.floor(band[1]) ? 1 : 0;
   }
+  // (a creek in a turned frame may run out by the entrance: no gate where the apron would need a bridge of its own)
+  if (creek?.frame) {
+    const near = (j: number) => [0, 1.5, 3].some(d => creekDist(creek, gx1 + d, gz0 + j) < creek.halfWidth + 1.6);
+    for (let j = 0; j < nz; j++) if (near(j)) { gateOk[j] = 0; gateBand[j] = 0; }
+  }
   if (!gateBand.some(v => v)) gateBand.set(gateOk);
   const hw = creek ? creek.halfWidth + 0.35 : 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = gx0 + i, z = gz0 + j, k = j * nx + i;
     const smp = ground.sample ? ground.sample(x, z) : null;
     H[k] = smp ? smp.h : ground.h(x, z);
-    const lake = ground.lakeY != null && H[k] < ground.lakeY + 0.02;
-    const isWet = (creek && Math.abs(z - creek.zAt(x)) < hw) || lake ? 1 : 0;
+    const lake = ground.lakeY != null && H[k] < ground.lakeY + 0.02 || !!ground.still?.(x, z);
+    const isWet = (creek && creekDist(creek, x, z) < hw) || lake ? 1 : 0;
     wet[k] = isWet;
     // the gate column is only open at the gate; the others keep one unit inside the line
     valid[k] = isWet || (i === nx - 1 && !gateOk[j]) ? 0 : 1;
@@ -375,26 +385,26 @@ function moveCost(grid: GridData, style: RoadStyle, ph: Phase, cx: number, cz: n
   // a hollow road keeps to the creek's side of the valley
   if (grid.creek && style.follows > 0 && grid.guide) {
     // ... on a bench that weaves a little nearer and further (a low-water crossing now and then)
-    const dz = Math.abs(mz - grid.creek.zAt(mx)), off = 3.8 + 1.5 * Math.sin(mx * 0.33 + 1.7 * grid.guide!.ph);
+    const dz = creekDist(grid.creek, mx, mz), off = 3.8 + 1.5 * Math.sin(creekU(grid.creek, mx, mz) * 0.33 + 1.7 * grid.guide!.ph);
     wander += style.follows * 0.9 * Math.min(1.5, Math.abs(dz - off) / 2.2);
   }
   return len * (1 + gp + sp + 0.6 * grid.coverC[k] + 2 * grid.rockC[k] + wander);
 }
 
-/** A hop across the creek from (cx, cz) going north (-1) or south (+1): the cells between are all wet, the far side dry. */
-function hopFrom(grid: GridData, style: RoadStyle, ph: Phase, cx: number, cz: number, sg: number): { k: number; cost: number } | null {
+/** A hop across the creek from (cx, cz) along (ax, az), one of the four compass steps: the cells between are all wet, the far side dry. */
+function hopFrom(grid: GridData, style: RoadStyle, ph: Phase, cx: number, cz: number, ax: number, az: number): { k: number; cost: number } | null {
   const { nx, nz, valid, wet, H } = grid;
   if (!valid[cz * nx + cx]) return null;
   let k = 1;
   while (k <= 7) {
-    const tz = cz + sg * k;
-    if (tz < 0 || tz >= nz) return null;
-    const idx = tz * nx + cx;
+    const tx = cx + ax * k, tz = cz + az * k;
+    if (tx < 0 || tx >= nx || tz < 0 || tz >= nz) return null;
+    const idx = tz * nx + tx;
     if (!wet[idx]) break;
     k++;
   }
   if (k < 2 || k > 7) return null;
-  const tz = cz + sg * k, ti = tz * nx + cx;
+  const ti = (cz + az * k) * nx + cx + ax * k;
   if (!valid[ti]) return null;
   // the far bank and this one must be at similar heights to carry a level deck / a culvert fill
   const g = Math.abs(H[ti] - H[cz * nx + cx]) / k, gp = gradePen(style, ph, g);
@@ -545,7 +555,7 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
   for (let i = 0; i < seq.length - 1; i++) {
     const a: Pt = [seq[i].x, seq[i].z], b: Pt = [seq[i + 1].x, seq[i + 1].z];
     const dx = Math.abs(b[0] - a[0]), dz = Math.abs(b[1] - a[1]);
-    const kind: 'move' | 'hop' | 'bore' = !found ? 'move' : Math.max(dx, dz) >= 5 ? 'bore' : dx === 0 && dz >= 2 ? 'hop' : 'move';
+    const kind: 'move' | 'hop' | 'bore' = !found ? 'move' : Math.max(dx, dz) >= 5 ? 'bore' : (dx === 0 && dz >= 2) || (dz === 0 && dx >= 2) ? 'hop' : 'move';
     if (kind === 'move') cur.push(b);
     else { pieces.push(cur); straights.push({ from: a, to: b, kind }); cur = [b]; }
   }
@@ -574,7 +584,7 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
 
   // 4. what the stations cross: wet runs and the bores
   const creek = ground.creek ?? null;
-  const wetPt = (x: number, z: number) => (creek && Math.abs(z - creek.zAt(x)) < creek.halfWidth + 0.1) || (ground.lakeY != null && ground.h(x, z) < ground.lakeY + 0.02);
+  const wetPt = (x: number, z: number) => (creek && creekDist(creek, x, z) < creek.halfWidth + 0.1) || (ground.lakeY != null && ground.h(x, z) < ground.lakeY + 0.02);
   const kindAt: Array<StructureKind | null> = new Array(n).fill(null);
   const structures: RoadStructure[] = [];
   const rotAt = (i: number) => { const a = st[Math.max(0, i - 1)], b = st[Math.min(n - 1, i + 1)]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
@@ -626,7 +636,7 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
   const gz = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     let y = ground.h(st[i][0], st[i][1]);
-    if (creek && kindAt[i] && kindAt[i] !== 'tunnel') y = Math.max(y, creek.waterY(st[i][0]) + 0.32);   // the bank, not the channel floor
+    if (creek && kindAt[i] && kindAt[i] !== 'tunnel') y = Math.max(y, creekY(creek, st[i][0], st[i][1]) + 0.32);   // the bank, not the channel floor
     gz[i] = y;
   }
   const y0 = new Float64Array(n);
@@ -638,8 +648,8 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
     const [i0, i1] = at.get(sx)!;
     if (sx.kind === 'bridge' || sx.kind === 'bridge1') { const ya = y0[Math.max(0, i0 - 1)], yb = y0[Math.min(n - 1, i1 + 1)]; const deck = Math.max(ya, yb); setLin(i0, i1, deck, deck); }
     else if (sx.kind === 'tunnel') { const [f0, f1] = boreLine.get(sx) ?? [i0, i1]; setLin(f0, f1, ground.h(st[f0][0], st[f0][1]), ground.h(st[f1][0], st[f1][1])); }
-    else if (sx.kind === 'ford' || sx.kind === 'low_water') { let low = Infinity; for (let i = i0; i <= i1; i++) low = Math.min(low, creek ? creek.waterY(st[i][0]) : y0[i]); setLin(i0, i1, low + 0.07, low + 0.07); }
-    else if (sx.kind === 'culvert' || sx.kind === 'arch_culvert') { for (let i = i0; i <= i1; i++) y0[i] = Math.max(y0[i], (creek ? creek.waterY(st[i][0]) : y0[i]) + 0.55); }
+    else if (sx.kind === 'ford' || sx.kind === 'low_water') { let low = Infinity; for (let i = i0; i <= i1; i++) low = Math.min(low, creek ? creekY(creek, st[i][0], st[i][1]) : y0[i]); setLin(i0, i1, low + 0.07, low + 0.07); }
+    else if (sx.kind === 'culvert' || sx.kind === 'arch_culvert') { for (let i = i0; i <= i1; i++) y0[i] = Math.max(y0[i], (creek ? creekY(creek, st[i][0], st[i][1]) : y0[i]) + 0.55); }
   }
   anchor[0] = 0;
   // the drive leaves the county road at the road's own height (the county bench is in the ground): the first stations ease from the edge's level into the averaged profile, so the join has no step or bump
@@ -726,7 +736,7 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
       if (style.guardrail !== 'none' && y[i] - out > BED.railAt) flagRail[side].push(i);
     }
   }
-  // a guardrail round the outside of each hairpin, drop or no drop, where the region builds one
+  // a guardrail around the outside of each hairpin, drop or no drop, where the region builds one
   if (style.guardrail !== 'none') for (const h of hairpins) for (let i = 0; i < n; i++) if (Math.abs(s[i] - h.s) < 3.5 && !flagRail[h.out].includes(i)) flagRail[h.out].push(i);
   for (const side of ['L', 'R'] as const) flagRail[side].sort((a, b) => a - b);
   const spans = (idx: number[], minLen: number): Array<[number, number]> => {

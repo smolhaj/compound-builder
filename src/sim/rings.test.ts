@@ -121,7 +121,7 @@ describe('what finished rings do', () => {
     finishAll(g);
     return g;
   };
-  it('are counted nested round the home; each manned inner ring buys seconds and points; the ring has to be manned', () => {
+  it('are counted nested around the home; each manned inner ring buys seconds and points; the ring has to be manned', () => {
     const g = withRings(3, 4);
     expect(yardRings(g).length).toBeGreaterThanOrEqual(1);
     expect(ringCount(g)).toBe(3);

@@ -75,8 +75,8 @@ export function pathsInWater(world: HomesteadWorld): Hit[] {
   for (const t of trailsOf(world)) {
     for (const [x, z] of samples(t.pts, 0.25)) {
       if (x < 0 || z < 0 || x > PARCEL_SIZE || z > PARCEL_SIZE || !p.isCreek(x, z)) continue;
-      if (!p.lakeY && Math.abs(z - p.creek.zAt(x)) >= p.creek.halfWidth + 0.6) continue;   // (the channel or the lake; other wet ground is a dip, as in strayThings)
-      const depth = (p.lakeY ?? p.creek.waterY(x)) - world.groundAt(x, z);
+      if (!p.openWater(x, z)) continue;   // (the channel or the lake; other wet ground is a dip, as in strayThings)
+      const depth = p.waterLevel(x, z) - world.groundAt(x, z);
       if (depth > DEEP) { out.push({ check: 'path in deep water', detail: `trail ${t.id} at ${x.toFixed(1)},${z.toFixed(1)} (${depth.toFixed(2)} u deep)` }); break; }
     }
   }
@@ -87,7 +87,7 @@ export function pathsInWater(world: HomesteadWorld): Hit[] {
 export function pathsTooSteep(world: HomesteadWorld, max = 0.85): Hit[] {
   const out: Hit[] = [];
   for (const t of trailsOf(world)) {
-    if (!t.surface || stairWanted(t)) continue;   // (a trail with nothing drawn on it is not seen; a stair carries a steep one)
+    if (!t.surface || stairWanted(t) || (!t.laid && t.worn === 'desire')) continue;   // (a faint desire line is not drawn up a face this steep: `trailWear`) // (a trail with nothing drawn on it is not seen; a stair carries a steep one)
     let worst = 0, at: Pt = [0, 0], prev: [number, number, number] | null = null;
     for (const [x, z, s] of samples(t.pts, 0.25)) {
       const y = world.groundAt(x, z);
@@ -236,7 +236,7 @@ export function routesThroughSolids(world: HomesteadWorld, g: GameState, cap = 4
       if (Math.hypot(x - from[0], z - from[1]) < 0.9 || Math.hypot(x - to[0], z - to[1]) < 0.9 || arc < 0) continue;   // (a node that is the doorway itself)
       const k = solidAt(world, x, z);
       if (k) { bad = `through a ${k} at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
-      if (x > 0 && z > 0 && x < PARCEL_SIZE && z < PARCEL_SIZE && P.isCreek(x, z) && (!P.lakeY ? Math.abs(z - P.creek.zAt(x)) < P.creek.halfWidth + 0.3 : true) && (P.lakeY ?? P.creek.waterY(x)) - world.groundAt(x, z) > DEEP && !world.walls.blocks(x, z)) { bad = `in deep water at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
+      if (x > 0 && z > 0 && x < PARCEL_SIZE && z < PARCEL_SIZE && P.openWater(x, z, 0.3) && P.waterLevel(x, z) - world.groundAt(x, z) > DEEP && !world.walls.blocks(x, z)) { bad = `in deep water at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
     }
     if (bad) out.push({ check: vehicle ? 'vehicle route through a solid' : 'person route through a solid', detail: `${name}: ${bad}` });
   };

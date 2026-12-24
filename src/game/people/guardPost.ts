@@ -1,6 +1,6 @@
 /**
  * The guard dog's inner post (docs/DECISIONS.md, "Raiders walk the terrain lane": dogs posted inside the compound at the inner gate; sim/laneWalk
- * `guardDogs`). Where it is: just inside the gate of the innermost finished ring round the house, facing the gate; with no inner ring, by the
+ * `guardDogs`). Where it is: just inside the gate of the innermost finished ring around the house, facing the gate; with no inner ring, by the
  * house on the gate's side. Pure (tested).
  */
 import type { Pt } from '../../sim/pathRoute';

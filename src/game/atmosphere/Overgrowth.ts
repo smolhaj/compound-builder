@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Quality } from '../../engine/world/WorldScene';
 
-export interface WildArea { x0: number; z0: number; x1: number; z1: number; weeds: number; saplings: number; seed: number; /** Only round the edge (a building's foot): band width. */ ring?: number }
+export interface WildArea { x0: number; z0: number; x1: number; z1: number; weeds: number; saplings: number; seed: number; /** Only around the edge (a building's foot): band width. */ ring?: number }
 
 const MAX_WEEDS = 2400, MAX_SAPS = 240;
 

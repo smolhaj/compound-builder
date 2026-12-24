@@ -9,6 +9,7 @@
  * take a perimeter run (wall, fence, hedge); a rich family hires several crews
  * at once, side by side on long runs (GDS §10.7: money buys speed). Pure.
  */
+import { sentenceName } from './kindName';
 import { addCarryWork, log } from './economy';
 import { addRunWork, PERIMETER, runBlocked, runFinished, wallLength, type PerimeterRun } from './perimeter';
 import { wantedNow } from './stalls';
@@ -121,7 +122,7 @@ export function hireCrew(s: GameState, id: string): string | null {
   if (why) return why;
   (s.crews ??= []).push({ id: `c${s.nextId++}`, target: id, hiredAt: s.clock.t, hours: 0, paid: 0 });
   const q = crewQuote(target, 1, crewRate(s));
-  const name = job.st ? job.st.kind.replace('_', ' ') : PERIMETER[job.run.kind].name.toLowerCase();
+  const name = job.st ? sentenceName(job.st.kind) : PERIMETER[job.run.kind].name.toLowerCase();
   log(s, `Hired a crew of ${CREW_SIZE} for the ${name}: about $${q.usd.toLocaleString('en-US')} and ${q.weeks} week${q.weeks > 1 ? 's' : ''}${job.run && crewsOn(s, id) > 1 ? ` (${crewsOn(s, id)} crews on it side by side)` : ''}.`);
   return null;
 }
@@ -149,7 +150,7 @@ export function crewStep(s: GameState, days: number): void {
   if (!s.crews?.length) return;
   const h = hourOf(s.clock.t), weekday = dayIndex(s.clock.t) % 7 < 5;
   const market = crewMarket(s), rate = CREW_RATE * market.rateMult;
-  const nameOf = (id: string): string => { const j = crewJob(s, id); return j?.st ? j.st.kind.replace('_', ' ') : j ? PERIMETER[j.run.kind].name.toLowerCase() : 'job'; };
+  const nameOf = (id: string): string => { const j = crewJob(s, id); return j?.st ? sentenceName(j.st.kind) : j ? PERIMETER[j.run.kind].name.toLowerCase() : 'job'; };
   const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
   /** Everyone on one target goes home (one line for all of them). */
   const finishTarget = (id: string, why: (paid: number, n: number) => string) => {

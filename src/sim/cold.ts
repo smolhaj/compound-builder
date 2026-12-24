@@ -99,7 +99,7 @@ export function coldDay(p: Person, n: Needs, effF: number | undefined, cozy: boo
   if (n.chill >= 10) {
     const sev = Math.min(90, 20 + n.chill * 1.5);
     if (h) h.sev = sev;
-    else { n.hurt.push({ what: `${HYPO}: shivering, slurred, clumsy`, sev }); out.push(`${p.first} is hypothermic: too cold for too many nights. They need a heated room.`); }
+    else { n.hurt.push({ what: `${HYPO}: shivering, slurred, clumsy`, sev }); out.push(`${p.first} is hypothermic: too cold for too many nights. ${p.first} needs a heated room.`); }
     return cozy ? -Math.min(sev / 30, 1) : -sev / 30;
   }
   if (h) { n.hurt = n.hurt.filter(x => x !== h); out.push(`${p.first} has warmed up.`); }

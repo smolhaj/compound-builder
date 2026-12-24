@@ -1,5 +1,5 @@
 /**
- * The world round the place, on the Outside tab: scavenging runs, the
+ * The world around the place, on the Outside tab: scavenging runs, the
  * crossroads market, and the neighbors' lives (sim/scavenge.ts, market.ts,
  * neighborLife.ts).
  */

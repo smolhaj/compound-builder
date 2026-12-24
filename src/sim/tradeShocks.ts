@@ -79,7 +79,7 @@ function addShock(s: GameState, tag: string, good: ShockGood, mult: number, lead
   const old = d.shocks.find(y => y.good === good && y.until > t);
   if (old) { if (old.mult >= mult && old.until >= x.until - 5) return; d.shocks = d.shocks.filter(y => y !== old); }
   d.shocks.push(x);
-  // news of it goes round before it bites: the next rumor comes within a day or two
+  // news of it goes around before it bites: the next rumor comes within a day or two
   const day = dayIndex(t);
   if (d.nextRumor < 0 || d.nextRumor > day + 2) d.nextRumor = day + 1 + Math.floor(hash01(`${tag}:news`, s.seed) * 2);
   if (d.shocks.length > MAX_SHOCKS) d.shocks.shift();

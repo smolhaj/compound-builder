@@ -2,7 +2,7 @@
  * Rings within the compound (docs/DECISIONS.md, "Rings within the compound"):
  * defense in depth, a la Minas Tirith. The outer ring is the Fortify ring; each
  * ring inside it has its own wall, its own gate (on the far side from the one
- * outside it, so a crew has to walk round) and its own towers. On a slope the
+ * outside it, so a crew has to walk around) and its own towers. On a slope the
  * rings follow the contour, each higher up the hill; on level ground they are
  * the outer outline stepped in. Pure (tested).
  *
@@ -62,7 +62,7 @@ export interface RingOptions {
   count: number;
   /** What the inner rings are built of. */
   wall: PerimeterKind;
-  /** Gates on opposite sides ring by ring (a crew has to walk round) or all on the road side. */
+  /** Gates on opposite sides ring by ring (a crew has to walk around) or all on the road side. */
   gates: RingGates;
   /** Towers on each inner ring. */
   towers: number;
@@ -85,7 +85,7 @@ export interface RingSpec {
   /** The gate: its middle on the wall, and the unit vector inward. */
   gate: { at: Pt; inward: Pt };
   kind: PerimeterKind;
-  /** Mean ground height round the ring (units). */
+  /** Mean ground height around the ring (units). */
   level: number;
   towers: Array<{ kind: TowerKind; x: number; z: number }>;
   /** Creek bars across the creek where it crosses this ring (a ring that overlaps the creek is barred automatically). */
@@ -114,11 +114,11 @@ const BANK = 0.6;
  * Where the creek (`creekZ`, flowing west to east) crosses the closed ring `poly`, one short bar run per crossing,
  * laid along the ring's edge there so the bars close the water gap in the wall. Crossings that bars already stand across are left.
  */
-export function ringBars(poly: readonly Pt[], creekZ: (x: number) => number, half: number, existing: ReadonlyArray<readonly Pt[]> = []): Pt[][] {
+export function ringBars(poly: readonly Pt[], creekZ: (x: number) => number, half: number, existing: ReadonlyArray<readonly Pt[]> = [], off: (x: number, z: number) => number = (x, z) => z - creekZ(x)): Pt[][] {
   const out: Pt[][] = [], reach = half + BANK;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i + 1) % poly.length];
-    const da = a[1] - creekZ(a[0]), db = b[1] - creekZ(b[0]);
+    const da = off(a[0], a[1]), db = off(b[0], b[1]);
     if ((da < 0) === (db < 0)) continue;   // a vertex exactly on the creek counts as the near side once
     const f = da / (da - db), cx = a[0] + (b[0] - a[0]) * f, cz = a[1] + (b[1] - a[1]) * f;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
@@ -247,7 +247,7 @@ function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt
   }
   const out: Pt[] = [], ref: Pt[] = [gate, ...taken];
   const half = TOWERS.watchtower_wood.cells * 0.5 / 2 + 0.3;   // (the footprint the sites above were pushed in by)
-  /** A tower keeps out of the camp, its chore yard and the stock that graze round it (the camp's tents, woodpile and herd stand within about 2.3 u). */
+  /** A tower keeps out of the camp, its chore yard and the stock that graze around it (the camp's tents, woodpile and herd stand within about 2.3 u). */
   const pass = (p: Pt): boolean => region.contains(p[0], p[1]) && region.contains(p[0] + 0.9, p[1]) && region.contains(p[0] - 0.9, p[1]) && region.contains(p[0], p[1] + 0.9) && region.contains(p[0], p[1] - 0.9) && reserved.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > RESERVE_CLEAR) && (!camp || Math.hypot(p[0] - camp[0], p[1] - camp[1]) > CAMP_CLEAR) && Math.hypot(p[0] - gate[0], p[1] - gate[1]) > 3 && avoid.every(a => Math.hypot(p[0] - a[0], p[1] - a[1]) > 2.4)
     && taken.every(t => Math.hypot(p[0] - t[0], p[1] - t[1]) > 1.6)
     && !stands.some(b => p[0] + half > b.x0 && p[0] - half < b.x1 && p[1] + half > b.z0 && p[1] - half < b.z1)
@@ -259,7 +259,7 @@ function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt
     pool.forEach((p, i) => { const d = ref.concat(out).reduce((a, q) => Math.min(a, Math.hypot(q[0] - p[0], q[1] - p[1])), Infinity); if (d > bd) { bd = d; best = i; } });
     const [pick] = pool.splice(best, 1);
     if (fits && !fits(pick[0], pick[1], [...taken.map(t => [t[0], t[1]] as Pt), ...out])) {
-      // a site the ground refuses: its neighbors (a ring of points 0.5 to 1.6 u round it) join the pool once, so a good spot beside a bad one is not lost
+      // a site the ground refuses: its neighbors (a ring of points 0.5 to 1.6 u around it) join the pool once, so a good spot beside a bad one is not lost
       const key = pick[0].toFixed(1) + ',' + pick[1].toFixed(1);
       if (!nudged.has(key)) { nudged.add(key); for (const r of [0.5, 1, 1.6]) for (let a = 0; a < 8; a++) { const q: Pt = [pick[0] + Math.cos(a * Math.PI / 4) * r, pick[1] + Math.sin(a * Math.PI / 4) * r]; if (pass(q) && !pool.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 0.3)) { pool.push(q); nudged.add(q[0].toFixed(1) + ',' + q[1].toFixed(1)); } } }
       continue;
@@ -279,12 +279,12 @@ export function planRings(s: GameState, outer: readonly Pt[], outerGate: Pt | nu
   const ground = geo.ground ?? groundOf(s)?.h;
   const center = centroid(outer);
   const made = ringPolygons(outer, options.count, ground, center);
-  // an inner wall bends round a building that stands where it would run (the house is inside the ring, or outside it, never cut in two)
+  // an inner wall bends around a building that stands where it would run (the house is inside the ring, or outside it, never cut in two)
   const stands = buildingRects(s, { domes: true });
   let polys = made.polys.map(p => (stands.length ? avoidRects(p, stands) : p));
   const contour = made.contour;
   // too small a compound for this many rings, or a tangled outline: fewer rings, and say so
-  // (a ring that still runs through a building after it was bent round the others is no ring: a hamlet too dense for it gets fewer)
+  // (a ring that still runs through a building after it was bent around the others is no ring: a hamlet too dense for it gets fewer)
   const ok = (p: Pt[]) => !selfIntersects(p) && polygonArea(p) > 6 && !outlineCuts(p, stands);
   const good = polys.filter(ok);
   if (good.length < options.count - 1) { notes.push(`The compound has room for ${good.length + 1} ring${good.length ? 's' : ''}, not ${options.count}.`); polys = good; }
@@ -300,7 +300,7 @@ export function planRings(s: GameState, outer: readonly Pt[], outerGate: Pt | nu
     const level = ground ? g.poly.reduce((a, p) => a + ground(p[0], p[1]), 0) / g.poly.length : 0;
     rings.push({ tier: i + 1, poly: g.poly, gate: { at: g.at, inward: g.inward }, kind: options.wall, level, towers: spots.map(p => ({ kind: options.towerKind, x: p[0], z: p[1] })), bars: [] });
     const barsNow = () => [...s.perimeter.filter(r => r.kind === 'creek_bars').map(r => r.pts), ...rings.flatMap(q => q.bars)];
-    if (s.site.creek && geo.creekZ) rings[rings.length - 1].bars = ringBars(g.poly, geo.creekZ, geo.creekHalf ?? 0.7, barsNow());
+    if (s.site.creek && geo.creekZ) rings[rings.length - 1].bars = ringBars(g.poly, geo.creekZ, geo.creekHalf ?? 0.7, barsNow(), geo.creekOff);
     if (geo.water) rings[rings.length - 1].bars.push(...ringWaterBars(g.poly, geo.water, geo.creekHalf ?? 0.7, barsNow()));
   });
   const bill: Partial<Stock> = {};
@@ -349,7 +349,7 @@ export function ringsAround(s: GameState, p: Pt): PerimeterRun[] {
   return rings;
 }
 
-/** Number of nested finished rings round the family's home: the property line counts when it is closed. */
+/** Number of nested finished rings around the family's home: the property line counts when it is closed. */
 export function ringCount(s: GameState): number {
   const homes = s.structures.filter(st => isHome(st.kind) && isFinished(st));
   const at: Pt = homes.length ? [homes.reduce((a, st) => a + st.x, 0) / homes.length, homes.reduce((a, st) => a + st.z, 0) / homes.length] : [(s.site.home.x0 + s.site.home.x1) / 2, (s.site.home.z0 + s.site.home.z1) / 2];

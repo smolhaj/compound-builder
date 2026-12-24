@@ -7,6 +7,7 @@
  * units. Footprints are in cells; `rot` turns in quarter turns.
  */
 import type { KitMaterialId } from './materials';
+import { CELL } from './cell';
 import { FINISHABLE } from '../../sim/finishes';
 import { TIER, DOME_TIERS, parseDomeKind, withSizedDomes } from '../../sim/dome/tiers';
 import { rectVsCircle } from '../../sim/dome/siting';
@@ -18,7 +19,7 @@ const TIER_CELLS = Object.fromEntries(DOME_TIERS.map(t => [t, TIER[t].cells])) a
 const TIER_BLURB = Object.fromEntries(DOME_TIERS.map(t => [t, TIER[t].blurb])) as Record<(typeof DOME_TIERS)[number], string>;
 
 /** World units per build cell (3 m). */
-export const CELL = 0.5;
+export { CELL };
 
 export interface KitPieceDef {
   id: string;
@@ -201,7 +202,7 @@ export const SUGAR_SHACK: KitPieceDef = {
 
 export const FIRE_PIT: KitPieceDef = {
   id: 'fire_pit', name: 'Fire pit', category: 'comfort',
-  blurb: 'Evenings round a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out.',
+  blurb: 'Evenings around a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out.',
   cellsX: 2, cellsZ: 2, frontCells: 0,
   parts: { foundation: 'fieldstone', walls: 'log_end', roof: 'metal_roof' },
   maxSlope: 0.3, floorY: 0.0, porch: 0, sleeps: 0, light: null,
@@ -758,6 +759,8 @@ export interface SiteQuery {
   lot?: boolean;
   /** Latitude of the place, degrees (the winter sun's height for the shade rule); 40 when absent. */
   lat?: number;
+  /** Unit vector toward the south on this place (sim/compass.ts); absent: +z. */
+  south?: readonly [number, number];
 }
 
 export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'on_road' | 'pad_clash' | 'pad_over_road' | 'pad_over_fence' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
@@ -790,7 +793,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
   const N = 4;
   const hs: number[][] = [];
   let wet = 0, dry = 0;
-  // a piece at a fractional turn (a yard along a diagonal drive) is tested on its own rotated rectangle, not on the box round it
+  // a piece at a fractional turn (a yard along a diagonal drive) is tested on its own rotated rectangle, not on the box around it
   const turned = !Number.isInteger(rot);
   const hx = def.cellsX * CELL / 2, hz = def.cellsZ * CELL / 2, f0 = !below ? def.frontCells * CELL : 0;
   const spot = (i: number, j: number): [number, number] => {
@@ -828,7 +831,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
       if (near && !below && !cover && site.blocked?.(px, pz)) return 'on_road';
     }
   }
-  // a dome covers the camp and the buildings under it by design, but its level pad (the square round the shell and the plant yard's ring, 1 u more) never runs onto a road or the road's bank
+  // a dome covers the camp and the buildings under it by design, but its level pad (the square around the shell and the plant yard's ring, 1 u more) never runs onto a road or the road's bank
   if (cover && !turned && site.roadway) {
     const g = 1.0, x0 = r.x0 - g, x1 = r.x1 + g, z0 = r.z0 - g, z1 = r.z1 + g, nx = Math.min(40, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(40, Math.ceil((z1 - z0) / 0.3));
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (site.roadway(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz)) return 'pad_over_road';

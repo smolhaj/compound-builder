@@ -12,7 +12,7 @@
  *   opportunists   a few men with a pickup and a bag, work jackets, a flashlight, grabbing what is near the road
  *
  * `decorateRaiders` stamps every raider unit of a battle with its role and look (the renderer reads `BattleUnit.look`) and, for a
- * flanking crew, swings half of them round the house so they come from two sides. Nothing here changes who wins a fight or what it
+ * flanking crew, swings half of them around the house so they come from two sides. Nothing here changes who wins a fight or what it
  * costs: the battle sim decided that; this is what the cutscene shows.
  */
 import type { Battle, BattleEvent, BattleUnit, RaiderLook } from './battleTypes';
@@ -90,7 +90,7 @@ function swing(x: number, z: number, cx: number, cz: number, a: number): { x: nu
 
 /**
  * Stamp the raiders of a battle with a role and a look and play the scene's tactic. Returns a new battle; the input is untouched.
- * Flanking: every second raider swings round the house by about 30 degrees (to alternate sides), start point and every move with it,
+ * Flanking: every second raider swings around the house by about 30 degrees (to alternate sides), start point and every move with it,
  * so the crew comes at the line from two directions. Kids of a family stay at the back.
  */
 export function decorateRaiders(b: Battle, style: CrewStyle, tactic: Tactic, night: boolean, seed: number): Battle {

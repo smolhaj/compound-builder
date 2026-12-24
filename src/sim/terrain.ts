@@ -4,7 +4,7 @@
  * over a height grid gives, per cell (1 cell = 1 world unit ≈ 6 m):
  *
  *  - slope, and which way it faces (sun, wind);
- *  - high ground: how far the cell stands above the land round it, and how
+ *  - high ground: how far the cell stands above the land around it, and how
  *    far a watcher on it can see;
  *  - approach cost: what it costs a crew on foot to cross it (steep ground,
  *    cliffs that need ladders, the creek that must be forded) and from that
@@ -18,6 +18,7 @@
  * drop in the creek for micro-hydro). Nothing here is saved state: the grid
  * is rebuilt from the world's ground function (`GroundSource`). Pure (tested).
  */
+import { creekDist, creekY, creekAt, creekSide, type CreekFrame } from './creekLine';
 import type { Pt } from './perimeter';
 import type { Rect } from './land';
 import { lengthText } from './units';
@@ -25,7 +26,9 @@ import { lengthText } from './units';
 /** What the analysis reads of the world: ground height, and the creek if there is one. */
 export interface GroundSource {
   h: (x: number, z: number) => number;
-  creek?: { zAt: (x: number) => number; waterY: (x: number) => number; halfWidth: number } | null;
+  creek?: { zAt: (x: number) => number; waterY: (x: number) => number; halfWidth: number; frame?: CreekFrame | null } | null;
+  /** Unit vector toward the south (the noon sun) when the place does not front its road on the east; absent: +z (sim/compass.ts). */
+  south?: readonly [number, number];
 }
 
 export interface TerrainGrid { x0: number; z0: number; nx: number; nz: number; step: number }
@@ -44,7 +47,7 @@ export const T = {
   FLOOD_RISE: 0.5,
   /** Cells upstream that make a draw (a channel that runs in heavy rain). */
   DRAW: 70,
-  /** A cold-air pocket: this far below the ground round it (≈ 1.8 m) on near-level ground. */
+  /** A cold-air pocket: this far below the ground around it (≈ 1.8 m) on near-level ground. */
   FROST_DROP: 0.3,
   /** A lane is choked where the cheap going across it is this many units wide or less (48 m: a crew cannot spread; the coarse lane grid resolves features of about 4 units and up). */
   CHOKE: 8,
@@ -56,7 +59,7 @@ export interface Terrain {
   slope: Float32Array;
   /** Unit vector pointing downhill (x, z) per cell. */
   fall: Float32Array;
-  /** Rise above the mean of a ring of ground round it, units (≥ 0). */
+  /** Rise above the mean of a ring of ground around it, units (≥ 0). */
   high: Float32Array;
   /** How far a watcher standing here sees, 0–1 of `T.SIGHT` (average over 16 directions, eye 1.8 m above ground). */
   sight: Float32Array;
@@ -102,7 +105,7 @@ export function analyzeTerrain(src: GroundSource, rect: Rect, opts: { step?: num
     return H(i, j) * (1 - u) * (1 - v) + H(i + 1, j) * u * (1 - v) + H(i, j + 1) * (1 - u) * v + H(i + 1, j + 1) * u * v;
   };
   const creek = src.creek ?? null;
-  const inCreek = (x: number, z: number) => !!creek && Math.abs(z - creek.zAt(x)) < creek.halfWidth && hAt(x, z) < creek.waterY(x) + 0.05;
+  const inCreek = (x: number, z: number) => !!creek && creekDist(creek, x, z) < creek.halfWidth && hAt(x, z) < creekY(creek, x, z) + 0.05;
 
   const slope = new Float32Array(N), fall = new Float32Array(N * 2), high = new Float32Array(N), sight = new Float32Array(N), cost = new Float32Array(N);
   const wind = new Float32Array(N), sun = new Float32Array(N);
@@ -118,7 +121,7 @@ export function analyzeTerrain(src: GroundSource, rect: Rect, opts: { step?: num
     high[k] = Math.max(0, h[k] - ring / 8);
     wind[k] = clamp(0.5 + (h[k] - ring / 8) / (2 * T.HIGH_FULL * 2), 0, 1);
     // sun: the world is x east, z south; a slope facing south (downhill toward +z) catches the winter sun (northern hemisphere)
-    sun[k] = clamp(1 + 0.8 * Math.min(0.4, m) * fall[k * 2 + 1] * 1.0, 0.75, 1.25);
+    sun[k] = clamp(1 + 0.8 * Math.min(0.4, m) * (src.south ? fall[k * 2] * src.south[0] + fall[k * 2 + 1] * src.south[1] : fall[k * 2 + 1]) * 1.0, 0.75, 1.25);
   }
   // visibility: march 16 rays out; a ray ends where the ground rises above the line from the eye (1.8 m = 0.3 u above the cell)
   const RAYS = 16;
@@ -167,9 +170,9 @@ export function analyzeTerrain(src: GroundSource, rect: Rect, opts: { step?: num
   const wet = new Uint8Array(N), frost = new Uint8Array(N);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * step, z = z0 + j * step;
-    if (creek && Math.abs(z - creek.zAt(x)) < 14 && h[k] < creek.waterY(x) + T.FLOOD_RISE) wet[k] = 2;
+    if (creek && creekDist(creek, x, z) < 14 && h[k] < creekY(creek, x, z) + T.FLOOD_RISE) wet[k] = 2;
     else if ((flow[k] >= T.DRAW && slope[k] < 0.25) || (flow[k] >= 18 && slope[k] < 0.06)) wet[k] = 1;
-    // a cold-air pocket: below the ground round it on near-level ground (cold air drains downhill and pools)
+    // a cold-air pocket: below the ground around it on near-level ground (cold air drains downhill and pools)
     if (slope[k] < 0.12 && high[k] === 0) {
       let ring = 0;
       for (let q = 0; q < 8; q++) ring += hAt(x + Math.cos(q * Math.PI / 4) * 8 * step, z + Math.sin(q * Math.PI / 4) * 8 * step);
@@ -347,7 +350,7 @@ export const headM = (t: Terrain, from: Pt, to: Pt): number => (t.hAt(from[0], f
 /** A gravity feed needs about 7 m (0.7 bar) of head over the taps; every metre above that is more pressure. */
 export const GRAVITY_MIN_HEAD_M = 7;
 
-/** Fall of the creek over a reach (metres), for a micro-hydro intake: `len` units upstream of `x`. */
+/** Fall of the creek over a reach (metres), for a micro-hydro intake: `len` units upstream of `x` (stream coordinate). */
 export function creekDropM(t: Terrain, x: number, len = 10): number {
   if (!t.creek) return 0;
   return Math.max(0, (t.creek.waterY(x - len) - t.creek.waterY(x))) * 6;
@@ -387,17 +390,19 @@ export function findGorge(t: Terrain, lot: Rect, minDepthM = 6, maxSpanM = 200):
   if (!c) return null;
   let best: SiteCandidate | null = null;
   for (let x = lot.x0 + 2; x <= lot.x1 - 2; x += 1) {
-    const zc = c.zAt(x), bed = t.hAt(x, zc);
+    // (`x` is the stream coordinate: the cross section is square across the course whichever way it lies)
+    const [mx, mz] = creekAt(c, x), [ax, az] = creekSide(c, 1), across = (d: number): number => t.hAt(mx + ax * d, mz + az * d), bed = across(0);
+    if (c.frame && !inLot(lot, mx, mz)) continue;
     // the cross section runs straight across the creek (z): find where each side climbs to a rim (the slope eases off after a bank)
     const rim = (sg: number): { d: number; h: number } | null => {
       let climbed = false, steepest = 0, prev = bed;
       for (let d = 1; d <= 22; d++) {
-        const hh = t.hAt(x, zc + sg * d), up = hh - bed;
+        const hh = across(sg * d), up = hh - bed;
         steepest = Math.max(steepest, hh - prev);
         prev = hh;
         if (up >= minDepthM / 6) climbed = true;
         // the rim: it has climbed the minimum and the bank has eased off to well under its steepest pitch
-        if (climbed) { const ahead = (t.hAt(x, zc + sg * (d + 4)) - hh) / 4; if (ahead < Math.max(0.06, 0.3 * steepest)) return { d, h: hh }; }
+        if (climbed) { const ahead = (across(sg * (d + 4)) - hh) / 4; if (ahead < Math.max(0.06, 0.3 * steepest)) return { d, h: hh }; }
       }
       return null;
     };
@@ -405,11 +410,11 @@ export function findGorge(t: Terrain, lot: Rect, minDepthM = 6, maxSpanM = 200):
     if (!a || !b) continue;
     const span = (a.d + b.d) * 6, depth = (Math.min(a.h, b.h) - bed) * 6;
     if (span > maxSpanM || depth < minDepthM) continue;
-    const pa: Pt = [x, zc - a.d], pb: Pt = [x, zc + b.d];
+    const pa: Pt = [mx - ax * a.d, mz - az * a.d], pb: Pt = [mx + ax * b.d, mz + az * b.d];
     if (!inLot(lot, pa[0], pa[1]) && !inLot(lot, pb[0], pb[1])) continue;
     // a narrower, deeper cut is a better choke; both rims should be level enough to land a portal on
     const score = clamp(0.35 + 0.35 * clamp((depth - minDepthM) / 14, 0, 1) + 0.3 * clamp(1 - (span - 24) / (maxSpanM - 24), 0, 1), 0, 1);
-    if (!best || score > best.score) best = { kind: 'gorge', x, z: zc, score, reason: `The creek runs in a gorge ${lengthText(depth)} deep and ${lengthText(span)} across at the rims: a natural choke point, and a place a tunnel-bridge could span.`, span: { a: pa, b: pb, lengthM: Math.round(span), depthM: Math.round(depth) } };
+    if (!best || score > best.score) best = { kind: 'gorge', x: mx, z: mz, score, reason: `The creek runs in a gorge ${lengthText(depth)} deep and ${lengthText(span)} across at the rims: a natural choke point, and a place a tunnel-bridge could span.`, span: { a: pa, b: pb, lengthM: Math.round(span), depthM: Math.round(depth) } };
   }
   return best;
 }
@@ -423,7 +428,7 @@ export function siteCandidates(t: Terrain, ctx: SiteContext, lanes?: readonly La
   const out: SiteCandidate[] = [];
   const { lot, camp } = ctx;
   const { nx, nz, x0, z0, step } = t.grid;
-  // a flat-topped rise: the highest cell with a level patch and a clear advantage over the land round it
+  // a flat-topped rise: the highest cell with a level patch and a clear advantage over the land around it
   let keep: SiteCandidate | null = null, tower: SiteCandidate | null = null, frost: SiteCandidate | null = null;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * step, z = z0 + j * step;
@@ -460,8 +465,8 @@ export function siteCandidates(t: Terrain, ctx: SiteContext, lanes?: readonly La
   if (t.creek) {
     let hy: SiteCandidate | null = null;
     for (let x = lot.x0 + 12; x <= lot.x1; x += 2) {
-      const drop = creekDropM(t, x, 10);
-      if (drop >= 1.2 && (!hy || drop > (hy.dropM ?? 0))) hy = { kind: 'hydro', x, z: t.creek.zAt(x), score: clamp(drop / 4, 0.3, 1), dropM: Math.round(drop * 10) / 10, reason: `The creek falls ${lengthText((Math.round(drop * 10) / 10))} over 200 ft here: enough for a small micro-hydro intake.` };
+      const [cx, cz] = creekAt(t.creek, x), drop = t.creek.frame && !inLot(lot, cx, cz) ? 0 : creekDropM(t, x, 10);
+      if (drop >= 1.2 && (!hy || drop > (hy.dropM ?? 0))) hy = { kind: 'hydro', x: cx, z: cz, score: clamp(drop / 4, 0.3, 1), dropM: Math.round(drop * 10) / 10, reason: `The creek falls ${lengthText((Math.round(drop * 10) / 10))} over 200 ft here: enough for a small micro-hydro intake.` };
     }
     if (hy) out.push(hy);
   }
@@ -481,14 +486,14 @@ export const hasGorge = (t: Terrain, lot: Rect): boolean => findGorge(t, lot) !=
 export function localSun(src: GroundSource, x: number, z: number): number {
   const gx = (src.h(x + 1, z) - src.h(x - 1, z)) / 2, gz = (src.h(x, z + 1) - src.h(x, z - 1)) / 2, m = Math.hypot(gx, gz);
   if (m < 1e-6) return 1;
-  return clamp(1 + 0.8 * Math.min(0.4, m) * (-gz / m), 0.75, 1.25);
+  return clamp(1 + 0.8 * Math.min(0.4, m) * -(src.south ? gx * src.south[0] + gz * src.south[1] : gz) / m, 0.75, 1.25);
 }
 
 /** How high a point stands above the creek's water line (units), or null when there is no creek or it is far off. */
 export function riseAboveCreek(src: GroundSource, x: number, z: number): number | null {
   const c = src.creek;
-  if (!c || Math.abs(z - c.zAt(x)) >= 14) return null;
-  return src.h(x, z) - c.waterY(x);
+  if (!c || creekDist(c, x, z) >= 14) return null;
+  return src.h(x, z) - creekY(c, x, z);
 }
 
 /** 2 floodplain, 0 not. (The grid's draws and wet flats are `wetAt`; this is the creek's floodplain only.) */

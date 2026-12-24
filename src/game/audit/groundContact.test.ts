@@ -1,7 +1,7 @@
 /**
  * Ground contact (claude/hover63, docs/graphics/ground_contact.md): no piece in a built world hovers, and every ground-contact point a builder declares
  * (a stair's foot) stands on the drawn ground. Pieces are the buildings, wall runs, camp and every other group the world draws (src/game/audit/groundContact.ts);
- * the mountain showcase lot and the classic Ozarks lot, each with the late-game kinds and the homes with stairs and rigs staked round the camp, then a
+ * the mountain showcase lot and the classic Ozarks lot, each with the late-game kinds and the homes with stairs and rigs staked around the camp, then a
  * row of container houses and a lodge on two sloping lots (the stair feet).
  */
 import { describe, expect, it } from 'vitest';

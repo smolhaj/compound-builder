@@ -52,7 +52,7 @@ export interface TierSpec {
   skirtFt: number;
   /** Skirt thickness (ft of concrete). */
   skirtThickFt: number;
-  /** Width of the earth berm banked round the shell inside the footprint (ft each side): the footprint is the shell plus its berm. */
+  /** Width of the earth berm banked around the shell inside the footprint (ft each side): the footprint is the shell plus its berm. */
   bermFt: number;
   /** Person airlocks fitted, the public entrances people use (PROPOSED, owner: one entrance, two at most): geodesic 1, glass 1, arcology 2. The main one stands in one gate complex with the vehicle port (sim/dome/vehiclePort.ts); the second (arcology only) stands opposite. The plant's service airlock and link airlocks are not public entrances and are not counted. */
   airlocks: number;
