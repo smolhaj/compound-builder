@@ -561,9 +561,11 @@ export class BattleRenderer {
   }
   /** A walker sent to a spot another has already been sent to (diggers at one grave, mourners at one body) stops beside him, not inside him. */
   private _apartFromOthers(unit: string, c: { x: number; z: number }, walk: boolean): { x: number; z: number } {
-    if (!walk) return c;
+    const me = this._units.get(unit);
+    // (a raider sent to the spot another raider holds, or is walking to, stands beside him too: two bodies never share a spot)
+    if (!walk && me?.def.side !== 'raider') return c;
     const others: Array<{ x: number; z: number }> = [];
-    for (const [id, o] of this._units) if (id !== unit && !o.dead && o.def.side === 'home') others.push({ x: o.tx, z: o.tz });
+    for (const [id, o] of this._units) if (id !== unit && !o.dead && !o.gone && !o.def.machine && o.def.side === (me?.def.side ?? 'home')) others.push({ x: o.tx, z: o.tz });
     return others.length ? spreadApart(c, others, 0.14) : c;
   }
   private _near(e: { x: number; z: number; near?: { unit: string; r: number; a: number } }): { x: number; z: number } {

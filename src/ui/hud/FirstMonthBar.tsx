@@ -25,7 +25,7 @@ const etaTip = (eta: NonNullable<ReturnType<typeof homeEta>>) => `${eta.hoursLef
 
 /** The ETA (unless `eta` is false) and the Fix the basics button with its confirm. */
 /** `rows`: the rows the What-to-do card shows; when they already offer every step (staples, motel, crew) as their own buttons the combined one is not shown a second time. */
-export function FirstMonthBar({ eta: showEta = true, rows = [] }: { eta?: boolean; rows?: readonly { act?: { act: { type: string; kind?: string; lines?: readonly import('../../sim/state').OrderLine[] } } }[] } = {}) {
+export function FirstMonthBar({ eta: showEta = true, rows = [] }: { eta?: boolean; rows?: readonly { act?: { act: { type: string; kind?: string; tab?: string; lines?: readonly import('../../sim/state').OrderLine[] } } }[] } = {}) {
   const g = useGameStore(), game = g.game;
   const [asking, setAsking] = useState(false), [said, setSaid] = useState<string | null>(null);
   // worked out again only when something that changes the answer does (the day, a build, an order, a crew, the cash in 50s)

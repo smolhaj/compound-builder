@@ -167,6 +167,8 @@ export interface SiegePlan {
   totalReal: number;
   /** The crew's style (null: the dead, or a plan from before). */
   style?: CrewStyle | null;
+  /** False when no fence or wall stands on the place: captions then never say "along the fence". Absent (an old plan): fenced. */
+  fenced?: boolean;
 }
 
 export interface SiegeInput {
@@ -183,6 +185,18 @@ export interface SiegeInput {
   organized?: boolean;
   /** Whether the crew is armed (decides families vs opportunists). */
   armed?: boolean;
+  /** Whether a fence or wall stands (default true): decides whether a caption may say "the fence". */
+  fenced?: boolean;
+}
+
+/** A caption line for a place with no fence or wall: the fence and wire become the line of the land, the ditch and the field. */
+export function unfenced(line: string): string {
+  return line
+    .replace(/along the far fence/gi, m => m[0] === 'A' ? 'Along the far edge of the field' : 'along the far edge of the field')
+    .replace(/the fence line/gi, 'the property line').replace(/along the fence/gi, 'along the property line')
+    .replace(/touch the wire and wait/gi, 'step onto the land and wait').replace(/holds the wire up while the other looks under it/gi, 'stands watching the house while the other looks for a way across the field')
+    .replace(/the wire/gi, 'the property line').replace(/the corner post/gi, 'the corner stake').replace(/leave the fence together/gi, 'leave the field together')
+    .replace(/rushes the fence/gi, 'rushes the house').replace(/the fence/gi, 'the property line').replace(/\bfence\b/gi, 'property line');
 }
 
 /** The longest the walk-up of an envoy under a white flag plays (real seconds). */
@@ -278,7 +292,7 @@ export function finishPlan(crew: EncounterKind, startHour: number, list: Scene[]
   const scenes = list.map((sc, i) => ({ ...sc, index: i, gap: i === 0 ? 0 : sc.gap }));
   const totalGame = scenes.reduce((a, sc) => a + sc.gap + sceneGame(sc), 0);
   const totalReal = scenes.reduce((a, sc) => { const p = playbackLengths(sc); return a + (sc.gap > 0 ? GAP_CARD_SECONDS : 0) + p.lead + p.fight + p.tail; }, 0);
-  return { scenes, crew, startHour, night: isNight(startHour), totalGame, totalReal, ...(style !== undefined ? { style } : {}) };
+  return { scenes, crew, startHour, night: isNight(startHour), totalGame, totalReal, ...(style !== undefined ? { style } : {}), ...(inp.fenced === false ? { fenced: false } : {}) };
 }
 
 /**
@@ -404,6 +418,11 @@ export function promptNarration(s: GameState, e: Pick<Encounter, 'kind' | 'size'
 
 /** Captions for the time-lapsed lead-in and tail of a scene. */
 export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 'gap' | 'fight', seed: number): string {
+  const line = sceneCaptionRaw(plan, scene, part, seed);
+  return plan.fenced === false ? unfenced(line) : line;
+}
+
+function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 'gap' | 'fight', seed: number): string {
   const partCode = part === 'lead' ? 1 : part === 'tail' ? 2 : part === 'fight' ? 4 : 3;
   const base = mulberry32(seed * 53 + partCode * 101)();   // (the same for every scene of the raid; the scene index walks it along the pool)
   const pickOf = <T,>(_rr: () => number, xs: readonly T[]): T => xs[(Math.floor(base * xs.length) + scene.index) % xs.length];   // (shifted by the scene so two scenes of one raid do not read alike)

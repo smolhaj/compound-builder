@@ -242,7 +242,8 @@ function lodgeShell(p: Parts, o: LodgeShell): void {
 
 /** A gabled dormer on a long roof slope: log cheeks following the pitch, a glazed front, a small green roof running up to the main one. */
 function lodgeDormer(p: Parts, sx: 1 | -1, zc: number, yE: number): void {
-  const hw = L.W / 2, rise = L.rise, xf = 0.66, xb = 0.18, half = 0.15, ch = 0.2;
+  const hw = L.W / 2, rise = L.rise, xf = 0.66, half = 0.15, ch = 0.2;
+  const xb = xf - ch * hw / rise - 0.04;                         // the cheeks end where the slope climbs past the dormer eave (further back they fold into wedges)
   const roofY = (x: number) => yE + rise * (1 - x / hw) + 0.02;
   const topY = roofY(xf) + ch;
   p.layer = 'walls';
