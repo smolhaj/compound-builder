@@ -1,6 +1,6 @@
 import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
-import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, minSubjectPx, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
+import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
 import { carBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
 import { VEHICLE_SIZE } from '../props/vehicleGeometry';
 import { YARD_H, yardGeometry, yardWallHeight } from '../../sim/dome/plantYard';
@@ -13,70 +13,7 @@ import type { EncounterKind } from '../../sim/encounters';
 import { newGame } from '../../sim/state';
 import { mulberry32 } from '../../sim/rng';
 import type { BattleEvent } from '../../sim/battleTypes';
-
-const ground = () => 0;
-const house = { x: 0, y: 0, z: 0 };
-/** A cabin 3 x 2 units at the origin (roof 1.3), a tower at the north-east corner and a palisade square 9 out. */
-const boxes = (): Box[] => {
-  const out: Box[] = [
-    { x0: -1.5, x1: 1.5, z0: -1, z1: 1, h: 1.3, kind: 'building' },
-    { x0: 7.5, x1: 8.5, z0: 7.5, z1: 8.5, h: 1.25, kind: 'building' },
-    { x0: -4, x1: -2.5, z0: -4, z1: -2.8, h: 1.1, kind: 'building' },
-  ];
-  for (let i = -9; i < 9; i += 0.8) {
-    out.push({ x0: i, x1: i + 0.9, z0: 8.9, z1: 9.1, h: 0.5, kind: 'wall' }, { x0: i, x1: i + 0.9, z0: -9.1, z1: -8.9, h: 0.5, kind: 'wall' });
-    out.push({ x0: 8.9, x1: 9.1, z0: i, z1: i + 0.9, h: 0.5, kind: 'wall' }, { x0: -9.1, x1: -8.9, z0: i, z1: i + 0.9, h: 0.5, kind: 'wall' });
-  }
-  return out;
-};
-
-const cast = (r: () => number): Actor[] => {
-  const a: Actor[] = [];
-  // defenders: at the cabin walls (even hard against them), on the tower, along the palisade, in the yard
-  const posts: Array<[number, number, number, string]> = [[-1.7, 0.2, 0, 'open'], [0, 1.15, 0, 'open'], [1.6, -0.9, 0, 'open'], [8, 0.9, 8, 'tower'], [3, 0, 8.6, 'wall'], [-5, 0, 8.6, 'wall'], [2, 0, 3, 'open'], [-3.4, 0, -3.4, 'open']];
-  posts.forEach(([x, y, z, post], i) => a.push({ id: `h${i}`, side: 'home', post, x: x + (r() - 0.5) * 0.4, y, z: z + (r() - 0.5) * 0.4, dead: false, gone: false }));
-  for (let i = 0; i < 6; i++) a.push({ id: i ? `r${i}` : 'r0', side: 'raider', x: -6 + r() * 12, y: 0, z: 13 + r() * 8, dead: false, gone: false });
-  // a few raiders at the wall, one by the cabin's back
-  a.push({ id: 'rw', side: 'raider', x: 2, y: 0, z: 9.8, dead: false, gone: false }, { id: 'rb', side: 'raider', x: 0.3, y: 0, z: -1.4, dead: false, gone: false });
-  return a;
-};
-
-const events = (r: () => number, a: Actor[]): BattleEvent[] => {
-  const e: BattleEvent[] = [];
-  const pick = () => a[Math.floor(r() * a.length)].id;
-  const k = r();
-  if (k < 0.15) e.push({ t: 0, kind: 'wound', unit: pick(), sev: 40 } as BattleEvent);
-  else if (k < 0.22) e.push({ t: 0, kind: 'death', unit: pick() } as BattleEvent);
-  else if (k < 0.3) e.push({ t: 0, kind: 'breach' } as BattleEvent);
-  else if (k < 0.4) e.push({ t: 0, kind: 'say', text: 'x', who: pick() } as BattleEvent);
-  else if (k < 0.43) e.push({ t: 0, kind: 'alarm', what: 'dog' } as BattleEvent);
-  return e;
-};
-
-/** Every distinct shot the director cuts to over a staged fight, with the actors as they were at the cut. */
-type Cut = { s: Shot; actors: Actor[]; fb: number };
-/** The staged fight for a seed on an obstacle set, run once per (set, seed): the tests below only read the cuts, and several walk the same seeds over the same boxes. */
-const cutMemo = new WeakMap<Box[], Map<number, Cut[]>>();
-function cuts(seed: number, obstacles: Box[]): Cut[] {
-  let m = cutMemo.get(obstacles); if (!m) { m = new Map(); cutMemo.set(obstacles, m); }
-  let v = m.get(seed); if (!v) { v = runCuts(seed, obstacles); m.set(seed, v); }
-  return v;
-}
-function runCuts(seed: number, obstacles: Box[]): Cut[] {
-  const r = mulberry32(seed * 7 + 1);
-  const d = new Director(seed);
-  d.setObstacles(obstacles);
-  const out: Array<{ s: Shot; actors: Actor[]; fb: number }> = [];
-  let actors = cast(r), last: Shot | null = null;
-  for (let t = 0; t < 90; t += 0.25) {
-    // everyone shuffles about, some fall
-    actors = actors.map(a => (a.post === 'tower' || a.post === 'wall' ? a : { ...a, x: a.x + (r() - 0.5) * 0.3, z: a.z + (r() - 0.5) * 0.3 }));
-    if (r() < 0.01) actors[Math.floor(r() * actors.length)].dead = true;
-    const s = d.update(t, actors, events(r, actors), house, ground);
-    if (s !== last) { out.push({ s: structuredClone(s), actors: actors.map(a => ({ ...a })), fb: d.fallbacks }); last = s; }
-  }
-  return out;
-}
+import { ground, house, boxes, cast, cuts, pine } from './cameraShotsKit';
 
 describe('every raid-cutscene shot frames its subject and stays out of the geometry', () => {
   const bx = boxes();
@@ -216,7 +153,7 @@ describe('night ground cover', () => {
 });
 
 describe('the embankment under a dome is ground to the shot camera', () => {
-  it('raises the ground round the foot of a dome, out to the embankment\'s reach, and nowhere else', () => {
+  it('raises the ground around the foot of a dome, out to the embankment\'s reach, and nowhere else', () => {
     const flat = () => 0, g = domeShotGround(flat, [{ x: 0, z: 0, r: 5, tier: 'arcology' }]);
     expect(g(5.2, 0)).toBeGreaterThan(0.05);       // just outside the shell: up to the stem wall's top
     expect(g(5.2, 0)).toBeGreaterThan(g(9, 0));      // and sloping away
@@ -225,32 +162,6 @@ describe('the embankment under a dome is ground to the shot camera', () => {
   });
   it('a sealed fight never cuts to the house or the wall of the family', () => {
     expect(SEALED_ORDER).not.toContain('house'); expect(SEALED_ORDER).not.toContain('wall'); expect(SEALED_ORDER).toContain('raiders');
-  });
-});
-
-describe('a dome\'s airlock modules are solid to the camera', () => {
-  const mkDome = (kind: string) => { const g = place(3, 'hardcore', 'armed'); g.structures.push({ id: 'dm', kind, x: 0, z: 0, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 } as never); return g; };
-  it.each(['dome_geodesic', 'dome_glass', 'dome_arcology'])('%s: every chamber (the person airlock and the vehicle port, side by side) is boxed from its inner door out past the shell', kind => {
-    const g = mkDome(kind), dome = domesOf(g)[0], bx = obstaclesOf(g).filter(b => b.id === 'dome_airlock');
-    expect(dome.airlocks.length).toBeGreaterThanOrEqual(2);
-    const inBox = (x: number, z: number) => bx.some(b => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.h >= 0.5);
-    for (const l of dome.airlocks) for (const f of [0.1, 0.3, 0.5, 0.7, 0.9]) expect(inBox(l.inX + (l.outX - l.inX) * f, l.inZ + (l.outZ - l.inZ) * f), `${kind} airlock ${l.index} at ${f}`).toBe(true);
-  });
-  it('the old failure (a shot inside the glass dome\'s lock, the picture one dark panel): over many staged fights no shot puts the eye in or hugging a chamber, the gate shot included', { timeout: LONG_TEST_MS }, () => {
-    const g = mkDome('dome_glass'), chambers = obstaclesOf(g).filter(b => b.id === 'dome_airlock'), all = [...boxes(), ...chambers];
-    const kinds = new Set<string>();
-    for (let seed = 1; seed <= 20; seed++) for (const { s, actors } of cuts(seed, all)) {
-      kinds.add(s.kind);
-      for (const t of [0, s.hold / 2, s.hold]) {
-        const p = poseAt(s, s.since + t), au = auditPose(p.eye, p.look, p.fov, all, actors, ground);
-        expect(au.inside, `seed ${seed} ${s.kind} t=${t}`).toBeNull();
-        for (const b of chambers) {
-          const dx = Math.max(b.x0 - p.eye.x, 0, p.eye.x - b.x1), dz = Math.max(b.z0 - p.eye.z, 0, p.eye.z - b.z1);
-          if (p.eye.y < b.h + 0.3) expect(Math.hypot(dx, dz), `seed ${seed} ${s.kind} t=${t}: the eye is ${Math.hypot(dx, dz).toFixed(2)} from a chamber`).toBeGreaterThanOrEqual(0.25);
-        }
-      }
-    }
-    expect(kinds.has('gate')).toBe(true);
   });
 });
 
@@ -369,120 +280,6 @@ describe('obstaclesOf reads the buildings and the walls off a game', () => {
   });
 });
 
-/** A pine at (x, z): trunk and crown, as the camera sees it. */
-const pine = (x: number, z: number, scale = 1.6) => treeBoxes([{ x, z, y: 0, scale, kind: 'conifer', sx: 1, sy: 1 }], { x, z }, 5);
-
-describe('the daylight lead-in puts the crew in the picture, large, and varies its frames', () => {
-  const bx = boxes();
-  /** Every lead-in cut of a staged daylight approach, one director per scene index. */
-  function leadCuts(seed: number, scene: number, night: boolean) {
-    const r = mulberry32(seed * 11 + 5);
-    const d = new Director(seed);
-    d.setObstacles(bx); d.leadIn = true; d.night = night; d.variant = scene;
-    const actors = cast(r);
-    const out: Array<{ s: Shot; actors: Actor[] }> = [];
-    let last: Shot | null = null;
-    for (let t = 0; t < 30; t += 0.25) {
-      const s = d.update(t, actors, [], house, ground);
-      if (s !== last) { out.push({ s: structuredClone(s), actors: actors.map(a => ({ ...a })) }); last = s; }
-    }
-    return { out, d };
-  }
-
-  it('framing audit: by day every lead-in cut shows raiders at least 20 px tall (a 720-line picture), unblocked, with no fallback cut', { timeout: LONG_TEST_MS }, () => {
-    let n = 0;
-    for (let seed = 1; seed <= 20; seed++) for (let scene = 0; scene < 4; scene++) {
-      const { out, d } = leadCuts(seed, scene, false);
-      expect(d.fallbacks, `seed ${seed} scene ${scene}`).toBe(0);
-      expect(d.softened, `seed ${seed} scene ${scene}: the pixel rule had to be relaxed`).toBe(0);
-      for (const { s, actors } of out) {
-        n++;
-        const p = poseAt(s, s.since), au = auditPose(p.eye, p.look, p.fov, bx, actors, ground);
-        expect(au.raiderPx, `seed ${seed} scene ${scene} ${s.kind}: crew size in the frame`).toBeGreaterThanOrEqual(20);
-        expect(au.visible).toBeGreaterThan(0);
-        expect(shotProblems(s, { boxes: bx, ground, actors: new Map(actors.map(a => [a.id, a])) })).toEqual([]);
-      }
-    }
-    expect(n).toBeGreaterThan(100);
-  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
-
-  it('a crew far out (beyond 3.6 wall radii) gets two pictures of the compound, one far and one close, with no camera inside geometry', { timeout: LONG_TEST_MS }, () => {
-    const dists: number[] = [];
-    for (let seed = 1; seed <= 12; seed++) {
-      const r = mulberry32(seed * 7 + 3), d = new Director(seed);
-      d.setObstacles(bx); d.leadIn = true; d.night = false; d.variant = seed % 3;
-      const actors = cast(r).filter(a => a.id !== 'rw' && a.id !== 'rb').map(a => (a.side === 'raider' ? { ...a, z: a.z + 36 } : a));
-      let last: Shot | null = null;
-      for (let t = 0; t < 40; t += 0.25) {
-        const s = d.update(t, actors, [], house, ground);
-        if (s === last) continue;
-        last = s;
-        expect(shotProblems(s, { boxes: bx, ground, actors: new Map(actors.map(a => [a.id, a])) }), `seed ${seed} t ${t} ${s.kind}`).toEqual([]);
-        if (s.kind !== 'wide') continue;
-        dists.push(Math.hypot(s.eye.x - house.x, s.eye.z - house.z));
-      }
-    }
-    // the closer picture sits well inside the usual one (about 1.1 to 1.7 wall radii out against 2.1 to 3.0)
-    expect(Math.min(...dists)).toBeLessThan(0.75 * Math.max(...dists));
-  });
-
-  it('by day a wide cut on a crew still far from the house shows the crew at least 14 px tall', () => {
-    let n = 0;
-    for (let seed = 1; seed <= 16; seed++) {
-      const d = new Director(seed);
-      d.setObstacles(bx); d.night = false; d.variant = seed % 3;
-      const actors = cast(mulberry32(seed * 3 + 1));
-      d.update(0, actors, [], house, ground);
-      const s = d.update(4, actors, [{ t: 4, kind: 'breach' } as never], house, ground);
-      expect(s.kind).toBe('wide');
-      expect(d.fallbacks).toBe(0);
-      const p = poseAt(s, s.since), au = auditPose(p.eye, p.look, p.fov, bx, actors, ground);
-      expect(au.raiderPx, `seed ${seed}`).toBeGreaterThanOrEqual(14);
-      n++;
-    }
-    expect(n).toBe(16);
-  });
-
-  it('two scenes never open on the same frame, and a scene never repeats its own', { timeout: LONG_TEST_MS }, () => {
-    for (let seed = 1; seed <= 12; seed++) {
-      // one director for the whole raid, as the player has: each scene starts afresh (no shot yet) with the lead-in on
-      const d = new Director(seed);
-      d.setObstacles(bx); d.night = false;
-      const actors = cast(mulberry32(seed * 11 + 5));
-      const firsts: Shot[] = [];
-      for (let scene = 0; scene < 4; scene++) {   // (a day raid has two scenes at most, a night siege five; the daylight opener is the tight one)
-        d.variant = scene; d.leadIn = true; d.shot = null;
-        const cuts: Shot[] = [];
-        let last: Shot | null = null;
-        for (let t = scene * 40; t < scene * 40 + 30; t += 0.25) {
-          const s = d.update(t, actors, [], house, ground);
-          if (s !== last) { cuts.push(structuredClone(s)); last = s; }
-        }
-        firsts.push(cuts[0]);
-        for (let i = 1; i < cuts.length; i++) expect(cuts[i].kind === cuts[i - 1].kind && Math.hypot(cuts[i].eye.x - cuts[i - 1].eye.x, cuts[i].eye.z - cuts[i - 1].eye.z) < 1.8, `seed ${seed} scene ${scene} repeats itself`).toBe(false);
-      }
-      for (let i = 0; i < firsts.length; i++) for (let j = i + 1; j < firsts.length; j++) {
-        const a = firsts[i], b = firsts[j];
-        const same = Math.abs(a.fov - b.fov) < 3 && Math.hypot(a.eye.x - b.eye.x, a.eye.z - b.eye.z) < 1.8 && Math.abs(Math.atan2(a.look.x - a.eye.x, a.look.z - a.eye.z) - Math.atan2(b.look.x - b.eye.x, b.look.z - b.eye.z)) < 0.45;
-        expect(same, `seed ${seed}: scenes ${i} and ${j} open on one frame`).toBe(false);
-      }
-    }
-  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
-
-  it('the night lead-in has a pixel rule of its own, lower than the day one', () => {
-    expect(minSubjectPx('wide', true)).toBeLessThan(minSubjectPx('wide', false));
-    expect(minSubjectPx('wide', true)).toBeGreaterThanOrEqual(16);
-    expect(minSubjectPx('wide', false)).toBeGreaterThanOrEqual(28);
-    const { out } = leadCuts(3, 0, true);
-    for (const c of out) if (c.s.kind === 'wide' || c.s.kind === 'raiders' || c.s.kind === 'gate') expect(c.s.minPx ?? 0, c.s.kind).toBeGreaterThan(0);
-  });
-
-  it('measures a figure the way the picture draws it', () => {
-    // 0.28 tall, 6 units away, a 54 degree lens, 720 lines: about 0.28 / (2 * 6 * 0.51) * 720
-    expect(figurePx({ x: 0, y: 0.17, z: 0 }, { x: 0, y: 0.17, z: 6 }, 54)).toBeCloseTo(0.28 * 720 / (2 * 6 * Math.tan(27 * Math.PI / 180)), 3);
-  });
-});
-
 describe('the lens stays clear of trees and hillsides', () => {
   it('refuses a trunk across the lens, a wall of trees, and a hillside, and passes open ground and a tree seen past a subject', () => {
     const eye = { x: 0, y: 0.5, z: 0 }, look = { x: 0, y: 0.4, z: 8 };
@@ -494,26 +291,6 @@ describe('the lens stays clear of trees and hillsides', () => {
     expect(lensProblem(eye, look, 54, [], () => 0)).toBeNull();
     expect(lensProblem(eye, look, 54, pine(0, 7), ground)).toBeNull();                                // a tree at the far end of the lens is scenery
   });
-
-  it('the director cuts clear of a grove between the camera and the crew', { timeout: LONG_TEST_MS }, () => {
-    const bx = [...boxes()];
-    // a grove around the yard, so the first angles are cluttered
-    for (let a = 0; a < 14; a++) bx.push(...pine(Math.cos(a) * 11 + 1, Math.sin(a) * 11 + 12, 1.4 + (a % 3) * 0.4));
-    for (let seed = 1; seed <= 10; seed++) {
-      const r = mulberry32(seed), d = new Director(seed);
-      d.setObstacles(bx); d.leadIn = true; d.night = false; d.variant = seed;
-      const actors = cast(r);
-      let last: Shot | null = null;
-      for (let t = 0; t < 20; t += 0.25) {
-        const s = d.update(t, actors, [], house, ground);
-        if (s === last) continue;
-        last = s;   // (judged as cut: the operator pans after the unit afterwards, and re-checks the lens every half second)
-        const trees = bx.filter(b => b.kind === 'tree');
-        for (const k of [0, Math.min(s.hold, 12) / 2, Math.min(s.hold, 12)]) { const p = poseAt(s, s.since + k); expect(lensProblem(p.eye, p.look, p.fov, trees, ground), `seed ${seed} ${s.kind}`).toBeNull(); }
-      }
-      expect(d.fallbacks, `seed ${seed}`).toBe(0);
-    }
-  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
   it('treeBoxes gives each tree a trunk and a floating crown, nearest first, and skips shrubs', () => {
     const t = (x: number, z: number, scale: number) => ({ x, z, y: 0, scale, kind: 'conifer', sx: 1, sy: 1 });

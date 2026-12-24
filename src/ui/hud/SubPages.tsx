@@ -42,7 +42,9 @@ export function DrawerPages({ drawer, alerts, always = false, children }: { draw
     setFilled(old => (old && old.size === ids.length && ids.every(i => old.has(i)) ? old : new Set(ids)));
   });
   const seen = always ? null : filled;
-  const active = pickPage(drawer, saved, seen ?? undefined);
+  // (UX 120: nothing picked yet and a page wants attention: open on it, red before amber, not on the first page)
+  const wanted = Object.entries(alerts ?? {}).filter(([, t]) => !!t).sort(([, a], [, b]) => (a === 'bad' ? 0 : 1) - (b === 'bad' ? 0 : 1))[0]?.[0];
+  const active = pickPage(drawer, saved ?? wanted, seen ?? undefined);
   const chips = visiblePages(drawer, seen);
   return <PageCtx.Provider value={{ drawer, active }}>
     {chips.length > 1 && <div data-testid="page-chips" role="group" aria-label={`${drawer} pages`} style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', flexWrap: 'wrap', gap: 4, padding: '2px 0 8px', marginBottom: 4, background: 'rgb(26,28,23)' }}>

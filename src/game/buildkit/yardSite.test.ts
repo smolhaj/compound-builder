@@ -57,7 +57,7 @@ describe('yard beside the drive', () => {
     expect(spurGradeOk(1.6, 0.25)).toBe(true);
     expect(spurGradeOk(0.3, 1.2)).toBe(false);
   });
-  it('the pad under a turned yard is the box round it, and a whole turn is the yard itself', () => {
+  it('the pad under a turned yard is the box around it, and a whole turn is the yard itself', () => {
     expect(yardPadHalf(0, 1)).toBeCloseTo(1, 9);
     expect(yardPadHalf(2, 1)).toBeCloseTo(1, 9);
     expect(yardPadHalf(0.5, 1)).toBeCloseTo(Math.SQRT2, 9);

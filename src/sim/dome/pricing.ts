@@ -20,7 +20,7 @@ export const DOME_PRICING = {
   rockPremiumUsdCy: 45,
   /** PROPOSED. Pit wall below this depth (ft) needs a soil-nail and shotcrete face or soldier piles and lagging: real 2025 $50 to $100 a square foot of wall face. */
   shoreFromFt: 20, shoreUsdSf: 70,
-  /** PROPOSED. Where the water table stands (ft down; the skirt cutaway draws it at the same depth), a deep well every `wellSpacingFt` round the rim, and a well-month (install, pump, power, discharge permit). */
+  /** PROPOSED. Where the water table stands (ft down; the skirt cutaway draws it at the same depth), a deep well every `wellSpacingFt` around the rim, and a well-month (install, pump, power, discharge permit). */
   waterTableFt: 28, wellSpacingFt: 40, wellMonthUsd: 5500,
   /** PROPOSED. Formwork, concrete pump, placing the steel, finishing and the special inspector, a cubic yard of skirt (the concrete and rebar are bought separately). Real 2025 deep formed wall, in place and all in, runs $700 to $1,400 a yard. */
   skirtWorkUsdCy: 650,
@@ -63,7 +63,7 @@ export function earthwork(tier: DomeTier, cells: number, o: { waterFt?: number; 
   const pit = pitVolumeCy(s, depthFt / FT_PER_UNIT);
   const rockFrom = STRATA.find(x => x.id === 'rock')!.fromFt;
   const rock = depthFt > rockFrom ? pit - pitVolumeCy(s, rockFrom / FT_PER_UNIT) : 0;
-  // the shored face: the crater's wall below `shoreFromFt`, on its slope (a 2:1 riser: 12 percent longer than straight down), round the work floor
+  // the shored face: the crater's wall below `shoreFromFt`, on its slope (a 2:1 riser: 12 percent longer than straight down), around the work floor
   const face = depthFt > P.shoreFromFt ? 2 * Math.PI * s.rWork * FT_PER_UNIT * (depthFt - P.shoreFromFt) * 1.12 : 0;
   const waterFt = o.waterFt ?? P.waterTableFt, head = depthFt - waterFt;
   const wells = head > 0 ? Math.ceil(2 * Math.PI * s.rTop * FT_PER_UNIT / P.wellSpacingFt * Math.min(1, Math.max(0.25, head / 10))) : 0;

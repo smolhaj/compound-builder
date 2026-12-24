@@ -339,7 +339,7 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
         opts: [
           ['Walk her home', 'Costs a morning on foot and a bit of rope. They will not forget it.'],
           ['Pen her and send word', 'Costs 2 staples of feed. They come for her by evening and think the better of you.'],
-          ['Keep her', 'Costs nothing. Gets about 18 fresh over the month, and the word that goes round about a place that keeps what is not its own.'],
+          ['Keep her', 'Costs nothing. Gets about 18 fresh over the month, and the word that goes around about a place that keeps what is not its own.'],
           ['Open the gate and let her find her way', 'Costs nothing now.'],
         ],
       });
@@ -431,7 +431,7 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
         opts: bad ? [
           ['Bring them in now', 'Costs 6 canned and 4 firewood. They will not forget it, and neither will the people who hear.'],
           ['Food at the fence', 'Costs 3 canned. They take it and go.'],
-          ['Send them on again', 'Costs nothing now. Word gets round, and desperate people steal.'],
+          ['Send them on again', 'Costs nothing now. Word gets around, and desperate people steal.'],
         ] : [
           ['Take the sack and sit a while', 'Costs 1 canned for supper. Gets 3 staples and a word about the road.'],
           ['Take the sack, no supper', 'Costs nothing. Gets 3 staples.'],
@@ -442,7 +442,7 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
     case 'neighbor_calls': {
       const who = nameOf(s, enc.nid), bad = enc.mood === 'bad';
       return base(bad ? `${cap(who)} have not forgotten` : `${cap(who)} come by to say thanks`, bad
-        ? [`${cap(who)} are at the gate, civil and short. The road stayed out for a week and they hauled water for their stock the long way round.`, 'They say it is no matter. It matters.']
+        ? [`${cap(who)} are at the gate, civil and short. The road stayed out for a week and they hauled water for their stock the long way around.`, 'They say it is no matter. It matters.']
         : [`${cap(who)} are at the gate with a crate of what they put up and a truck full of folding chairs. The road has held since you fixed it.`, 'They are offering a hand, and they would like to hear the news.'], 3, {
         kicker: bad ? 'A neighbor remembers' : 'A neighbor remembers', nid: enc.nid, who, mood: enc.mood,
         opts: bad ? [
@@ -664,13 +664,13 @@ const ANSWERS: Record<Exclude<SeasonalId, FolkId>, Answer[]> = {
     (s, _e, c, r) => {
       disp(s, c.nid, 9); if (c.nid) recordFavor(s, c.nid, 60);
       chain(s, 'neighbor_calls', dayIndex(s.clock.t), 50, 140, r, { mood: 'good', nid: c.nid, who: c.who });
-      return out('Home again', 'You walk her the long way round with a rope, and the whole family comes out on the porch to see her. They send you back with a jar of something.', 'good', ['Gave: a morning on foot.', `${cap(c.who ?? 'They')} will remember it.`]);
+      return out('Home again', 'You walk her the long way around with a rope, and the whole family comes out on the porch to see her. They send you back with a jar of something.', 'good', ['Gave: a morning on foot.', `${cap(c.who ?? 'They')} will remember it.`]);
     },
     (s, _e, c) => { if (!has(s, { staples: 2 })) return out('No feed to spare', 'You have nothing to put in the bucket. She gets water, and a rope on the fence.', 'mixed', (disp(s, c.nid, 2), [])); takeAll(s, { staples: 2 }); disp(s, c.nid, 6); return out('Penned for the night', 'Their boy comes for her at dusk with a halter and a grin.', 'good', ['Gave: 2 staples.']); },
     (s, _e, c, r) => {
       giveAll(s, { fresh: 18 }); humanity(s, -3); disp(s, c.nid, -10);
       chain(s, 'neighbor_calls', dayIndex(s.clock.t), 40, 110, r, { mood: 'bad', nid: c.nid, who: c.who });
-      return out('Beef in the shed', 'The freezer is full by Sunday. Nobody says a word about it at supper, and you can tell nobody is going to.', 'bad', ['Got: about 18 fresh.', 'Word gets round.']);
+      return out('Beef in the shed', 'The freezer is full by Sunday. Nobody says a word about it at supper, and you can tell nobody is going to.', 'bad', ['Got: about 18 fresh.', 'Word gets around.']);
     },
     (s, _e, c) => { disp(s, c.nid, -1); return out('She wanders off', 'She finds the gap in the fence on her own. It is not your business, which is the whole point.', 'mixed'); },
   ],
@@ -744,7 +744,7 @@ const ANSWERS: Record<Exclude<SeasonalId, FolkId>, Answer[]> = {
       if (c.mood === 'bad') {
         if (!has(s, { canned: 6, firewood: 4 })) return out('Not enough', 'You cannot put them up; you give what you can at the fence.', 'mixed', (takeAll(s, { canned: 2 }), ['Gave: 2 canned.']));
         takeAll(s, { canned: 6, firewood: 4 }); humanity(s, 4); disp(s, nearestHome(s)?.id, 3);
-        return out('Better late', 'They sleep by the stove. In the morning the mother says she did not expect it of you, and she says it without anger.', 'good', ['Gave: 6 canned, 4 firewood.', 'The word goes round the valley.']);
+        return out('Better late', 'They sleep by the stove. In the morning the mother says she did not expect it of you, and she says it without anger.', 'good', ['Gave: 6 canned, 4 firewood.', 'The word goes around the valley.']);
       }
       if (!has(s, { canned: 1 })) return out('Nothing to set out', 'You can not even give them supper. They take the thanks and leave the sack.', 'good', (giveAll(s, { staples: 3 }), ['Got: 3 staples.']));
       takeAll(s, { canned: 1 }); giveAll(s, { staples: 3 });
@@ -757,7 +757,7 @@ const ANSWERS: Record<Exclude<SeasonalId, FolkId>, Answer[]> = {
     (s, _e, c, r) => {
       if (c.mood === 'bad') {
         humanity(s, -4); disp(s, nearestHome(s)?.id, -3);
-        const lines = ['Word gets round.'];
+        const lines = ['Word gets around.'];
         if (!domeImmune(s, 'raid') && r() < 0.28 * trouble(s)) { const t = Math.min(4, s.stock.canned); s.stock.canned -= t; lines.push(`In the night somebody takes ${t} canned from the porch.`); return out('Shut out again', 'They go down the drive. The jars are short in the morning.', 'bad', lines); }
         return out('Shut out again', 'They go down the drive and do not look back.', 'bad', lines);
       }
@@ -907,7 +907,7 @@ export const SEASONAL_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['A barn raising', 'Summer, if a neighbor is home; most often on plains and in the Midwest.', 'Send two people and a dish (2 canned), send lumber too (2 lumber, 2 canned, a plate of food back), wish them well, or stay home. A neighbor remembers it later.'],
   ['Neighbors cutting ice', 'Deep winter, in the north.', 'Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road.'],
   ['A swarm in the orchard', 'Late spring.', 'Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go.'],
-  ['A strange heifer in the pasture', 'Spring, most often on plains and farm country, if a neighbor is home.', 'Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes round), or let her wander. A neighbor remembers it later.'],
+  ['A strange heifer in the pasture', 'Spring, most often on plains and farm country, if a neighbor is home.', 'Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes around), or let her wander. A neighbor remembers it later.'],
   ['A thin cat in the barn', 'Any season, Standard only, while the place keeps fewer than four cats.', 'Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off.'],
   ['A pet that is suffering', 'Standard only, after five days of a dog or a cat (not old) badly sick or hurt.', 'Let it go (a vet\'s bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier).'],
   ['A canning bee on the porch', 'Late summer, most often in the hills and the South.', 'Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck.'],

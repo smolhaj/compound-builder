@@ -1,4 +1,4 @@
-/** Side-panel widths and the margin round them. */
+/** Side-panel widths and the margin around them. */
 import { useEffect, useState, type RefObject } from 'react';
 
 export const LEFT_W = 244, RIGHT_W = 320, EDGE = 10, BOTTOM = 34;

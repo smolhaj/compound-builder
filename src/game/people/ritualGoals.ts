@@ -95,7 +95,7 @@ export function ritualGoal(i: number, kid: boolean, task: string, hour: number, 
       const s = fire[k], p = at(s[0], s[1]), t = at(s[2], s[3]);
       return { x: p.x, z: p.z, pose: FIG_POSE.BENCH, face: faceTo(p.x, p.z, t.x, t.z), hidden: false, work: false, pace: RELAXED };
     }
-    // on the rug in front of the hearth, round it
+    // on the rug in front of the hearth, around it
     const a = (k * 1.9 + 0.5) % (2 * Math.PI), r = 0.2 + 0.05 * (k % 3), t = at(hp[0], hp[1]);
     const lx = hp[0] + Math.cos(a) * r * 0.9, lz = hp[1] + 0.3 + Math.abs(Math.sin(a)) * r;
     const p = at(lx, lz);

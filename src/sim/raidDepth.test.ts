@@ -66,7 +66,7 @@ describe('raider styles', () => {
     expect(lines.size).toBeGreaterThan(8);
     expect(sceneCaption(plan, plan.scenes[0], 'lead', 4).length).toBeGreaterThan(10);
   });
-  it('flanking swings half the crew round the house, keeps their moves with them, and does not touch the input', () => {
+  it('flanking swings half the crew around the house, keeps their moves with them, and does not touch the input', () => {
     const b: Battle = { night: true, duration: 30, units: [
       { id: 'h_a', side: 'home', x: 0, z: 0, personId: 'a' },
       ...[0, 1, 2, 3].map(i => ({ id: `r${i}`, side: 'raider' as const, x: 30, z: i })),

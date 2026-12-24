@@ -447,7 +447,7 @@ export function resolveFound(s: GameState, e: Encounter, foundDay: number, days:
     const left = { wounded: f.raidersHurt, dead: f.raidersDead };
     if (f.result === 'repelled') {
       lines.push(`${f.raidersDead} of them dead and ${f.raidersHurt} hurt on the stairs. The rest went back up and out.`);
-      return { title: 'They found the bunker, and it cost them', text: `They came down ${where} and the family held it. Word will go round.`, tone: f.killed.length || f.wounded.length ? 'mixed' : 'good', lines, result: res('shootout', { result: 'repelled' }), left, held: true };
+      return { title: 'They found the bunker, and it cost them', text: `They came down ${where} and the family held it. Word will go around.`, tone: f.killed.length || f.wounded.length ? 'mixed' : 'good', lines, result: res('shootout', { result: 'repelled' }), left, held: true };
     }
     if (f.result === 'stalemate') {
       lines.push(`They could not get past ${where} and, after a long afternoon, went back up. ${f.raidersDead} of them dead, ${f.raidersHurt} hurt.`);

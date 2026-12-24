@@ -2,8 +2,8 @@
  * Dry-stack retaining walls on graded pads (docs/DECISIONS.md, "Retaining walls and terraces"). A building cut into a slope is built on a flat pad;
  * where the pad meets the hill a wall holds the cut (ground above the pad: the face looks into the pad) or the fill (ground below it: the face looks
  * out). This module is the pure plan of that wall, from the pad's rectangle and the natural ground: where it runs, how high it stands at every point,
- * where a stair is set through it, and the flat apron that is left round a graded building so a stair has room. The same plan is drawn by
- * game/terrain/RetainWalls.ts, walked round by the people (game/HomesteadWorld `hard`) and read by the sim (sim/retaining.ts: mud, slumps, raiders).
+ * where a stair is set through it, and the flat apron that is left around a graded building so a stair has room. The same plan is drawn by
+ * game/terrain/RetainWalls.ts, walked around by the people (game/HomesteadWorld `hard`) and read by the sim (sim/retaining.ts: mud, slumps, raiders).
  * No state: the wall is a function of the pad and the land, so no save change. Lengths in world units (1 u = 6 m).
  */
 
@@ -19,7 +19,7 @@ export const RW = {
   BARRIER_H: 0.1,
   /** A wall this high (m) or more is a tall wall: it wants drainage behind it or it can slump (sim/retaining.ts). */
   TALL_M: 2.4,
-  /** The flat apron left round a graded building on the sides that carry a wall (u, 3.6 m), room for a stair. */
+  /** The flat apron left around a graded building on the sides that carry a wall (u, 3.6 m), room for a stair. */
   APRON: 0.6,
   STAIR_W: 0.2,
   CHEEK: 0.035,
@@ -31,7 +31,7 @@ export const RW = {
   MIN_LEN: 0.45,
   /** Sample spacing along a side (u). */
   STEP: 0.15,
-  /** Pad margin round the footprint (the old pad). */
+  /** Pad margin around the footprint (the old pad). */
   EDGE: 0.05,
   MAX_STAIRS: 2,
   /** A wall must run this far (u, 5.4 m) to take a stair: a stub of wall with steps in it looks like a toy. */
@@ -154,7 +154,7 @@ const trimRun = (r: WallRun): WallRun => ({ ...r, h: r.h.map(v => (Math.abs(v) <
 
 /**
  * Plan the pad under a building footprint `fp` on natural ground `h`. `others` are the footprints already standing near (the apron stops short of
- * them and a stair keeps off them). With no step of `RW.MIN_H` round the pad the plan has no runs and the old gentle skirt: the building simply sits
+ * them and a stair keeps off them). With no step of `RW.MIN_H` around the pad the plan has no runs and the old gentle skirt: the building simply sits
  * on graded ground. Pure (tested).
  */
 /** Kinds that stand on vehicle or lookout ground and take no retaining wall: a drive, a court or a ring wall must run through them (they keep the old gentle pad). */
@@ -173,7 +173,7 @@ function maskRuns(runs: WallRun[], others: readonly Rect[]): WallRun[] {
 }
 
 export function planPad(fp: Rect, h: Natural, others: readonly Rect[] = [], seen: Natural = h): PadPlan {
-  // (`h` is the natural ground the pad level is taken from; `seen` is the ground as it stands round the pad now, with the road bed and other pads in it)
+  // (`h` is the natural ground the pad level is taken from; `seen` is the ground as it stands around the pad now, with the road bed and other pads in it)
   const y = meanHeight(fp, h);
   const base: Rect = { x0: fp.x0 - RW.EDGE, z0: fp.z0 - RW.EDGE, x1: fp.x1 + RW.EDGE, z1: fp.z1 + RW.EDGE };
   const bare: PadPlan = { rect: base, y, skirt: NO_WALL_SKIRT, runs: [], stairs: [], maxH: 0, lenU: 0, faceM2: 0, tall: false, barrier: false, bbox: base };

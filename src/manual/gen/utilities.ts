@@ -15,7 +15,7 @@ export function utilityBuildings(): string {
     if (u.solarKw) parts.push(`${u.solarKw} kW of sun at peak`);
     if (u.genKw) parts.push(`${u.genKw} kW generator`);
     if (u.batteryKwh) parts.push(`${u.batteryKwh} kWh of battery`);
-    if (u.renew) parts.push(u.renew === 'hydro' ? 'falling water, up to 3 kW round the clock' : 'wind, up to 5 kW');
+    if (u.renew) parts.push(u.renew === 'hydro' ? 'falling water, up to 3 kW around the clock' : 'wind, up to 5 kW');
     if (u.septic) parts.push('lets the toilets flush');
     return [KIT[k]?.name ?? k.replace(/_/g, ' '), parts.join('; ')];
   });

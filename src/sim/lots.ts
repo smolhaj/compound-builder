@@ -527,7 +527,7 @@ export interface LotStats {
   cliffFrac: number;
   /** Share of the rect under water. */
   waterFrac: number;
-  /** Aspect of the land round the largest pad: which way it faces (radians, 0 east, π/2 south) and the sun it gets (0.75 north-facing .. 1.25 south-facing). */
+  /** Aspect of the land around the largest pad: which way it faces (radians, 0 east, π/2 south) and the sun it gets (0.75 north-facing .. 1.25 south-facing). */
   aspect: number; sun: number;
   /** The road to the biggest pad: length (m), the steepest 60 m stretch (%), the average (%), and the climb (m). */
   accessM: number; accessMaxPct: number; accessAvgPct: number; accessRiseM: number;
@@ -537,7 +537,7 @@ export interface LotStats {
   creekDropM: number; headM: number;
   /** The creek's flood-prone floor within the rect (share of the rect below the creek bed + 1.5 m). */
   floodFrac: number;
-  /** How far the pad stands above (+) or below (-) the land 100 m round it, m: high ground, or a bowl. */
+  /** How far the pad stands above (+) or below (-) the land 100 m around it, m: high ground, or a bowl. */
   standM: number;
   /** Of 8 compass approaches on foot from 130 m out, how many are open (no cliff, no water, nothing steeper than 50 %), and the compass index (0 = E, 2 = S, 4 = W, 6 = N) of the easiest. */
   lanesOpen: number; easiestLane: number;
@@ -607,7 +607,7 @@ export function lotStats(f: LotField, step = 2): LotStats {
   const px = rect.x0 + (best.sx / Math.max(1, best.n)) * dx, pz = rect.z0 + (best.sz / Math.max(1, best.n)) * dz;
   let padCells = 0;
   for (const p of big) padCells += p.n;
-  // aspect round the pad: the downhill direction of the land within 8 u
+  // aspect around the pad: the downhill direction of the land within 8 u
   let gxs = 0, gzs = 0;
   for (let a = 0; a < 16; a++) {
     const ang = a * Math.PI / 8, y = f.h(px + Math.cos(ang) * 8, pz + Math.sin(ang) * 8);
@@ -624,7 +624,7 @@ export function lotStats(f: LotField, step = 2): LotStats {
   if (crk) lowWater = crk.bedY(rect.x1); else if (f.lake) lowWater = f.lake.y;
   let flood = 0;
   if (crk) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = rect.x0 + i * dx; if (H[j * nx + i] < crk.bedY(x) + 0.25) flood++; }
-  // standing over the land round it
+  // standing over the land around it
   // (the water round an island counts as the lake's surface, not the bed under it)
   let ring = 0;
   const dry = (x: number, z: number) => Math.max(f.h(x, z), f.lake ? f.lake.y : -Infinity);

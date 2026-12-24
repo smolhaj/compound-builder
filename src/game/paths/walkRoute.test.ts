@@ -14,7 +14,7 @@ describe('walking across ground with things in the way', () => {
     expect(walkRoute([0, 5], [4, 5], world(), none)).toEqual([]);
     expect(crossesHard(world().hard, [0, 5], [4, 5])).toBe(false);
   });
-  it('goes round a wall through its gap, not through it', () => {
+  it('goes around a wall through its gap, not through it', () => {
     const w = world([8, 10]), r = walkRoute([0, 0], [10, 0], w, none);
     expect(r.length).toBeGreaterThan(3);
     expect(r[r.length - 1]).toEqual([10, 0]);

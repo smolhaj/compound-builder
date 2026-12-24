@@ -3,6 +3,7 @@
  * It imports no game state (only siting, lots and regions), so the listing card can read it without a module cycle. The days, the works and the
  * insurance rider are in sim/terrainHazards.ts, which re-exports all of this.
  */
+import { sentenceName } from './kindName';
 import { Ground, readout, ROCKFALL_MIN, ROCKFALL_PER_U } from './siting';
 import { lotField, LAKE_Y, type LotField } from './lots';
 import type { RegionId } from './regions';
@@ -61,7 +62,7 @@ export interface WorkDef { kind: HazardKind; name: string; usd: number; cut: num
 export const WORKS: Record<HazardKind, WorkDef> = {
   slump: { kind: 'slump', name: 'Shore the slope', usd: 9000, cut: 0.25, blurb: 'Soldier piles and lagging above the pad, weep holes through them.' },
   rockfall: { kind: 'rockfall', name: 'Catch ditch and rock fence', usd: 6500, cut: 0.2, blurb: 'A ditch at the foot of the face and a cable fence to stop what rolls.' },
-  avalanche: { kind: 'avalanche', name: 'Avalanche splitting wedge', usd: 12000, cut: 0.25, blurb: 'A stone and timber wedge uphill that splits a slide round the building.' },
+  avalanche: { kind: 'avalanche', name: 'Avalanche splitting wedge', usd: 12000, cut: 0.25, blurb: 'A stone and timber wedge uphill that splits a slide around the building.' },
   ice_jam: { kind: 'ice_jam', name: 'Bank riprap', usd: 5000, cut: 0.25, blurb: 'Quarry stone along the bank so the ice and the current cannot cut it.' },
   canyon_flood: { kind: 'canyon_flood', name: 'Check dam and culvert', usd: 7500, cut: 0.3, blurb: 'A stone check dam above and a culvert that carries a flash flood past.' },
   quake: { kind: 'quake', name: 'Bolt the foundation and brace it', usd: 4500, cut: 0.4, blurb: 'Anchor bolts, shear panels and strapping; a tall retaining wall behind it is tied back too.' },
@@ -260,7 +261,7 @@ export function risksAt(g: HazardGround, x: number, z: number, building: string,
   return out;
 }
 
-const LABEL = (k: string) => k.replace(/_/g, ' ');
+const LABEL = sentenceName;
 
 /** One plain line for a risk. */
 export function riskLine(r: HazardRisk, building?: string): string {

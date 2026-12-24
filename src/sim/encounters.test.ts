@@ -153,7 +153,7 @@ describe('round 4: honest odds, hiding has a cost, no double take', () => {
     let found = 0, backs = 0;
     for (let seed = 1; seed <= 30; seed++) {
       const g = house(afterHit(seed));
-      // a place that shows: sheds and a shop round the house
+      // a place that shows: sheds and a shop around the house
       for (let k = 0; k < 8; k++) g.structures.push({ id: `sh${k}`, kind: 'workshop', x: 14 + k, z: 4, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
       g.stock.canned = 40; g.stock.staples = 10;
       looters(g, 5, { temper: 'hard' });

@@ -1,7 +1,7 @@
 /**
  * The arcology's control block (owner request 2026-11-21; since 2026-11-27 the placement rule reads its keepouts (below), and it is a plant unit `control` in plantUnits.ts; nothing of it is saved): ONE armored building inside the dome that runs every dome
  * system, set on the level pad against the inner arc between the plant yard's service airlock and the main entrance module (the vehicle sally port and the person airlock).
- * It has five labeled wings (Power, Water, Climate, Doors and airlocks, Security) round a glass-walled Operations Room. The utility wings face the plant yard, so the pipes and
+ * It has five labeled wings (Power, Water, Climate, Doors and airlocks, Security) around a glass-walled Operations Room. The utility wings face the plant yard, so the pipes and
  * conduit that come in through the yard's sealed passage run the short way to them; the Doors and Security wings face the entrance.
  *
  * This file is only the PLAN (pure, deterministic, tested in controlBlock.test.ts): where the block stands, how it turns, where its door is, the footpaths that join it to the
@@ -87,7 +87,7 @@ export function contextOf(tier: DomeTier, r: number, port: number): Ctx | null {
   const spokeIn: Pt = [gateDoor[0] * 0.14, gateDoor[1] * 0.14];
   return {
     tier, r, port, yardDoor, er, manifold: [0, 0], gateDoor,
-    // the entrance module's whole run: from its outer face in to the end of the lane's pad, a clear margin round the chambers
+    // the entrance module's whole run: from its outer face in to the end of the lane's pad, a clear margin around the chambers
     gateZone: { u, lam0: -(portFrame(tier, 0, 0, r, port)!.v.w / 2 + 0.6), lam1: lat + VESTIBULE[tier].w / 2 + 0.6, u0: padRho - 0.8, u1: Re + 0.2 },
     spoke: [gateDoor, spokeIn], lane: lane ? lane.pts : [], ringR: r * CB.RING_FRAC,
   };
@@ -157,7 +157,7 @@ export function controlBlockPlan(tier: DomeTier, r: number, port: number, extra:
   // footpaths: from the yard door straight in (along -er) to the ring path, and from the ring path to the landing
   const ringR = c.ringR;
   const ringPt: Pt = [Math.sin(a) * ringR, Math.cos(a) * ringR];
-  // the service strip: from the yard airlock and from the entrance module's inner door to the block's landing, round the block's front corners (outside the pipe lanes), plus a stub to the ring path
+  // the service strip: from the yard airlock and from the entrance module's inner door to the block's landing, around the block's front corners (outside the pipe lanes), plus a stub to the ring path
   const inward = (q: Pt, k: number): Pt => [q[0] * (1 - k / Math.hypot(q[0], q[1])), q[1] * (1 - k / Math.hypot(q[0], q[1]))];
   const Fy = loc(base, yardSide * (w / 2 + 0.75), d / 2 + 0.4), Fg = loc(base, -yardSide * (w / 2 + 0.55), d / 2 + 0.4);
   const paths: Pt[][] = [[yd, inward(yd, 0.9), Fy, landing], [c.gateDoor, inward(c.gateDoor, 0.9), Fg, landing], [ringPt, landing]];
@@ -214,7 +214,7 @@ export const CONTROL_PROBLEM_TEXT: Record<ControlProblem, string> = {
   control_block: 'That is the arcology\'s control block: it runs the doors, power, water, climate and security, and nothing can be built on it or against it',
   control_path: 'That is the control block\'s service path, the way between the yard airlock, the entrance and the block: keep it clear',
 };
-/** Clear ground kept round the block's colliders, and half the width of a service path kept clear (a footpath is 0.7 wide; a person 0.28 and a hand cart need room beside it). */
+/** Clear ground kept around the block's colliders, and half the width of a service path kept clear (a footpath is 0.7 wide; a person 0.28 and a hand cart need room beside it). */
 export const CONTROL_PAD = 0.08, CONTROL_PATH_HALF = 0.42;
 
 /** The block's keepouts in a world frame: the collision boxes and the two service paths (yard door to landing, entrance inner door to landing). */

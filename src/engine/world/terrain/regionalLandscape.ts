@@ -72,7 +72,7 @@ export function townSpecFor(kind: RegionKind): TownSpec {
     case 'sound': return { ext: 34, maxD: 34, towers: false, maxStoreys: 4, suburbFrom: 36, reach: 96 };
     case 'coast': return { ext: 42, maxD: 42, towers: false, maxStoreys: 3, suburbFrom: 26, reach: 96 };
     case 'mountain': return { ext: 96, maxD: 90, towers: false, maxStoreys: 3, suburbFrom: 30 };
-    // New England: a small flat apron round the campus; the organic town spreads over the drumlins beyond it
+    // New England: a small flat apron around the campus; the organic town spreads over the drumlins beyond it
     case 'drumlin': return { ext: 26, maxD: 26, towers: false, maxStoreys: 3, suburbFrom: 32, reach: 96 };
     case 'plains': return { ext: 96, maxD: 88, towers: false, maxStoreys: 3, suburbFrom: 30 };
     case 'bayou': return { ext: 50, maxD: 50, towers: false, maxStoreys: 3, suburbFrom: 28, reach: 90 };

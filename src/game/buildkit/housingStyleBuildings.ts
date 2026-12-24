@@ -212,7 +212,7 @@ function lodgeShell(p: Parts, o: LodgeShell): void {
   const chim = { x0: L.chimX - 0.09, x1: L.chimX + 0.09 };
   const board = (x0: number, x1: number, z0: number, z1: number) => { if (x1 - x0 > 1e-4 && z1 - z0 > 1e-4) p.add('deck', box(x1 - x0, 0.024, z1 - z0, (x0 + x1) / 2, deckY, (z0 + z1) / 2), 'deck'); };
   board(hw, dx, -dz, dz); board(-dx, -hw, -dz, dz);                 // the two sides, full length
-  board(-hw, chim.x0, -dz, -hd); board(chim.x1, hw, -dz, -hd);       // the back, round the chimney stack
+  board(-hw, chim.x0, -dz, -hd); board(chim.x1, hw, -dz, -hd);       // the back, around the chimney stack
   board(-hw, hw, hd, dz);                                           // the front (the porch under the roof)
   // fascia and the deck's edge beams
   for (const [x0, z0, x1, z1] of [[-dx, -dz, dx, -dz], [dx, -dz, dx, dz], [-dx, dz, dx, dz], [-dx, -dz, -dx, dz]] as const) {
@@ -297,7 +297,7 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   const U = (p: { x: number; z: number; rot?: number }, fn: (a: Add) => void) => { piece(parts.sink, 'loft', { ...p, y: f2y }, fn, false); };
 
   // ── main floor ──
-  // the great room at the back: a stone hearth up to the loft, sofa and chairs round it, a rug, books
+  // the great room at the back: a stone hearth up to the loft, sofa and chairs around it, a rug, books
   I({ x: -0.5, z: back + 0.06 }, a => Furniture.fireplace(a, 3.4));
   I({ x: -0.5, z: -0.7 }, a => Furniture.rug(a, 3.2, 2.4), false);
   I({ x: -0.5, z: -0.52, rot: Math.PI }, a => Furniture.sofa(a, 'quilt_blue'));
@@ -347,7 +347,7 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   c.C({ x: -0.6, z: L.D / 2 + 0.18, y: c.y0, rot: -0.3 }, a => Clutter.rocker(a), 0.8);
   c.C({ x: 1.1, z: -0.4, y: c.y0, rot: -Math.PI / 2 }, a => Clutter.woodpile(a, 6.0, 1.4), 1);
 
-  // ── the loft floor: boards over the back, the great room open below the glass gable, a gallery rail round the opening ──
+  // ── the loft floor: boards over the back, the great room open below the glass gable, a gallery rail around the opening ──
   const open = 0.28;                                                      // the open edge (z) of the loft floor
   parts.add('deck', box(right - left, 0.025, open - back, 0, o.f2 - 0.025, (open + back) / 2), 'loft');
   for (const z of [-0.75, -0.1, 0.55]) parts.add('wood_dark', box(right - left, 0.04, 0.045, 0, o.f2 - 0.07, z), 'loft');
@@ -413,7 +413,7 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   void yE;
 }
 
-/** Evening seats (local x, z and the point the sitter faces): round the hearth, and at the dining table. */
+/** Evening seats (local x, z and the point the sitter faces): around the hearth, and at the dining table. */
 const LODGE_SEATS: Array<[number, number, number, number]> = [[-0.8, -0.78, -0.5, -1.1], [-0.2, -0.78, -0.5, -1.1], [0.22, 0.52, 0.3, 0.7], [0.38, 0.88, 0.3, 0.7]];
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -484,7 +484,7 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
     rug2: { x: -0.47, z: 0.55, rot: 0.3, w: 1.6, d: 1.5 },
   });
   } else {
-  // great room at the back, round the hearth
+  // great room at the back, around the hearth
   I({ x: -0.3, z: back + 0.06 }, a => Furniture.fireplace(a, o.hearth));
   I({ x: -0.3, z: -0.55 }, a => Furniture.rug(a, 2.8, 2.0), false);
   I({ x: -0.3, z: -0.42, rot: Math.PI }, a => Furniture.sofa(a, 'quilt_blue'));

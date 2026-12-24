@@ -25,11 +25,10 @@
  *            on the post can be hurt or killed (`dogsInBattle`), never as an
  *            automatic cost; losing one is a real death with grief.
  *
- * TODO(daily-life): when claude/daily-life merges, its roster can call
- * `careHours(s)` to put the hours on people's day plans, and pass its own
- * availability to `assignCare(s, { capacity })`. Until then each resident has
- * a fixed hour or two a day for the animals and the pets do not cut into the
- * work schedule.
+ * Daily-life roster (`sim/daily.ts`): its pets chore backlog (`petDogs`) is the
+ * roster's view of the dogs' care; the feeding, walking and grief stay here.
+ * The roster does not yet pass its availability to `assignCare(s, { capacity })`
+ * (each resident has a fixed hour or two a day for the animals), see BACKLOG.
  */
 import { mulberry32, pick } from './rng';
 import { calendarOf, dayIndex, type GameState } from './state';

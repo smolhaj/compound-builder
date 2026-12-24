@@ -134,7 +134,7 @@ const FIRE_VERT = /* glsl */`
       a = smoothstep( 0.0, 0.1, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * 0.36 * on;
       col = vec3( 1.0 );
     } else {
-      // ground glow: one big soft orange pool of light on the ground round the fire
+      // ground glow: one big soft orange pool of light on the ground around the fire
       p.y = s.y - q.x * 0.45;
       size = s.w * 7.0 * ( 0.6 + 0.4 * I );
       a = smoothstep( 0.05, 0.4, I ) * 0.09 * ( 0.8 + 0.2 * sin( uTime * 9.0 + aFire * 3.0 ) + 0.1 * sin( uTime * 23.0 ) ) * ( 0.5 + 1.1 * ( 1.0 - uDay ) );
@@ -274,7 +274,7 @@ export class FireFx {
   private readonly _par = Array.from({ length: MAX_FIRES }, () => new THREE.Vector4());
   private _keep = 1;
   private _q: 'high' | 'medium' | 'low' = 'medium';
-  /** One warm flicker light on the hardest-burning building, so a fire at dusk or night lights the yard, the walls and the people round it
+  /** One warm flicker light on the hardest-burning building, so a fire at dusk or night lights the yard, the walls and the people around it
    * (not only a sprite). It is in the scene from the start and always visible, at zero intensity until something burns in dim light (a changing light count recompiles every lit program once), and never lit at Low. Never casts shadows. */
   readonly light = new THREE.PointLight(0xff8a3c, 0, 20, FIRE_LIGHT_DECAY);
 
