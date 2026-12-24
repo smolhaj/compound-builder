@@ -537,3 +537,8 @@ export function withKnownWalls<T extends { perimeter: PerimeterRun[] }>(s: T): T
   if (!Array.isArray(s.perimeter) || s.perimeter.every(r => r && r.kind in PERIMETER && Array.isArray(r.pts) && Array.isArray(r.gates))) return s;
   return { ...s, perimeter: s.perimeter.filter(r => !!r).map(r => ({ ...r, kind: r.kind in PERIMETER ? r.kind : WEAKEST_WALL, pts: Array.isArray(r.pts) ? r.pts : [], gates: Array.isArray(r.gates) ? r.gates : [] })) };
 }
+
+/** True when a fence or wall that stops people stands on the place (a ditch-only or empty place has none): raid captions only say "the fence" when it is true. */
+export function hasFence(s: { perimeter: PerimeterRun[] }): boolean {
+  return s.perimeter.some(r => { const d = PERIMETER[r.kind]; return !!d && d.height > 0 && d.blocks.people > 0 && !d.egressOnly && r.done > 0; });
+}
