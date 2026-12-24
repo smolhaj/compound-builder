@@ -15,6 +15,9 @@ import { syncParking } from './parking';
 import { sapperChance } from './corridors';
 import { subscribe } from './armedResponse';
 import { foundWatch } from './watch';
+import { hireGuard } from './guards';
+import { isGuardUnit } from './defenseTune';
+import type { Difficulty } from './difficulty';
 
 afterEach(() => setGroundOverride(null));
 const N = 150;
@@ -40,13 +43,13 @@ const fights = (g: GameState, crew: number): Array<{ breach: boolean; hDeaths: n
   let v = fightMemo.get(key);
   if (!v) {
     v = [];
-    for (let seed = 1; seed <= N; seed++) { const b = planBattle(g, crew, seed); v.push({ breach: b.result === 'breached' || b.result === 'overrun', hDeaths: b.events.filter(e => e.kind === 'death' && e.unit.startsWith('h_')).length }); }
+    for (let seed = 1; seed <= N; seed++) { const b = planBattle(g, crew, seed); v.push({ breach: b.result === 'breached' || b.result === 'overrun', hDeaths: b.events.filter(e => e.kind === 'death' && e.unit.startsWith('h_') && !isGuardUnit(e.unit)).length }); }
     fightMemo.set(key, v);
   }
   return v;
 };
 const rate = (g: GameState, crew: number): number => fights(g, crew).filter(f => f.breach).length / N;
-/** Defenders killed a raid, mean and the standard error of the mean. */
+/** Family killed a raid (hired guards are not family: sim/defenseTune.ts isGuardUnit), mean and the standard error of the mean. */
 const deaths = (g: GameState, crew: number): { mean: number; se: number } => {
   const xs = fights(g, crew).map(f => f.hDeaths);
   const mean = xs.reduce((a, b) => a + b, 0) / N;
@@ -73,6 +76,14 @@ function moat(g: GameState, h = 14): void {
   const r = planRun(g, 'moat', [[30 - h, 30 - h], [30 + h, 30 - h], [30 + h, 30 + h], [30 - h, 30 + h], [30 - h, 30 - h]] as Pt[]);
   r.finishedAt = 0; r.done = r.hours; r.supplied = true;
 }
+/** Contract guards hired before the collapse closed the agencies: every third one is on shift, the others come up late. */
+function hire(g: GameState, n: number): void {
+  const tr = g.disaster.tracks, money = g.money;
+  g.disaster.tracks = { ...tr, law: 1, banks: 1 }; g.money = 100000;
+  for (let i = 0; i < n; i++) hireGuard(g);
+  g.disaster.tracks = tr; g.money = money;
+  expect(g.guards?.staff.length).toBe(n);
+}
 function bridge(g: GameState): void {
   const r = planRun(g, 'covered_bridge', [[30, 47], [30, 41]] as Pt[]);
   r.finishedAt = 0; r.done = r.hours; r.supplied = true;
@@ -84,6 +95,8 @@ const ELEMENTS: Array<[string, (g: GameState) => void]> = [
   ['a container wall', g => { const r = planRun(g, 'container_wall', [[20, 20], [40, 20], [40, 40], [20, 40], [20, 20]] as Pt[]); r.finishedAt = 0; r.done = r.hours; r.supplied = true; }],
   ['a stone wall and towers', g => { const r = planRun(g, 'stone_wall', [[20, 20], [40, 20], [40, 40], [20, 40], [20, 20]] as Pt[]); r.finishedAt = 0; r.done = r.hours; r.supplied = true; built(g, 't0', 'watchtower_wood', 30, 38); finishAll(g); }],
   ['a guard dog', g => { adoptDog(g, { ageYears: 3, training: 80, guard: true }); }],
+  ['one contract guard', g => { hire(g, 1); }],
+  ['three contract guards', g => { hire(g, 3); }],
   ['floodlights', g => { g.stock.floodlights = 3; }],
   ['sandbags', g => { g.stock.sandbags = 3; }],
   ['window bars', g => { g.stock.window_bars = 1; }],
@@ -209,4 +222,45 @@ describe('wall tops on a stone wall: every top only makes a raid harder than the
     const da = bare.deaths(), db = deaths(b, crew);
     expect(db.mean).toBeLessThanOrEqual(da.mean + 2 * Math.hypot(da.se, db.se) + 1e-9);
   }, 120000);
+});
+
+describe('guards on a walled lot against a big late crew with grenades (docs/review/guards-monotone.md)', () => {
+  /** The balance review's base site (scripts/raidBalance.test.ts): two armed adults, a container wall, a tower, sandbags. */
+  const site = (seed: number, diff: Difficulty, guards: number): GameState => {
+    const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
+    g.disaster.difficulty = diff;
+    g.clock.t = Math.floor(g.disaster.hitAt + 200) + 0.5;
+    g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
+    built(g, 'house', 'farmhouse', 0, 0).stage = 99;
+    for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 6; }
+    g.armory.ammo['556'] = 2000;
+    const r = planRun(g, 'container_wall', [[-15, -15], [15, -15], [15, 15], [-15, 15], [-15, -15]] as Pt[]); r.finishedAt = 0; r.done = r.hours; r.supplied = true;
+    built(g, 'tw', 'watchtower_wood', 6, 9); g.stock.sandbags = 3;
+    hire(g, guards);
+    return g;
+  };
+  const M = 320, MILITIA14 = { temper: 'hard', kind: 'militia', organized: true, adapt: 0.7 } as const;
+  const run = (diff: Difficulty, heads: number, guards: number) => {
+    const lots = Array.from({ length: 8 }, (_, i) => site(1 + i, diff, guards));
+    let held = 0, thrown = 0, unexplained = 0;
+    for (let i = 0; i < M; i++) {
+      const b = planBattle(lots[i % 8], heads, 100 + i, MILITIA14);
+      if (b.result === 'repelled' || b.result === 'fled') held++;
+      thrown += b.events.filter(e => e.kind === 'throw' && e.from.startsWith('r')).length;
+      // only a truck, a satchel or a rocket opens a wall: every wall-wrecking blast has a rocket a second before it or a planted charge
+      const rockets = b.events.filter(e => e.kind === 'rocket').length, charges = b.events.filter(e => e.kind === 'charge').length;
+      unexplained += Math.max(0, b.events.filter(e => e.kind === 'explosion' && e.wrecks === 'wall').length - rockets - charges);
+    }
+    return { held: held / M, thrown, unexplained };
+  };
+  for (const [diff, heads] of [['cozy', 10], ['standard', 14], ['hardcore', 18]] as Array<[Difficulty, number]>) it(`${diff}: a militia of ${heads} is held at least as often with one or three guards, and no hand grenade opens the wall`, { timeout: 240000 }, () => {
+    const none = run(diff, heads, 0);
+    for (const n of [1, 3]) {
+      const some = run(diff, heads, n);
+      const sd = Math.sqrt((none.held * (1 - none.held) + some.held * (1 - some.held)) / M);
+      expect(some.held, `${n} guards`).toBeGreaterThanOrEqual(none.held - 2 * sd - 1e-9);
+      expect(some.thrown).toBeGreaterThan(0);
+      expect(some.unexplained).toBe(0);
+    }
+  });
 });
