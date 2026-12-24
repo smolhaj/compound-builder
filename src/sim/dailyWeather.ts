@@ -196,9 +196,6 @@ export function weatherWork(s: GameState, duty: Duty, hour: number): WorkNow {
 }
 export const weatherWorkRate = (s: GameState, duty: Duty, hour: number): number => weatherWork(s, duty, hour).rate;
 
-/** The calendar day of year now (re-exported for the day step). */
-export const doyNow = (s: GameState): number => calendarOf(s.clock).doy;
-
 /** Share of a year's garden or field crop the weather has kept (frost nights, a dry spell): 1 in a fine year, in Cozy and Hardcore, or before any trouble. */
 export function weatherYieldK(s: GameState, kind: 'garden' | 'field'): number {
   const w = s.weather;

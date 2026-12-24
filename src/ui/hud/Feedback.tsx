@@ -12,7 +12,7 @@ import { panel } from './style';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
 import { useDrawerStore } from '../../store/drawerStore';
-import { GUIDE_STEPS, openingStep, stepButton, stepCounter } from './firstDayGuide';
+import { GUIDE_STEPS, ROOF_STEP_SHORT_OF_BEDS, openingStep, stepButton, stepCounter } from './firstDayGuide';
 import { useGuideStore, wireGuideContext } from '../../store/guideStore';
 import { HOME_BEDS, isHome } from '../../sim/blueprints';
 import { daysOfFood } from '../../sim/needs';
@@ -75,7 +75,7 @@ wireGuideContext();
 function GuideCard({ scale }: { scale: number }) {
   const setSpeed = useGameStore(g => g.setSpeed), setWelcome = useGameStore(g => g.setWelcome);
   // a roof for everyone: staked homes count (a start with a trailer that sleeps four is still a family of five without a bed)
-  const hasHome = useGameStore(g => g.game.structures.reduce((n, x) => n + (isHome(x.kind) ? HOME_BEDS[x.kind] ?? 0 : 0), 0) >= g.game.people.length), foodDays = useGameStore(g => daysOfFood(g.game)), running = useGameStore(g => g.game.clock.speed > 0);
+  const hasHome = useGameStore(g => g.game.structures.reduce((n, x) => n + (isHome(x.kind) ? HOME_BEDS[x.kind] ?? 0 : 0), 0) >= g.game.people.length), someBeds = useGameStore(g => g.game.structures.some(x => isHome(x.kind) && (HOME_BEDS[x.kind] ?? 0) > 0)), foodDays = useGameStore(g => daysOfFood(g.game)), running = useGameStore(g => g.game.clock.speed > 0);
   // the steps are done by doing them: a home staked, the supplies panel opened (or plenty of food), the clock started
   const openedSupplies = useGuideStore(g => g.openedSupplies);
   const skipped = useGuideStore(g => g.skipped), skip = useGuideStore(g => g.skip), tool = useGameStore(g => g.tool);
@@ -88,7 +88,7 @@ function GuideCard({ scale }: { scale: number }) {
   const btn = { cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
   const main = { ...btn, fontWeight: T.weight.semi, border: 0, background: tv.color('accent'), color: tv.color('onAccent') } as const;
   const go = stepButton(step.id);
-  const parts = step.text.split(/\*\*(.+?)\*\*/g);
+  const parts = (step.id === 'roof' && someBeds ? ROOF_STEP_SHORT_OF_BEDS : step.text).split(/\*\*(.+?)\*\*/g);
   return <div data-testid="welcome" data-step={step.id} style={{ position: 'fixed', left: '50%', top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 6, display: 'flex', flexDirection: 'column', gap: 8,
     background: tv.color('panel'), border: `1px solid ${tv.color('accent')}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: '10px 12px', color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content', maxWidth: 'min(520px, calc(100vw - 800px))', minWidth: 300 }}>
     {step.ring && <style>{step.ring.map(t => `[data-testid="${t}"]`).join(',') + ' { outline: 2px solid ' + tv.color('accent') + '; outline-offset: 2px; border-radius: 8px; }'}</style>}

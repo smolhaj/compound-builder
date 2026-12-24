@@ -742,6 +742,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         vec3 seabed = mix(vec3(0.52, 0.47, 0.36), vec3(0.16, 0.2, 0.22), smoothstep(uSeaY - 1.5, uSeaY - 9.0, alt)) * (0.85 + 0.25 * nb);
         col = mix(col, seabed, subSea);
         diffuseColor.rgb = col;`)
+      // (raids119: a lamp or headlight pool on the meadow at night read as a silver, rippled sheet of water with an edge: the grazing Fresnel of full strength on a matte ground, broken up by the bump below. Ground is not a mirror at a low angle: the grazing term is cut to a third)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.3;')
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
         {
           // Micro-relief the coarse far grid cannot carry: gullies, buttresses
@@ -787,7 +789,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v10_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v11_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }
