@@ -120,7 +120,7 @@ export function ProjectsTab() {
             <span><b>{KIT[t.name]?.name ?? t.name}</b>: <span style={{ color: TONE.warn }}>{t.text}</span></span>
             <button style={btn()} onClick={() => g.select(t.id)}>Open</button>
           </div>
-          <div style={{ fontSize: 12, color: DIM }}>{t.todo.charAt(0).toUpperCase() + t.todo.slice(1)}</div>
+          {!(t.tool && /pump has no power/i.test(t.text)) && <div style={{ fontSize: 12, color: DIM }}>{t.todo.charAt(0).toUpperCase() + t.todo.slice(1)}</div>}
           {t.tool && <button style={{ ...btn(), marginTop: 2 }} onClick={() => g.setTool(t.tool)}>{drawLabel(t.tool)}</button>}
         </div>)}
         {todo.length > 6 && <Note>…and {todo.length - 6} more.</Note>}
