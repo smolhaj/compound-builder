@@ -182,9 +182,18 @@ const CREEK_HALF = 0.7;
 const FLOODPLAIN_HALF = 4.5;
 /** How much farther upstream a turned creek runs before its channel fades out (units). */
 export const CREEK_HEAD = 55;
+/** A farm pond (docs/layout/variety.md): a dug basin with its own water level, so the rest of the map's low ground stays dry. */
+export interface FarmPond { x: number; z: number; r: number; y: number; p1: number; p2: number }
+/** How deep a farm pond is in the middle (units; 0.55 is 11 ft), how far out it gets there, and the rise of the bank round it. */
+const POND_DEPTH = 0.55, POND_SHELF = 2.2, POND_BANK = 0.3;
+/** Distance outside a pond's shore line (negative: in the water). */
+export const pondOffset = (p: FarmPond, x: number, z: number): number => { const dx = x - p.x, dz = z - p.z, a = Math.atan2(dz, dx); return Math.hypot(dx, dz) - p.r * (1 + 0.13 * Math.sin(2 * a + p.p1) + 0.07 * Math.sin(3 * a + p.p2)); };
+
 /** The creek valley-floor table (non-bench reliefs): x from FP_X0, one entry a unit. */
 const FP_X0 = -70, FP_N = 210;
 
+/** The forest share of the ground under an orchard. */
+const ORCHARD_COVER = 0.28;
 /** Peak timber cover of a lot archetype by region (0-1): dense woods in the green regions, sparse conifer in the mountain west (the default). */
 const LOT_WOODS: Partial<Record<RegionId, number>> = { appalachia: 0.95, pnw: 0.97, north_woods: 0.95 };
 
@@ -220,6 +229,10 @@ export class ParcelTerrain {
   readonly hasStream: boolean = true;
   /** How the place is laid out (sim/layout.ts): the creek's lie, the woods, the house, the roads; null: the old map. */
   readonly layout: SiteLayout | null;
+  /** The farm pond of a layout, or null (also when the ground is too steep to hold one). */
+  readonly pond: FarmPond | null = null;
+  /** An old orchard's block, or null: `planParcelTrees` sets its trees out in rows. */
+  readonly orchard: { x0: number; z0: number; x1: number; z1: number } | null = null;
   private readonly _home: { x0: number; z0: number; x1: number; z1: number };
 
   /** `creek`: through the place (default) or off it; `timber`: how much timber against the usual (1); `region`: whose land. */
@@ -288,9 +301,47 @@ export class ParcelTerrain {
       // a little smoothing (still never above the ground it was taken from)
       this._fp = fp.map((v, i) => Math.min(v, (fp[Math.max(0, i - 2)] + fp[Math.max(0, i - 1)] + v + fp[Math.min(FP_N, i + 1)] + fp[Math.min(FP_N, i + 2)]) / 5));
     }
+    this.orchard = this._layOrchard();
+    this.pond = this._digPond();
   }
 
   private _fp: number[] | null = null;
+
+  /** The block of an old orchard: along one side of the place, off the line and off the middle, where the house goes. */
+  private _layOrchard(): { x0: number; z0: number; x1: number; z1: number } | null {
+    if (this.layout?.woods !== 'orchard' || this.lot) return null;
+    const h = this._home, x0 = Math.max(h.x0, 0), w = h.x1 - x0, d = h.z1 - h.z0, camp = this.layout.camp, near = camp === 'left' ? 1 : camp === 'right' ? -1 : this._timberSide;
+    const deep = 0.3 * d, z0 = near > 0 ? h.z1 - 2.5 - deep : h.z0 + 2.5;
+    return { x0: h.x1 - 5 - 0.58 * w, x1: h.x1 - 5, z0, z1: z0 + deep };
+  }
+
+  /** Where the pond is dug: the levelest low ground on the place that is clear of the house site, the creek, the wash, the orchard and the line. Null when nothing is level enough. */
+  private _digPond(): FarmPond | null {
+    if (this.layout?.pond !== 'yes' || this.lot) return null;
+    const h = this._home, x0 = Math.max(h.x0, 0), w = h.x1 - x0, camp = this.layout.camp, r = mulberry32(this.seed * 53987 + 83);
+    const size = Math.min(1, w / 60) * (3.6 + 1.3 * r()), p1 = r() * 6.28, p2 = r() * 6.28;
+    const cx = camp === 'front' ? h.x1 - 13 : camp === 'back' ? x0 + 14 : (x0 + h.x1) / 2, cz = camp === 'left' ? h.z0 + 13 : camp === 'right' ? h.z1 - 13 : (h.z0 + h.z1) / 2;
+    let best: FarmPond | null = null, score = Infinity;
+    const o = this.orchard, m = size + 4;
+    for (let x = x0 + m; x <= h.x1 - m; x += 2) for (let z = h.z0 + m; z <= h.z1 - m; z += 2) {
+      const roll = r(), dc = Math.hypot(x - cx, z - cz);
+      if (dc < size + 12) continue;
+      if (this.creekHome && this.hasStream && creekDist(this.creek, x, z) < size + 8) continue;
+      if (this.wash && Math.abs(z - this.wash(x)) < size + 4) continue;
+      if (o && x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m) continue;
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < 12; i++) for (const q of [0.9, 1.2, 1.5]) { const a = i / 12 * 2 * Math.PI, y = this.natural(x + Math.cos(a) * size * q, z + Math.sin(a) * size * q).h; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      if (hi - lo > 1.3) continue;
+      const s = (hi - lo) * 4 + 0.05 * dc + 2.5 * roll;
+      if (s < score) { score = s; best = { x, z, r: size, y: lo - 0.06, p1, p2 }; }
+    }
+    return best;
+  }
+  /** Distance outside the farm pond's shore (Infinity where there is no pond; negative in the water). */
+  pondOff(x: number, z: number): number {
+    const p = this.pond;
+    return !p || Math.abs(x - p.x) > p.r + 14 || Math.abs(z - p.z) > p.r + 14 ? Infinity : pondOffset(p, x, z);
+  }
 
   /** The creek of a layout: the same meanders read in a turned frame, slantwise, along the road in front of the house, or behind it. Null: the old course. */
   private _layCreek(lay: CreekLay | null, m: { a1: number; a2: number; p1: number; p2: number }): CreekLine | null {
@@ -335,7 +386,15 @@ export class ParcelTerrain {
         const side = this._timberSide > 0 ? h.z1 - z : z - h.z0, back = x - x0;
         const row = (t: number) => sstep(1.6, 2.2, t) * (1 - sstep(4.6, 5.2, t));
         c = 0.95 * Math.max(row(side) * sstep(0.5, 1.5, back), row(back) * sstep(0.5, 1.5, side));
+        // on the open plains the county planted the road too: a belt on its far side, in runs of a few hundred feet
+        if (this.relief === 'flat' && x > h.x1) { const rx = x - PARCEL_SIZE - 3.4; return Math.max(timber, 0.95 * sstep(2.6, 3.1, rx) * (1 - sstep(6.4, 6.9, rx)) * sstep(-0.12, 0.02, n(z * 0.017 + 31, 7.7))); }
         break;
+      }
+      case 'orchard': {
+        // the rows themselves are set out by planParcelTrees; here only the ground under them (thin enough that no brush or saplings come up between the rows)
+        const o = this.orchard, e = o ? Math.max(o.x0 - x, x - o.x1, o.z0 - z, z - o.z1) : 1;
+        if (e < 0) return ORCHARD_COVER;
+        return e < 3.5 ? 0 : timber;
       }
       case 'meadow': c = timber * 0.12 + 0.6 * sstep(0.62, 0.72, n(x * 0.09 + 13, z * 0.09 - 7)); break;
     }
@@ -597,6 +656,11 @@ export class ParcelTerrain {
     }
     // under the lake nothing grows, and the shore is bare for a step
     if (this.lot?.lake && h < TOWN_Y + this.lot.lake.y + 0.12) forest = 0;
+    // the farm pond: a basin at its own level, the bank graded back to the ground round it
+    if (this.pond) {
+      const pd = this.pondOff(x, z);
+      if (pd < 14) { const y = this.pond.y; h = Math.min(h, pd < 0 ? y - POND_DEPTH * sstep(0, POND_SHELF, -pd) - 0.03 * Math.min(1, -pd * 4) : y + POND_BANK * pd); if (pd < 0.9) forest = 0; }
+    }
     return { h, forest, field: r.field * (1 - w) };
   }
 
@@ -747,8 +811,16 @@ export class ParcelTerrain {
   isCreek(x: number, z: number): boolean {
     const h = this.natural(x, z).h;
     if (this.lot?.lake && h < TOWN_Y + this.lot.lake.y + 0.02) return true;
+    if (this.pond && this.pondOff(x, z) < 0) return true;
     return h < creekYNear(this.creek, x, z) - 0.01;
   }
+
+  /** Water with a drawn surface: the lake, the pond, or the creek's own channel within `pad` of its edge (a low pocket below the creek's level somewhere else is a dip, not water). */
+  openWater(x: number, z: number, pad = 0.6): boolean {
+    return this.isCreek(x, z) && (this.lakeY !== null || this.pondOff(x, z) < 0 || (creekY(this.creek, x, z) > -40 && creekDist(this.creek, x, z) < this.creek.halfWidth + pad));
+  }
+  /** The water level that belongs to (x, z): the lake's, the pond's in and beside it, else the creek's. */
+  waterLevel(x: number, z: number): number { return this.lakeY ?? (this.pond && this.pondOff(x, z) < 1.5 ? this.pond.y : creekY(this.creek, x, z)); }
 
   /** The lake's water plane (world y), or null. */
   get lakeY(): number | null { return this.lot?.lake ? TOWN_Y + this.lot.lake.y : null; }

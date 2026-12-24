@@ -6,7 +6,7 @@
  * the creek with no crossing, props and livestock inside buildings. Pure and Node-only (no rendering). Used by sceneAudit.test.ts (CI) and by
  * scripts/sceneDump.test.ts-style ad hoc runs (SCENE_DUMP=1).
  */
-import { creekDist, creekOff, creekY, creekXZ, creekNear } from './creekLine';
+import { creekOff, creekY, creekXZ, creekNear } from './creekLine';
 import { southOf } from './compass';
 import { REGION_LAT } from './shade';
 import { newGame, type GameState } from './state';
@@ -132,7 +132,7 @@ export function gradeAll(sc: Scene): void {
       natural: (x, z) => parcel.natural(x, z).h, seen: parcel.height, padHeight: (a, b, c, d) => parcel.padHeight(a, b, c, d),
       isLot: !!parcel.lot,
       touchesAccess: (r, m) => { for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) if (onAccess(r.x0 + (r.x1 - r.x0) * i / 8, r.z0 + (r.z1 - r.z0) * j / 8, m)) return true; return false; },
-      waterLevel: (x, z) => parcel.lakeY ?? creekY(parcel.creek, x, z),
+      waterLevel: (x, z) => parcel.waterLevel(x, z),
       near: built.filter(b => !b.under).map(b => b.rect),
       garage: built.find(b => b.p.kind === 'gate_garage')?.p ?? null,
     });
@@ -173,7 +173,7 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
 export const defenseNotes: string[] = [];
 
 /** Open water at a point: the lake, or the creek's channel (not a dry low pocket). */
-const wetOpen = (sc: Scene, x: number, z: number): boolean => sc.parcel.isCreek(x, z) && (!!sc.parcel.lakeY || creekDist(sc.parcel.creek, x, z) < sc.parcel.creek.halfWidth + 0.6);
+const wetOpen = (sc: Scene, x: number, z: number): boolean => sc.parcel.openWater(x, z);
 
 /** How far the drive's and the county road's bench move the ground at a point (natural minus bed; positive: cut). */
 const bedDeltaAt = (sc: Scene, x: number, z: number): number => { const n = sc.parcel.natural(x, z).h, b = sc.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; };
@@ -439,7 +439,7 @@ function crossCreek(sc: Scene, r: PerimeterRun, add: (w: string, d: string) => v
   const bars = sc.g.perimeter.filter(q => q.kind === 'creek_bars').map(q => q.pts);
   const { parcel } = sc;
   // open water: the lake, or the channel itself (a low pocket of a hillside lot below the creek's level is a dip in the ground, not water)
-  const water = (x: number, z: number) => parcel.isCreek(x, z) && (!!parcel.lakeY || creekDist(parcel.creek, x, z) < parcel.creek.halfWidth + 0.6);
+  const water = (x: number, z: number) => parcel.openWater(x, z);
   for (const [a, b] of solidSegments(r)) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.15));
     for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (water(x, z) && !bars.some(pts => distToLine(pts, x, z) < 0.6)) { wet++; at ??= [x, z]; } }

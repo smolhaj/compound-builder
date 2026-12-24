@@ -1,14 +1,15 @@
 import { creekDist, creekOff, creekY, creekU, creekV, creekXZ, creekAt, creekNear, frameAt } from './creekLine';
 import { describe, expect, it } from 'vitest';
 import { LONG_TEST_MS } from '../testTime';
-import { FACINGS, fromCompass, homeYaw, southOf, toCompass, turnWords } from './compass';
+import { bearingOf, bearingWord, FACINGS, fromCompass, northUpYaw, homeYaw, southOf, toCompass, turnWords } from './compass';
 import { facingsFor, layText, lotLay, parseLayout, rollLayout, type SiteLayout } from './layout';
 import { CLASSIC, HOME_RECT, listings, type Acres, type Site } from './site';
 import { REGION_IDS, type RegionId } from './regions';
 import { attachCountyBed, clearRoadCaches, roadPlanFor } from './roadState';
-import { ParcelTerrain, PARCEL_SIZE } from '../game/parcel/parcelTerrain';
+import { planParcelTrees } from '../game/parcel/parcelTrees';
+import { ParcelTerrain, PARCEL_SIZE, pondOffset } from '../game/parcel/parcelTerrain';
 import { pickCamp } from '../game/parcel/campSpot';
-import { countyRoad, onCountyRoad, ROAD_W } from '../game/region/countyRoad';
+import { countyRoad, onCountyRoad, pastRoadEnd, roadAt, roadLine, ROAD_W } from '../game/region/countyRoad';
 import { LOT_KINDS, lotField, type LotSpec } from './lots';
 import { siteLot, terrainFacts } from './lotListing';
 import { shadeAt } from './shade';
@@ -37,6 +38,10 @@ describe('the compass of a place', () => {
     expect(southOf({ layout: { facing: 'S' } })).toEqual([1, 0]);   // the road side is south: the noon sun stands over the road
     expect(homeYaw(CLASSIC)).toBeCloseTo(Math.PI / 4, 12);
     expect(new Set(FACINGS.map(f => homeYaw({ layout: { facing: f } }).toFixed(3))).size).toBe(4);
+  });
+  it('the HUD compass reads the camera and turns it north up', () => {
+    for (const f of FACINGS) { const s = { layout: { facing: f } }, y = northUpYaw(s); expect(Math.min(bearingOf(s, -Math.sin(y), -Math.cos(y)), 360 - bearingOf(s, -Math.sin(y), -Math.cos(y)))).toBeLessThan(1e-6); }
+    expect(bearingOf(CLASSIC, 1, 0)).toBeCloseTo(90, 9); expect(bearingWord(bearingOf({ layout: { facing: 'S' } }, 1, 0))).toBe('south'); expect(bearingWord(317)).toBe('northwest'); expect(bearingWord(359)).toBe('north');
   });
   it('winter shade falls away from the turned sun', () => {
     const ground = () => 0, box = { x0: 0, x1: 2, z0: 0, z1: 2, top: 1, opacity: 1, kind: 'building' as const };
@@ -120,6 +125,41 @@ describe('layouts on the ground', () => {
     attachCountyBed(t);
     for (let x = 0; x < 60; x += 1) expect(Math.abs(t.height(x + 1, sd.z(x + 1)) - t.height(x, sd.z(x)))).toBeLessThan(0.2);
   });
+  it('a road that ends has no road past its end; the traffic goes round the corner at a T', () => {
+    for (const region of REGION_IDS) for (const road of ['deadL', 'deadR', 'teeL', 'teeR'] as const) {
+      const base = countyRoad(region, 9), c = countyRoad(region, 9, { road }), e = c.end!;
+      for (let z = -6; z <= 73; z++) { expect(c.x(z)).toBe(base.x(z)); expect(pastRoadEnd(c, z)).toBe(false); }
+      expect(e.dir).toBe(road.endsWith('L') ? -1 : 1); expect(e.dir * (e.z - 33.5)).toBeGreaterThan(33.5 + 30);
+      expect(pastRoadEnd(c, e.z + e.dir * 3)).toBe(true); expect(onCountyRoad(c, c.x(e.z + e.dir * 9), e.z + e.dir * 9)).toBe(false);
+      for (const p of roadLine(c, 1)) expect(e.dir * (p[1] - e.z)).toBeLessThanOrEqual(1e-9);
+      if (e.kind === 'dead') { expect(onCountyRoad(c, c.x(e.z) + 1.3, e.z)).toBe(true); continue; }
+      let [px, pz] = roadAt(c, e.z - e.dir * 6);
+      for (let k = -5.5; k < 60; k += 0.5) { const [x, z] = roadAt(c, e.z + e.dir * k); expect(Math.hypot(x - px, z - pz), `${region} ${road} ${k}`).toBeLessThan(0.75); expect(onCountyRoad(c, x, z, 0.6)).toBe(true); [px, pz] = [x, z]; }
+      expect(px).toBeGreaterThan(c.x(e.z) + 40);
+    }
+    const a = countyRoad('ozarks', 9, { road: 'across' }).side!;
+    expect(a.x0).toBeGreaterThan(PARCEL_SIZE); expect(a.x1).toBeGreaterThan(200); expect(a.z(a.x0)).toBeGreaterThan(10); expect(a.z(a.x0)).toBeLessThan(57);
+  });
+  it('a farm pond holds level water on dry land clear of the house, and nothing else changes', { timeout: LONG_TEST_MS }, () => {
+    let dug = 0;
+    for (const region of ['plains', 'ozarks', 'hill_country', 'upper_midwest', 'new_england', 'rust_belt'] as RegionId[]) for (const seed of [2, 7, 12]) {
+      const s = place(region, { pond: 'yes' }, { creek: false }), t = terrain(s, seed), b = terrain(place(region, {}, { creek: false }), seed), p = t.pond;
+      if (!p) continue;
+      dug++;
+      expect(t.isCreek(p.x, p.z)).toBe(true); expect(t.waterLevel(p.x, p.z) - t.natural(p.x, p.z).h).toBeGreaterThan(0.4);
+      const c = pickCamp(t, s.home); expect(t.pondOff(c.x, c.z), `${region} ${seed}`).toBeGreaterThan(5);
+      for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; for (const [d, wet] of [[-0.4, true], [0.4, false]] as const) { const q = p.r - pondOffset(p, p.x + Math.cos(a) * p.r, p.z + Math.sin(a) * p.r) + d, x = p.x + Math.cos(a) * q, z = p.z + Math.sin(a) * q; expect(t.natural(x, z).h < p.y, `${region} ${seed} ${i}`).toBe(wet); expect(t.openWater(x, z)).toBe(wet); } }
+      for (let x = 1; x < 67; x += 5) for (let z = 1; z < 67; z += 5) if (t.pondOff(x, z) > 6) expect(t.natural(x, z)).toEqual(b.natural(x, z));
+      for (const q of roadPlanFor(s, seed).pts) expect(t.pondOff(q.x, q.z)).toBeGreaterThan(0.4);
+    }
+    expect(dug).toBeGreaterThan(12);
+  });
+  it('an old orchard stands in rows clear of the house', () => {
+    const s = place('new_england', { woods: 'orchard' }, { creek: false }), t = terrain(s, 5), o = t.orchard!, ts = planParcelTrees(t, { margin: 26 }).filter(q => q.x > o.x0 && q.x < o.x1 && q.z > o.z0 && q.z < o.z1);
+    expect(ts.length).toBeGreaterThan(100);
+    for (const q of ts) { const f = (((q.x + 26) / 1.7) % 1 + 1) % 1; expect(Math.abs(f - 0.5)).toBeLessThan(0.05); }
+    const c = pickCamp(t, s.home); expect(Math.max(o.x0 - c.x, c.x - o.x1, o.z0 - c.z, c.z - o.z1)).toBeGreaterThan(3);
+  });
   it('woods stand on the side the layout gives', () => {
     const cover = (woods: SiteLayout['woods'], x0: number, x1: number, z0: number, z1: number) => { const t = terrain(place('north_woods', { woods }, { creek: false }), 6); let a = 0, n = 0; for (let x = x0; x < x1; x += 3) for (let z = z0; z < z1; z += 3) { a += t.natural(x, z).forest; n++; } return a / n; };
     expect(cover('front', 58, 66, 4, 62)).toBeGreaterThan(cover('front', 4, 30, 4, 62) + 0.3);
@@ -161,7 +201,7 @@ describe('listings', () => {
     }
     for (const f of FACINGS) expect(face[f] / n, f).toBeGreaterThan(0.12);
     expect(Math.max(...Object.values(face)) / n).toBeLessThan(0.4);
-    for (const k of ['creek:diagL', 'creek:diagR', 'creek:front', 'creek:back', 'road:bendL', 'road:bendR', 'road:cornerL', 'road:cornerR', 'woods:front', 'woods:belt', 'woods:meadow', 'camp:front', 'camp:back', 'camp:left']) expect(seen, k).toContain(k);
+    for (const k of ['creek:diagL', 'creek:diagR', 'creek:front', 'creek:back', 'road:bendL', 'road:bendR', 'road:cornerL', 'road:cornerR', 'road:across', 'road:teeL', 'road:teeR', 'road:deadL', 'road:deadR', 'pond:yes', 'woods:orchard', 'woods:front', 'woods:belt', 'woods:meadow', 'camp:front', 'camp:back', 'camp:left']) expect(seen, k).toContain(k);
   });
   it('says so in words, and parses a QA start', () => {
     expect(layText(null, true, false)).toBe('County road on the east; the creek across the place to the road');

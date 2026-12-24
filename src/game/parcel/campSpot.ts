@@ -35,6 +35,7 @@ function pickCampOn(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z
     if (p.layout.camp === 'front') cx = x1 - 0.12 * w - 3; else if (p.layout.camp === 'back') cx = x0 + 0.14 * w;
     else cz = p.layout.camp === 'left' ? z0 + 0.14 * d : z1 - 0.14 * d;
   }
+  const orch = p.orchard;
   let best: CampSpot | null = null, bestScore = Infinity;
   // the ground at integer points, once each (the slope reads the four neighbours of every candidate)
   const memo = new Map<number, { h: number; forest: number }>();
@@ -56,7 +57,8 @@ function pickCampOn(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z
         // by the creek when it runs through (water), else anywhere open; the second pass takes whatever is level
         if (p.creekHome && !p.lot && pass === 0 && (dc < 5 || dc > 14)) continue;
         if (dc < 5 && p.hasStream) continue;
-        if (p.lot && p.isCreek(x, z)) continue;
+        if ((p.lot && p.isCreek(x, z)) || (p.pond && p.pondOff(x, z) < 6)) continue;
+        if (orch && x > orch.x0 - 4 && x < orch.x1 + 4 && z > orch.z0 - 4 && z < orch.z1 + 4) continue;
         const s = whole ? at(x, z) : p.natural(x, z);
         if (s.forest > P.forest) continue;
         const hh = whole ? (a: number, b: number) => at(a, b).h : (a: number, b: number) => p.height(a, b);

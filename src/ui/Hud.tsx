@@ -13,6 +13,7 @@ import { clock, dateLabel } from './hud/dateText';
 import { TopBar } from './hud/TopBar';
 import { ActionBar } from './hud/ActionBar';
 import { T, tv } from './hud/tokens';
+import { Compass } from './hud/Compass';
 import { WhatToDoCard } from './hud/WhatToDoCard';
 import { DrawerHeader } from './hud/DrawerHost';
 import { QUALITY_TITLE } from '../engine/perf/qualityHelp';
@@ -418,6 +419,7 @@ export function Hud() {
       {w.layout === 'a' && <>
         <LayoutAStyle />
         <TitleCards />
+        {!g.setupOpen && <Compass tickerOn={false} />}
         <TopBar barRef={barRef} onBoard={() => setBoardOpen(true)} onSide={setSide} />
         {game.clock.speed > 0 && planningHold(g.tool, g.planOpen) && <div data-testid="planning-hint" style={{ position: 'fixed', top: 10 + 44 * w.uiScale + 6, left: '50%', transform: 'translateX(-50%)', zIndex: 3, color: '#f2efe4', background: 'rgba(20,22,18,0.9)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 8, padding: '3px 10px', fontSize: 12.5, whiteSpace: 'nowrap', pointerEvents: 'none' }}>▲ Paused while planning</div>}
       </>}

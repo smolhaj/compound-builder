@@ -102,7 +102,7 @@ export class DeliveryTruck {
 
   private readonly _ground: (x: number, z: number) => number;
 
-  constructor(scene: THREE.Scene, drive: readonly Pt[], ground: (x: number, z: number) => number, roadX: (z: number) => number, roadY: (x: number, z: number) => number | null = () => null) {
+  constructor(scene: THREE.Scene, drive: readonly Pt[], ground: (x: number, z: number) => number, roadX: (z: number) => number, roadY: (x: number, z: number) => number | null = () => null, way: { at?: (z: number) => Pt; /** The side the road is a dead end on: the truck comes and goes by the other. */ dead?: -1 | 1 | 0 } = {}) {
     this._scene = scene;
     this._roadX = roadX;
     this._ground = (x, z) => roadY(x, z) ?? ground(x, z);   // (over a bridge deck the truck rides the deck, not the creek bed)
@@ -112,9 +112,14 @@ export class DeliveryTruck {
     // in: up the county road from the south, then the driveway (and on through a tunnel when the yard is beyond one); out: back to the road and on north
     const gz = drive[0][1];
     const south: Pt[] = [];
-    for (let z = gz - 150; z < gz; z += 3) south.push([roadX(z) + 0.25, z]);
+    // (`at` follows the way round a T junction where the road ends at one; the lane is taken square to it; it keeps right both ways: -x of the center line heading +z)
+    const at = way.at ?? ((z: number): Pt => [roadX(z), z]);
+    const lane = (z: number, o: number): Pt => { const [x, zz] = at(z); if (!way.at) return [x + o, zz]; const [ax, az] = at(z - 0.5), [bx, bz] = at(z + 0.5), n = Math.hypot(bx - ax, bz - az) || 1; return [x + o * (bz - az) / n, zz - o * (bx - ax) / n]; };
+    if (way.dead === -1) for (let z = gz + 150; z > gz; z -= 3) south.push(lane(z, 0.25));
+    else for (let z = gz - 150; z < gz; z += 3) south.push(lane(z, -0.25));
     const north: Pt[] = [];
-    for (let z = gz + 1; z < gz + 150; z += 3) north.push([roadX(z) - 0.25, z]);
+    if (way.dead === 1) for (let z = gz - 1; z > gz - 150; z -= 3) north.push(lane(z, 0.25));
+    else for (let z = gz + 1; z < gz + 150; z += 3) north.push(lane(z, -0.25));
     this._south = south; this._north = north; this._driveWay = [...drive];
     this.driveLength = lineLength(drive);
     this._lay();

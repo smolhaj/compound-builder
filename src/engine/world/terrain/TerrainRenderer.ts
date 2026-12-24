@@ -39,6 +39,8 @@ export interface TerrainBuildOptions {
   waterY?: number | null;
   /** Survey-grid origin for PLSS fields. */
   fieldOrigin?: [number, number];
+  /** Survey quarters (numbers from the origin) that never / always lie under a center pivot, where the region has them. */
+  quarters?: { home: [number, number]; pivot: [number, number] };
   /** Grass color override (hex). */
   grass?: number;
 }
@@ -99,6 +101,7 @@ uniform float uFieldMode;
 uniform float uPivot;
 uniform float uLongLot;
 uniform vec2 uFieldOrigin;
+uniform vec4 uQuarters;
 uniform vec3 uRiver;
 uniform float uRockSlope;
 uniform sampler2D uFarmTex;
@@ -196,6 +199,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uPivot: { value: look.pivots ? 1 : 0 },
     uLongLot: { value: look.longLots ? 1 : 0 },
     uFieldOrigin: { value: new THREE.Vector2(0, 0) },
+    uQuarters: { value: new THREE.Vector4(-1e6, -1e6, -1e6, -1e6) },
     uRiver: { value: new THREE.Vector3(0, 0, 0) },
     uRockSlope: { value: look.rockSlope },
     uFarmTex: { value: EMPTY_FARM },
@@ -333,7 +337,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             border = 1.0 - smoothstep(0.25, 0.8, e);
             eg = e;
             bcol = vec3(0.26, 0.31, 0.15);
-            if (uPivot > 0.5 && rHash(qi + 3.7) < 0.5) {
+            vec2 qh = abs(qi - uQuarters.xy), qp = abs(qi - uQuarters.zw);
+            if (uPivot > 0.5 && max(qh.x, qh.y) > 0.5 && (rHash(qi + 3.7) < 0.5 || max(qp.x, qp.y) < 0.5)) {
               float rr = length(qf - 67.5);
               float inC = 1.0 - smoothstep(63.0, 64.5, rr);
               vec3 pc = rCrop(rHash(qi + 9.1)) * (0.94 + 0.06 * sin(rr * 0.9) * rowsK);
@@ -610,12 +615,15 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float grain = rTriN(vRPos, tw, 1.7) * 0.6 + rTriN(vRPos, tw, 5.3) * 0.4;
           // a sheer face (slope past ~1) loses its horizontal bedding (that reads as terraces) and gets vertical striations: fluted columns and darker cracks
           float sheer = smoothstep(0.3, 0.55, slope);
-          float col1 = rNoise(vec2((vRPos.x + vRPos.z) * 3.4, vRPos.y * 0.05 + 3.0)), col2 = rNoise(vec2((vRPos.x + vRPos.z) * 11.0, vRPos.y * 0.08));
-          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.85)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.85 * (col1 - 0.5) - 0.45 * smoothstep(0.58, 0.78, col2)));
+          // (across the face, whichever way it looks: along x + z the flutes ran at 45 degrees over the plan, and a cliff facing one way read from the air as a slanting smear; they also break up down the face)
+          vec2 fw = vec2(tw.x, tw.z) / max(1e-3, tw.x + tw.z);
+          float flY = vRPos.y * 0.7 + 1.3 * rNoise(vRPos.xz * 0.8);
+          float col1 = rNoise(vec2(vRPos.z * 3.4, flY + 3.0)) * fw.x + rNoise(vec2(vRPos.x * 3.4, flY + 3.0)) * fw.y, col2 = rNoise(vec2(vRPos.z * 11.0, flY * 1.4)) * fw.x + rNoise(vec2(vRPos.x * 11.0, flY * 1.4)) * fw.y;
+          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.5)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.6 * (col1 - 0.5) - 0.32 * smoothstep(0.58, 0.78, col2)));
           rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(0.98, 0.97, 1.0), 0.4 * sheer);   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
           // vertical streaks where water runs
-          float streak = rNoise(vec2((vRPos.x + vRPos.z) * 2.6, alt * 0.18 + rNoise(vRPos.xz * 0.7) * 0.5));
+          float stY = alt * 0.45 + rNoise(vRPos.xz * 0.7) * 0.8, streak = rNoise(vec2(vRPos.z * 2.6, stY)) * fw.x + rNoise(vec2(vRPos.x * 2.6, stY)) * fw.y;
           rockC *= 1.0 - 0.32 * smoothstep(0.55, 0.85, streak) * fineK * smoothstep(0.1, 0.35, slope);
           // lichen: yellow-green crust on the flatter ledges, patchy
           float lich = smoothstep(0.58, 0.74, rNoise(vRPos.xz * 1.1 + vRPos.y * 1.4) * 0.65 + rNoise(vRPos.xz * 4.0 + vRPos.y * 3.0) * 0.35);
@@ -933,6 +941,7 @@ export class TerrainRenderer {
     const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null);
     const [fox, foz] = o.fieldOrigin ?? [o.cx, o.cz];
     (u['uFieldOrigin'].value as THREE.Vector2).set(fox, foz);
+    if (o.quarters) (u['uQuarters'].value as THREE.Vector4).set(...o.quarters.home, ...o.quarters.pivot);
     this._u = u;
     this._applyHoles();
     this._applyPits();

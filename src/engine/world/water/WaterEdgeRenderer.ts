@@ -552,6 +552,20 @@ export class WaterEdgeRenderer {
     this._emit(reeds, [], [], [], [], [], o.quality, true);
   }
 
+  /** Cattails along part of a small pond's margin (the rest is trodden open by stock), and a colony of lily pads. */
+  buildPond(o: { x: number; z: number; r: number; y: number; off: (x: number, z: number) => number; quality: Quality; season: string }): void {
+    this.clear();
+    const r = rng(Math.round(o.x * 31 + o.z * 17) + 9), reeds: Inst[] = [], lilies: Inst[] = [], tints = REED_TINT[o.season] ?? REED_TINT.summer;
+    const n = o.quality === 'high' ? 420 : o.quality === 'medium' ? 280 : 120, side = r() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const a = r() * 6.283, k = 0.72 + 0.3 * r(), x = o.x + Math.cos(a) * o.r * k, z = o.z + Math.sin(a) * o.r * k, d = o.off(x, z);
+      const stand = 0.55 + 0.45 * Math.cos(a - side);
+      if (d < 0.05 && d > -0.5 && vnoise(x * 0.8, z * 0.8) < stand) reeds.push({ x, y: o.y - 0.03, z, s: 0.34 + 0.16 * r(), sy: 0.26 + 0.12 * r(), rot: r() * 6.28, ...this._pal(tints, r) });
+      else if (o.season !== 'winter' && d < -0.7 && d > -1.7 && Math.cos(a - side - 0.9) > 0.75 && r() < 0.8) lilies.push({ x, y: o.y + 0.006, z, s: 0.12 + 0.1 * r(), sy: 1, rot: r() * 6.28, color: lilyColor(o.season, r()) });
+    }
+    this._emit(reeds, [], lilies, [], [], [], o.quality);
+  }
+
   private _emit(reeds: Inst[], rushes: Inst[], lilies: Inst[], liliesF: Inst[], stones: Inst[], willows: Inst[], quality: Quality, far = false): void {
     const g = this._g();
     if (reeds.length || rushes.length) {

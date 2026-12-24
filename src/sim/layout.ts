@@ -14,10 +14,11 @@ import { FACING_WORD, FACINGS, type Facing } from './compass';
 
 /** How the creek lies: absent = across the place to the road; `diagL` / `diagR` slantwise; `front` between the house and the road; `back` behind the house. */
 export type CreekLay = 'diagL' | 'diagR' | 'front' | 'back';
-/** How the county road comes past: absent = straight past; `bendL` / `bendR` it swings away beyond that corner; `cornerL` / `cornerR` a second road runs along that side. */
-export type RoadLay = 'bendL' | 'bendR' | 'cornerL' | 'cornerR';
-/** Where the trees stand: absent = the region's habit. */
-export type WoodsLay = 'front' | 'back' | 'left' | 'right' | 'belt' | 'meadow';
+/** How the county road comes past: absent = straight past; `bendL` / `bendR` it swings away beyond that corner; `cornerL` / `cornerR` a second road runs along that side;
+ *  `across` a T junction: a side road leaves the far side of the county road opposite the place; `teeL` / `teeR` the county road itself ends at a cross road a quarter mile past that corner; `deadL` / `deadR` it ends for good past that corner, in a turnaround. */
+export type RoadLay = 'bendL' | 'bendR' | 'cornerL' | 'cornerR' | 'across' | 'teeL' | 'teeR' | 'deadL' | 'deadR';
+/** Where the trees stand: absent = the region's habit; `orchard` an old orchard's rows along one side, the region's own woods elsewhere. */
+export type WoodsLay = 'front' | 'back' | 'left' | 'right' | 'belt' | 'meadow' | 'orchard';
 /** Where the house goes: absent = the middle. */
 export type CampLay = 'front' | 'back' | 'left' | 'right';
 
@@ -27,6 +28,8 @@ export interface SiteLayout {
   road?: RoadLay;
   woods?: WoodsLay;
   camp?: CampLay;
+  /** A farm pond (a dug stock pond, a third of an acre or so) on ordinary ground. */
+  pond?: 'yes';
 }
 
 /** Regions whose ordinary ground climbs steadily away from the road: a place there never faces its slope north (nothing would grow and no panel would earn). */
@@ -60,6 +63,10 @@ const pick = <T>(u: number, opts: ReadonlyArray<readonly [T, number]>): T => {
 /** How the open woodlands of a region may be laid. */
 const WOODED = new Set<RegionId>(['appalachia', 'pnw', 'north_woods', 'new_england', 'ozarks', 'upper_midwest', 'rust_belt', 'mountain_west', 'hill_country']);
 const NARROW = new Set<RegionId>(['appalachia', 'ozarks']);
+/** Orchard country: how likely an old orchard is, against the other ways the woods may lie. */
+const ORCHARD: Partial<Record<RegionId, number>> = { new_england: 1.4, pnw: 1.2, upper_midwest: 1, rust_belt: 1.2, appalachia: 0.9, ozarks: 0.7, hill_country: 1.1 };
+/** How often an ordinary place has a farm pond: most stock farms of the Ozarks, the Plains and the Hill Country dug one. */
+const POND: Partial<Record<RegionId, number>> = { ozarks: 0.6, plains: 0.45, hill_country: 0.45, upper_midwest: 0.35, rust_belt: 0.35, new_england: 0.3, pnw: 0.25, appalachia: 0.2, north_woods: 0.15 };
 
 /**
  * Roll a layout. `used`: the sides the listings before this one already took, so a page of listings shows every side.
@@ -81,10 +88,11 @@ export function rollLayout(r: () => number, region: RegionId, acres: Acres, lot:
   // (a second road along a side only where no creek would cross it)
   const corner = !out.creek && region !== 'appalachia';
   const bends = region !== 'plains' && acres !== 80;   // (the survey grid's roads are straight; an eighty needs the fine ground on its back forty)
-  const road = pick<RoadLay | null>(c, [[null, 3.5], ['bendL', bends ? 2 : 0], ['bendR', bends ? 2 : 0], ['cornerL', corner ? 1.6 : 0], ['cornerR', corner ? 1.6 : 0]]);
+  const road = pick<RoadLay | null>(c, [[null, 2.5], ['bendL', bends ? 1.6 : 0], ['bendR', bends ? 1.6 : 0], ['cornerL', corner ? 1.3 : 0], ['cornerR', corner ? 1.3 : 0],
+    ['across', corner && !creek ? 1.8 : 0], ['teeL', corner ? 0.8 : 0], ['teeR', corner ? 0.8 : 0], ['deadL', 0.8], ['deadR', 0.8]]);
   if (road) out.road = road;
   const woods = pick<WoodsLay | null>(d, WOODED.has(region)
-    ? [[null, 2], ['front', 1.6], ['back', 1.2], ['left', 1.3], ['right', 1.3], ['belt', 1], ['meadow', 1.2]]
+    ? [[null, 2], ['front', 1.6], ['back', 1.2], ['left', 1.3], ['right', 1.3], ['belt', 1], ['meadow', 1.2], ['orchard', ORCHARD[region] ?? 0]]
     : region === 'desert' ? [[null, 1]] : [[null, 2], ['belt', 4], ['front', 0.6], ['left', 0.7], ['right', 0.7]]);
   if (woods) out.woods = woods;
   if (roomy && !creek) {
@@ -94,6 +102,7 @@ export function rollLayout(r: () => number, region: RegionId, acres: Acres, lot:
     const camp = pick<CampLay | null>(e, [[null, 2], ['front', 2], ['back', 2]]);
     if (camp) out.camp = camp;
   }
+  if (roomy && r() < (POND[region] ?? 0) * (creek ? 0.5 : 1)) out.pond = 'yes';
   return out;
 }
 
@@ -104,9 +113,10 @@ export function layText(l: SiteLayout | null | undefined, creek: boolean, lot: b
   const parts: string[] = [];
   const road = l?.road;
   parts.push(road === 'cornerL' || road === 'cornerR' ? `county roads on the ${side(0)} and ${side(road === 'cornerL' ? 3 : 1)}: a corner lot`
-    : `county road on the ${side(0)}${road ? `, bending away past the ${side(road === 'bendL' ? 3 : 1)} corner` : ''}`);
+    : `county road on the ${side(0)}${!road ? '' : road === 'across' ? ', with a side road across from the place' : `${road.startsWith('bend') ? ', bending away' : road.startsWith('tee') ? ', ending at a crossroad' : ', a dead end just'} past the ${side(road.endsWith('L') ? 3 : 1)} corner`}`);
   if (creek && !lot) parts.push(l?.creek === 'front' ? 'the creek between the house and the road' : l?.creek === 'back' ? 'the creek behind the house' : l?.creek ? 'the creek slantwise across the place' : 'the creek across the place to the road');
-  if (l?.woods) parts.push(l.woods === 'belt' ? 'open ground behind a shelterbelt' : l.woods === 'meadow' ? 'open meadow' : `woods along the ${side({ front: 0, right: 1, back: 2, left: 3 }[l.woods])}`);
+  if (l?.pond) parts.push('a farm pond');
+  if (l?.woods) parts.push(l.woods === 'orchard' ? 'the rows of an old orchard' : l.woods === 'belt' ? 'open ground behind a shelterbelt' : l.woods === 'meadow' ? 'open meadow' : `woods along the ${side({ front: 0, right: 1, back: 2, left: 3 }[l.woods])}`);
   const t = parts.join('; ');
   return t[0].toUpperCase() + t.slice(1);
 }
@@ -115,7 +125,7 @@ export function layText(l: SiteLayout | null | undefined, creek: boolean, lot: b
 export function parseLayout(q: string | null | undefined): SiteLayout | null {
   if (!q) return null;
   const out: Record<string, string> = {};
-  const ok: Record<string, readonly string[]> = { facing: FACINGS, creek: ['diagL', 'diagR', 'front', 'back'], road: ['bendL', 'bendR', 'cornerL', 'cornerR'], woods: ['front', 'back', 'left', 'right', 'belt', 'meadow'], camp: ['front', 'back', 'left', 'right'] };
+  const ok: Record<string, readonly string[]> = { facing: FACINGS, creek: ['diagL', 'diagR', 'front', 'back'], road: ['bendL', 'bendR', 'cornerL', 'cornerR', 'across', 'teeL', 'teeR', 'deadL', 'deadR'], woods: ['front', 'back', 'left', 'right', 'belt', 'meadow', 'orchard'], pond: ['yes'], camp: ['front', 'back', 'left', 'right'] };
   for (const part of q.split(',')) { const [k, v] = part.split(':'); if (ok[k]?.includes(v)) out[k] = v; }
   return Object.keys(out).length ? out as SiteLayout : null;
 }

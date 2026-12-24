@@ -4,7 +4,7 @@
  * a few Cache Valley / Gallatin Valley style farms on the plain east and
  * south of the parcel, on gentle ground clear of the creek and the reservoir.
  */
-import { creekDist, creekY } from '../../sim/creekLine';
+import { creekDist } from '../../sim/creekLine';
 import type { Farmstead } from '../../engine/world/houses/farmstead';
 import { sideRoadDist, type SideRoad } from './countyRoad';
 import { PARCEL_SIZE, type ParcelTerrain } from '../parcel/parcelTerrain';
@@ -25,7 +25,7 @@ export const FARM_ROAD_CLEAR = 14;
 
 /** Open water at (x, z): the lake, or the creek's own channel (a low pocket of the ground below the creek's level is a dip, not water: the same rule as the stray-things audit). */
 export function openWater(t: ParcelTerrain, x: number, z: number): boolean {
-  return t.isCreek(x, z) && (t.lakeY !== null || (creekY(t.creek, x, z) > -40 && creekDist(t.creek, x, z) < t.creek.halfWidth + 0.6));
+  return t.openWater(x, z);
 }
 
 /**
