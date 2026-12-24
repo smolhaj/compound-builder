@@ -42,7 +42,7 @@ export function kindBag<T extends object>(s: GameState, key: string, init: () =>
   return (fx[key] ??= init()) as T;
 }
 
-const label = (kind: string): string => sentenceName(kind);   // (called, never copied: src/importOrder.test.ts)
+const label = (kind: string): string => sentenceName(kind);   // (called, never copied: scripts/importOrder.test.ts)
 const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
 // ── applying a state ─────────────────────────────────────────────────────────────────────────────────────────────────
