@@ -203,7 +203,7 @@ export function describePass(p: RoadParty): string {
   const lead = p.members[0]?.kind, heads = p.heads;
   const dark = !p.lights && p.cls !== 'wanderers' && p.cls !== 'refugees';
   switch (p.cls) {
-    case 'raiders': return `a pickup with ${pluralize(Math.max(2, heads - 1), 'man', 'men')} in the bed${dark ? ', running dark' : ''}`;
+    case 'raiders': return `a pickup with ${pluralize(Math.max(2, heads - 1), 'man', 'men')} in the bed${dark ? ' and no lights' : ''}`;
     case 'convoy': return lead === 'military' || p.members.some(m => m.kind === 'military') ? 'army trucks in a line' : 'a convoy of white vans and trucks';
     case 'wanderers': case 'refugees': return heads === 1 ? 'one person on foot' : `${heads} on foot${p.members.some(m => m.kind === 'cart') ? ' with a handcart' : ''}`;
     default: return lead === 'semi' ? 'a rig' : lead === 'motorcycle' ? 'a motorcycle' : `a ${lead === 'pickup' ? 'pickup' : lead === 'van' ? 'van' : lead === 'suv' ? 'SUV' : 'car'}`;
@@ -289,7 +289,7 @@ function atBlock(s: GameState, pass: Pass, b: RoadBlock, r: () => number): boole
     if (b.kind === 'checkpoint' && crewed && s.gate.government === 'hindrance' && r() < 0.35) markPlace(s, 'requisition', 5, 'A convoy stopped at the roadblock on the county road and a man wrote the place down.', r);
     return true;
   }
-  // a bare barrier with nobody behind it slows a vehicle: half turn round; people on foot walk round it
+  // a bare barrier with nobody behind it slows a vehicle: half turn around; people on foot walk around it
   if (!crewed) { if (cls === 'traffic' && r() < 0.5) { pass.fate = 'blocked'; return true; } return false; }
   tireCrew(s, b);
   const say = pass.seen || r() < 0.5;
@@ -309,11 +309,11 @@ function atBlock(s: GameState, pass: Pass, b: RoadBlock, r: () => number): boole
       s.gate.turnedAway = (s.gate.turnedAway ?? 0) + 1;
       s.gate.humanity = Math.max(0, s.gate.humanity - Math.min(2, 0.4 * heads));
       road.word = clamp(road.word + PASS.WORD_TURN, -100, 100);
-      if (say) log(s, `${describePass(pass.party)} came to the ${b.kind === 'checkpoint' ? 'checkpoint' : 'barrier'} and were turned back down the road.`);
+      if (say) log(s, `${cap(describePass(pass.party))} reached the ${b.kind === 'checkpoint' ? 'checkpoint' : 'barrier'} and turned back down the road.`);
     } else {
       pass.fate = 'went_on'; b.passed++;
       road.word = clamp(road.word + PASS.WORD_FAIR, -100, 100);
-      if (say) log(s, `${describePass(pass.party)} were asked their business at the checkpoint and let through.`);
+      if (say) log(s, `${cap(describePass(pass.party))} reached the checkpoint, answered questions and went through.`);
     }
     return true;
   }
@@ -325,7 +325,7 @@ function atBlock(s: GameState, pass: Pass, b: RoadBlock, r: () => number): boole
   }
   pass.fate = 'turned'; b.turned++; road.tally.turned++;
   road.word = clamp(road.word - 1, -100, 100);
-  if (say) log(s, `${describePass(pass.party)} came up to the roadblock and turned around.`);
+  if (say) log(s, `${cap(describePass(pass.party))} came up to the roadblock and turned around.`);
   return true;
 }
 

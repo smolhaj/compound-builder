@@ -63,7 +63,7 @@ describe('the cutscene camera operator', () => {
   });
 
   describe('the establishing shot of a walled compound', () => {
-    // a square wall ring of half-width 9 round the house with a gap (the gate) toward +z, two towers, and forest outside
+    // a square wall ring of half-width 9 around the house with a gap (the gate) toward +z, two towers, and forest outside
     const ring = (): Box[] => {
       const out: Box[] = [];
       for (let t = -9; t <= 9; t += 1) {
@@ -231,7 +231,10 @@ describe('the grave and the wake opening', () => {
     ];
     const first = d.update(0, far, [], house, ground);
     const s = d.update(1, far, [{ t: 1, kind: 'beat', role: 'vigil', unit: 'h_dead', with: ['h_m'] }], house, ground);
-    expect(s).toBe(first);   // (no cut to a lone body)
+    // (raids119: the cut is at once, onto the fallen with the mourners coming; the assault's last wall shot did not run on for its remaining seconds)
+    expect(s).not.toBe(first);
+    expect(s.kind).toBe('vigil');
+    expect(s.subject).toBe('h_dead');
     const near: Actor[] = [far[0], { ...far[1], x: 1.2, z: 2.1 }];
     const v = d.update(9, near, [{ t: 9, kind: 'beat', role: 'vigil', unit: 'h_dead', with: ['h_m'] }], house, ground);
     expect(v.kind).toBe('vigil');
@@ -364,6 +367,20 @@ describe('a grab (raids114: the lens was on the wall while the hostage was taken
     const s = d.update(9, folk, [{ t: 9, kind: 'taken', unit: 'h_cap', by: 'r_by' }, { t: 9.01, kind: 'hostage', unit: 'h_cap', by: 'r_by' }], house, ground);
     expect(s.kind).toBe('close'); expect(s.subject).toBe('h_cap'); expect(s.subjects).toEqual(expect.arrayContaining(['h_cap', 'r_by']));
     expect(d.update(10, folk, [{ t: 10, kind: 'say', text: 'x', who: 'h_wall' }], house, ground).subject).toBe('h_cap');
+  });
+});
+
+describe('a grab seen only as a hostage event (raids119: the live player sends `taken` when the captive is already far down his route)', () => {
+  it('cuts to the pair on the hostage event alone', () => {
+    const d = new Director(4); d.setObstacles([]);
+    const folk: Actor[] = [
+      { id: 'h_wall', side: 'home', post: 'wall', x: -3, y: 0.9, z: 6, dead: false, gone: false },
+      { id: 'h_cap', side: 'home', post: 'open', x: 1, y: 0, z: 3, dead: false, gone: false },
+      { id: 'r_by', side: 'raider', x: 1.3, y: 0, z: 3.1, dead: false, gone: false },
+    ];
+    d.update(0, folk, [{ t: 0, kind: 'alarm', what: 'watch' }], house, ground);
+    const s = d.update(9, folk, [{ t: 9, kind: 'hostage', unit: 'h_cap', by: 'r_by' }], house, ground);
+    expect(s.kind).toBe('close'); expect(s.subjects).toEqual(expect.arrayContaining(['h_cap', 'r_by']));
   });
 });
 

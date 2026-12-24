@@ -83,7 +83,7 @@ export interface CollapseLook {
 /**
  * Compass bearings of the things on the skyline (radians, 0 = south toward +z, pi = north). The county road runs north-south just east of
  * the place and the town lies up it to the north (a little either side by seed), so the fires, the fighting and the road's lights are all
- * over that way, where the road leads; a few more fires lie round it. The road's far ends are at `road` (north) and pi - `road` (south).
+ * over that way, where the road leads; a few more fires lie around it. The road's far ends are at `road` (north) and pi - `road` (south).
  */
 export function skylineAz(seed: number): CollapseLook['az'] {
   const r = (n: number) => { const x = Math.sin((seed + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };

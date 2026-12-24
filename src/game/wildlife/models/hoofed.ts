@@ -239,7 +239,7 @@ const MOOSE = cervid({
     append(head, scaleMesh(t, k));
     // the bell under the throat
     append(head, blob([0, -0.1 * k, 0.0], [0.03 * k, 0.1 * k, 0.03 * k], { seg: Math.max(6, lod.seg - 2), rings: 4, col: [1, 1, 1], coat: 1, region: REGION.ACC3, skin: sk(BONE.HEAD), flat: true, tilt: -0.3 }));
-    // palmate antlers: a short beam out to a broad, thick palm (dark brown at the burr, tan to a bleached edge) with tines fanned round its front and back edges
+    // palmate antlers: a short beam out to a broad, thick palm (dark brown at the burr, tan to a bleached edge) with tines fanned around its front and back edges
     const rack = newMesh(), root = sk(BONE.HEAD), MD: V3 = [0.16, 0.1, 0.06], MM: V3 = [0.27, 0.19, 0.115], MT: V3 = [0.44, 0.34, 0.22];
     const palm: Ring[] = [[0.06, 0.12, -0.06, 0.035, 0.045], [0.2, 0.17, -0.05, 0.07, 0.06], [0.4, 0.26, -0.01, 0.17, 0.085], [0.6, 0.38, 0.05, 0.24, 0.09], [0.8, 0.5, 0.1, 0.2, 0.075], [0.93, 0.58, 0.13, 0.1, 0.05]]
       .map(([x, y, z, w, h], i) => ({ p: [x, y, z] as V3, w, h, skin: root, coat: 0, region: REGION.ADORN, col: i < 2 ? MD : i < 4 ? MM : MT, pw: 2.6 }));
@@ -331,7 +331,7 @@ const JAV: Quad = {
   },
   tail: lod => strand([[0, 0.5, -0.44, 0.012], [0, 0.46, -0.48, 0.01], [0, 0.43, -0.49, 0.004]], sk(BONE.TAIL, BONE.TAIL2, 0.5), lod, { region: REGION.TAIL, up: [1, 0, 0] }),
   extras: (out, lod) => {
-    // the pale collar: a band over the withers that runs down and forward round the base of the neck (top further back, throat further forward)
+    // the pale collar: a band over the withers that runs down and forward around the base of the neck (top further back, throat further forward)
     if (lod.detail < 2) out.push(tube([-155, -125, -90, -55, -22, 22, 55, 90, 125, 155].map(d => d * Math.PI / 180).map(th => [(0.14 - Math.max(0, 0.3 - 0.06 * Math.cos(th) - 0.28) * 0.5 + Math.max(0, 0.28 - (0.3 - 0.06 * Math.cos(th))) * 0.1) * Math.sin(th), 0.415 + 0.14 * Math.cos(th), 0.3 - 0.06 * Math.cos(th)]).map(([x, y, z]) => ({ p: [x, y, z] as V3, w: 0.014, h: 0.036, skin: sk(BONE.ROOT), coat: 1, region: REGION.ACC1, col: [1, 1, 1] as V3 })), { seg: 6, sub: 2, up: [0, 0, 1], flat: true }));
     // the bristle ridge: a tall crest of stiff hair from the nape over the arch to the rump, highest at the shoulders
     out.push(tube([[0.38, 0.455, 0.012, 0.014], [0.3, 0.55, 0.02, 0.028], [0.18, 0.575, 0.024, 0.036], [0.0, 0.58, 0.022, 0.03], [-0.16, 0.55, 0.018, 0.024], [-0.3, 0.49, 0.012, 0.016], [-0.38, 0.425, 0.008, 0.01]].map(([z, y, w, h]) => ({ p: [0, y, z] as V3, w, h, dn: 0.004, skin: sk(BONE.ROOT), coat: 1, region: REGION.TAIL, col: [1, 1, 1] as V3 })), { seg: 6, sub: 2, up: [0, 1, 0], flat: true }));

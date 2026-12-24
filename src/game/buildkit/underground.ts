@@ -242,7 +242,7 @@ export function domeBunkerProblem(def: KitPieceDef, x: number, z: number, rot: n
 /**
  * The flat ground graded for a piece reaches past its footprint (its edge, and the apron on the sides that carry a retaining wall): that ground must not be the
  * drive, the camp or the road's cut banks and fills either, or the road is re-graded under it (and the bench buries the apron). The footprint itself is tested
- * by placementProblem; this tests the ring round it.
+ * by placementProblem; this tests the ring around it.
  */
 function padOverBlocked(def: KitPieceDef, x: number, z: number, rot: number, site: SiteQuery): PlaceProblem | null {
   if (isUnderground(def) || def.level === 'cover' || def.climbs || def.waterside || def.stilts || WALLLESS.test(def.id) || !Number.isInteger(rot)) return null;

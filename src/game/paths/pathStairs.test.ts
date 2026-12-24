@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stairGeometry } from './pathGeometry';
 import type { Pt } from '../../sim/pathRoute';
-import { trailStairs } from './PathRenderer';
+import { stairLeadIns, trailStairs, trailWear } from './PathRenderer';
 import { stairWanted } from './walkRoute';
 import type { Trail } from './pathNet';
 
@@ -38,5 +38,26 @@ describe('no stray stair flights on unused trails (slab bug)', () => {
     expect(stairMeshes(trail({ wear: 0.3, worn: 'desire' }))).toBe(0);
     expect(stairMeshes(trail({ wear: 0.7, worn: 'dirt' }))).toBe(1);
     expect(stairMeshes(trail({ laid: 'gravel' }))).toBe(1);
+  });
+});
+
+describe('stair lead-ins and desire lines on steep faces (OLD 124)', () => {
+  const ground = (x: number) => (x < 2 ? 0 : x > 5 ? 1.35 : (x - 2) * 0.45);
+  const pts: Pt[] = []; for (let x = 0; x <= 7.01; x += 0.2) pts.push([x, 0]);
+  const trail = (o: Partial<Trail>): Trail => ({ id: 0, pts, endA: 1, endB: 2, lenM: 20, cum: 0, wear: 0.7, worn: 'dirt', laid: null, surface: 'dirt', hidden: false, ...o });
+  it('puts a bare patch just outside each end of a drawn flight, none where no stair is built', () => {
+    const l = stairLeadIns(trail({}), ground);
+    expect(l.length).toBe(2);
+    expect(l[0][0]).toBeLessThan(2.2);                 // foot patch before the first riser
+    expect(l[1][0]).toBeGreaterThan(4.8);              // top patch past the last
+    expect(stairLeadIns(trail({ worn: 'desire', wear: 0.3 }), ground)).toEqual([]);
+    expect(stairLeadIns(trail({}), ground, () => true)).toEqual([]);   // a stair set in a wall is drawn with the wall
+  });
+  it('draws no faint desire line up a face steeper than 0.85, and keeps it on easy ground', () => {
+    const steep = (x: number) => x * 1.2, easy = (x: number) => x * 0.2;
+    const t = trail({ worn: 'desire', wear: 0.3 });
+    expect(trailWear(t, steep).every(w => w === 0)).toBe(true);
+    expect(trailWear(t, easy).every(w => w === 0.3)).toBe(true);
+    expect(trailWear(trail({}), steep).every(w => w === 0.7)).toBe(true);   // a bare track keeps its ribbon (and gets its stair)
   });
 });

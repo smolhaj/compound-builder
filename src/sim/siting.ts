@@ -65,14 +65,22 @@ export class Ground {
   h(x: number, z: number): number { const k = this.k(x, z); let v = this.hm.get(k); if (v === undefined) { v = this.q.height(Math.round(x), Math.round(z)); this.hm.set(k, v); } return v; }
   wet(x: number, z: number): boolean { const k = this.k(x, z); let v = this.wm.get(k); if (v === undefined) { v = this.q.water(Math.round(x), Math.round(z)); this.wm.set(k, v); } return v; }
   /** Slope (rise over run) by central differences 1 u apart. */
-  slope(x: number, z: number): number { return Math.hypot(this.h(x + 1, z) - this.h(x - 1, z), this.h(x, z + 1) - this.h(x, z - 1)) / 2; }
+  slope(x: number, z: number): number {
+    // (heights are read at the rounded point, and rounding commutes with a whole-unit step, so the slope of a point is the slope of its rounded point: one answer per cell)
+    const k = this.k(x, z); let v = this.sm.get(k);
+    if (v === undefined) { const rx = Math.round(x), rz = Math.round(z); v = Math.hypot(this.h(rx + 1, rz) - this.h(rx - 1, rz), this.h(rx, rz + 1) - this.h(rx, rz - 1)) / 2; this.sm.set(k, v); }
+    return v;
+  }
+  private sm = new Map<number, number>();
+  /** floodedAt's answers by exact point (x, then z). */
+  readonly fm = new Map<number, Map<number, boolean>>();
 }
 
 const AZ = 16;
 const rays = Array.from({ length: AZ }, (_, i) => { const a = i / AZ * Math.PI * 2; return [Math.cos(a), Math.sin(a)] as const; });
 
 export interface Readout {
-  /** Grade across the 3 u round the point. */
+  /** Grade across the 3 u around the point. */
   slope: number;
   /** Share (0-1) of the 16 compass rays blocked by rising ground within 15 u (300 ft): 10 degrees above the eaves. Of those to the north, to the south. */
   shelter: number; northBlocked: number; southBlocked: number;
@@ -88,10 +96,22 @@ export interface Readout {
   stand: number;
   /** The share of the 16 rays whose ground 12 u out is 0.5 u higher or more: 1 is a closed basin. */
   basin: number;
-  /** 0 (north-facing) .. 1 (south-facing): which way the ground falls round the point. */
+  /** 0 (north-facing) .. 1 (south-facing): which way the ground falls around the point. */
   southness: number;
   /** The rise to the cliff base rock-fall zone: the tallest face within 12 u and its nearest foot distance. */
   faceU: number; footU: number;
+}
+
+/** Nearest water within `reach` u (Infinity beyond it), and how far the point (at height h0) stands above the water's edge there. */
+function nearWater(G: Ground, x: number, z: number, h0: number, reach: number): { waterU: number; aboveWaterU: number } {
+  let waterU = Infinity, aboveWaterU = Infinity;
+  for (let r = 1; r <= reach && waterU === Infinity; r++) {
+    for (let a = 0; a < 24; a++) {
+      const px = x + Math.cos(a / 24 * Math.PI * 2) * r, pz = z + Math.sin(a / 24 * Math.PI * 2) * r;
+      if (G.wet(px, pz)) { waterU = r; aboveWaterU = Math.min(aboveWaterU, h0 - G.h(px, pz)); }
+    }
+  }
+  return { waterU, aboveWaterU };
 }
 
 export function readout(G: Ground, home: Rect, x: number, z: number): Readout {
@@ -116,14 +136,7 @@ export function readout(G: Ground, home: Rect, x: number, z: number): Readout {
       }
     }
   }
-  // nearest water, and the height over it
-  let waterU = Infinity, aboveWaterU = Infinity;
-  for (let r = 1; r <= 25 && waterU === Infinity; r++) {
-    for (let a = 0; a < 24; a++) {
-      const px = x + Math.cos(a / 24 * Math.PI * 2) * r, pz = z + Math.sin(a / 24 * Math.PI * 2) * r;
-      if (G.wet(px, pz)) { waterU = r; aboveWaterU = Math.min(aboveWaterU, h0 - G.h(px, pz)); }
-    }
-  }
+  const { waterU, aboveWaterU } = nearWater(G, x, z, h0, 25);
   let flat = 0;
   for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) {
     if (i * i + j * j > 81) continue;
@@ -228,11 +241,11 @@ function underCliff(def: KitPieceDef, x: number, z: number, rot: number, q: Site
 const SUN_KINDS = new Set(['solar_array', 'garage_solar', 'lodge_solar']);
 
 /**
- * A pad that is graded flat with no retaining wall (the rise round it stays under the wall threshold at the sides' middles) can still leave a corner
+ * A pad that is graded flat with no retaining wall (the rise around it stays under the wall threshold at the sides' middles) can still leave a corner
  * with ground over the floor: a wall buried more than 3 ft (the terrain-sense gate's `EDGE_BURY`). Refused here so the piece moves to gentler ground.
  */
 function buriedPad(q: SiteQuery, fp: Rect): boolean {
-  // (cheap first: the ground round the footprint against its mean level; the pad plan, a costly sample, only when something rises)
+  // (cheap first: the ground around the footprint against its mean level; the pad plan, a costly sample, only when something rises)
   let sum = 0, n = 0;
   for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) { sum += q.height(fp.x0 + (fp.x1 - fp.x0) * a / 2, fp.z0 + (fp.z1 - fp.z0) * b / 2); n++; }
   const y = sum / n, m = 0.06, k = 6, lim = 0.1;   // (a little under the gate's 0.15: the search keeps clear of the margin)
@@ -258,7 +271,14 @@ const WATER_OR_TOWER = /^(watchtower_|tower_pod|rise_lookout|water_tower|wind_tu
 /** Animal pens: a yard of animals does not stand on a flood plain or a lip either (the barnyard is open ground, so it is named). */
 const PENS = /^(barnyard|chicken_coop|sheep_barn|barn)$/;
 
-const floodedAt = (G: Ground, x: number, z: number): boolean => { const r = readout(G, { x0: -1e9, z0: -1e9, x1: 1e9, z1: 1e9 }, x, z); return r.waterU < 5 && r.aboveWaterU < FLOOD_RISE; };
+/** (Only water within 5 u counts, so the scan stops at 4 u: the same answer as the whole readout, without its rays, flat-ground and cliff scans.) */
+const floodedAt = (G: Ground, x: number, z: number): boolean => {
+  // (the planner asks about the same snapped centers for every kit piece and both search passes: one answer per exact point)
+  let row = G.fm.get(x); if (!row) { row = new Map(); G.fm.set(x, row); }
+  let v = row.get(z);
+  if (v === undefined) { const r = nearWater(G, x, z, G.h(x, z), 4); v = r.waterU < 5 && r.aboveWaterU < FLOOD_RISE; row.set(z, v); }
+  return v;
+};
 /** The lip of a drop within `reach` u (20 ft each) of the point: a dwelling keeps 60 ft back, a shed or a pen 40 ft. */
 const lipAt = (G: Ground, x: number, z: number, reach = 3): boolean => { for (const [ca, sa] of rays) for (let d = 1; d <= reach; d++) if (G.h(x, z) - G.h(x + ca * d, z + sa * d) > 1.5 && G.slope(x + ca * d, z + sa * d) > CLIFF) return true; return false; };
 

@@ -100,7 +100,7 @@ describe('occupations', () => {
     expect(g.size).toBeGreaterThanOrEqual(12);
   });
 
-  it('picking an adult’s job changes only that adult, never the rest of the family', () => {
+  it('picking an adult\'s job changes only that adult, never the rest of the family', () => {
     for (const seed of [2, 7, 31]) {
       const base = variedFamily(seed, 1).people;
       const picked = variedFamily(seed, 1, ['electrician']).people;

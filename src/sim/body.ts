@@ -15,7 +15,7 @@
  *  Hygiene        soap, toilet paper, toothpaste, pads: bought with the
  *                 groceries; once the stores close it comes out of the stockpile
  *                 (about a unit per person a month). Without it morale sinks
- *                 and stomach bugs go round.
+ *                 and stomach bugs go around.
  *
  * Rough US prevalence: high blood pressure ~45 % of adults (most over 45),
  * hypothyroid ~5 %, asthma ~8 %, type 1 diabetes ~0.5 %.
@@ -135,7 +135,7 @@ export function bodyDay(s: GameState): string[] {
       if (stores) { s.money -= DENTIST_USD; out.push(`${p.first} had a toothache: the dentist in town fixed it ($${DENTIST_USD}).`); }
       else { n.hurt.push({ what: 'toothache', sev: 25 }); n.morale -= 6; out.push(`${p.first} has a bad toothache and there's no dentist.`); }
     }
-    // no soap, no paper: morale sinks and stomach bugs go round
+    // no soap, no paper: morale sinks and stomach bugs go around
     if (!hygiene) {
       n.morale -= 0.4;
       if (r() < 0.004 * eventK(s.disaster)) n.hurt.push({ what: 'stomach bug', sev: 20 });
@@ -143,6 +143,6 @@ export function bodyDay(s: GameState): string[] {
     n.health = Math.max(healthFloor(s.disaster.difficulty === 'cozy', n.starved ?? 0, { kid: !!p.kid, age: p.age, sick: n.hurt.length > 0, id: p.id }), n.health);
     n.morale = Math.max(0, Math.min(100, n.morale));
   });
-  if (!hygiene && logGate(s, 'soap', 60)) out.push('Out of soap and toilet paper. It\'s getting grim.');
+  if (!hygiene && logGate(s, 'soap', 60)) out.push('Out of soap and toilet paper. Hygiene is slipping.');
   return out;
 }

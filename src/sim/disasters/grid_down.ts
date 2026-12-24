@@ -15,7 +15,7 @@ export const cards: TechCard[] = [
     options: s => [
       { id: 'power', label: 'Run the generator for them overnight', hint: 'Two cans of fuel. Goodwill with every neighbor, and a lit window and a noisy engine (raiders look).', locked: s.stock.fuel >= 2 ? undefined : 'needs 2 cans of fuel' },
       { id: 'tank', label: 'Lend a portable tank and two cans', hint: 'Nearly the same goodwill, quieter, but the tank is gone.', locked: s.stock.fuel >= 2 ? undefined : 'needs 2 cans of fuel' },
-      { id: 'refuse', label: 'Tell them you cannot spare it', hint: 'Humanity and goodwill drop; word gets round.' },
+      { id: 'refuse', label: 'Tell them you cannot spare it', hint: 'Humanity and goodwill drop; word gets around.' },
     ],
     due: s => gone(s) && daysSince(s) >= 8 && s.neighbors.some(n => n.status === 'home'),
     answer: (s, o) => {

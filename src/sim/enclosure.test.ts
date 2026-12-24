@@ -6,7 +6,7 @@ import { postureOf } from './encounters';
 
 let n = 0;
 const run = (kind: PerimeterKind, pts: Pt[], gates: PerimeterRun['gates'] = []): PerimeterRun => ({ id: `t${n++}`, kind, pts, gates, done: 1, hours: 1, supplied: true, finishedAt: 0 });
-/** A closed loop of one kind round the home rectangle. */
+/** A closed loop of one kind around the home rectangle. */
 const loop = (s: GameState, kind: PerimeterKind, gates: PerimeterRun['gates'] = []) => {
   const h = s.site.home;
   return run(kind, [[h.x0, h.z0], [h.x1, h.z0], [h.x1, h.z1], [h.x0, h.z1], [h.x0, h.z0]], gates);
@@ -28,7 +28,7 @@ describe('enclosure', () => {
     g.perimeter.push(loop(g, 'stone_wall'));
     const e = enclosure(g);
     expect(e.openShare).toBe(0);
-    expect(e.barrier).toBeGreaterThan(80);   // (walls/hide balance pass: stone, not a log palisade, is the wall that holds this hard: a palisade closed round the line reads ~30)
+    expect(e.barrier).toBeGreaterThan(80);   // (walls/hide balance pass: stone, not a log palisade, is the wall that holds this hard: a palisade closed around the line reads ~30)
     g.perimeter = [loop(g, 'log_palisade')];
     expect(enclosure(g).barrier).toBeGreaterThan(20); expect(enclosure(g).barrier).toBeLessThan(45);
     g.perimeter = [loop(g, 'barbed_wire')];

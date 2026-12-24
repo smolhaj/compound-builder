@@ -6,6 +6,7 @@
  * product is the yearly chance the readouts show, so the number the player reads is the number the dice roll. Events roll from a seeded stream
  * of their own. Pure; no three.js.
  */
+import { sentenceName } from './kindName';
 import { calendarOf, dayIndex, type GameState, type Structure } from './state';
 import { mulberry32 } from './rng';
 import { isFinished, knockBack } from './construction';
@@ -22,7 +23,7 @@ import { EVENTS, LOT_K, hazardRegionWords } from './terrainHazardRisk';
 import { scarMult } from './fireAftermath';
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-const LABEL = (k: string) => k.replace(/_/g, ' ');
+const LABEL = sentenceName;
 const UNDER = /^(bunker_|root_cellar|escape)/;
 const LOW_KINDS = new Set(['root_cellar', 'garden', 'field', 'outhouse', 'well_hand']);
 const eventsOf = (g: HazardGround, kind: HazardKind): number => (EVENTS[kind][g.region] ?? 0) * (LOT_K[kind] ? (g.lotKind ? LOT_K[kind]![g.lotKind] ?? 0.3 : 0.3) : 1);

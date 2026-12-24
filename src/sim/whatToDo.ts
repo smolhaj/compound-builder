@@ -247,6 +247,8 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     return { ...r, snooze: n };
   };
   const all: TodoRow[] = [...lead.slice(0, 2), ...(goal ? [goal] : []), ...later, ...lead.slice(2), ...nextRows.map(n => n.row)].flatMap(r => { const c = r.kind === 'goal' ? r : calm(r); return c ? [c] : []; });
+  // (UX 120) the goal row already says "Pump has no power": the well-drilled nag keeps only the fact and its button, not the same sentence again
+  if (goal && /pump has no power/i.test(`${goal.title} ${goal.sub ?? ''}`)) for (let i = 0; i < all.length; i++) if (all[i].id === 'next:hookups' && /^Well drilled: /.test(all[i].title)) all[i] = { ...all[i], title: 'Well drilled' };
   const seenIssue = new Set<string>(), seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
   let dropped = 0, orderRow = false;
   for (const r of all) {

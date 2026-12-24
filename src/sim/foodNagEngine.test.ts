@@ -4,6 +4,7 @@ import { step } from './engine';
 import { emptyStock } from './materials';
 import { whatToDo } from './whatToDo';
 import { foodNagFolded } from './nagSnooze';
+import { foodDaysAhead } from './foodAhead';
 import { LONG_TEST_MS } from '../testTime';
 
 describe('the thin-shelf nag through the real engine', () => {
@@ -14,10 +15,15 @@ describe('the thin-shelf nag through the real engine', () => {
     g = step(g, 3);
     expect(shows()).toBe(true);
     g = step(g, 12);
+    // (UX 120) with the shelf empty the line stays; a few days put by and it folds
+    expect(foodNagFolded(g)).toBe(false);
+    expect(shows()).toBe(true);
+    while (foodDaysAhead(g) < 5) g.stock.staples += 0.1;
+    g = step(g, 1);
     expect(foodNagFolded(g)).toBe(true);
     expect(shows()).toBe(false);
     expect(g.log.filter(l => /still thin/.test(l.text))).toHaveLength(1);
-    g = step(g, 20);
+    g = step(g, 1);
     expect(shows()).toBe(false);
     expect(g.log.filter(l => /still thin/.test(l.text))).toHaveLength(1);
   });

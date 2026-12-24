@@ -291,7 +291,7 @@ function field(def: KitPieceDef, seed = 1): THREE.Group {
   const x0 = -LW / 2 + 0.04, x1 = LW / 2 - 0.04, z0 = -LD / 2 + 0.04, z1 = LD / 2 - 0.04, H = 0.3;
   p.layer = 'stakes';
   for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) p.add('trim', box(0.012, 0.09, 0.012, x, -0.02, z));
-  // foundation: the plowed ground, a grass headland round the edge and a lane up the middle
+  // foundation: the plowed ground, a grass headland around the edge and a lane up the middle
   p.layer = 'foundation';
   const hx0 = x0 + 0.12, hx1 = x1 - 0.12, hz0 = z0 + 0.12, hz1 = z1 - 0.32;
   p.add('plowed', box(hx1 - hx0, 0.006, hz1 - hz0, (hx0 + hx1) / 2, -0.002, (hz0 + hz1) / 2));

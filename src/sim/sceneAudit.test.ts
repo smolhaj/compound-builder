@@ -24,7 +24,7 @@ const fmt = (ps: Array<{ scene: string; what: string; detail: string }>) => ps.m
 
 describe('scene audit: steep, creek, cliff and shore lots', () => {
   const specs: SceneSpec[] = STEEP_LOTS.map((o, i) => ({ label: `steep ${o.region} ${o.kind}`, site: makeLotSite(o), seed: 7 + i }));
-  it('the starter compound on 14 steep lots, trees planted round it', { timeout: 180_000 }, () => {
+  it('the starter compound on 14 steep lots, trees planted around it', { timeout: 180_000 }, () => {
     const bad: string[] = [];
     for (const spec of specs) {
       const sc = makeScene(spec.site, spec.seed, spec.label);
