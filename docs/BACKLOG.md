@@ -316,6 +316,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Raid cutscene burial (claude/lensscan-1 capture): the digger on the far side of the mound is partly hidden by the mound and a bush from the usual fill camera; a Diorama-height fill shot from the side of the pit would show both spades; the mound reads large against a person (0.26 u long, a 5 ft grave, but its lumps scale to about 1.3x)
 
 ## Done
+- [DONE gdsfix133] (gds129 owner questions, 2026-12-23) Governance vote stays at 15 heads; the Trade post is the market and the smokehouse is a good plus a chore (GDS reworded); gasifier and dreamer-vs-prepper were already built light (v132, v134), docs fixed, standalone gasifier stays deferred; big-game license enforced like small game, tag tooltip says so; `docs/GDS_COVERAGE.md` stale rows fixed and re-run past v125.
 - Visual fixes 1: cured-lawn summer tan no longer bleaches to cream (seasonShader value cap and colour); the aerial night glow and the siting eye-frame changes were dropped as superseded by NightBeacons and the main sitingShots rewrite
 
 - [M] (done 2026-12-21, raidreport87) Raid report: "The game fence (woven wire) held / None of them got past the fence", "Hurt: no one", "Why it went this way: the wall held and the defenders did the rest" next to "Killed: June" and "1 person in the family died without stopping a raider"; the headline and the why-line should say a defender was lost (Hardcore frame `raid2/37`)
