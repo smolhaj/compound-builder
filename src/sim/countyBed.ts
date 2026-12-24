@@ -86,11 +86,11 @@ export function profileAt(p: CountyProfile, z: number): number | null {
 }
 
 /** The bed along the road: stations every step, none under a deck. */
-export function countyBedOf(p: CountyProfile, x: (z: number) => number, gaps: readonly CountyGap[]): RoadBed {
+export function countyBedOf(p: CountyProfile, x: (z: number) => number, gaps: readonly CountyGap[], half: (z: number) => number = () => COUNTY_HALF): RoadBed {
   const pts: BedStation[] = [], skip: boolean[] = [];
   for (let i = 0; i < p.y.length; i++) {
     const z = p.z0 + i * p.step;
-    pts.push({ x: x(z), z, y: p.y[i], half: COUNTY_HALF, reach: COUNTY_REACH });
+    pts.push({ x: x(z), z, y: p.y[i], half: half(z), reach: COUNTY_REACH });
     skip.push(gaps.some(g => z >= g.z0 && z <= g.z1));
   }
   return new RoadBed(pts, skip);

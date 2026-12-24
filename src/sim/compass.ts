@@ -37,9 +37,16 @@ export const southOf = (site: Placed): readonly [number, number] | undefined => 
 /** The opening camera's yaw for this place: the compass stays put on the screen (north up and to the right), the road moves. */
 export const homeYaw = (site: Placed): number => { const y = Math.PI / 4 + compassRot(site); return y > Math.PI ? y - 2 * Math.PI : y; };
 
+/** Degrees clockwise from true north of a direction in the frame (0 = north, 90 = east). */
+export const bearingOf = (site: Placed, dx: number, dz: number): number => { const [e, s] = toCompass(quarterTurns(site), dx, dz); return (Math.atan2(e, -s) * 180 / Math.PI + 360) % 360; };
+/** The orbit camera's yaw that puts north at the top of the picture. */
+export const northUpYaw = (site: Placed): number => { const y = compassRot(site); return y > Math.PI ? y - 2 * Math.PI : y; };
+
 // (index: eighths of a turn clockwise from east)
 const EIGHTHS = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
 const IDX = new Map(EIGHTHS.map((w, i) => [w, i]));
+/** A bearing as a word: "northeast". */
+export const bearingWord = (deg: number): string => EIGHTHS[(Math.round(deg / 45) + 6) % 8];
 /** The compass words of a text written in the frame ("the north forty", "south-east corner") as they are on this place. */
 export function turnWords(text: string, site: Placed): string {
   const q = quarterTurns(site);

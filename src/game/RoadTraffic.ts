@@ -6,6 +6,7 @@
  * taillights one additive InstancedMesh (a second); both are hidden while nothing is on the road. Movement is in world seconds
  * (real seconds x the speed factor, capped at 4, like the delivery truck); nothing is saved: the parties are a function of the seed.
  */
+import { pastRoadEnd, roadAt, type CountyRoad } from './region/countyRoad';
 import * as THREE from 'three';
 import { compactGeometry } from '../engine/world/geometry/compactGeometry';
 import { buildTrafficGeometries, CLOTHES, PAINT, RAIDER_PAINT, TINTED } from './props/trafficGeometry';
@@ -58,7 +59,7 @@ function beamTexture(): THREE.CanvasTexture {
 
 export class RoadTraffic {
   private readonly _scene: THREE.Scene;
-  private readonly _county: { x(z: number): number };
+  private readonly _county: Pick<CountyRoad, 'x' | 'end' | 'side'>;
   private readonly _roadY: (x: number, z: number) => number;
   private readonly _batch: THREE.BatchedMesh;
   private readonly _ids = new Map<Kind, number[]>();
@@ -95,7 +96,7 @@ export class RoadTraffic {
   /** Counts for tests and the census (parties on the road, instances drawn this frame). */
   stats = { parties: 0, drawn: 0, lit: 0, stalled: 0 };
 
-  constructor(scene: THREE.Scene, county: { x(z: number): number }, roadY: (x: number, z: number) => number) {
+  constructor(scene: THREE.Scene, county: Pick<CountyRoad, 'x' | 'end' | 'side'>, roadY: (x: number, z: number) => number) {
     this._scene = scene; this._county = county; this._roadY = roadY;
     const geos = buildTrafficGeometries();
     const kinds = Object.keys(POOL) as Kind[];
@@ -152,6 +153,12 @@ export class RoadTraffic {
   private _ctx(game: GameState, hour: number): TrafficCtx { return trafficCtx(game, hour); }
 
   private _at(z: number, lat: number): { x: number; z: number; y: number; yaw: number; pitch: number } {
+    if (this._county.end?.kind === 'tee') {
+      // round the corner at the T: the same along a way that turns
+      const [ax, az] = roadAt(this._county, z - 0.5), [bx, bz] = roadAt(this._county, z + 0.5), [mx, mz] = roadAt(this._county, z), len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len;
+      const x = mx + lat * tz, zz = mz - lat * tx;
+      return { x, z: zz, y: this._roadY(x, zz), yaw: Math.atan2(tx, tz), pitch: -Math.atan2(this._roadY(mx + 0.3 * tx, mz + 0.3 * tz) - this._roadY(mx - 0.3 * tx, mz - 0.3 * tz), 0.6) };
+    }
     const dx = (this._county.x(z + 0.5) - this._county.x(z - 0.5));
     const n = Math.hypot(dx, 1), px = 1 / n, pz = -dx / n;
     const x = this._county.x(z) + lat * px, zz = z + lat * pz;
@@ -170,7 +177,8 @@ export class RoadTraffic {
     const night = this.qaDark ?? dark;
     if (!this._level || this._time - this._levelAt > 0.5 || Math.abs(game.clock.t - this._levelT) > 0.02 || game.disaster.phase !== this._levelPhase) { this._level = trafficLevel(this._ctx(game, hour)); this._levelAt = this._time; this._levelT = game.clock.t; this._levelPhase = game.disaster.phase; }
     const level = this._level;
-    const zLo = this._gateZ - WINDOW, zHi = this._gateZ + WINDOW;
+    // (a dead-end road: whoever lives down there starts out from its end, and goes in there)
+    const end = this._county.end, deadZ = end?.kind === 'dead' ? end.z : null, zLo = deadZ !== null && end!.dir < 0 ? deadZ + 4 : this._gateZ - WINDOW, zHi = deadZ !== null && end!.dir > 0 ? deadZ - 4 : this._gateZ + WINDOW;
     // spawn
     if (!this._qaFreeze) {
       this._acc += w;
@@ -270,12 +278,17 @@ export class RoadTraffic {
       const l = this._live[i];
       if (l.fixed) continue;
       const out = (l.z - this._gateZ) * l.spec.dir;
-      if (out > WINDOW + 8 + this._extent(l.spec)) this._live.splice(i, 1);
+      if (out > WINDOW + 8 + this._extent(l.spec) || pastRoadEnd(this._deadEnd, l.z)) this._live.splice(i, 1);
     }
   }
 
   /** QA: where the dead cars stand (world x, z). */
   stalledAt(): Array<{ x: number; z: number }> { return this._stalled.map(c => { const a = this._at(c.z, c.lat); return { x: a.x, z: a.z }; }); }
+
+  /** The county road's end where it is a dead end (nothing stands or drives past it). */
+  private get _deadEnd(): Pick<CountyRoad, 'end'> { const e = this._county.end; return { end: e?.kind === 'dead' ? e : null }; }
+  /** A party with business here comes in by the open end of a dead-end road. */
+  private _openWay(p: RoadParty): RoadParty { const e = this._deadEnd.end; return e && p.dir === -e.dir ? { ...p, dir: e.dir } : p; }
 
   private _extent(p: RoadParty): number { return p.members.reduce((a, m) => Math.max(a, m.gap + LENGTH[m.kind]), 0); }
 
@@ -285,7 +298,7 @@ export class RoadTraffic {
     // a raid on its way: the crew is on the road, nearer the gate as its hour comes
     const inc = g.incoming;
     if (inc && !g.pending) {
-      if (this._incomingId !== inc.e.id || !this._incoming) { this._incomingId = inc.e.id; this._incoming = { spec: partyForEncounter(inc.e, game.seed), z: 0, speed: 0, t: 0, fixed: true, fade: 0 }; }
+      if (this._incomingId !== inc.e.id || !this._incoming) { this._incomingId = inc.e.id; this._incoming = { spec: this._openWay(partyForEncounter(inc.e, game.seed)), z: 0, speed: 0, t: 0, fixed: true, fade: 0 }; }
       const d = approachDistance(t, inc.from ?? inc.e.day - 0.25, inc.at);
       const s = this._incoming.spec;
       this._incoming.z = this._gateZ - s.dir * Math.min(d, APPROACH);
@@ -361,6 +374,7 @@ export class RoadTraffic {
     const near = (x: number, z: number) => Math.hypot(x - cam.x, z - cam.z) < cap.range;
     const drawParty = (l: Live, parked: boolean, shy: boolean): void => {
       const s = l.spec, dir = s.dir;
+      if (pastRoadEnd(this._deadEnd, l.z)) return;
       const lightsOn = s.lights && lit && (lightsOk || !!s.encounter);
       s.members.forEach((m: Member, i) => {
         const gap = parked ? 1.5 + m.gap : m.gap;

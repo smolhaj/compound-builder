@@ -10,7 +10,6 @@
  *   TP tunnel portals (the two ends of a bore) in water, in a building, on a road; N neighbors' farmsteads against the player's lot and the county road
  * `sweepScene` returns rows (check, what, detail); a row is a defect unless `SWEEP_OK` names it with a reason.
  */
-import { creekDist, creekY } from '../../sim/creekLine';
 import { KIT, footprint } from '../buildkit/kit';
 import { isUnderground } from '../buildkit/underground';
 import { DRIVE_W, distToLine } from '../region/access';
@@ -56,10 +55,8 @@ const countyLine = (sc: Scene): Pt[] => { const o: Pt[] = []; for (let z = -6; z
 /** Open water depth (u) at a point: the lake, or the creek channel, above the natural ground. 0 on dry land. */
 export function wetDepth(sc: Scene, x: number, z: number): number {
   const p = sc.parcel;
-  if (!p.isCreek(x, z)) return 0;
-  const channel = !!p.lakeY || creekDist(p.creek, x, z) < p.creek.halfWidth + 0.6;
-  if (!channel) return 0;
-  return Math.max(0, (p.lakeY ?? creekY(p.creek, x, z)) - p.natural(x, z).h);
+  if (!p.openWater(x, z)) return 0;
+  return Math.max(0, p.waterLevel(x, z) - p.natural(x, z).h);
 }
 
 /** Roads: the drive's stations (and its two edges) over water outside a crossing; bridge ends on ground; the county road over water outside a gap. */

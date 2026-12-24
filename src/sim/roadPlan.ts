@@ -54,6 +54,8 @@ export interface RoadGround {
   creek?: { zAt(x: number): number; waterY(x: number): number; halfWidth: number; frame?: CreekFrame | null } | null;
   /** Still water level (a lake): never driven through. */
   lakeY?: number | null;
+  /** Water the road keeps right off (a farm pond and its bank): never crossed. */
+  still?: (x: number, z: number) => boolean;
   /** Bare rock 0-1 (blasting) and timber 0-1 (clearing); optional. */
   rock?: (x: number, z: number) => number;
   cover?: (x: number, z: number) => number;
@@ -312,7 +314,7 @@ function buildGrid(inp: RoadInput, style: RoadStyle): GridData {
     const x = gx0 + i, z = gz0 + j, k = j * nx + i;
     const smp = ground.sample ? ground.sample(x, z) : null;
     H[k] = smp ? smp.h : ground.h(x, z);
-    const lake = ground.lakeY != null && H[k] < ground.lakeY + 0.02;
+    const lake = ground.lakeY != null && H[k] < ground.lakeY + 0.02 || !!ground.still?.(x, z);
     const isWet = (creek && creekDist(creek, x, z) < hw) || lake ? 1 : 0;
     wet[k] = isWet;
     // the gate column is only open at the gate; the others keep one unit inside the line

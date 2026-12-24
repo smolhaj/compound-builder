@@ -1,5 +1,6 @@
-import { creekDist, creekOff } from '../sim/creekLine';
-import { homeYaw, quarterTurns, southOf } from '../sim/compass';
+import { creekOff } from '../sim/creekLine';
+import { bearingOf, homeYaw, northUpYaw, quarterTurns, southOf } from '../sim/compass';
+import { compassBus } from '../ui/hud/compassBus';
 import { escOnPointerRelease, escTopOf } from '../ui/hud/escStack';
 import { escSnapshot } from '../ui/hud/drawerHooks';
 import { moatStates } from '../sim/waterWorks';
@@ -210,6 +211,10 @@ export function GameCanvas() {
     let fogPlace: ReturnType<typeof fogPlaceOf> | null = null, fogPlaceAt = -9, fogCampY = 0;
     const cam = new DioramaCamera(canvas);
     cam.yaw = homeYaw(useGameStore.getState().game.site);   // (north stays up and to the right; the road comes in from whichever side it is on)
+    // the HUD compass (ui/hud/Compass.tsx): a click eases the orbit camera round to north up
+    let northT = 0;
+    const lookDir = new THREE.Vector3();
+    compassBus.faceNorth = () => { if (useWorldStore.getState().cameraMode === 'diorama') northT = 1.2; };
     cam.groundAt = world.groundAt;
     cam.solidAt = world.crownAt;
     const occluders = new CameraOccluders(ws.scene, () => []);   // the diorama camera keeps its own ground clearance
@@ -371,7 +376,7 @@ export function GameCanvas() {
       south: southOf(useGameStore.getState().game.site),
     };
     // open water for the fortress planners: the lake, or the creek's channel (a low dry pocket is not water); the same test the placement sweep holds walls to
-    const openWater = (x: number, z: number): boolean => world.parcel.isCreek(x, z) && (!!world.parcel.lakeY || creekDist(world.parcel.creek, x, z) < world.parcel.creek.halfWidth + 0.6);
+    const openWater = (x: number, z: number): boolean => world.parcel.openWater(x, z);
     useWorldStore.getState().setSiteGeo({ creekZ: (x: number) => world.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(world.parcel.creek, x, z), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), water: openWater, bedDelta: (x, z) => { const n = world.parcel.natural(x, z).h, b = world.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; }, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h, site: { ...siteQ, lot: !!world.parcel.lot } });
     useWorldStore.getState().setSiteQuery(siteQ);
     const starter = new StarterPreview(ws.scene, world);
@@ -895,6 +900,10 @@ export function GameCanvas() {
         ws.setShadowFocus(p.x, p.z, 6);
       } else {
         cam.step(dt, shiftDown);
+        if (northT > 0) {
+          const d = northUpYaw(useGameStore.getState().game.site) - cam.yaw, dy = Math.atan2(Math.sin(d), Math.cos(d)), k = Math.min(0.1, dt);
+          cam.yaw += dy * Math.min(1, k * 7); northT = Math.abs(dy) < 0.003 ? 0 : northT - k;
+        }
         cam.stepGlide(dt);
         // the hit moment's camera nudge (FL1 beats carry a bearing): turn up to 25 degrees toward it, then ease back (FL2)
         {
@@ -922,6 +931,8 @@ export function GameCanvas() {
         if (foot) ws.setShadowFocus(foot.x, foot.z, foot.r / 1.1);
         else ws.setShadowFocus(cam.target.x, cam.target.z, cam.radius);
       }
+      ws.camera.getWorldDirection(lookDir);
+      if (lookDir.x * lookDir.x + lookDir.z * lookDir.z > 1e-6) compassBus.set(bearingOf(useGameStore.getState().game.site, lookDir.x, lookDir.z));
       // first names (and status pips) over the defenders' heads while the scenes play
       {
         const live = cine && battle.playing && cs?.offer == null && useCutsceneView.getState().view?.seg !== 'gap' && battle.battle?.scene?.kind !== 'questioning';   // (the questioning is its own picture: no name tags over the yard or the HUD chips)
@@ -1130,7 +1141,7 @@ export function GameCanvas() {
       ws.dispose();
     };
     })();
-    return () => { cancelled = true; stop(); clearDomeMask(); setPhotoCapturer(null); useWorldStore.getState().setBoot(null); };
+    return () => { cancelled = true; compassBus.faceNorth = null; stop(); clearDomeMask(); setPhotoCapturer(null); useWorldStore.getState().setBoot(null); };
   }, []);
 
   return <><canvas ref={ref} style={{ width: '100%', height: '100%' }} /><WorldQuickTask /></>;
