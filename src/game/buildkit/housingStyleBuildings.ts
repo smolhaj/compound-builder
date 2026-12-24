@@ -252,7 +252,7 @@ function lodgeDormer(p: Parts, sx: 1 | -1, zc: number, yE: number): void {
     const sh = new THREE.Shape();
     sh.moveTo(xf, roofY(xf) - 0.04); sh.lineTo(xb, roofY(xb) - 0.04); sh.lineTo(xb, topY); sh.lineTo(xf, topY); sh.closePath();
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015);
-    p.add('log_wall', g.translate(0, 0, zc + e * half).applyMatrix4(new THREE.Matrix4().makeScale(sx, 1, 1)), 'walls');
+    p.add('log_wall', (sx < 0 ? g.translate(0, 0, e * half).rotateY(Math.PI) : g.translate(0, 0, e * half)).translate(0, 0, zc), 'walls');   // (the far slope turns half way round: a mirror would turn the prism inside out)
   }
   // the front, with a window, and its gable triangle
   p.add('log_wall', box(0.03, ch + 0.04, 2 * half + 0.03, sx * xf, roofY(xf) - 0.04, zc), 'walls');
