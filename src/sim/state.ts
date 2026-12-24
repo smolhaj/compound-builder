@@ -171,7 +171,7 @@ export interface Structure {
   lost?: boolean;
   /** An upgrade of this finished structure (sim/towers.ts): the old tier keeps working until this one is done, then goes (half its materials back). */
   replaces?: string;
-  /** Towers: how far the ground at the site stands above the land round it (world units, ≥ 0; sim/towers.ts `stampHighGround`). */
+  /** Towers: how far the ground at the site stands above the land around it (world units, ≥ 0; sim/towers.ts `stampHighGround`). */
   high?: number;
   /** Gatehouse garage (sim/garage.ts): the vehicle id in each parking slot (null = free). */
   parked?: Array<string | null>;
@@ -342,7 +342,7 @@ export interface GameState {
   blackMarket?: BlackMarket;
   /** Peacetime break-ins and their legal aftermath (sim/breakins.ts): the evidence locker, a felony record, the news. Save v34; `??=` for safety. */
   breakins?: Breakins;
-  /** The households round the place. */
+  /** The households around the place. */
   neighbors: Neighbor[];
   /** Who comes to the gate: the pending encounter, the last result, humanity and tallies. */
   gate: GateState;

@@ -12,7 +12,7 @@ export const STOCK_KINDS: readonly StockKind[] = ['cow', 'steer', 'goat', 'sheep
 /** Most of one kind drawn at once (a herd of forty sheep is eight on the screen; the instance buffers are small). */
 export const DRAW_CAP = 8;
 
-/** A building that houses animals: where its door is and how many rings stand round it (0: outside the line). */
+/** A building that houses animals: where its door is and how many rings stand around it (0: outside the line). */
 export interface Home { id: string; kind: string; x: number; z: number; rot: number; w: number; d: number; depth: number }
 
 /** The buildings that house a kind, best first. */
@@ -60,7 +60,7 @@ const hash = (s: string, k: number): number => { let h = 2166136261 ^ k; for (le
 
 /**
  * The home an animal sleeps in. Normally the first kind of building that houses it, the animals shared out over the ones there are by animal; when
- * raided, the innermost (most rings round it), ties the one nearest the house. null: it has no roof (it sleeps out by the camp).
+ * raided, the innermost (most rings around it), ties the one nearest the house. null: it has no roof (it sleeps out by the camp).
  */
 export function shelterOf(kind: StockKind, id: string, homes: readonly Home[], raided: boolean, house: Pt, noWay: ReadonlySet<string> = new Set()): Home | null {
   const pref = housesFor(kind);
@@ -202,7 +202,7 @@ export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly H
   const home = shelterOf(a.kind, a.id, homes, c.raided, c.house, noWay);
   if (!home) {
     // no roof: lying up by the camp (on ground they may stand on: when the house stands where the camp spot is, as in a showcase with no barn, they lie up on the
-    // nearest free ground round it, never inside a building)
+    // nearest free ground around it, never inside a building)
     const first = { x: c.house[0] + (hash(a.id, 1) - 0.5) * 1.6, z: c.house[1] + 1.4 + hash(a.id, 2) * 0.8 };
     if (!free || free(first.x, first.z)) return { ...first, inside: false, home: null, panic: c.raided };
     for (let t = 1; t <= 24; t++) {

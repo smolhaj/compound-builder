@@ -26,7 +26,7 @@ import { caloriesShort, tempText } from './units';
 export type Tone = 'good' | 'warn' | 'bad';
 export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_START = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
-/** The cellar bins' daily loss as one phrase wherever it is shown (the stores line and the warning round it the same way): "0.25 %". */
+/** The cellar bins' daily loss as one phrase wherever it is shown (the stores line and the warning around it the same way): "0.25 %". */
 export const shrinkText = (tC: number): string => `${(Math.round(binShrink(tC) * 10000) / 100).toString()}%`;
 
 /** Month index (0–11) of a day of the year. */

@@ -1,7 +1,7 @@
 /**
- * The chore yard round the camp (sim/daily.ts): a chopping block and a
+ * The chore yard around the camp (sim/daily.ts): a chopping block and a
  * woodpile, a clothesline with washing, a washtub, a grill, a picnic table
- * by the fire pit with log stools round the fire, and string lights on two
+ * by the fire pit with log stools around the fire, and string lights on two
  * poles for evenings and gatherings. Procedural; one merged mesh per
  * material; the grill smoke is a handful of soft sprites. Local frame: the
  * camp's (campGeometry.ts), every piece inside the camp's clear ring.
@@ -20,7 +20,7 @@ export const YARD = {
   tub: { x: 0.96, z: -0.3 },
   grill: { x: 0.9, z: 0.6 },
   picnic: { x: 0.42, z: 0.78 },
-  /** Log stools round the fire pit (seat top ≈ 0.075). */
+  /** Log stools around the fire pit (seat top ≈ 0.075). */
   stools: [0, 1, 2, 3, 4, 5].map(k => { const a = k / 6 * Math.PI * 2 + 0.3; return { x: CAMP.fire.x + Math.cos(a) * 0.24, z: CAMP.fire.z + Math.sin(a) * 0.24 }; }),
   poles: [{ x: -0.55, z: 0.86 }, { x: 0.98, z: 0.32 }, { x: 0.3, z: -0.12 }],
 } as const;
@@ -161,7 +161,7 @@ export function buildYard(): Yard {
     wood.push(box(0.34, 0.01, 0.05, P.x, 0.075, P.z + s * 0.12));
     for (const t of [-1, 1]) { wood.push(box(0.012, 0.125, 0.012, P.x + t * 0.14, 0.0625, P.z + s * 0.04)); wood.push(box(0.012, 0.075, 0.012, P.x + t * 0.14, 0.0375, P.z + s * 0.12)); }
   }
-  // log stools round the fire
+  // log stools around the fire
   for (const st of YARD.stools) {
     wood.push(cyl(0.03, 0.032, 0.075, st.x, 0.0375, st.z, 8));
     split.push(new THREE.CircleGeometry(0.028, 8).rotateX(-Math.PI / 2).translate(st.x, 0.0756, st.z));   // (nightfill70: the pale cut top)

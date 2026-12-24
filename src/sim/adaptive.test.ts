@@ -69,7 +69,7 @@ describe('what an adapted crew is', () => {
   });
   it('explains itself in the dossier, more plainly as it grows, and says nothing at 0', () => {
     expect(whyBigger(0)).toBeNull();
-    expect(whyBigger(0.2)).toContain('Word has gone round');
+    expect(whyBigger(0.2)).toContain('Word has gone around');
     expect(whyBigger(1)).toContain('Everybody in the county knows');
   });
 });
@@ -144,7 +144,7 @@ describe('the gate on Hardcore', () => {
         expect(h.gate.comeBack?.probed).toBe(true);
         expect(h.gate.next).toBeLessThanOrEqual(e.day + ADAPT.PROBE_FOLLOW_MIN + ADAPT.PROBE_FOLLOW_SPREAD);
         followed++;
-      } else if (e.adapt) { bigger++; if (e.dossier.join(' ').match(/Word has gone round|Everybody in the county/)) withWhy++; }
+      } else if (e.adapt) { bigger++; if (e.dossier.join(' ').match(/Word has gone around|Everybody in the county/)) withWhy++; }
     }
     expect(crews).toBeGreaterThan(5);
     // this place has a wall and it is late: crews are adapted, and now and then a probe comes first

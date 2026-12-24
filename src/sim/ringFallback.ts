@@ -2,7 +2,7 @@
  * Falling back ring by ring (docs/DECISIONS.md, "Defenders fall back ring by ring"). The manned rings of
  * sim/rings.ts used to be one flat number of seconds at the line. Now a raid meets them one at a time:
  *
- *  - `ringRadii`: the manned inner rings round the home, outermost first (radius, wall kind), for the battle;
+ *  - `ringRadii`: the manned inner rings around the home, outermost first (radius, wall kind), for the battle;
  *  - the battle (`planBattle`) holds the outer line, and when the crew breaks it the defenders fall back to
  *    the next ring: the wounded are carried in to the sickbay (the shelter), the posts move, the crew has to
  *    take the next wall under fire. Only the innermost ring breaking is a breach of the house;

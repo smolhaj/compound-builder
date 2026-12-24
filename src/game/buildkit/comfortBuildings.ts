@@ -41,7 +41,7 @@ function firePit(def: KitPieceDef, seed = 1): THREE.Group {
     p.add('fieldstone', new THREE.DodecahedronGeometry(0.027 + hash(i, 3) * 0.008, 0).scale(1.2, 0.75, 1).rotateY(hash(i, 4) * 3).translate(Math.cos(a) * r, 0.016, Math.sin(a) * r));
   }
   p.add('oil_stain', cylY(FIRE_RING_R - 0.012, 0.004, 0, 0.006, 0, 14));
-  // frame: four split-log benches round it, ends set on stones
+  // frame: four split-log benches around it, ends set on stones
   p.layer = 'frame';
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4, x = Math.cos(a) * FIRE_BENCH_R, z = Math.sin(a) * FIRE_BENCH_R;

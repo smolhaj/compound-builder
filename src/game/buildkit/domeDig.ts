@@ -7,7 +7,7 @@
  *                              view, the Cutaway moat and the Skirt section.
  *   buildDigSite(opts)         the open crater: a benched pit with strata in its walls (vertex colors), a haul road winding down it, spoil mounds, and the crew
  *                              (excavators, dump trucks, a dozer, rebar cage and forms, concrete pump and mixers). `mode: 'moat'` is the same pit as a ring
- *                              round a finished dome's skirt (the Cutaway view).
+ *                              around a finished dome's skirt (the Cutaway view).
  *   buildSection(opts)         the Skirt section: a vertical slab of ground cut through the dome's center, strata, skirt in cross-section, a depth ruler.
  *
  * Frame: the dome's center at the origin, y = 0 at the pad (the dome group's own frame, no turn), `ground(x, z)` the terrain relative to the pad.
@@ -58,7 +58,7 @@ class Bits {
 
 // ── the buried works ──
 
-/** Concentric bands round the ring, emitted segment by segment, so a part-drawn mesh is a wedge poured round the ring. */
+/** Concentric bands around the ring, emitted segment by segment, so a part-drawn mesh is a wedge poured around the ring. */
 function ringBands(bands: Array<{ r0: number; r1: number; top: number; bot: number }>, n: number): THREE.BufferGeometry {
   const pos: number[] = [];
   const quad = (a: Pt3, b: Pt3, c: Pt3, d: Pt3): void => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); };
@@ -141,7 +141,7 @@ export function depthAtRadius(prof: ReadonlyArray<readonly [number, number]>, r:
 const STRATA_COLOR = STRATA.map(s => new THREE.Color(s.color));
 
 /**
- * The pit's skin: the profile swept round the axis, colored by the stratum each face lies in (topsoil, clay, sand and gravel, weathered rock), darker toward the floor,
+ * The pit's skin: the profile swept around the axis, colored by the stratum each face lies in (topsoil, clay, sand and gravel, weathered rock), darker toward the floor,
  * flat-shaded (a triangle a color). `mode 'pit'` closes the floor to the center; `'moat'` leaves the middle (a finished dome stands in it) and ends at the skirt.
  * Wound so every face looks into the pit (tested). Heights follow the hill: the rim sits on the ground, the floor is level.
  */
@@ -260,7 +260,7 @@ export function buildPump(dx: number, dy: number, dz: number): THREE.Group {
   return g;
 }
 
-/** The rebar cage and the plywood forms round the ring, from `a0` to `a1` radians (the cage ahead of the pour, the forms behind the cage until the pour reaches them). */
+/** The rebar cage and the plywood forms around the ring, from `a0` to `a1` radians (the cage ahead of the pour, the forms behind the cage until the pour reaches them). */
 function cageAndForms(b: Bits, k: ReturnType<typeof skirtParams>, rebarTo: number, pouredTo: number): void {
   const H = k.depthU, floor = -H, tipTop = 0.0;
   const barsN = Math.max(24, Math.round(k.segments * 1.6));
@@ -303,14 +303,14 @@ export interface DigSiteOpts {
   mode?: 'pit' | 'moat';
   /** Quarter turns of the structure: where the first airlock and the plant lie. */
   rot?: number;
-  /** Ground sensors fitted (stock): posts round the skirt in the moat. */
+  /** Ground sensors fitted (stock): posts around the skirt in the moat. */
   sensors?: number;
   /** Bunker pieces being built in the crater (local frame: x and z from the dome's center, y from the pad): drawn in the open pit only. */
   bunker?: CraterPiece[];
 }
 /** One bunker piece in the open crater at its stage (0 stake-out, 1 dig and floor slab, 2 walls, 3 roof slab, 4+ fit-out) and its progress `f` through it. */
 export interface CraterPiece { id: string; x0: number; z0: number; x1: number; z1: number; floorY: number; roofY: number; stage: number; f: number; entry: boolean;
-  /** Not built with the dome (it stood first, or is dug under later): the crater is dug round it and it stands on a plinth of earth. */
+  /** Not built with the dome (it stood first, or is dug under later): the crater is dug around it and it stands on a plinth of earth. */
   plinth?: boolean }
 export interface DigSite {
   group: THREE.Group;
@@ -420,7 +420,7 @@ export function buildDigSite(o: DigSiteOpts): DigSite {
     void fill;
   }
 
-  // spoil mounds on the ground round the rim (what has been dug, less what the trucks have hauled off): lumpy heaps, never on the road's mouth
+  // spoil mounds on the ground around the rim (what has been dug, less what the trucks have hauled off): lumpy heaps, never on the road's mouth
   if (mode === 'pit') {
     const v = digVolumes(tier, cells, st.depthFt), want = st.phase === 'backfill' ? v.total * 0.35 * (1 - st.filled) : v.done * 0.45;
     const heaps = Math.min(10, Math.max(0, Math.ceil(want / Math.max(1500, v.total / 14))));

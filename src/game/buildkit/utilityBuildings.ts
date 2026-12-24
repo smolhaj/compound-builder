@@ -402,7 +402,7 @@ function solarArray(def: KitPieceDef, seed = 1): THREE.Group {
     }
     // two purlins (rails) the length of the row, under the panels
     for (const s of [ph * 0.28, -ph * 0.28]) p.add('steel', slab(2 * half + 0.1 * M, 0.06 * M, 0.06 * M, s, -0.07 * M, 0, rz), 'frame');
-    // panels: cells on top, an aluminum frame round each, a pale backsheet underneath
+    // panels: cells on top, an aluminum frame around each, a pale backsheet underneath
     for (let i = 0; i < perRow; i++) {
       const x = -half + (i + 0.5) * pw;
       const g = new THREE.PlaneGeometry(pw - 0.03 * M, ph - 0.03 * M).rotateX(-Math.PI / 2 + tilt).translate(x, hy(0) + 0.002, rz);

@@ -125,7 +125,7 @@ const RUSSIA: InvaderDef = {
   habits: ['A soldier takes each phone, scrolls through the photos and messages, and hands it back without a word.', 'A man in a plain coat from the security service asks the same questions three ways, writing nothing down.', 'The line is split in two: papers in order on the left, everyone else to the tent.'],
   post: 'a post at the bridge: concrete blocks, a tent, an armored car and a captain with an interpreter',
   stamped: 'The soldier checked your documents, your phone and your face, and wrote a number in the book. "Renew in thirty days. Spasibo."', refused: 'They sent you to the tent. A man in a plain coat copied your name from your phone. "Come back with proper documents."',
-  showPapers: 'Show your documents and your phone', bribe: 'Pay the commandant\'s clerk', bribeBlurb: 'A "gift" for the commandant\'s clerk', exemptionNote: 'The envelope went into a coat pocket. The captain signed a slip and the truck turned round empty.', laborPrice: 'the commandant\'s clerk',
+  showPapers: 'Show your documents and your phone', bribe: 'Pay the commandant\'s clerk', bribeBlurb: 'A "gift" for the commandant\'s clerk', exemptionNote: 'The envelope went into a coat pocket. The captain signed a slip and the truck turned around empty.', laborPrice: 'the commandant\'s clerk',
   propaganda: ['A poster on the church door: "Stability and Order. Report to the commandant\'s office."', 'A truck with a loudspeaker drives the county road reading notices at noon.', 'A banner on the grain elevator: "Together we rebuild."'],
   radio: {
     proclamation: 'Order No. 1 of the Northern Military Command, read in two languages: weapons surrendered by Friday, documents on every road.',

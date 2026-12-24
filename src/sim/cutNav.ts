@@ -218,7 +218,7 @@ function graphPath(w: NavWorld, a: Pt, b: Pt, t: number, speed: number): Pt[] | 
   const open = new Set<number>();
   for (const n of from) { dist.set(n, Math.hypot(G.nodes[n].x - a.x, G.nodes[n].z - a.z)); open.add(n); }
   let best = -1, bestCost = Infinity;
-  // (a wall between the two ends makes a long way round the only way: then the way is not judged against the straight line)
+  // (a wall between the two ends makes a long way around the only way: then the way is not judged against the straight line)
   const walled = !staticSees2(w, SC, a, b);
   const limit = walled ? 8 * direct + 90 : GRAPH_RATIO * direct + GRAPH_SLACK;
   while (open.size) {
@@ -438,7 +438,7 @@ function findPathCore(w: NavWorld, a: Pt, b: Pt, t: number, speed: number, graph
     if (stuck(ti, tj) || !lineClear(w, { x: cx(ti), z: cz(tj) }, b, t, speed)) { const q = snap(b, ti, tj); if (q) { ti = q.i; tj = q.j; snapped.b = q.p; } }
     s = idx(si, sj); goal = idx(ti, tj);
     // (a start or a goal shut into a small pocket - a pen, a closet, the lee of a fence - has no way out, and finding that out by flooding the whole grid took minutes in
-    // some scenes: look round each end first, and give up on this box when one is boxed in. A 4-connected flood reaches everything the 8-connected search could.)
+    // some scenes: look around each end first, and give up on this box when one is boxed in. A 4-connected flood reaches everything the 8-connected search could.)
     const pocket = (c: number, other: number): boolean => {
       const seen = new Set<number>([c]), q = [c];
       for (let h = 0; h < q.length; h++) {

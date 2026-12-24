@@ -24,7 +24,7 @@ export function StayPicker({ e }: { e: Encounter }) {
       <span style={{ opacity: 0.75 }}>{' — '}{o.off ?? o.line}</span>
     </button>)}
     {rig && chosen === 'rig' && <label style={{ display: 'block', fontSize: 12, opacity: 0.8, marginTop: 2 }} title="Otherwise it is parked on a gravel pad near the house for you. Picking the pad puts the RV in Build → Home & work until you place it.">
-      <input type="checkbox" checked={!!e.placeRig} onChange={ev => setStay('rig', ev.target.checked)} /> I{'’'}ll pick the pad
+      <input type="checkbox" checked={!!e.placeRig} onChange={ev => setStay('rig', ev.target.checked)} /> I{'\''}ll pick the pad
     </label>}
     {chosen !== 'bed' && <Hint more={opts.find(o => o.kind === chosen)?.tip ?? ''}>{opts.find(o => o.kind === chosen)?.label}: what it means.</Hint>}
   </div>;

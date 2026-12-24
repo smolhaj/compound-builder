@@ -1,6 +1,6 @@
 /**
  * Wall tops and weak spots (docs/sa_home_security.md, principles 3 and 4; docs/DECISIONS.md "Wall tops and weak spots").
- * What South African estates put on top of a wall, and what lets a climber go round it. Pure (tested). Every number is tunable and lives in `WALL_TOP`.
+ * What South African estates put on top of a wall, and what lets a climber go around it. Pure (tested). Every number is tunable and lives in `WALL_TOP`.
  *
  *  Electric fence   outriggers on a finished wall or fence carrying live wires. While it has power it shocks and slows a climber, and a cut or a
  *                   climb is an alarm (more warning). It needs the grid or on-site power; a battery backup (option) rides out `BACKUP_DAYS` of mains

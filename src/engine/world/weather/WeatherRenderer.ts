@@ -349,7 +349,7 @@ const PRECIP_FRAG = /* glsl */`
 // Five stacked horizontal sheets of drifting noise just above the ground: from
 // the air a fog bank lying over the campus and the water, from eye level a
 // gray wall that thickens toward the horizon. One draw call, hidden unless
-// the fog is up. Fades round the camera so it never reads as a slab when the
+// the fog is up. Fades around the camera so it never reads as a slab when the
 // eye sits inside a layer.
 const BANK_VERT = /* glsl */`
   attribute float aGround;   // the ground's height under the vertex (ground-hugging fog; 0 for a valley bank's flat lid)
@@ -384,7 +384,7 @@ const BANK_FRAG = /* glsl */`
     vec2 q = vW.xz * 0.045 + vec2( uTime * 0.012, uTime * 0.005 ) + vLayer * 3.7;
     float n = bn( q ) * 0.55 + bn( q * 2.3 + 5.1 ) * 0.3 + bn( q * 5.9 - 2.7 ) * 0.15;
     float a = smoothstep( 0.32, 0.78, n ) * uBank * ( 0.26 - vLayer * 0.035 );
-    // Thin out toward the edge of the sheet (a long smooth tail, squared: no visible rim from far away) and right round the eye
+    // Thin out toward the edge of the sheet (a long smooth tail, squared: no visible rim from far away) and right around the eye
     float r = length( vW.xz - uCenter.xz ) / uRadius;
     float edge = 1.0 - smoothstep( 0.2, 1.0, r );
     a *= edge * edge * vFade;

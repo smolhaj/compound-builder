@@ -550,7 +550,7 @@ export interface DisasterState {
   day: number;
   /** One-time effects already applied (effects.ts). */
   done?: string[];
-  /** Wildfire: trees close round each building, measured by the world when the fire weather starts. */
+  /** Wildfire: trees close around each building, measured by the world when the fire weather starts. */
   fuel?: Record<string, number>;
   /** The long game: where earlier eras left the world (services never get above this; it mends slowly if anything is left). */
   baseline?: Partial<Record<Track, number>>;

@@ -1,6 +1,6 @@
 /**
  * The "grown homestead" perf and QA scene: a year-15-like place (about 60 finished structures of the mix the long-game playthrough built, a
- * woven-wire fence round the yard, 22 people, fields and gardens), laid with the real placement tool so it is what a player's place becomes.
+ * woven-wire fence around the yard, 22 people, fields and gardens), laid with the real placement tool so it is what a player's place becomes.
  * Open it with
  *
  *   /?clean&seed=7&region=appalachia&lot=bench&relief=4&acres=80&lotseed=8&elev=400&grown=1            (add `&lowrender&looktier=medium` for the perf census)
@@ -48,7 +48,7 @@ export function buildGrownHomestead(ctx: GrownCtx, want = 60, stuck = 0): GrownR
       if (G.getState().game.structures.length <= before) failed++;
     }
   });
-  // a woven-wire fence round the yard (the fence tool, as a player draws it)
+  // a woven-wire fence around the yard (the fence tool, as a player draws it)
   const before = G.getState().game.perimeter.length, R = 30;
   try {
     ctx.fence.setKind('woven_wire' as PerimeterKind);

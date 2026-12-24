@@ -30,7 +30,7 @@ describe('standing off a wall', () => {
 
 describe('getting out of a wall', () => {
   const wall = (x: number, _z: number) => x >= 1 && x <= 1.2;   // a wall 0.2 thick
-  it('a figure standing in the wall is put on the nearest free side, with clear ground round it', () => {
+  it('a figure standing in the wall is put on the nearest free side, with clear ground around it', () => {
     const q = escapeSolid(wall, { x: 1.05, z: 0 })!;
     expect(wall(q.x, q.z)).toBe(false);
     expect(Math.abs(q.x - 1.05)).toBeLessThan(0.3);
@@ -54,7 +54,7 @@ describe('standApart', () => {
 });
 
 describe('clearSpotAround', () => {
-  it('keeps the asked-for spot in the open and swings round a wall that would touch the figure\'s back', () => {
+  it('keeps the asked-for spot in the open and swings around a wall that would touch the figure\'s back', () => {
     const wall = (x: number, _z: number) => x > 1.0;   // a barn wall east of x = 1
     const c = { x: 0.7, z: 0 };
     const open = clearSpotAround(() => false, c, 0.6, 0.5);
