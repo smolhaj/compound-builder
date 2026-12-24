@@ -8,9 +8,9 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
-import { LONG_TEST_MS } from './testTime';
+import { LONG_TEST_MS } from '../src/testTime';
 
-const SRC = resolve(__dirname);
+const SRC = resolve(__dirname, '../src');
 const find = (from: string, spec: string): string | null => {
   if (!spec.startsWith('.')) return null;
   const base = resolve(dirname(from), spec);
