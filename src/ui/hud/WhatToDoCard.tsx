@@ -39,7 +39,7 @@ const rowTone = (r: TodoRow) => (r.kind === 'goal' ? tv.color('accent') : r.tone
 const btnStyle = (primary: boolean, off: boolean): CSSProperties => ({
   fontFamily: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, cursor: off ? 'default' : 'pointer', borderRadius: tv.radius('control'), padding: primary ? '6px 10px' : '3px 8px',
   border: `1px solid ${primary ? tv.color('accent') : T.color.lineStrong}`, background: primary ? tv.color('accent') : tv.color('control'), color: primary ? tv.color('onAccent') : tv.color('text'), opacity: off ? 0.5 : 1,
-  textAlign: 'left', lineHeight: 1.25,
+  textAlign: 'left', lineHeight: 1.25, marginRight: 8,   // (the snooze link ran into a short button)
 });
 
 /** `chip`: the Walk, Fly and Tour cameras fold the card to one line (the top item, no buttons) so the view stays clear. */
