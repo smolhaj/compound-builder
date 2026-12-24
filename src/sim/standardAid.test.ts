@@ -28,12 +28,14 @@ describe('Standard neighbor pull-through', () => {
   });
   it('Standard: brings a person back once, with a sack of staples, and never twice', () => {
     const g = idle('standard'), n = g.personState[0].needs;
+    const had = { ...g.stock };
     g.clock.t = 40.5; n.health = 0; n.hunger = 90000; n.starved = 90; n.dry = 12; n.chill = 60; n.hurt = [{ what: 'infected wound', sev: 90 }];
     expect(standardPullThrough(g, g.people[0], n, 'hunger')).toBe(true);
     expect(n.rescued).toBe(40);
     expect(n.health).toBe(AID.HEALTH); expect(n.hunger).toBe(AID.HUNGER); expect(n.starved).toBe(0);
     expect(n.dry).toBe(AID.DRY); expect(n.chill).toBe(AID.CHILL); expect(n.hurt[0].sev).toBe(AID.SEV);
     expect(g.stock.staples).toBe(AID.STAPLES);
+    for (const k of ['antibiotics', 'meds', 'ors'] as const) expect((g.stock[k] ?? 0) - (had[k] ?? 0)).toBeCloseTo(AID.MEDICINE[k], 9);   // the medicine to finish the job
     expect(g.log.some(l => /neighbor came by/.test(l.text))).toBe(true);
     n.health = 0;
     expect(standardPullThrough(g, g.people[0], n, 'hunger')).toBe(false);
