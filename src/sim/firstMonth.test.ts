@@ -18,6 +18,7 @@ import { peaceGoals } from './peaceProjects';
 import { stuckProject, STUCK_DAYS_SHOWN } from './stalls';
 import { applyFixBasics, fixBasicsPlan } from './fixBasics';
 import { daysOfFood } from './needs';
+import { foodDaysAhead } from './foodAhead';
 import { checkState } from './soak/invariants';
 import { migrate } from './save/migrations';
 import { SAVE_VERSION } from './state';
@@ -231,6 +232,12 @@ describe('the pantry nag resolves itself, and the motel comes back when the wait
     g.clock.t += 5;
     const shows = () => whatToDo(g, { goalsClosed: 'dismissed' }).rows.some(r => r.id === 'alarm:food');
     for (let d = 0; d < FOOD_FOLD_DAYS + 3; d++) { foodNagDay(g); if (d < FOOD_FOLD_DAYS - 1) expect(shows(), `day ${d}`).toBe(true); g.clock.t += 1; }
+    foodNagDay(g);
+    // (UX 120) an empty shelf (under 3 days) is not folded away: the line stays until it is fixed
+    expect(foodNagFolded(g)).toBe(false);
+    expect(shows()).toBe(true);
+    // a few days put by (thin, not empty): now it folds
+    while (foodDaysAhead(g) < 5) g.stock.staples += 0.1;
     foodNagDay(g);
     expect(foodNagFolded(g)).toBe(true);
     expect(shows()).toBe(false);

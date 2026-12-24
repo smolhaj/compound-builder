@@ -65,9 +65,17 @@ export function fixBasicsPlan(s: GameState): FixBasics {
  * True when the plan is only the staples order and a card row already offers that same order as its own one-tap button: the second button
  * ("Fix the basics ($415)" beside "Stock a month of staples ($415)") would be a duplicate, so the card shows one.
  */
-export function fixBasicsDuplicatesRow(plan: FixBasics, rows: readonly { act?: { act: { type: string; lines?: readonly OrderLine[] } } }[]): boolean {
-  if (plan.steps.length !== 1 || plan.steps[0].id !== 'food') return false;
-  return rows.some(r => { const a = r.act?.act; return a?.type === 'order' && !!a.lines?.length && a.lines.every(l => l.material === 'staples'); });
+export function fixBasicsDuplicatesRow(plan: FixBasics, rows: readonly { act?: { act: { type: string; kind?: string; lines?: readonly OrderLine[] } } }[]): boolean {
+  if (!plan.steps.length) return false;
+  // UX 120: every step the button would take is already a button on a visible row (staples order, a motel rental, a crew hire)
+  const offered = (id: FixStepId) => rows.some(r => {
+    const a = r.act?.act;
+    if (!a) return false;
+    if (id === 'food') return a.type === 'order' && !!a.lines?.length && a.lines.every(l => l.material === 'staples');
+    if (id === 'motel') return a.type === 'rent' && a.kind === 'motel';
+    return a.type === 'crew';
+  });
+  return plan.steps.every(x => offered(x.id));
 }
 
 /**

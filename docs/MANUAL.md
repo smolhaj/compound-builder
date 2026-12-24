@@ -409,18 +409,18 @@ The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the
 Two chips hold two things so the bar stays short, which is why the table below lists ten rows for seven chips. The **Threat** chip also shows the defense score when the clock is quiet and your defense is weak. The **Mood and fuel** chip shows whichever of the two is worse. A shared chip takes the worst color of its parts, and its hover card lists every part, so a critical one is never hidden. An **Owed** chip joins after cash only while you owe money on the card.
 
 <!-- gen:chips -->
-| Chip | Name | What it tells you |
-| --- | --- | --- |
-| threat | Threat | The next thing to fear: warning signs, the wave clock, or "All quiet". Open the Board for the reasons. |
-| cash | Checking balance | Your checking balance. Hover for net worth and what you owe. |
-| debt | Owed | Only shows when you owe money on the card. It grows at the card rate and can bring a lien on the land. |
-| food | Food | Days of food in the pantry at the family's pace, with nothing grown or bought. |
-| water | Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
-| power | Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
-| needs | Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
-| defense | Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
-| morale | Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
-| fuel | Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
+| Chip | What it tells you |
+| --- | --- |
+| Threat | The next thing to fear: warning signs, the wave clock, or "All quiet". Open the Board for the reasons. |
+| Checking balance | Your checking balance. Hover for net worth and what you owe. |
+| Owed | Only shows when you owe money on the card. It grows at the card rate and can bring a lien on the land. |
+| Food | Days of food in the pantry at the family's pace, with nothing grown or bought. |
+| Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
+| Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
+| Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
+| Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
+| Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
+| Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
 <!-- /gen:chips -->
 
 The **Food** chip colors:
@@ -434,7 +434,7 @@ The **Food** chip colors:
 
 ### The bottom bar and the panels
 
-The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Each panel opens from the right (Build and Projects from the left) and only one is open at a time.
+The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Every panel opens at the right edge (the What to do now card stays at the left) and only one is open at a time.
 
 <!-- gen:drawers -->
 | Panel | Key | Bar group | What is in it | Pages |
@@ -455,7 +455,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 
 ### Pages inside the panels
 
-A long panel shows one page at a time, chosen with the row of chips under its title.
+A long panel shows one page at a time, chosen with the row of chips under its title. A page with nothing in it yet has no chip, so a young game shows fewer chips than the lists below (Outside begins with The world and Security; Utilities has no Dome page until you build a dome).
 
 <!-- gen:drawer-pages -->
 **Family**
@@ -801,11 +801,11 @@ A neighbor in a bad way may offer to sell. When a household next door has a burn
 ### How the family lives
 
 <!-- gen:lifestyles -->
-| Way of living | Starting money | What it means |
+| Way of living | Money to spend | What it means |
 | --- | --- | --- |
-| Weekend getaway | $450,000 | They keep the town house and both jobs and drive up Friday night to Sunday afternoon, on holidays and on vacations. The place stands empty the rest of the week. When the warning signs grow, they decide whether to move in for good. |
-| Full-time, with jobs | $800,000 | They sold the town house and live on the place. Both still work in town on weekdays. |
-| Financially independent | $1,400,000, plus $45,000 a year | No nine-to-five: they live on the place full time on savings and investment income. |
+| Weekend getaway | $400,000 to $750,000 | They keep the town house and both jobs and drive up Friday night to Sunday afternoon, on holidays and on vacations. The place stands empty the rest of the week. When the warning signs grow, they decide whether to move in for good. |
+| Full-time, with jobs | $450,000 to $1,100,000 | They sold the town house and live on the place. Both still work in town on weekdays. |
+| Financially independent | $1,000,000 to $2,000,000, plus investment income | No nine-to-five: they live on the place full time on savings and investment income. |
 <!-- /gen:lifestyles -->
 
 ### Their outlook (optional)
@@ -2121,17 +2121,17 @@ Storms come by region and season, quite apart from the big disaster.
 <!-- gen:storms -->
 | Storm | Usual season | Notice | Lasts | The warning you hear | What it does | Where it comes |
 | --- | --- | --- | --- | --- | --- | --- |
-| blizzard | Dec to Mar | 1 day | 2 to 4 days | Blizzard warning for the county: heavy snow and drifting starting tomorrow. | Heavy snow and wind. Roads shut, roofs load up, heat and firewood matter. | Mountain West, North Woods, Great Plains, Upper Midwest, New England, Rust Belt edge |
-| tornado | Apr to Jul | 1 day | strikes at once | Tornado watch for the county tomorrow afternoon. | A narrow path of ruin. A low or weak building may go. A hardened safe room is the answer. | Appalachia, Great Plains, Upper Midwest, Ozarks, Texas Hill Country, Rust Belt edge |
-| derecho | Apr to Jul | 1 day | strikes at once | Severe storm watch tomorrow: a line of damaging winds coming across the state. | A line of straight-line wind that takes trees, roofs and power. | North Woods, Great Plains, Upper Midwest, Ozarks, Rust Belt edge |
-| hail | May to Aug | none | strikes at once | Severe thunderstorm warning: large hail possible this afternoon. | Hail takes that season's crop and cracks glass and film. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| heat wave | Jun to Aug | 1 day | 3 to 5 days | Excessive heat warning starting tomorrow: highs over 100°F for days. | Days of heat. Elders and anyone without fans or cool shade suffer. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| flood | Mar to Jun | 1 day | 1 to 2 days | Flood watch: the creek is running high and more rain is coming. | The creek floods the bottom land. Build above it. | Mountain West, Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Rust Belt edge |
-| lightning fire | Jun to Sep | none | 1 day | Red flag warning: dry lightning tonight, and a fire was spotted on the ridge. | Lightning or a spark starts a grass or forest fire. Defensible space and a water source help. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Ozarks, Texas Hill Country |
-| ice storm | Dec to Mar | 1 day | 2 to 4 days | Ice storm warning tomorrow: freezing rain, half an inch of ice or more. Expect power outages. | Ice on lines and branches. The power is out for days. | Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| hurricane remnants | Aug to Oct | 2 days | 1 to 2 days | Flood watch: the remnants of the hurricane reach the mountains in two days, with a foot of rain on the ridges. | A foot of rain on the ridges. The creek floods, trees come down, the power is out a day or two. | Appalachia, New England, Rust Belt edge |
-| flash flood | Jul to Sep | none | strikes at once | Flash flood warning: a monsoon storm upstream. The washes are running. | A wash runs bank-full with no warning. A low structure may go and the drive is cut for the day. | Desert Southwest, Texas Hill Country |
-| windstorm | Oct to Feb | 1 day | 1 to 2 days | High wind warning tomorrow: gusts to 70 mph. Big trees will come down. | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
+| Blizzard | Dec to Mar | 1 day | 2 to 4 days | Blizzard warning for the county: heavy snow and drifting starting tomorrow. | Heavy snow and wind. Roads shut, roofs load up, heat and firewood matter. | Mountain West, North Woods, Great Plains, Upper Midwest, New England, Rust Belt edge |
+| Tornado | Apr to Jul | 1 day | strikes at once | Tornado watch for the county tomorrow afternoon. | A narrow path of ruin. A low or weak building may go. A hardened safe room is the answer. | Appalachia, Great Plains, Upper Midwest, Ozarks, Texas Hill Country, Rust Belt edge |
+| Derecho | Apr to Jul | 1 day | strikes at once | Severe storm watch tomorrow: a line of damaging winds coming across the state. | A line of straight-line wind that takes trees, roofs and power. | North Woods, Great Plains, Upper Midwest, Ozarks, Rust Belt edge |
+| Hail | May to Aug | none | strikes at once | Severe thunderstorm warning: large hail possible this afternoon. | Hail takes that season's crop and cracks glass and film. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| Heat wave | Jun to Aug | 1 day | 3 to 5 days | Excessive heat warning starting tomorrow: highs over 100°F for days. | Days of heat. Elders and anyone without fans or cool shade suffer. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| Flood | Mar to Jun | 1 day | 1 to 2 days | Flood watch: the creek is running high and more rain is coming. | The creek floods the bottom land. Build above it. | Mountain West, Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Rust Belt edge |
+| Lightning fire | Jun to Sep | none | 1 day | Red flag warning: dry lightning tonight, and a fire was spotted on the ridge. | Lightning or a spark starts a grass or forest fire. Defensible space and a water source help. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Ozarks, Texas Hill Country |
+| Ice storm | Dec to Mar | 1 day | 2 to 4 days | Ice storm warning tomorrow: freezing rain, half an inch of ice or more. Expect power outages. | Ice on lines and branches. The power is out for days. | Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| Hurricane remnants | Aug to Oct | 2 days | 1 to 2 days | Flood watch: the remnants of the hurricane reach the mountains in two days, with a foot of rain on the ridges. | A foot of rain on the ridges. The creek floods, trees come down, the power is out a day or two. | Appalachia, New England, Rust Belt edge |
+| Flash flood | Jul to Sep | none | strikes at once | Flash flood warning: a monsoon storm upstream. The washes are running. | A wash runs bank-full with no warning. A low structure may go and the drive is cut for the day. | Desert Southwest, Texas Hill Country |
+| Windstorm | Oct to Feb | 1 day | 1 to 2 days | High wind warning tomorrow: gusts to 70 mph. Big trees will come down. | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
 <!-- /gen:storms -->
 
 ### Ground hazards: where you build matters
