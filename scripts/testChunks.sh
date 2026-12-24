@@ -31,6 +31,8 @@ CHUNKS=(
   'scripts|^scripts/'
   'game-buildkit|^src/game/buildkit/'
   'game-battle|^src/game/(battle|fx|felt|atmosphere)/'
+  'game-audit-place|^src/game/audit/(placementSweep|terrainSense|visualPlacement)'
+  'game-audit-world|^src/game/audit/(camp|collide|worldGeometry|roadBed|drapeLayers)'
   'game-audit|^src/game/audit/'
   'game-world|^src/game/(integrity|lived|livestock|parcel|paths|people|perimeter|props|region|sightlines|terrain|wildlife|blueprint|forestry)/'
   'sim-abce|^src/sim/[abce]'
@@ -40,6 +42,8 @@ CHUNKS=(
   'sim-mno|^src/sim/[mno]|^src/sim/[jkquvyz]'
   'sim-ptw|^src/sim/[ptw]'
   'sim-r|^src/sim/r'
+  'sim-siting|^src/sim/siting'
+  'sim-fuzz|^src/sim/(sceneAudit|stallFuzz)'
   'sim-s|^src/sim/s'
 )
 
@@ -81,8 +85,10 @@ for c in "${CHUNKS[@]}"; do
   JSONS+=("$OUT/$n.json")
   if ((ISOLATE)); then ARGS=(); else ARGS=(--no-isolate); fi
   # shellcheck disable=SC2086
-  npx vitest run ${FILES[$n]} --reporter=dot --reporter=json --outputFile.json="$OUT/$n.json" "${ARGS[@]}" ${VITEST_ARGS:-} 2>&1 | tail -n 25
-  rc=${PIPESTATUS[0]}
+  # CPU seconds (user+sys of vitest and its workers) are what to compare between runs: wall time on the shared box swings 2x with the load
+  TIMEFORMAT="%U %S"
+  { time { npx vitest run ${FILES[$n]} --reporter=dot --reporter=json --outputFile.json="$OUT/$n.json" "${ARGS[@]}" ${VITEST_ARGS:-} 2>&1 | tail -n 25; rc=${PIPESTATUS[0]}; }; } 2>"$OUT/$n.cpu"
+  cpu=$(awk '{printf "%d", $1+$2}' "$OUT/$n.cpu" 2>/dev/null || echo "?")
   note=""
   if ((rc != 0 && !ISOLATE)); then
     # which files failed with shared modules: run just those again, each in a fresh module graph
@@ -96,7 +102,7 @@ for c in "${CHUNKS[@]}"; do
   fi
   d=$((SECONDS - s))
   flock -u 9; exec 9>&-
-  if ((rc == 0)); then SUMMARY+=("PASS  $n  ${d}s$note"); else SUMMARY+=("FAIL  $n  ${d}s"); FAILED=1; [[ $KEEP_GOING == 0 ]] && break; fi
+  if ((rc == 0)); then SUMMARY+=("PASS  $n  ${d}s wall  ${cpu}s cpu$note"); else SUMMARY+=("FAIL  $n  ${d}s wall  ${cpu}s cpu"); FAILED=1; [[ $KEEP_GOING == 0 ]] && break; fi
 done
 
 echo; echo "=== summary"
