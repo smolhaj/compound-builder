@@ -129,7 +129,7 @@ describe('layouts on the ground', () => {
     for (const region of REGION_IDS) for (const road of ['deadL', 'deadR', 'teeL', 'teeR'] as const) {
       const base = countyRoad(region, 9), c = countyRoad(region, 9, { road }), e = c.end!;
       for (let z = -6; z <= 73; z++) { expect(c.x(z)).toBe(base.x(z)); expect(pastRoadEnd(c, z)).toBe(false); }
-      expect(e.dir).toBe(road.endsWith('L') ? -1 : 1); expect(e.dir * (e.z - 33.5)).toBeGreaterThan(33.5 + 30);
+      expect(e.dir).toBe(road.endsWith('L') ? -1 : 1); expect(e.dir * (e.z - 33.5)).toBeGreaterThan(33.5 + (e.kind === 'tee' ? 60 : 13));
       expect(pastRoadEnd(c, e.z + e.dir * 3)).toBe(true); expect(onCountyRoad(c, c.x(e.z + e.dir * 9), e.z + e.dir * 9)).toBe(false);
       for (const p of roadLine(c, 1)) expect(e.dir * (p[1] - e.z)).toBeLessThanOrEqual(1e-9);
       if (e.kind === 'dead') { expect(onCountyRoad(c, c.x(e.z) + 1.3, e.z)).toBe(true); continue; }

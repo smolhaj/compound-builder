@@ -479,8 +479,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             }
           }
           // (a field at the fence is not neon: a green canopy seen from near keeps more of the shade between its leaves)
-          float cg = smoothstep(0.03, 0.18, crop.g - max(crop.r, crop.b)) * (1.0 - smoothstep(260.0, 700.0, camF));
-          crop = mix(crop, mix(vec3(dot(crop, vec3(0.3, 0.55, 0.15))), crop, 0.76) * vec3(0.82, 0.76, 0.8), cg);
+          float cg = smoothstep(-0.01, 0.11, crop.g - max(crop.r, crop.b)) * (1.0 - smoothstep(260.0, 700.0, camF));
+          crop = mix(crop, mix(vec3(dot(crop, vec3(0.3, 0.55, 0.15))), crop, 0.76) * vec3(0.78, 0.72, 0.74), cg);
           crop *= 0.82 + 0.24 * nb;
           crop *= 1.0 - 0.08 * rowsK * step(0.001, abs(rowC)) * (0.5 + 0.5 * sin(rowC * 4.0));
           crop = mix(crop, vec3(0.14, 0.2, 0.09) * (0.8 + 0.4 * nb), scrubK * 0.7);
@@ -727,7 +727,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // a farm pond's bank: bare, trodden and damp where the stock comes down, ragged at its top
         if (uPondB.z > 0.0) {
           float pbd = length(xz - uPondB.xy);
-          if (pbd < uPondB.z) { float pbh = alt - uPondB.w + (nb - 0.5) * 0.22; col = mix(col, mix(vec3(0.13, 0.11, 0.075), vec3(0.25, 0.21, 0.135), smoothstep(0.0, 0.16, pbh)) * (0.85 + 0.3 * nc), (1.0 - smoothstep(0.12, 0.34, pbh)) * 0.85); }
+          if (pbd < uPondB.z) { float pbh = alt - uPondB.w + (nb - 0.5) * 0.22; col = mix(col, mix(vec3(0.13, 0.11, 0.075), vec3(0.185, 0.155, 0.1), smoothstep(0.0, 0.16, pbh)) * (0.85 + 0.3 * nc), (1.0 - smoothstep(0.12, 0.34, pbh)) * 0.85); }
         }
         // Damp shore and wet mud just above the water line
         float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);

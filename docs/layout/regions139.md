@@ -12,7 +12,7 @@ terrain shader's own farmland (section lines, center pivots, walled hay fields, 
 | Orchard | `woods:orchard`: rows on a 34 ft square along one side; orchard country only | `ParcelTerrain.orchard`, `planParcelTrees` |
 | Farm pond | `pond:yes`: a basin of 0.3 to 0.6 acre with its own water level, on the levelest low ground clear of the house, the creek and the line; no pond where nothing is level | `ParcelTerrain.pond`, `PondRenderer` |
 | T junctions | `road:across` (a side road leaves opposite the place), `road:teeL` / `teeR` (the county road ends at a crossroad one forty past the corner) | `countyRoad.ts`, `roadEnd.ts` |
-| Dead ends | `road:deadL` / `deadR`: the road stops 760 to 960 ft past the corner in a turnaround with a barricade | same |
+| Dead ends | `road:deadL` / `deadR`: the road stops 280 to 360 ft past the corner in a turnaround with a barricade | same |
 | Compass | A 44 px rose, bottom right; click for north up | `ui/hud/Compass.tsx`, `compassBus.ts` |
 
 ## Rules

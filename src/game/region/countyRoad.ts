@@ -62,7 +62,7 @@ export function countyRoad(region: RegionId, seed: number, layout?: SiteLayout |
     return { region, x: z => base.x(z) + off(z) };
   }
   const r0 = mulberry32(seed * 5381 + 177);
-  if (lay === 'deadL' || lay === 'deadR') { const l = lay === 'deadL', off = DEAD_AT + 10 * r0(); return { region, x: base.x, end: { z: l ? -off : PARCEL_SIZE + off, dir: l ? -1 : 1, kind: 'dead' } }; }
+  if (lay === 'deadL' || lay === 'deadR') { const l = lay === 'deadL', off = DEAD_AT + 4 * r0(); return { region, x: base.x, end: { z: l ? -off : PARCEL_SIZE + off, dir: l ? -1 : 1, kind: 'dead' } }; }
   if (lay === 'teeL' || lay === 'teeR') {
     // (the cross road lies on the next survey line, one forty past the corner)
     const l = lay === 'teeL', zE = l ? -PARCEL_SIZE - 3.6 : 2 * PARCEL_SIZE + 3.6, xE = base.x(zE), a = region === 'plains' ? 0 : 1.1, q = r0() * 6.28;
@@ -90,8 +90,8 @@ function straightRoad(region: RegionId, seed: number): CountyRoad {
   return { region, x: (z: number) => base + a1 * Math.sin(z / l1 + p1) + a2 * Math.sin(z / l2 + p2) };
 }
 
-/** How far past the corner a dead-end road stops at the least (units; 38 is 760 ft). */
-const DEAD_AT = 38;
+/** How far past the corner a dead-end road stops at the least (units; 14 is 280 ft). Short of the neighbor's creek (ParcelTerrain: from about 22 u off the corner), so the turnaround never fills a channel. */
+const DEAD_AT = 14;
 /** Corner radius of the way round a T junction. */
 const TURN_R = 1.6;
 /** A point of the way traffic takes, `z` along the county road: past a T it goes round the corner and off along the cross road (away from the place). */
