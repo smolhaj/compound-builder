@@ -3,7 +3,7 @@ import { fromCompass, quarterTurns, toCompass, turnWords } from '../sim/compass'
 import { layText } from '../sim/layout';
 import { parcelFor, roadPlanFor } from '../sim/roadState';
 import { pinSeed } from '../sim/lotSeed';
-import { countyRoad } from '../game/region/countyRoad';
+import { countyRoad, pastRoadEnd } from '../game/region/countyRoad';
 import { pickCamp } from '../game/parcel/campSpot';
 import { useEffect, useMemo, useRef } from 'react';
 import { profileChart, siteLot, terrainFacts } from '../sim/lotListing';
@@ -122,14 +122,15 @@ export function LotPlan({ site, seed }: { site: Site; seed: number }) {
     const n = 44, c = S / n;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const [dx, dz] = fromCompass(q, ((i + 0.5) * c - S / 2) / k, ((j + 0.5) * c - S / 2) / k), x = mx + dx, z = mz + dz, g = p.natural(x, z);
-      const wet = p.isCreek(x, z) && (p.lakeY !== null || creekDist(p.creek, x, z) < p.creek.halfWidth + 0.8), t = Math.min(1, g.forest * 1.15);
+      const wet = p.openWater(x, z, 0.8), t = Math.min(1, g.forest * 1.15);
       ctx.fillStyle = wet ? '#4d86b8' : `rgb(${Math.round(140 - 82 * t)},${Math.round(154 - 62 * t)},${Math.round(98 - 44 * t)})`;
       ctx.fillRect(i * c, j * c, c + 0.6, c + 0.6);
     }
     const line = (pts: Array<[number, number]>, col: string, w: number) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((a, i) => { const [X, Y] = px(a[0], a[1]); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }); ctx.stroke(); };
     if (p.hasStream && !(p.relief === 'bajada' && !p.creekHome)) line(Array.from({ length: 80 }, (_, i) => creekAt(p.creek, -40 + i * 2)), '#5f9ccf', 2.2);
-    line(Array.from({ length: 70 }, (_, i) => { const z = mz - 100 + i * 3; return [county.x(z), z]; }), '#e2dccb', 3);
-    if (county.side) { const sd = county.side; line(Array.from({ length: 50 }, (_, i) => { const x = sd.x1 - i * 3; return [x, sd.z(x)]; }), '#e2dccb', 2.6); }
+    line(Array.from({ length: 70 }, (_, i): [number, number] => { const z = mz - 100 + i * 3; return [county.x(z), z]; }).filter(a => !pastRoadEnd(county, a[1])), '#e2dccb', 3);
+    if (county.end?.kind === 'dead') { const [ex, ey] = px(county.x(county.end.z), county.end.z); ctx.fillStyle = '#e2dccb'; ctx.beginPath(); ctx.arc(ex, ey, 3.4, 0, Math.PI * 2); ctx.fill(); }
+    if (county.side) { const sd = county.side; line(Array.from({ length: 51 }, (_, i): [number, number] => { const a = Math.max(sd.x0, mx - span), b = Math.min(sd.x1, mx + span), x = a + (b - a) * i / 50; return [x, sd.z(x)]; }), '#e2dccb', 2.6); }
     line(plan.pts.map(a => [a.x, a.z]), '#c9b88e', 1.6);
     line([[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1], [r.x0, r.z0]], 'rgba(255,240,200,0.75)', 1);
     const [hx, hy] = px(camp.x, camp.z);

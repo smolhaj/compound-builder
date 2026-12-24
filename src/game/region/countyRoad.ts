@@ -24,9 +24,11 @@ export const ROAD_W = 1.0;
 /** The county road runs this far north and south of the parcel. */
 export const ROAD_EXTENT = 700;
 
-/** The second road of a corner lot: its center line z(x) from the country behind the place (x0) to where it meets the county road (x1). */
+/** A second road running across the frame: its center line z(x) from x0 to x1. A corner lot's comes in from the country behind the place and ends at the county road; the road of a T junction opposite the place starts there; the cross road a county road ends at runs both ways. */
 export interface SideRoad { z(x: number): number; x0: number; x1: number }
-export interface CountyRoad { x(z: number): number; region: RegionId; side?: SideRoad | null }
+/** Where the county road stops: at `z`, running toward `dir`; at a cross road (`tee`) or for good (`dead`: a turnaround). `x(z)` goes on beyond it, but there is no road there. */
+export interface RoadEnd { z: number; dir: -1 | 1; kind: 'tee' | 'dead' }
+export interface CountyRoad { x(z: number): number; region: RegionId; side?: SideRoad | null; end?: RoadEnd | null }
 
 const sst = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -45,6 +47,8 @@ const WAVES: Record<RegionId, [number, number, number, number]> = {
   rust_belt: [1.0, 16, 0.4, 6],
 };
 
+/** Radius of the turnaround a dead-end road stops in (units; 1.5 is 30 ft: a school bus can just get round). */
+export const TURNAROUND_R = 1.5;
 /** Beyond the corner the road swings away from the place: how far off the corner it starts, how far out it goes, over what length. */
 const BEND = { FROM: 9, OUT: 78, RUN: 105 } as const;
 
@@ -56,6 +60,17 @@ export function countyRoad(region: RegionId, seed: number, layout?: SiteLayout |
     // the road comes in at an angle: past the corner it runs off aslant for a few hundred yards, then straightens again
     const off = (z: number) => { const d = (lay === 'bendL' ? -z : z - PARCEL_SIZE) - BEND.FROM; return d <= 0 ? 0 : BEND.OUT * sst(0, 1, d / BEND.RUN); };
     return { region, x: z => base.x(z) + off(z) };
+  }
+  const r0 = mulberry32(seed * 5381 + 177);
+  if (lay === 'deadL' || lay === 'deadR') { const l = lay === 'deadL', off = DEAD_AT + 4 * r0(); return { region, x: base.x, end: { z: l ? -off : PARCEL_SIZE + off, dir: l ? -1 : 1, kind: 'dead' } }; }
+  if (lay === 'teeL' || lay === 'teeR') {
+    // (the cross road lies on the next survey line, one forty past the corner)
+    const l = lay === 'teeL', zE = l ? -PARCEL_SIZE - 3.6 : 2 * PARCEL_SIZE + 3.6, xE = base.x(zE), a = region === 'plains' ? 0 : 1.1, q = r0() * 6.28;
+    return { region, x: base.x, end: { z: zE, dir: l ? -1 : 1, kind: 'tee' }, side: { z: x => zE + a * Math.sin(x / 31 + q) * sst(4, 26, Math.abs(x - xE)), x0: -190, x1: xE + 260 } };
+  }
+  if (lay === 'across') {
+    const zc = PARCEL_SIZE * (0.22 + 0.56 * r0()), xc = base.x(zc), a = region === 'plains' ? 0 : 3.2, q = r0() * 6.28;
+    return { region, x: base.x, side: { z: x => zc + a * (Math.sin(x / 34 + q) - Math.sin(xc / 34 + q)) * sst(3, 40, x - xc), x0: xc, x1: xc + 260 } };
   }
   const left = lay === 'cornerL', z0 = left ? -3.6 : PARCEL_SIZE + 3.6, r = mulberry32(seed * 5381 + 77), p = r() * 6.28, amp = region === 'plains' ? 0 : 0.5;
   const z = (x: number) => z0 + amp * Math.sin(x / 26 + p) * sst(PARCEL_SIZE + 3, PARCEL_SIZE - 18, x);
@@ -75,14 +90,34 @@ function straightRoad(region: RegionId, seed: number): CountyRoad {
   return { region, x: (z: number) => base + a1 * Math.sin(z / l1 + p1) + a2 * Math.sin(z / l2 + p2) };
 }
 
+/** How far past the corner a dead-end road stops at the least (units; 14 is 280 ft). Short of the neighbor's creek (ParcelTerrain: from about 22 u off the corner), so the turnaround never fills a channel. */
+const DEAD_AT = 14;
+/** Corner radius of the way round a T junction. */
+const TURN_R = 1.6;
+/** A point of the way traffic takes, `z` along the county road: past a T it goes round the corner and off along the cross road (away from the place). */
+export function roadAt(c: Pick<CountyRoad, 'x' | 'end' | 'side'>, z: number): [number, number] {
+  const e = c.end;
+  if (!e || e.kind !== 'tee' || !c.side) return [c.x(z), z];
+  const t = e.dir * (z - e.z) + TURN_R;
+  if (t <= 0) return [c.x(z), z];
+  const xE = c.x(e.z), arc = TURN_R * Math.PI / 2;
+  if (t < arc) { const f = t / TURN_R; return [xE + TURN_R * (1 - Math.cos(f)), e.z - e.dir * TURN_R * (1 - Math.sin(f))]; }
+  const x = xE + TURN_R + t - arc;
+  return [x, c.side.z(x)];
+}
+/** Is there no county road at `z` (past its end)? */
+export const pastRoadEnd = (c: Pick<CountyRoad, 'end'>, z: number, pad = 0): boolean => !!c.end && c.end.dir * (z - c.end.z) > pad;
+
 /** Distance from the side road's center line (Infinity where there is none). */
 export const sideRoadDist = (side: SideRoad | null | undefined, x: number, z: number): number => (side && x > side.x0 - 1 && x < side.x1 + 0.5 ? Math.abs(z - side.z(x)) : Infinity);
 /** Is (x, z) on a county road (the one past the front, or a corner lot's second one), plus `pad`? */
-export const onCountyRoad = (c: CountyRoad, x: number, z: number, pad = 0): boolean => Math.abs(x - c.x(z)) < ROAD_W / 2 + pad || sideRoadDist(c.side, x, z) < ROAD_W / 2 + pad;
+export const onCountyRoad = (c: CountyRoad, x: number, z: number, pad = 0): boolean => (Math.abs(x - c.x(z)) < ROAD_W / 2 + pad && !pastRoadEnd(c, z, TURNAROUND_R + pad)) || (c.end?.kind === 'dead' && Math.hypot(x - c.x(c.end.z), z - c.end.z) < TURNAROUND_R + pad) || sideRoadDist(c.side, x, z) < ROAD_W / 2 + pad;
 
-/** County road centre line, sampled every `step` units. */
+/** County road center line, sampled every `step` units (to its end, when it has one). */
 export function roadLine(c: CountyRoad, step = 4): Array<[number, number]> {
-  const out: Array<[number, number]> = [];
-  for (let z = -ROAD_EXTENT; z <= PARCEL_SIZE + ROAD_EXTENT; z += step) out.push([c.x(z), z]);
+  const out: Array<[number, number]> = [], e = c.end, stop = e ? e.z - (e.kind === 'tee' ? e.dir * ROAD_W * 0.42 : 0) : 0;
+  if (e?.dir === -1) out.push([c.x(stop), stop]);
+  for (let z = -ROAD_EXTENT; z <= PARCEL_SIZE + ROAD_EXTENT; z += step) if (!e || e.dir * (stop - z) > 0.05) out.push([c.x(z), z]);
+  if (e?.dir === 1) out.push([c.x(stop), stop]);
   return out;
 }

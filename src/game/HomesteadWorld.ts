@@ -164,7 +164,10 @@ import { CREEK_HEAD, PARCEL_SIZE, ParcelTerrain } from './parcel/parcelTerrain';
 import { CLASSIC, type Site as LandSite } from '../sim/site';
 import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
-import { ROAD_W, countyRoad, onCountyRoad, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
+import { ROAD_W, countyRoad, onCountyRoad, pastRoadEnd, roadAt, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
+import { buildRoadEnd, stopSigns } from './region/roadEnd';
+import { nearFarmland, surveyGrid, type FarmCtx } from './region/nearFarmland';
+import { PondRenderer } from '../engine/world/water/PondRenderer';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
 import { onGap, type CountyGap } from '../sim/countyCrossings';
 import { attachCountyBed, countyDeckY, countyGapsFor, roadPlanFor } from '../sim/roadState';
@@ -387,6 +390,7 @@ export class HomesteadWorld {
   readonly regionId: RegionId;
   readonly stream: StreamRenderer;
   readonly lakes: RegionalWaterRenderer;
+  readonly pond: PondRenderer;
   private _plantSeason = '';
   private _props: RegionalProps | null = null;
   /** The home + owned-land test the last build used (a rebuild of the farms after a fire reuses it). */
@@ -530,6 +534,7 @@ export class HomesteadWorld {
     this.farTrees = new FarTreeRenderer(ws.scene);
     this.stream = new StreamRenderer(ws.scene);
     this.lakes = new RegionalWaterRenderer(ws.scene);
+    this.pond = new PondRenderer(ws.scene);
     this.family = new FamilyRenderer(ws.scene);
     this.family.setExtras(t => [...this._staffFigures(t), ...this._patrolFigures(t)]);
     this.family.setSight((x0, z0, x1, z1) => this.sightBlocked(x0, z0, x1, z1));
@@ -590,10 +595,13 @@ export class HomesteadWorld {
     this._drive = site.improvements?.drive ?? true;
     // a built drive is benched into the ground (cut banks, fill slopes, banked curves): before the terrain mesh and the trees are made
     this.parcel.setRoadBed(this._drive ? roadBedOf(this.plan) : null);
-    this.truck = new DeliveryTruck(ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z));
+    this.truck = new DeliveryTruck(ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z), this._truckWay());
     this.roadLife = new RoadTraffic(ws.scene, this.county, (x, z) => this.countyY(x, z));
     this.plow = new PlowRun(ws.scene, this.access.drive, this.groundAt, (x, z) => this._driveY(x, z));
   }
+
+  /** How the delivery truck comes: round the corner where the road ends at a T, and by the open end of a dead end. */
+  private _truckWay(): { at?: (z: number) => [number, number]; dead: -1 | 1 | 0 } { const e = this.county.end; return e?.kind === 'tee' ? { at: z => roadAt(this.county, z), dead: 0 } : { dead: e?.dir ?? 0 }; }
 
   private *_atmosBuildings(): Iterable<AtmosBuilding> {
     for (const b of this._built.values()) yield { id: b.placed.id, kind: b.placed.kind, x: b.placed.x, z: b.placed.z, rot: b.placed.rot, group: b.group, finished: b.finished, under: !!b.under };
@@ -751,7 +759,7 @@ export class HomesteadWorld {
     this._buildRoads();
     this.truck.dispose();
     this._ws.scene.remove(this._beacons.points); this._beacons.dispose();
-    this.truck = new DeliveryTruck(this._ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z));
+    this.truck = new DeliveryTruck(this._ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z), this._truckWay());
     this.plow.setRoute(this.access.drive);
     this._stockKey = '';
     this._ws.invalidateShadows();
@@ -835,6 +843,7 @@ export class HomesteadWorld {
   private _wetGround(x: number, z: number): boolean {
     const wy = regionWaterY(this.regionWorld.kind), ly = this.parcel.lakeY;
     if (this.parcel.hasStream && creekDist(this.parcel.creek, x, z) < 3.4) return true;
+    if (this.parcel.pondOff(x, z) < 3) return true;
     if (wy !== null && this.parcel.region.height(x, z) < wy + 0.4) return true;
     return ly !== null && this.parcel.height(x, z) < ly + 0.4;
   }
@@ -1015,7 +1024,7 @@ export class HomesteadWorld {
     this.parcel.setRoadBed(this._drive ? roadBedOf(plan) : null);
     this._buildRoads();
     this.truck.dispose();
-    this.truck = new DeliveryTruck(this._ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z));
+    this.truck = new DeliveryTruck(this._ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z), this._truckWay());
     this.plow.setRoute(this.access.drive);
     this._ws.invalidateShadows();
   }
@@ -1047,7 +1056,7 @@ export class HomesteadWorld {
     }
     this._buildRoads();
     this.truck.dispose();
-    this.truck = new DeliveryTruck(this._ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z));
+    this.truck = new DeliveryTruck(this._ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z), this._truckWay());
     this._tailKey = '';
     this.plow.setRoute(this.access.drive);
   }
@@ -1134,12 +1143,16 @@ export class HomesteadWorld {
     // a corner lot's second road, running in from the country behind to the crossroads
     const sideRd = this.county.side;
     if (sideRd) {
-      const pts: Array<[number, number]> = [], end = sideRd.x1 - ROAD_W * 0.42;
-      for (let x = sideRd.x0; x < end; x += 1) pts.push([x, sideRd.z(x)]);
+      // (it stops at the edge of the county road, on whichever side it meets it; the cross road of a T runs on through)
+      const tee = this.county.end?.kind === 'tee', out = sideRd.x0 > PARCEL_SIZE, from = out ? sideRd.x0 + ROAD_W * 0.42 : sideRd.x0;
+      const pts: Array<[number, number]> = [], end = sideRd.x1 - (tee || out ? 0 : ROAD_W * 0.42);
+      for (let x = from; x < end; x += 1) pts.push([x, sideRd.z(x)]);
       pts.push([end, sideRd.z(end)]);
       const lane = new THREE.Mesh(buildCrownedRibbon(pts, ROAD_W * 0.86, (x, z) => this.groundAt(x, z), () => 1), roadMat);
       lane.receiveShadow = true; this._roads.add(lane);
     }
+    if (this.county.end?.kind === 'dead') this._roads.add(...buildRoadEnd(this.county, this.groundAt, roadMat));
+    if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
     this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 3.2 }));
@@ -1293,7 +1306,7 @@ export class HomesteadWorld {
     const lay = this.parcel.layout?.road, bend = lay === 'bendL' ? -14 : lay === 'bendR' ? 14 : 0;
     this.terrain.build({
       source: this._terrainSource,
-      kind: this.regionWorld.kind, cx: this.center.x, cz: this.center.z + bend, fieldOrigin: [this.center.x, this.center.z],
+      kind: this.regionWorld.kind, cx: this.center.x, cz: this.center.z + bend, ...this._survey(),
       core: { x: PARCEL_SIZE / 2 + (bend ? 50 : 70), z: PARCEL_SIZE / 2 + (bend ? 36 : 22) }, quality: q, waterY: regionWaterY(this.regionWorld.kind),
     });
     this.ridges.build({ kind: this.regionWorld.kind, look: regionLookFor(this.regionWorld.kind), cx: this.center.x, cz: this.center.z, half: R_MAX, height: (x, z) => this.parcel.sample(x, z).h, quality: q });
@@ -1412,6 +1425,7 @@ export class HomesteadWorld {
         const pd = this.paths.distTo(x, z);
         if (pd < 0.45) { density = Math.min(density, pd < 0.14 ? 0 : (pd - 0.14) / 0.31 * 0.7); worn = Math.max(worn, 0.55 * (1 - pd / 0.45)); }
         if (this.walls.blocks(x, z) || this.stream.depthAt(x, z) > 0.01) density = 0;
+        if (this.parcel.pond && this.parcel.pondOff(x, z) < 0.15) density = 0;
         const ly = this.parcel.lakeY;
         if (ly !== null && ly !== undefined && this.terrain.surfaceAt(x, z) < ly + 0.1) density = 0;
       }
@@ -1435,7 +1449,7 @@ export class HomesteadWorld {
     // (no fence or pole stands on the county road's bridges or down the cut it spans)
     const overGap = (x: number, z: number) => this.countyGaps.length > 0 && Math.abs(x - this.county.x(z)) < 8 && onGap(this.countyGaps, z) !== null;
     buildLineFences(planLineFences(this.county.x, ROAD_W / 2, -330, PARCEL_SIZE + 330), this.regionWorld.fence, props, this.groundAt,
-      (x, z) => onFarmstead(this.farms, x, z, 1.5) || sideRoadDist(this.county.side, x, z) < ROAD_W / 2 + 0.8 || overGap(x, z) || creekDist(creek, x, z) < 2.2 || (wy !== null && this.parcel.region.height(x, z) < wy + 0.15) || insideHome(x, z),
+      (x, z) => onFarmstead(this.farms, x, z, 1.5) || sideRoadDist(this.county.side, x, z) < ROAD_W / 2 + 0.8 || (Math.abs(x - this.county.x(z)) < 3 && pastRoadEnd(this.county, z, -1)) || overGap(x, z) || this.parcel.pondOff(x, z) < 1 || creekDist(creek, x, z) < 2.2 || (wy !== null && this.parcel.region.height(x, z) < wy + 0.15) || insideHome(x, z),
       (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); });
     if (this.regionWorld.powerline) buildPowerline(props, this.groundAt, (x, z) => onFarmstead(this.farms, x, z, 4) || (wy !== null && this.parcel.region.height(x, z) < wy + 0.3) || insideHome(x, z));
     props.finish();
@@ -1517,12 +1531,14 @@ export class HomesteadWorld {
         if (k > 0 && inHome(px, pz)) continue;
         if (roll > keep) continue;
         const s = this.parcel.natural(px, pz), dz = creekDist(creek, px, pz), hw = creek.halfWidth;
-        if (s.h < creekYNear(creek, px, pz) + 0.05 || (this.parcel.lot?.lake && this.parcel.isCreek(px, pz))) continue;
+        if (s.h < creekYNear(creek, px, pz) + 0.05 || (this.parcel.lot?.lake && this.parcel.isCreek(px, pz)) || (this.parcel.pond && this.parcel.pondOff(px, pz) < 0.8)) continue;
         // willow on the banks: a dense band just above the water
         if (dz > hw + 0.25 && dz < hw + 2.6) {
           // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
           const ws = 0.8 + sR * 0.6;
-          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !underCrown(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
+          // (in thickets with open bank between them, as beaver, stock and floods leave it: an even hedge of clumps hid the water from eye level all along the creek)
+          const thicket = smoothstepJs(0.46, 0.6, vnoise(px * 0.085, pz * 0.085, 61));
+          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow * thicket && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !underCrown(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
           continue;
         }
         // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
@@ -1547,12 +1563,12 @@ export class HomesteadWorld {
         const site = { stand, slope, moist: Math.min(1, 0.65 * (1 - smoothstepJs(0, 18, dz - hw)) + 0.5 * swale) };
         if (roll / keep >= 0.3 * rw.sage * sageDensity(site) * forestFade) continue;
         const ss = sageScale(sR, site);
-        if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || this.onPerimeterLine(px, pz, 0.5)) continue;
+        if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || this.onPerimeterLine(px, pz, 0.5) || this.terrain.coverAt(px, pz).field > 0.3) continue;   // (no sage in a sown field)
         sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: ss, rot, tone });
         const sr = mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
         for (const t of sageSatellites(ss, sr)) {
           const qx = px + t.dx, qz = pz + t.dz, qh = this.parcel.natural(qx, qz);
-          if (qh.forest > 0.25 || qh.h < creekYNear(creek, qx, qz) + 0.05 || creekDist(creek, qx, qz) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5)) continue;
+          if (qh.forest > 0.25 || qh.h < creekYNear(creek, qx, qz) + 0.05 || creekDist(creek, qx, qz) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5) || this.terrain.coverAt(qx, qz).field > 0.3) continue;
           sage.push({ x: qx, y: this.groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
         }
       }
@@ -1640,7 +1656,11 @@ export class HomesteadWorld {
     const key = JSON.stringify(rects);
     if (key === JSON.stringify(this._ownedLand)) return;
     this._ownedLand = rects.map(r => ({ ...r }));
-    if (this._quality) this._plant(this._quality);
+    if (this._quality) {
+      // (land you own is no longer somebody's crop)
+      for (const o of this._ownedLand) this.terrain.refresh(this._terrainSource, o.x0, o.z0, o.x1, o.z1);
+      this._plant(this._quality);
+    }
     this._buildCornerPins();
   }
 
@@ -2003,10 +2023,13 @@ export class HomesteadWorld {
   }
 
   /** Who looks: people driving / walking the county road, or someone up on the ridge to the west. */
-  observers(kind: 'road' | 'ridge'): Observer[] {
+  observers(kind: 'road' | 'ridge', both = true): Observer[] {
     if (kind === 'road') {
       const out: Observer[] = [];
       for (let z = -12; z <= PARCEL_SIZE + 12; z += 5) out.push({ x: this.county.x(z), z, eye: 0.3 });
+      // (a corner lot is seen from both of its roads; the warning a visitor gives reads the front road only, `_roadSightK`)
+      const sd = this.county.side;
+      if (both && sd && !this.county.end && sd.x0 < 0) for (let x = Math.max(this.home.x0, 0) - 12; x < sd.x1 - 3; x += 5) out.push({ x, z: sd.z(x), eye: 0.3 });
       return out;
     }
     // the highest ground in a band 40–90 units west of the parcel
@@ -2038,7 +2061,7 @@ export class HomesteadWorld {
 
   /** Share of the county road that can see each building (its windows, ≈ 1.5 m up). */
   buildingExposure(): Record<string, number> {
-    const s = new Sight(this.sightWorld()), obs = this.observers('road'), out: Record<string, number> = {};
+    const s = new Sight(this.sightWorld()), obs = this.observers('road', false), out: Record<string, number> = {};
     for (const b of this._built.values()) if (!b.under) out[b.placed.id] = exposure(s, { ground: this.groundAt }, b.placed.x, b.placed.z, KIT[b.placed.kind].floorY + 0.25, obs);
     return out;
   }
@@ -2080,6 +2103,9 @@ export class HomesteadWorld {
     const wb = this.stream.wetBank;
     this.terrain.setWetBank(wb?.tex ?? null, wb?.rect ?? null);
     this.terrain.setShoreY(this.parcel.lakeY, regionWaterY(this.regionWorld.kind));
+    const pd = this.parcel.pond;
+    this.terrain.setPond(pd);
+    if (pd) this.pond.build({ ...pd, off: (x, z) => this.parcel.pondOff(x, z), ground: this.groundAt, quality: q, season: seasonState.plants }); else this.pond.clear();
     const kind = this.regionWorld.kind, lakeY = this.parcel.lakeY, wy = lakeY ?? regionWaterY(kind);
     if (wy !== null) {
       // a lot with a lake (the bluff, the island) has its own shore: the water follows the lot's ground, not the region's
@@ -2092,11 +2118,24 @@ export class HomesteadWorld {
 
   groundAt = (x: number, z: number): number => this.terrain.surfaceAt(x, z);
 
+  /** Where the survey lines run and which quarters are the home place's and the pivot's (region/nearFarmland.ts). */
+  private _survey(): { fieldOrigin: [number, number]; quarters: { home: [number, number]; pivot: [number, number] } } {
+    const g = surveyGrid({ county: this.county, home: this.home }, this._seed);
+    return { fieldOrigin: g.origin, quarters: { home: g.home, pivot: g.pivot } };
+  }
+
+  private _farmCtxOf: FarmCtx | null = null;
+  private _farmCtx(): FarmCtx {
+    if (this._farmCtxOf?.owned !== this._ownedLand) this._farmCtxOf = { parcel: this.parcel, county: this.county, home: this.home, owned: this._ownedLand, farms: this.farms, noise: vnoise };
+    return this._farmCtxOf!;
+  }
+
   /** What the terrain mesh draws: the parcel with its pads; the forest floor under the parcel's own trees is a shade, not a dark blot. */
   private readonly _terrainSource = {
     sample: (x: number, z: number) => {
       const t = this.parcel.sample(x, z);
       const o = Math.max(-x, x - PARCEL_SIZE, -z, z - PARCEL_SIZE, 0);
+      t.field = Math.max(t.field, nearFarmland(this._farmCtx(), x, z, t.forest));
       t.forest *= o < TREE_MARGIN ? 0.62 : 1;
       return t;
     },
@@ -2130,6 +2169,7 @@ export class HomesteadWorld {
     const hardFor = (limit: number) => (x: number, z: number): boolean => {
       for (const r of boxes) if (x > r.x0 - 0.14 && x < r.x1 + 0.14 && z > r.z0 - 0.14 && z < r.z1 + 0.14) return true;
       if (hasCreek && creekDist(this.parcel.creek, x, z) < half + 0.25) return true;
+      if (this.parcel.pond && this.parcel.pondOff(x, z) < 0.15) return true;
       // a lake (a bluff or an island lot): nobody on foot or hoof walks into open water; the wet rim a few inches deep stays walkable (geometry audit: deer, elk and rabbits stood in the lake)
       if (lakeY !== null && g(x, z) < lakeY - LAKE_WADE) return true;
       if (this._perimeterBlocked(x, z, 0.08)) return true;
@@ -2337,6 +2377,7 @@ export class HomesteadWorld {
     const inHome = x > this.home.x0 && x < this.home.x1 && z > this.home.z0 && z < this.home.z1;
     if (!inHome && !this._inOwned(x, z) && mode !== 'porch') return true;
     if (this.parcel.creekHome && creekDist(this.parcel.creek, x, z) < this.parcel.creek.halfWidth + 0.2 + r * 0.3) return true;
+    if (this.parcel.pond && this.parcel.pondOff(x, z) < 0.3 + r) return true;
     for (const b of this._built.values()) {
       const def = KIT[b.placed.kind];
       if (b.under || def.level === 'underground' || def.level === 'cover') continue;
@@ -2562,7 +2603,7 @@ export class HomesteadWorld {
       natural: (x, z) => lvl(x, z) ?? this._naturalH(x, z), seen: this.parcel.height,
       padHeight: (x0, z0, x1, z1) => lvl((x0 + x1) / 2, (z0 + z1) / 2) ?? this.parcel.padHeight(x0, z0, x1, z1),
       isLot: !!this.parcel.lot, touchesAccess: (rr, m) => this._touchesAccess(rr, m),
-      waterLevel: (x, z) => this.parcel.lakeY ?? creekY(this.parcel.creek, x, z),
+      waterLevel: (x, z) => this.parcel.waterLevel(x, z),
       near: [...this._built.values()].filter(b => !b.under && !b.cover && b.placed.id !== p.id).map(b => b.wall?.rect ?? b.fpPorch),
       garage: [...this._built.values()].find(b => b.placed.kind === 'gate_garage' && b.placed.id !== p.id)?.placed ?? null,
     });
@@ -4542,6 +4583,7 @@ export class HomesteadWorld {
       this._plantSeason = seasonState.plants;
       this.stream.setSeason(this._plantSeason);
       this.lakes.setSeason(this._plantSeason);
+      this.pond.setSeason(this._plantSeason);
     }
   }
 
@@ -4584,6 +4626,7 @@ export class HomesteadWorld {
     this.paths.dispose();
     this.lived.dispose();
     this.lakes.dispose();
+    this.pond.dispose();
     this._ws.scene.remove(this._root);
     this._root.traverse(o => {
       const m = o as THREE.Mesh;
