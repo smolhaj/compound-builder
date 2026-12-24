@@ -22,7 +22,7 @@ export const MOUNTAIN_REGIONS: ReadonlySet<RegionId> = new Set<RegionId>(['pnw',
 
 const placeCache = new WeakMap<object, Map<string, FogPlace>>();
 
-/** The camp's height over the valley floor (the lowest ground the land shows: the lot's own, or the datum the water and lowlands round it sit on) and under the ridges, from the lot's ground (a place with no lot gets a region default). */
+/** The camp's height over the valley floor (the lowest ground the land shows: the lot's own, or the datum the water and lowlands around it sit on) and under the ridges, from the lot's ground (a place with no lot gets a region default). */
 export function fogPlaceOf(s: GameState): FogPlace {
   const region = s.site.region, mtnRegion = MOUNTAIN_REGIONS.has(region);
   const lot = siteLot(s.site);

@@ -1,6 +1,6 @@
 /**
  * "Lay out a starter compound" (docs/DECISIONS.md, "Starter compound"): one proposal for a new player, a small house that sleeps the
- * family, a well, solar and a battery, a garden and a root cellar, a privy and a first fence round the yard with a gate on the drive,
+ * family, a well, solar and a battery, a garden and a root cellar, a privy and a first fence around the yard with a gate on the drive,
  * sited for THIS lot with the same rules a hand placement meets (the kit's placement problems, the graded-pad clash, the camp and the
  * drive, the privy kept 30 m from the well, everything inside the 70 m the utilities reach by themselves). Nothing is new here: it is a
  * smart batch over the existing placement, the existing blueprints (so slope grading, permits and the stock all count the usual way),
@@ -315,7 +315,7 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
         if (Math.hypot(x - from.x, z - from.z) > (relaxed ? Math.min(maxD, STARTER_REACH + 1) : maxD)) continue;
         const fp = footprint(def, x, z, rot);
         if (fp.x0 < h.x0 + edge || fp.z0 < h.z0 + edge || fp.x1 > h.x1 - edge || fp.z1 > h.z1 - edge) continue;
-        // clear air round every other footprint (the new piece's whole footprint, front included)
+        // clear air around every other footprint (the new piece's whole footprint, front included)
         if (placed.some(p => KIT[p.kind] && KIT[p.kind].level !== 'underground' && rectOverlap(footprint(def, x, z, rot), footprint(KIT[p.kind], p.x, p.z, p.rot), gap))) continue;
         if (def.level !== 'underground' && def.maxSlope !== undefined && Math.max(Math.abs(site.height(fp.x1, fp.z0) - site.height(fp.x0, fp.z0)), Math.abs(site.height(fp.x1, fp.z1) - site.height(fp.x0, fp.z1))) / Math.max(1e-6, fp.x1 - fp.x0) > def.maxSlope + 1e-9 && !parseDomeKind(kind) && kind !== 'bunker_floorhatch') continue;   // (cheap: too steep on an edge; the kit's full test follows)
         if (siteProblem(def, x, z, rot, site, placed as never) !== null) continue;
@@ -391,7 +391,7 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
   if (!has(FOOD)) put({ ...SPECS.garden, kind: 'garden', why: 'the first food, on the flattest ground by the house' }, 'garden', true, sunOk);
   if (!has(['root_cellar']) && (spots.has('garden') || has(FOOD))) put({ ...SPECS.cellar, kind: 'root_cellar', why: 'somewhere cool to keep it' }, 'root_cellar', true);
 
-  // 6. the first defense step: a fence round the yard, with a gate where the drive comes in
+  // 6. the first defense step: a fence around the yard, with a gate where the drive comes in
   const live = pieces.filter(p => !p.later && !skip.has(p.key));
   let yard: StarterYard | null = null;
   const around = [...live.map(p => footprint(KIT[p.kind], p.x, p.z, p.rot)), ...standing.filter(st => Math.hypot(st.x - home.x, st.z - home.z) < 12 && KIT[st.kind].level !== 'underground').map(st => footprint(KIT[st.kind], st.x, st.z, st.rot))];

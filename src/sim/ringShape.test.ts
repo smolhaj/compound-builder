@@ -4,7 +4,7 @@ import { GARAGE_W, GATE_GARAGE } from './garage';
 import { DEFAULT_FORTRESS, MAX_TOWERS, coreRect, layFortress, planFortress } from './fortress';
 import { PERIMETER, type Pt } from './perimeter';
 import { yardRings, insideRing } from './compounds';
-import { avoidRects, outlineCuts, cornersOf, fillOf, flattenAt, gatePoint, pointInPolygon, polygonArea, regionFromPolygon, ringPolygon, selfIntersects, STEEP, type RingShape } from './ringShape';
+import { avoidRects, mergeOverlapping, outlineCuts, cornersOf, fillOf, flattenAt, gatePoint, pointInPolygon, polygonArea, regionFromPolygon, ringPolygon, selfIntersects, STEEP, type RingShape } from './ringShape';
 import { BLUEPRINTS } from './blueprints';
 import { TOWERS } from './towers';
 import { CELL } from '../game/buildkit/kit';
@@ -130,7 +130,7 @@ describe('the fortress ring in each shape keeps the whole system', () => {
   });
 });
 
-describe('a wall that goes round what is already built (avoidRects)', () => {
+describe('a wall that goes around what is already built (avoidRects)', () => {
   const sq = (): Pt[] => [[0, 0], [20, 0], [20, 20], [0, 20]];
   const inside = (poly: readonly Pt[], b: { x0: number; z0: number; x1: number; z1: number }) => [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]].every(([x, z]) => pointInPolygon(poly, x, z));
   const clear = (poly: readonly Pt[], b: { x0: number; z0: number; x1: number; z1: number }) => [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1], [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]].every(([x, z]) => !pointInPolygon(poly, x, z));
@@ -144,7 +144,7 @@ describe('a wall that goes round what is already built (avoidRects)', () => {
     expect(avoidRects(sq(), [])).toEqual(sq());
   });
 
-  it('a building straddling the line, mostly inside, is enclosed: the wall bulges out round it', () => {
+  it('a building straddling the line, mostly inside, is enclosed: the wall bulges out around it', () => {
     const b = { x0: 8, z0: -1, x1: 12, z1: 3 };
     const out = avoidRects(sq(), [b]);
     expect(cuts(out, b)).toBe(false);
@@ -153,7 +153,7 @@ describe('a wall that goes round what is already built (avoidRects)', () => {
     expect(polygonArea(out)).toBeGreaterThan(polygonArea(sq()));
   });
 
-  it('a building straddling the line, mostly outside, is left out: the wall bends in round it', () => {
+  it('a building straddling the line, mostly outside, is left out: the wall bends in around it', () => {
     const b = { x0: 8, z0: -3, x1: 12, z1: 1 };
     const out = avoidRects(sq(), [b]);
     expect(cuts(out, b)).toBe(false);
@@ -170,7 +170,7 @@ describe('a wall that goes round what is already built (avoidRects)', () => {
     expect(selfIntersects(out)).toBe(false);
   });
 
-  it('keeps a pad of room round the building', () => {
+  it('keeps a pad of room around the building', () => {
     const b = { x0: 8, z0: -1, x1: 12, z1: 3 };
     const out = avoidRects(sq(), [b], 1);
     expect(cuts(out, { x0: b.x0 - 1, z0: b.z0 - 1, x1: b.x1 + 1, z1: b.z1 + 1 })).toBe(false);
@@ -194,5 +194,24 @@ describe('avoidRects in a dense hamlet (Fort 108)', () => {
     expect(out.length).toBeLessThan(60 + 12 * boxes.length + 1);
     expect(outlineCuts([[0, 0], [10, 0], [10, 10], [0, 10]], [{ x0: 4, z0: 4, x1: 6, z1: 6 }])).toBe(false);
     expect(outlineCuts([[0, 0], [10, 0], [10, 10], [0, 10]], [{ x0: 9, z0: 4, x1: 12, z1: 6 }])).toBe(true);
+  });
+});
+
+describe('a cluster of overlapping buildings on the line (raids119: the router goes round the union)', () => {
+  it('merges overlapping and touching boxes into the box round them, and leaves the apart ones', () => {
+    const m = mergeOverlapping([{ x0: 0, z0: 0, x1: 2, z1: 2 }, { x0: 1.5, z0: 1, x1: 4, z1: 3 }, { x0: 3.9, z0: 2.5, x1: 6, z1: 5 }, { x0: 20, z0: 20, x1: 22, z1: 22 }]);
+    expect(m).toHaveLength(2);
+    expect(m).toContainEqual({ x0: 0, z0: 0, x1: 6, z1: 5 });
+  });
+  it('a dense hamlet of overlapping boxes crossing the line no longer defeats the router (284 of 400 such rings gave up before)', () => {
+    let seed = 1; const r = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    let bad = 0;
+    for (let k = 0; k < 120; k++) {
+      const poly: Pt[] = [[0, 0], [34, 0], [34, 34], [0, 34]];
+      const boxes = Array.from({ length: 25 + Math.floor(r() * 30) }, () => { const x = 4 + r() * 26, z = 4 + r() * 26; return { x0: x, z0: z, x1: x + 2 + r() * 4, z1: z + 2 + r() * 4 }; });
+      const out = avoidRects(poly, boxes);
+      if (outlineCuts(out, boxes) || selfIntersects(out)) bad++;
+    }
+    expect(bad).toBe(0);
   });
 });

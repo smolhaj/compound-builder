@@ -64,7 +64,7 @@ export function drivablePrefix<P extends Wp3>(route: readonly P[], ground: (x: n
 }
 
 /**
- * The way for a four-legged walker from a to b: [] when the straight line is clear, the points round a wall / cliff / building / the creek
+ * The way for a four-legged walker from a to b: [] when the straight line is clear, the points around a wall / cliff / building / the creek
  * otherwise (the same search as the people's, game/paths/walkRoute, without the trails), null when there is no way.
  */
 export function animalRoute(from: Pt, to: Pt, hard: (x: number, z: number) => boolean, cost?: (x: number, z: number) => number, pad = 0.14, ends = 0.05): Pt[] | null {

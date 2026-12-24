@@ -11,7 +11,7 @@
  *                    the angle is stamped on the structure when the dome is staked (`Structure.portAngle`, optional, so no save bump); a dome staked before this
  *                    existed takes the same rule with the road taken to come in from the east (the county road runs along the east line).
  *  The road          `approachRoute` re-plans the last stretch of the drive: it leaves the old drive where it first meets the dome's keep-out (shell, berm, yard
- *                    wall), goes round the yard when it must, and meets the port's axis in a straight final approach of three truck lengths or more that ends in the apron.
+ *                    wall), goes around the yard when it must, and meets the port's axis in a straight final approach of three truck lengths or more that ends in the apron.
  *  Inside            a paved lane from the inner gate to a pad (`insideLane`): vehicles stop on pavement, never on the lawn.
  *  Other tiers       earthen: no port (a low door; a pickup stops at a gravel apron outside and carries in); geodesic: a pickup-length port; glass: a box-truck port;
  *                    arcology: a large vehicle bay. A link between domes is a walkway or a tunnel for people: it is not a vehicle entrance (links.ts), a vehicle always uses its
@@ -88,7 +88,7 @@ export interface PortCtx {
   avoid?: ReadonlyArray<{ angle: number; width: number; why?: string }>;
 }
 
-/** The inside plant's span width, as `plant.ts` lays it: the equipment fills this much arc round the middle of each of the first two spans (units). */
+/** The inside plant's span width, as `plant.ts` lays it: the equipment fills this much arc around the middle of each of the first two spans (units). */
 function plantSpan(tier: DomeTier, r: number): number {
   const n = FRAME_SPANS[tier], step = TAU / n, inRho = r - (tier === 'arcology' ? 0.03 : 0.12) - 0.5;
   return Math.max(1.2, step * inRho - 2.4);
@@ -346,7 +346,7 @@ export function smooth(pts: readonly Pt[], step: number): Pt[] {
 /**
  * Re-plan the last stretch of `drive` (from the county road to the yard) so it meets the port. The old drive is kept up to the last point before it enters the dome's
  * keep-out (the footprint or the yard wall, plus the drive's own width and a margin); from there a new stretch runs straight at the port's axis when that is clear,
- * else round the dome (and its yard) on a ring and then in along the axis, ending on the outer gate. The last `STRAIGHT_LEN` units are exactly the axis. A drive that
+ * else around the dome (and its yard) on a ring and then in along the axis, ending on the outer gate. The last `STRAIGHT_LEN` units are exactly the axis. A drive that
  * never meets the keep-out but ends within `ATTACH` of it is extended the same way; one that ends farther away is left alone (null). `gateIndex` is the first point
  * that may be cut (the gate on the property line stays).
  */
@@ -390,7 +390,7 @@ export function approachRoute(drive: readonly Pt[], k: Keepout, f: PortFrame, ga
     }
   }
   if (!body) {
-    // round the dome on a ring (the shorter way), then out or in along the axis
+    // around the dome on a ring (the shorter way), then out or in along the axis
     j = startJ; while (j > gateIndex + 1 && inKeepout(k, drive[j][0], drive[j][1])) j--;
     const B = drive[j], prev = drive[Math.max(0, j - 1)], ring = Math.max(ringBase, f.r + STRAIGHT_LEN + 1.4, Math.hypot(B[0] - k.cx, B[1] - k.cz));
     aDist = f.r + STRAIGHT_LEN;

@@ -32,7 +32,7 @@ export function tollOnRuns(s: GameState, ctx: FxCtx): string[] {
   const f = fxOf(s), run = s.scavenge?.run;
   if (!f.post || !run || hasPass(s) || !ctx.once(`toll:${run.left}`)) return [];
   const backRoads = f.lastCheck !== undefined && since(s) - f.lastCheck < 30;
-  if (backRoads) { run.back += 1; return ['The run went round by the back roads and lost a day to it.']; }
+  if (backRoads) { run.back += 1; return ['The run went around by the back roads and lost a day to it.']; }
   const paid = takeGoods(s, { fuel: 1, canned: 1 });
   if (!paid.length) { run.back += 1; return ['The run was turned back at the bridge for want of anything to pay with, and lost a day.']; }
   return [`The run paid at the bridge on the way out: ${paid.join(', ')}. A pass would have been cheaper.`];

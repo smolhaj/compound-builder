@@ -83,7 +83,7 @@ export const UTILITY: Record<string, UtilityDef> = {
   reservoir: { store: 400_000, filtered: true },
   generator_shed: { genKw: 7 },
   septic: { septic: true },
-  /** Turbine house on the creek bank: up to 3 kW round the clock (sim/renewables.ts). */
+  /** Turbine house on the creek bank: up to 3 kW around the clock (sim/renewables.ts). */
   micro_hydro: { renew: 'hydro' },
   /** 5 kW small wind turbine on an 18 m tower. */
   wind_turbine: { renew: 'wind' },
@@ -370,7 +370,7 @@ export function addFitWork(s: GameState, f: Fitting, hours: number, mechanic: nu
   if (f.done >= f.hours) {
     f.finishedAt = s.clock.t;
     const st = s.structures.find(x => x.id === f.building);
-    log(s, `The ${st?.kind.replace('_', ' ') ?? 'building'} is ${f.kind === 'plumb' ? 'plumbed: water on tap' : 'wired: lights on'}.`);
+    log(s, `The ${st ? sentenceName(st.kind) : 'building'} is ${f.kind === 'plumb' ? 'plumbed: water on tap' : 'wired: lights on'}.`);
   }
 }
 
@@ -611,6 +611,6 @@ export function replaceFried(s: GameState, id: string): string | null {
   if (s.stock.hardware < 1) return 'needs a hardware kit';
   s.stock[spare]--; s.stock.hardware--;
   s.utilities.fried = s.utilities.fried.filter(x => x !== id);
-  log(s, `New ${spare} in: the ${st.kind.replace('_', ' ')} runs again.`);
+  log(s, `New ${spare} in: the ${sentenceName(st.kind)} runs again.`);
   return null;
 }

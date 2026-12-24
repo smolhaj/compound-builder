@@ -1,5 +1,5 @@
 /**
- * A fire pit (reusable prop): a ring of fieldstone round a bed of ash and
+ * A fire pit (reusable prop): a ring of fieldstone around a bed of ash and
  * coals, a few split logs burning, round-log seats about it, a warm light
  * that flickers and a thread of wood smoke. One merged mesh per material
  * (stone and wood share the kit's), one flame draw, one point light (High /
@@ -7,7 +7,7 @@
  * ring on the ground. Scale: 1 unit ≈ 6 m, ring ≈ 1.1 m across.
  *
  * Used for the camp's cookfire and, once a house stands, evenings sat out
- * round it (atmosphere/nightLife.firePitLit). `seats` are where people sit
+ * around it (atmosphere/nightLife.firePitLit). `seats` are where people sit
  * (local x, z and the point they face) for whoever places the figures.
  */
 import * as THREE from 'three';
@@ -91,7 +91,7 @@ function merged(list: THREE.BufferGeometry[], keepUv = false): THREE.BufferGeome
 
 export class FirePit {
   readonly group = new THREE.Group();
-  /** Where people sit round it (local x, z, face x, z). */
+  /** Where people sit around it (local x, z, face x, z). */
   readonly seats: ReadonlyArray<readonly [number, number, number, number]>;
   private readonly _flames: THREE.Mesh;
   private readonly _light: THREE.PointLight;
@@ -149,7 +149,7 @@ export class FirePit {
     if (cutTop.length) add(merged(cutTop), cutTopMat(), false, 'firepit_seat_tops');
     add(new THREE.CircleGeometry(FIRE_PIT_R - 0.012, 14).rotateX(-Math.PI / 2).translate(0, 0.004, 0), ashMat(), false, 'firepit_ash');
     add(new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2).translate(0, 0.007, 0), coalMat(), false, 'firepit_coals');
-    { // a warm pool of firelight on the ground round the ring (additive, only by night, scaled with the fire)
+    { // a warm pool of firelight on the ground around the ring (additive, only by night, scaled with the fire)
       const pool = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(-Math.PI / 2).translate(0, 0.009, 0), new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
       pool.name = 'firepit_pool'; pool.userData.noSSAO = true; pool.renderOrder = 2; pool.visible = false;
       this.group.add(pool); this._pool = pool;

@@ -175,7 +175,7 @@ const SHEEP: Quad = {
   tail: lod => strand([[0, 0.8, -0.63, 0.05], [0, 0.73, -0.7, 0.042], [0, 0.65, -0.72, 0.03], [0, 0.585, -0.715, 0.012]], sk(BONE.TAIL, BONE.TAIL2, 0.5), lod, { region: REGION.BODY, up: [0, 0, 1] }),
   extras: (out, lod) => {
     if (lod.detail > 0) return;
-    // the fleece fringe: scalloped locks hanging round the belly line, a wool collar over the shoulders, a heavy rump
+    // the fleece fringe: scalloped locks hanging around the belly line, a wool collar over the shoulders, a heavy rump
     const lock = (x: number, y: number, z: number, r: V3) => out.push(blob([x, y, z], r, { seg: 7, rings: 3, col: [1, 1, 1], coat: 1, region: REGION.BODY, skin: sk(BONE.ROOT), flat: true }));
     for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) lock(sx * (0.215 - (i % 2) * 0.015), 0.37 + (i % 2) * 0.02, 0.42 - i * 0.2, [0.05, 0.085, 0.11]);
     out.push(blob([0, 0.76, 0.5], [0.22, 0.2, 0.17], { seg: 10, rings: 4, col: [1, 1, 1], coat: 1, region: REGION.BODY, skin: sk(BONE.ROOT, BONE.NECK, 0.4), flat: true }));

@@ -29,7 +29,7 @@ import { SOIL_YIELD } from './site';
 import { seasons } from './regions';
 import { gardenSeasonK } from './microclimate';
 import { aquaPlants, fertigationK } from './aquaponics';
-import { inferCause } from './deaths';
+import { CAUSE_TEXT, inferCause } from './deaths';
 import { gardenSeason, greenhousePeak, greenhouseGreens } from './greenhouse';
 import { orchardPicking } from './orchard';
 import { careYield, cookRatio, lifeMorale, spoilFactor } from './daily';
@@ -394,7 +394,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
     } else if (n.health <= 0) {
       n.died = Math.floor(s.clock.t);
       n.cause = inferCause(n, s.utilities.report.shortL > s.utilities.report.useL * 0.5);
-      log(s, `${p.first} ${p.last} has died.`);
+      log(s, `${p.first} ${p.last} ${CAUSE_TEXT[n.cause]}.`);
     }
   });
   for (const line of said) log(s, line);

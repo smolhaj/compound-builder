@@ -24,8 +24,8 @@ export function HomeEtaLine() {
 const etaTip = (eta: NonNullable<ReturnType<typeof homeEta>>) => `${eta.hoursLeft} hours of work left${eta.permitDays ? `, ${eta.permitDays} days of county review` : ''}${eta.deliveryDays ? `, materials due in ${eta.deliveryDays} days` : ''}; ${eta.crewed ? 'a hired crew of four' : 'the family'} at about ${eta.perWeek} hours a week. An estimate.`;
 
 /** The ETA (unless `eta` is false) and the Fix the basics button with its confirm. */
-/** `rows`: the rows the What-to-do card shows; a lone staples order they already offer is not shown a second time. */
-export function FirstMonthBar({ eta: showEta = true, rows = [] }: { eta?: boolean; rows?: readonly { act?: { act: { type: string; lines?: readonly import('../../sim/state').OrderLine[] } } }[] } = {}) {
+/** `rows`: the rows the What-to-do card shows; when they already offer every step (staples, motel, crew) as their own buttons the combined one is not shown a second time. */
+export function FirstMonthBar({ eta: showEta = true, rows = [] }: { eta?: boolean; rows?: readonly { act?: { act: { type: string; kind?: string; lines?: readonly import('../../sim/state').OrderLine[] } } }[] } = {}) {
   const g = useGameStore(), game = g.game;
   const [asking, setAsking] = useState(false), [said, setSaid] = useState<string | null>(null);
   // worked out again only when something that changes the answer does (the day, a build, an order, a crew, the cash in 50s)

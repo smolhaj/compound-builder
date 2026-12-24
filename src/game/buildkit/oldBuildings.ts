@@ -126,7 +126,7 @@ function trailer(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group 
     c.C({ x: left - 0.15, z: 0.6, y: 0.004 }, a => Clutter.choppingBlock(a), 0.5);
     void y0;
   }, new Parts(seed, opts), p => {
-    // vinyl skirting round the piers, and wooden steps up to each side door
+    // vinyl skirting around the piers, and wooden steps up to each side door
     p.layer = 'foundation';
     const hw = W / 2, hd = D / 2;
     for (const sx of [-1, 1]) p.add('vinyl', box(0.008, 0.12, D, sx * (hw - 0.01), -0.01, 0));

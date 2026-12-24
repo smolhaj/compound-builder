@@ -370,7 +370,7 @@ The buildings that make and store water and power:
 | Reservoir | stores 106,000 gal (filter it) |
 | Generator shed | 7 kW generator |
 | Septic system | lets the toilets flush |
-| Micro-hydro plant (3 kW) | falling water, up to 3 kW round the clock |
+| Micro-hydro plant (3 kW) | falling water, up to 3 kW around the clock |
 | Wind turbine (5 kW) | wind, up to 5 kW |
 <!-- /gen:utility-buildings -->
 
@@ -409,18 +409,18 @@ The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the
 Two chips hold two things so the bar stays short, which is why the table below lists ten rows for seven chips. The **Threat** chip also shows the defense score when the clock is quiet and your defense is weak. The **Mood and fuel** chip shows whichever of the two is worse. A shared chip takes the worst color of its parts, and its hover card lists every part, so a critical one is never hidden. An **Owed** chip joins after cash only while you owe money on the card.
 
 <!-- gen:chips -->
-| Chip | Name | What it tells you |
-| --- | --- | --- |
-| threat | Threat | The next thing to fear: warning signs, the wave clock, or "All quiet". Open the Board for the reasons. |
-| cash | Checking balance | Your checking balance. Hover for net worth and what you owe. |
-| debt | Owed | Only shows when you owe money on the card. It grows at the card rate and can bring a lien on the land. |
-| food | Food | Days of food in the pantry at the family's pace, with nothing grown or bought. |
-| water | Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
-| power | Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
-| needs | Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
-| defense | Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
-| morale | Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
-| fuel | Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
+| Chip | What it tells you |
+| --- | --- |
+| Threat | The next thing to fear: warning signs, the wave clock, or "All quiet". Open the Board for the reasons. |
+| Checking balance | Your checking balance. Hover for net worth and what you owe. |
+| Owed | Only shows when you owe money on the card. It grows at the card rate and can bring a lien on the land. |
+| Food | Days of food in the pantry at the family's pace, with nothing grown or bought. |
+| Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
+| Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
+| Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
+| Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
+| Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
+| Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
 <!-- /gen:chips -->
 
 The **Food** chip colors:
@@ -434,7 +434,7 @@ The **Food** chip colors:
 
 ### The bottom bar and the panels
 
-The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Each panel opens from the right (Build and Projects from the left) and only one is open at a time.
+The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Every panel opens at the right edge (the What to do now card stays at the left) and only one is open at a time.
 
 <!-- gen:drawers -->
 | Panel | Key | Bar group | What is in it | Pages |
@@ -448,14 +448,14 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 | Outside | O | People & world | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
 | Defense | D | Protect | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
 | Years | Y | Records | The family chronicle, season by season | Family, Eras & milestones, Album, Chronicle |
-| Board | N | Records | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What’s different, Radio, Log |
+| Board | N | Records | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What's different, Radio, Log |
 | Log | G | Records | The latest events on the place (the Board, Log page) | none |
 | Field Guide | I | no button | The player manual: searchable, generated from the game's own data | none |
 <!-- /gen:drawers -->
 
 ### Pages inside the panels
 
-A long panel shows one page at a time, chosen with the row of chips under its title.
+A long panel shows one page at a time, chosen with the row of chips under its title. A page with nothing in it yet has no chip, so a young game shows fewer chips than the lists below (Outside begins with The world and Security; Utilities has no Dome page until you build a dome).
 
 <!-- gen:drawer-pages -->
 **Family**
@@ -497,7 +497,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Defense**
 
 - Score: How hard the place is to take, and how early you would know
-- Staff & reputation: Guards, armed response, the road’s read of you, light discipline
+- Staff & reputation: Guards, armed response, the road's read of you, light discipline
 - Walls & towers: The property line, upgrades, wall tops, gates, towers, floodlights
 - Ground: Terrain, tunnels, digging, the way in, linked yards
 - Houses: Hardening and cover for each house
@@ -521,7 +521,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Board**
 
 - Status: The vitals, days with no resupply, the wave, threats, what waits on you
-- What’s different: Today’s true changes since the hit
+- What's different: Today's true changes since the hit
 - Radio: What you heard, whether it checked out, who can go and see
 - Log: The latest events on the place
 <!-- /gen:drawer-pages -->
@@ -801,11 +801,11 @@ A neighbor in a bad way may offer to sell. When a household next door has a burn
 ### How the family lives
 
 <!-- gen:lifestyles -->
-| Way of living | Starting money | What it means |
+| Way of living | Money to spend | What it means |
 | --- | --- | --- |
-| Weekend getaway | $450,000 | They keep the town house and both jobs and drive up Friday night to Sunday afternoon, on holidays and on vacations. The place stands empty the rest of the week. When the warning signs grow, they decide whether to move in for good. |
-| Full-time, with jobs | $800,000 | They sold the town house and live on the place. Both still work in town on weekdays. |
-| Financially independent | $1,400,000, plus $45,000 a year | No nine-to-five: they live on the place full time on savings and investment income. |
+| Weekend getaway | $400,000 to $750,000 | They keep the town house and both jobs and drive up Friday night to Sunday afternoon, on holidays and on vacations. The place stands empty the rest of the week. When the warning signs grow, they decide whether to move in for good. |
+| Full-time, with jobs | $450,000 to $1,100,000 | They sold the town house and live on the place. Both still work in town on weekdays. |
+| Financially independent | $1,000,000 to $2,000,000, plus investment income | No nine-to-five: they live on the place full time on savings and investment income. |
 <!-- /gen:lifestyles -->
 
 ### Their outlook (optional)
@@ -1123,7 +1123,7 @@ Prices are at the start of a game on Standard.
 | Gate intercom and camera | a weatherproof intercom with a camera on the gate post: you see and speak to whoever is at the gate before it opens (needs power) | $1,800 | Buy as much as the plans need. |
 | Caged gate motor | a sliding-gate motor inside a welded steel cage with anti-lift brackets, so it cannot be lifted off its rack (needs power to run; a manual release opens the gate by hand without it) | $3,500 | Buy as much as the plans need. |
 | Double gate (vehicle sally port) | a second gate and two steel side walls inside the first: the outer gate shuts behind a vehicle before the inner one opens, so it is never exposed to the road with a gate open | $16,000 | Buy as much as the plans need. |
-| Steel bollards | a row of steel posts set in concrete across the gate and the approach: a truck cannot run the wall or the gate at speed (it does nothing against a charge, and a man walks round it) | $4,500 | Buy as much as the plans need. |
+| Steel bollards | a row of steel posts set in concrete across the gate and the approach: a truck cannot run the wall or the gate at speed (it does nothing against a charge, and a man walks around it) | $4,500 | Buy as much as the plans need. |
 | Illumination flares | a box of six hand-launched flares: one turns a dark yard into a lit one for half a minute, for both sides | $90 | Buy as much as the plans need. |
 | Ring mount & machine gun | a pintle ring on a pedestal with a registered belt-fed 7.62 machine gun and a feed tray | $9,500 | One is enough. Never added by "everything": a weapon system; choose it on purpose. |
 | Remote turret head | a gyro-stabilized remote weapon station: gun cradle, servos, optics and a controller (needs power and cameras) | $26,000 | One is enough. Never added by "everything": a weapon system; choose it on purpose. |
@@ -1289,7 +1289,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
 | --- | --- | --- | --- | --- |
-| Fire pit | $2,035 | $3,035 | 2 work days | Evenings round a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out. |
+| Fire pit | $2,035 | $3,035 | 2 work days | Evenings around a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out. |
 | Play area | $6,925 | $10,325 | 7 work days | Somewhere for the children, and a little ease for the grown-ups watching: a fenced yard with swings, a slide and a sandbox, 30 × 30 ft. A second adds little. |
 | Porch | $8,775 | $12,375 | 8 work days | A roofed deck on the front of a house, 30 × 20 ft, with a rail, steps, a bench and a rocking chair: mornings and evenings out of the weather lift everyone. |
 
@@ -1794,7 +1794,7 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
-A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes round again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
+A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes around again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
 
 ### Habits and household stories
 
@@ -1826,7 +1826,7 @@ What happens, and what it needs:
 - **Frostbite** needs warming up fast, or fingertips are lost.
 - **A toothache** left past a week becomes an abscess. Antibiotics settle it for a while; pulling the tooth ends it (a dental kit, or pliers if you must).
 - **Dysentery** comes from bad water and a house without soap: days of cramps and fever, deadly to the little and the old if they dry out. Rehydration salts help, and it spreads.
-- **Flu** goes round a house in winter, and the weak get pneumonia.
+- **Flu** goes around a house in winter, and the weak get pneumonia.
 - **Childbirth** is safer with a medic and a birthing kit, and safest at a hospital. Plan for weeks of recovery afterward.
 
 Antibiotics are the scarce item once the pharmacy shuts. The **Spend antibiotics on** switch decides whether they go to every infection or only to serious cases (the very young, the old, deep infections), which is the default and saves them for when it counts. When flu or dysentery starts to go round, press **Keep the sick apart** to separate them from the rest of the house; a clinic bay does this best. While the county hospital and the banks still work, a very bad case (a deep infection, a broken hip, severe dysentery) goes there for $3,500 if you have the cash.
@@ -2121,17 +2121,17 @@ Storms come by region and season, quite apart from the big disaster.
 <!-- gen:storms -->
 | Storm | Usual season | Notice | Lasts | The warning you hear | What it does | Where it comes |
 | --- | --- | --- | --- | --- | --- | --- |
-| blizzard | Dec to Mar | 1 day | 2 to 4 days | Blizzard warning for the county: heavy snow and drifting starting tomorrow. | Heavy snow and wind. Roads shut, roofs load up, heat and firewood matter. | Mountain West, North Woods, Great Plains, Upper Midwest, New England, Rust Belt edge |
-| tornado | Apr to Jul | 1 day | strikes at once | Tornado watch for the county tomorrow afternoon. | A narrow path of ruin. A low or weak building may go. A hardened safe room is the answer. | Appalachia, Great Plains, Upper Midwest, Ozarks, Texas Hill Country, Rust Belt edge |
-| derecho | Apr to Jul | 1 day | strikes at once | Severe storm watch tomorrow: a line of damaging winds coming across the state. | A line of straight-line wind that takes trees, roofs and power. | North Woods, Great Plains, Upper Midwest, Ozarks, Rust Belt edge |
-| hail | May to Aug | none | strikes at once | Severe thunderstorm warning: large hail possible this afternoon. | Hail takes that season's crop and cracks glass and film. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| heat wave | Jun to Aug | 1 day | 3 to 5 days | Excessive heat warning starting tomorrow: highs over 100°F for days. | Days of heat. Elders and anyone without fans or cool shade suffer. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| flood | Mar to Jun | 1 day | 1 to 2 days | Flood watch: the creek is running high and more rain is coming. | The creek floods the bottom land. Build above it. | Mountain West, Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Rust Belt edge |
-| lightning fire | Jun to Sep | none | 1 day | Red flag warning: dry lightning tonight, and a fire was spotted on the ridge. | Lightning or a spark starts a grass or forest fire. Defensible space and a water source help. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Ozarks, Texas Hill Country |
-| ice storm | Dec to Mar | 1 day | 2 to 4 days | Ice storm warning tomorrow: freezing rain, half an inch of ice or more. Expect power outages. | Ice on lines and branches. The power is out for days. | Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| hurricane remnants | Aug to Oct | 2 days | 1 to 2 days | Flood watch: the remnants of the hurricane reach the mountains in two days, with a foot of rain on the ridges. | A foot of rain on the ridges. The creek floods, trees come down, the power is out a day or two. | Appalachia, New England, Rust Belt edge |
-| flash flood | Jul to Sep | none | strikes at once | Flash flood warning: a monsoon storm upstream. The washes are running. | A wash runs bank-full with no warning. A low structure may go and the drive is cut for the day. | Desert Southwest, Texas Hill Country |
-| windstorm | Oct to Feb | 1 day | 1 to 2 days | High wind warning tomorrow: gusts to 70 mph. Big trees will come down. | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
+| Blizzard | Dec to Mar | 1 day | 2 to 4 days | Blizzard warning for the county: heavy snow and drifting starting tomorrow. | Heavy snow and wind. Roads shut, roofs load up, heat and firewood matter. | Mountain West, North Woods, Great Plains, Upper Midwest, New England, Rust Belt edge |
+| Tornado | Apr to Jul | 1 day | strikes at once | Tornado watch for the county tomorrow afternoon. | A narrow path of ruin. A low or weak building may go. A hardened safe room is the answer. | Appalachia, Great Plains, Upper Midwest, Ozarks, Texas Hill Country, Rust Belt edge |
+| Derecho | Apr to Jul | 1 day | strikes at once | Severe storm watch tomorrow: a line of damaging winds coming across the state. | A line of straight-line wind that takes trees, roofs and power. | North Woods, Great Plains, Upper Midwest, Ozarks, Rust Belt edge |
+| Hail | May to Aug | none | strikes at once | Severe thunderstorm warning: large hail possible this afternoon. | Hail takes that season's crop and cracks glass and film. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| Heat wave | Jun to Aug | 1 day | 3 to 5 days | Excessive heat warning starting tomorrow: highs over 100°F for days. | Days of heat. Elders and anyone without fans or cool shade suffer. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| Flood | Mar to Jun | 1 day | 1 to 2 days | Flood watch: the creek is running high and more rain is coming. | The creek floods the bottom land. Build above it. | Mountain West, Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Rust Belt edge |
+| Lightning fire | Jun to Sep | none | 1 day | Red flag warning: dry lightning tonight, and a fire was spotted on the ridge. | Lightning or a spark starts a grass or forest fire. Defensible space and a water source help. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Ozarks, Texas Hill Country |
+| Ice storm | Dec to Mar | 1 day | 2 to 4 days | Ice storm warning tomorrow: freezing rain, half an inch of ice or more. Expect power outages. | Ice on lines and branches. The power is out for days. | Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| Hurricane remnants | Aug to Oct | 2 days | 1 to 2 days | Flood watch: the remnants of the hurricane reach the mountains in two days, with a foot of rain on the ridges. | A foot of rain on the ridges. The creek floods, trees come down, the power is out a day or two. | Appalachia, New England, Rust Belt edge |
+| Flash flood | Jul to Sep | none | strikes at once | Flash flood warning: a monsoon storm upstream. The washes are running. | A wash runs bank-full with no warning. A low structure may go and the drive is cut for the day. | Desert Southwest, Texas Hill Country |
+| Windstorm | Oct to Feb | 1 day | 1 to 2 days | High wind warning tomorrow: gusts to 70 mph. Big trees will come down. | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
 <!-- /gen:storms -->
 
 ### Ground hazards: where you build matters
@@ -2285,7 +2285,7 @@ The raid choices. Defending is a fight; the others try to end it first. A small 
 | Choice | What it does |
 | --- | --- |
 | Hide | Lights out, everyone underground or into the timber. They may never know you're here, or they may take what they find. |
-| Take cover and send for help | Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets round that this place gives way. |
+| Take cover and send for help | Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets around that this place gives way. |
 | Parley | Talk at the gate. A good negotiator can send them off with little. |
 | Warn off | Show the walls and the rifles. Opportunists turn around; some don't. |
 | Defend | Hold the line. Walls, fighters, the armory and allies on the radio decide it. |
@@ -2302,7 +2302,7 @@ A household decision more than a fight. The card warns when the food would not s
 | Take them in | They join the family: more hands, more mouths. |
 | A month's trial | They camp outside the wall for a month and work for their keep, fed from your supplies. You'll see what they're made of. |
 | Turn them away | The gate stays shut. |
-| Build them a place first | Not a couch in the hall: tell them to wait until there is a house of their own for them. Beds in a guest house, a cottage or Mom’s house end the wait; if the hit comes first, they come anyway. |
+| Build them a place first | Not a couch in the hall: tell them to wait until there is a house of their own for them. Beds in a guest house, a cottage or Mom's house end the wait; if the hit comes first, they come anyway. |
 
 ### A break-in at night
 
@@ -2334,10 +2334,10 @@ A crew sends a man forward to ask for something.
 
 | Choice | What it does |
 | --- | --- |
-| Let them pass | They ask only for the road. Open the gate and let them by: no cost, no fight; word gets round that you let a crew through. |
+| Let them pass | They ask only for the road. Open the gate and let them by: no cost, no fight; word gets around that you let a crew through. |
 | Bluff: we are ready | Tell the man under the flag how many guns are behind the wall. Your best talker and a hard-looking place make them back off; if he calls it, the crew is angrier. |
 | Shoot the envoy | A man under a white flag. It costs humanity, takes one off the crew and almost always enrages the rest; a few run. |
-| Pay what they ask | Hand the man under the white flag exactly what he asked for. Nobody is hurt; word gets round that this place pays. |
+| Pay what they ask | Hand the man under the white flag exactly what he asked for. Nobody is hurt; word gets around that this place pays. |
 
 ### Terms at a parley
 
@@ -2379,7 +2379,7 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A barn raising | Summer, if a neighbor is home; most often on plains and in the Midwest. | Send two people and a dish (2 canned), send lumber too (2 lumber, 2 canned, a plate of food back), wish them well, or stay home. A neighbor remembers it later. |
 | Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road. |
 | A swarm in the orchard | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
-| A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes round), or let her wander. A neighbor remembers it later. |
+| A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes around), or let her wander. A neighbor remembers it later. |
 | A thin cat in the barn | Any season, Standard only, while the place keeps fewer than four cats. | Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off. |
 | A pet that is suffering | Standard only, after five days of a dog or a cat (not old) badly sick or hurt. | Let it go (a vet's bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier). |
 | A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck. |
@@ -2554,7 +2554,7 @@ On Standard, the first time someone's health would reach zero from hunger, thirs
 
 ## Neighbors and trade
 
-Four to six named households live round the place. Open **Outside**, then **Neighbors**, and click a household to see what it has to spare, what it wants and what stands between you.
+Four to six named households live around the place. Open **Outside**, then **Neighbors**, and click a household to see what it has to spare, what it wants and what stands between you.
 
 ### Swap days
 
@@ -2690,7 +2690,7 @@ On Standard the insurer's check no longer arrives the morning after. A chain of 
 
 ## Flood: what to do before the water
 
-On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
+On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring around the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
 
 ## Ice storm and long blackout: what to do before
 

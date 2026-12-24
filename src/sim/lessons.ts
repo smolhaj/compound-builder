@@ -8,6 +8,7 @@
  */
 import type { GameState } from './state';
 import { runway, type RunwayId } from './runway';
+import { operational } from './operational';
 
 export interface Lesson {
   id: string;
@@ -37,7 +38,8 @@ const redRow = (id: RunwayId) => (prev: GameState, next: GameState): boolean => 
 export const LESSONS: readonly Lesson[] = [
   { id: 'food_short', title: 'The pantry is getting thin', line: 'The food on the shelf will not last the week at the family\'s appetite. Nobody is hungry yet; that is the time to act, not after.', fix: 'Open the Shop (M) and use Quick-buy, or check Supplies (S) for what is on order.', entry: 'pillars/Food', when: redRow('food') },
   { id: 'water_short', title: 'Water is running low', line: 'The tanks hold only a few days. People drink a gallon or more a day each, and thirst comes on faster than hunger.', fix: 'Dig or drill a well, add a cistern or buy water at the Shop. The Water page in Utilities shows what ran short.', entry: 'pillars/Water', when: redRow('water') },
-  { id: 'power_short', title: 'The power will not last', line: 'Batteries and fuel cover only a day or so at what the place draws. When it runs out the pumps, lights and freezer stop together.', fix: 'Add a source or a battery, or burn less. The Power page in Utilities shows the draw.', entry: 'pillars/Power', when: redRow('power') },
+  { id: 'power_short', title: 'The power will not last', line: 'Batteries and fuel cover only a day or so at what the place draws. When it runs out the pumps, lights and freezer stop together.', fix: 'Add a source or a battery, or burn less. The Power page in Utilities shows the draw.', entry: 'pillars/Power', // (UX 120: not while the Get operational Power row is ticked: a lesson that says the power will not last beside a tick and a neutral chip disagrees with the card)
+  when: (prev, next) => redRow('power')(prev, next) && !operational(next).find(o => o.id === 'power')?.done },
   { id: 'heat_short', title: 'The firewood will not see the winter out', line: 'Cold kills slowly and then quickly. Green wood burns poorly, so wood cut now is wood for next year.', fix: 'Buy a face cord or two at the Shop (Fuel & hire) and cut more while it is warm.', entry: 'pillars/Heat and firewood', when: redRow('heat') },
   { id: 'thirst', title: 'Someone is dry', line: 'A person who cannot get enough to drink loses strength by the hour, and hard work in the heat makes it worse.', fix: 'Get water to them first, then fix the supply. Rest in shade until they recover.', entry: 'staff-hiding/Radiation, thirst and cold', when: (p, n) => newly(p, n, x => (x.dry ?? 0) >= 2) },
   { id: 'cold', title: 'Someone is chilled through', line: 'Cold strain builds when a person sleeps or works out of the warmth. It is slow, and then it is not.', fix: 'Get them indoors by a fire and add firewood or a stove. A roof and walls matter more than a heater.', entry: 'staff-hiding/Radiation, thirst and cold', when: (p, n) => newly(p, n, x => (x.chill ?? 0) >= 20) },

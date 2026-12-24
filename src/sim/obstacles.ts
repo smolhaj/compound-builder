@@ -1,6 +1,6 @@
 /**
  * What a wall has to go round: the footprints of the surface buildings already staked or standing. The ring wall and the inner rings
- * (sim/fortress.ts, sim/rings.ts) bend round them (`avoidRects`, sim/ringShape.ts) instead of running through a house. Pure.
+ * (sim/fortress.ts, sim/rings.ts) bend around them (`avoidRects`, sim/ringShape.ts) instead of running through a house. Pure.
  */
 import { KIT, footprint } from '../game/buildkit/kit';
 import type { GameState } from './state';

@@ -1,4 +1,4 @@
-# GDS coverage table (every section, against origin/main, save v125)
+# GDS coverage table (every section, against origin/main, save v160, re-run 2026-12-23)
 
 Checked line by line against `COMPOUND_BUILDER_GDS.md` on 2026-12-02. This replaces the older row counts in `docs/GDS_AUDIT.md` (a v78 snapshot, kept for history). Paths are under `src/` unless they start with `docs/` or `scripts/`.
 
@@ -117,9 +117,10 @@ Status words: **built** (code and a test or a shot exist), **partial** (the core
 | 5.3 Meeting hall, clinic | built | `game/buildkit/civicBuildings.ts`, `sim/civic.ts` (save v126) |
 | 5.3 Stages homestead, compound, hamlet, walled village, small town | built | `sim/settlement.ts` |
 | 5.3 Districts (residential, fields, workshops, defense ring) | built | `sim/zoning.ts` (district zoning with HOA covenants, save v126), `sim/rings.ts`, `sim/roadPlan.ts` |
-| 5.3 Each stage raises visibility and threat attention | in progress | stage-based threat is on another branch; people count feeds `sim/opsec.ts` and raid size today |
+| 5.3 Each stage raises visibility and threat attention | built | `sim/stageAttention.ts` (save v128): exposure points, raid pressure and crew size by stage |
+| 5.3 Market | built | the Trade post is the market (owner decision 2026-12-23); `sim/market.ts` |
 | 5.4 Rules votes from the hamlet stage (rations, night watch, admitted) | built | `sim/rules.ts` (DECISIONS 2026-11-09) |
-| 5.4 Council, patriarch, factions, leaving | in progress | governance branch |
+| 5.4 Council, patriarch, factions, leaving | built | `sim/governance.ts`, `sim/rules.ts` (save v127); the vote stage stays at 15 living heads (owner decision 2026-12-23) |
 | 5.5 Neighbor memory, mutual aid, trade, militia | built | `sim/neighborLedger.ts`, `sim/pact.ts`, `sim/barterSeason.ts` |
 | 5.5 Absorbing neighbors | in progress | governance branch |
 | 5.6 Play styles Hermit / Clan / Ark / Haven | built | `sim/settlement.ts`, shown on the card |
@@ -144,7 +145,7 @@ Built and far exceeded: one region and parcel, a family, grid-down, gate arrival
 | Procedural art only | built | `engine/world/materials/normalMapGen.ts`; no asset files |
 | 8.1 Step 1, the engine port (every module in the table) | built | `src/engine/world/*`, `docs/PORTING.md` |
 | 8.1 Step 2, build kit with PBR materials, weathering, construction stages | built | `game/buildkit/*`, `game/atmosphere/aging.ts` |
-| 8.1 Damage states: scorch, breach, rubble | in progress | damage states are on another branch; breach and burn exist (`sim/doorBreach.ts`, `sim/structureDamage.ts`) |
+| 8.1 Damage states: scorch, breach, rubble | built | `RaidDamage` kinds collapse, rubble, scorch, pocks that persist until repaired (save v128, `sim/structureDamage.ts`), broken glass `game/props/brokenGlass.ts`, soot and ruin looks in `game/fx/ruinedWorld.ts` |
 | 8.1 Step 3, overlays | built | see section 6 |
 | Quality tiers, instancing, merging, LOD, 60 fps and 30 fps | built | `engine/perf/*`, `game/perfCensus.ts`, `scripts/perfBudget.json` |
 | QA screenshot harness | built | `scripts/shots.mjs`, `game/qaRender.ts` |
@@ -153,11 +154,11 @@ Built and far exceeded: one region and parcel, a family, grid-down, gate arrival
 | Question | Status | Evidence |
 |---|---|---|
 | 1 Parcel from a map or generated | built | seeded listings: `sim/lotListing.ts` |
-| 2 Family backstory and goals | built | occupations, reroll, lifestyle: `sim/family.ts`, `sim/startFunds.ts` (a separate "dreamer vs prepper" archetype is **deferred**, see DECISIONS 2026-12-02) |
+| 2 Family backstory and goals | built | occupations, reroll, lifestyle: `sim/family.ts`, `sim/startFunds.ts` (the Prepper or Dreamer outlook is built light, `sim/archetype.ts`, save v134) |
 | 3 Permadeath | built | `sim/difficulty.ts` |
 | 4 Kids age into skilled adults | built | `sim/lineage.ts` |
 | 5 End states beyond N years | built | `sim/eras.ts`, `sim/founded.ts`, `sim/report.ts` |
-| 6 Joiners betray or leave with supplies | built | `sim/insider.ts`, `sim/trial.ts`; leaving as a faction event is on the governance branch |
+| 6 Joiners betray or leave with supplies | built | `sim/insider.ts`, `sim/trial.ts`, `sim/governance.ts` (restless, then leaves with a share) |
 
 ## 10. v1 additions
 | Requirement | Status | Evidence |
@@ -166,7 +167,7 @@ Built and far exceeded: one region and parcel, a family, grid-down, gate arrival
 | 10.2 Buying water: hauler truck, bottled, trailer | built | `sim/water.ts` (`orderTanker`, `waterPrice`, jugs, IBC tote, trailer) |
 | 10.2 Storage tanks, cistern, tower, jugs | built | `sim/blueprints.ts`, `sim/water.ts` |
 | 10.2 Rainwater with filter; greywater; wastewater purification; contamination | built | `sim/water.ts`, `sim/shelves.ts`, `sim/radiation.ts` |
-| 10.3 Wild food by land, thinning game, licenses and poaching fines, traps, smoking, contamination | built | `sim/wildfood.ts`, `sim/wildlife.ts` |
+| 10.3 Wild food by land, thinning game, licenses (deer, elk, small game, fishing; big game without a tag risks the warden's fine like small game) and poaching fines, traps, smoking, contamination | built | `sim/wildfood.ts`, `sim/wildlife.ts` |
 | 10.4 Expiry and rotation, wear and service | built | `sim/shelf.ts`, `sim/parts.ts` |
 | 10.4 Livestock: goats, pigs, rabbits, cow, bees | built | `sim/herd.ts`, `sim/swine.ts`, `sim/livestockPlague.ts`, `sim/greenhouse.ts` |
 | 10.4 Vehicles: pickup, trailer, tractor | built | `sim/vehicles.ts` |
@@ -176,7 +177,7 @@ Built and far exceeded: one region and parcel, a family, grid-down, gate arrival
 | 10.5 Firewood, freezing, outhouse-to-well distance, dysentery | built | `sim/heating.ts`, `sim/cold.ts`, `sim/sanitation.ts` |
 | 10.5 Barter values, market day, mutual-aid pact, shared watch and harvest | built | `sim/barter.ts`, `sim/market.ts` (the crossroads market), `sim/pact.ts`, `sim/barterSeason.ts` |
 | 10.5 Scavenging trips with finds that run out | built | `sim/scavenge.ts` |
-| 10.5 Seed saving, forge, soap and candles, smokehouse, parts scarcer | built | `sim/crops.ts` (`seed_saved`), `sim/tradeChains.ts`, `sim/parts.ts` |
+| 10.5 Seed saving, forge, soap and candles, smokehouse (a good plus a kitchen chore), parts scarcer | built | `sim/crops.ts` (`seed_saved`), `sim/tradeChains.ts`, `sim/parts.ts` |
 | 10.6 Chronic meds, infections, surgery checks, childbirth, dental | built | `sim/medical.ts`, `sim/body.ts`, `sim/peopleDepth.ts` |
 | 10.6 Radio and rumors, scouting to confirm | built | `sim/radio.ts`, `sim/felt/radioKinds.ts`, `sim/scoutPlans.ts` |
 | 10.6 Weather threats: blizzard, flood, hail, tornado, drought | built | `sim/felt/kinds/*`, `sim/effects.ts` |
@@ -192,5 +193,8 @@ Built and far exceeded: one region and parcel, a family, grid-down, gate arrival
 ## Not in the GDS but built (listed so the spec can be updated)
 Domes and the arcology (`sim/dome/`, `docs/DOME_COMPOUND.md`), the neighbor ledger and production chains, peace-year projects, weekly asks, autopilot, land ladder, guards and insider threat. GDS section 8 mentions only environment; see DECISIONS 2026-12-02 (GDS coverage pass).
 
+## Built since v125 and not in the GDS (list so the spec can be updated)
+Governance (v127), settlement stage attention and damage states (v128), wood-gas unit (v132), Prepper or Dreamer outlook (v134), crew-size ceiling (v137), security and information depth (v138), armory depth (v140, v151, v153), skills depth (v146), wild food and water by biome (v147), terrain hazards and lot kinds (v148 to v150), neighbor and stranger chains (v152), toilet and trash plan, practice runs, family communication plan (v154 to v156), food and water depth (v157), kids, pets and elders (v158), aging and succession (v159), cats, a vet and letting a pet go (v160). Rows by DECISIONS date: `docs/DECISIONS_INDEX.md`.
+
 ## Counts
-Rows: about 120. Built: all but the rows marked in progress or deferred. In progress on other branches at the time of writing: stage-based threat, governance (council, factions, leaving, absorbing neighbors), damage states. Deferred: wood gasifier, run-level medical dependency, archetype backstory, a separate smokehouse building. Built by this pass: the sawmill.
+Rows: about 120. Built: every row. Deferred: run-level medical dependency, a separate smokehouse building (struck: the smokehouse is a good plus a chore), a standalone gasifier power source. Built by the 2026-12-23 pass: the stale 5.3, 5.4 and 8.1 rows and the market line.
