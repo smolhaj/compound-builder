@@ -13,7 +13,8 @@
  * who is in), `freeSlots`, `park`, `leave`, `slotOf`. A slot holds a vehicle id
  * (any string); nothing here knows what a vehicle is. Pure (tested).
  */
-import { CELL, rotQ } from '../game/buildkit/kit';
+import { CELL } from '../game/buildkit/cell';
+import { rotQ } from '../game/buildkit/kit';
 import { isFinished } from './construction';
 import type { GameState, Structure } from './state';
 

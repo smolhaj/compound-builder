@@ -4,4 +4,5 @@
  */
 import { KIT } from '../game/buildkit/kit';
 
-export const sentenceName = (kind: string): string => { const n = KIT[kind]?.name ?? kind.replace(/_/g, ' '); return n.charAt(0).toLowerCase() + n.slice(1); };
+/** A function declaration on purpose: it is hoisted, so `const label = sentenceName` in a module on the kit import cycle does not hit a TDZ error. */
+export function sentenceName(kind: string): string { const n = KIT[kind]?.name ?? kind.replace(/_/g, ' '); return n.charAt(0).toLowerCase() + n.slice(1); }
