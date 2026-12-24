@@ -27,7 +27,7 @@ export interface FarmCtx { parcel: ParcelTerrain; county: CountyRoad; home: Rect
 /** The farmland share (0-1) at (x, z) near the place, where the land's own cover is `forest`. */
 export function nearFarmland(c: FarmCtx, x: number, z: number, forest: number): number {
   const p = c.parcel, k = NEAR_FARM[p.regionId];
-  if (!k) return 0;
+  if (!k || p.lot) return 0;   // (a lot archetype's own relief runs on past its line: on its slopes the fields broke up into blotches)
   const out = Math.max(-x, x - PARCEL_SIZE, -z, z - PARCEL_SIZE, 0);
   if (out > FAR1) return 0;
   const inRect = (r: Rect, m: number) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;

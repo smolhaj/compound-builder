@@ -6,7 +6,7 @@ terrain shader's own farmland (section lines, center pivots, walled hay fields, 
 
 | Part | How | Where |
 |---|---|---|
-| Fields up to the line | The field mask comes up to the lot line and the far side of the county road, by region: all of it on the Plains, most of it in dairy country and New England, patches in the hills, none in the desert or the North Woods. Not on the place itself, the roads, the creek banks, farmyards, or land you have bought | `game/region/nearFarmland.ts` |
+| Fields up to the line | The field mask comes up to the lot line and the far side of the county road, by region: all of it on the Plains, most of it in dairy country and New England, patches in the hills, none in the desert or the North Woods. Not on the place itself, the roads, the creek banks, farmyards, land you have bought, or round a mountain-lot archetype (rough ground) | `game/region/nearFarmland.ts` |
 | Section lines on the roads | The survey grid's origin is the county road and the lot's corner (or its second road). The quarter the place is in is never a pivot, the one across the road always is, where the region irrigates | `surveyGrid`, `uQuarters` in `TerrainRenderer` |
 | Shelterbelts | `woods:belt` on the Plains also plants the far side of the county road, in runs | `ParcelTerrain._layWoods` |
 | Orchard | `woods:orchard`: rows on a 34 ft square along one side; orchard country only | `ParcelTerrain.orchard`, `planParcelTrees` |
