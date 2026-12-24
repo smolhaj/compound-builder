@@ -10,7 +10,7 @@ import { lotStatsOf } from '../../sim/lotListing';
 export interface CampSpot { x: number; z: number; rot: number }
 
 export function pickCamp(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z1: number }): CampSpot {
-  // the camp goes on open ground as if the lot were lightly wooded; the dense woods of the green regions are then cleared round it
+  // the camp goes on open ground as if the lot were lightly wooded; the dense woods of the green regions are then cleared around it
   p.sparseCover = true;
   try { const c = pickCampOn(p, h); p.campClear = [c.x, c.z]; return c; } finally { p.sparseCover = false; }
 }
@@ -30,7 +30,7 @@ function pickCampOn(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z
   const memo = new Map<number, { h: number; forest: number }>();
   const at = (x: number, z: number) => { const k = (x + 2048) * 8192 + (z + 2048); let v = memo.get(k); if (!v) { const n = p.natural(x, z); v = { h: n.h, forest: n.forest }; memo.set(k, v); } return v; };
   const whole = Number.isInteger(x0) && Number.isInteger(z0);
-  // a lot archetype keeps the camp on its best flat: open ground within a short walk of it first, then (the dense woods are cleared round the camp) any ground
+  // a lot archetype keeps the camp on its best flat: open ground within a short walk of it first, then (the dense woods are cleared around the camp) any ground
   // there, and only then open ground farther off. (A plateau's valley floor is under the wall: the open ground on the plateau top 25 u away is not the camp.)
   // (a lot that names its camp spot, the plateau, keeps to 6 u of it: the open ground beyond the wall's talus is on the wrong side of the rock)
   const NEAR = p.lot?.campAt ? 6 : 16;

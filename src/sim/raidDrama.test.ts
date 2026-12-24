@@ -40,7 +40,7 @@ describe('the death and the wake', () => {
     const fall = b.events.find(e => e.kind === 'beat' && e.role === 'fall');
     expect(fall && fall.kind === 'beat' && fall.unit).toBe(d.victim.unit);
     expect(b.events.some(e => e.kind === 'beat' && e.role === 'aim')).toBe(true);
-    // the wake: gathered round the fallen, the end of the scene after all of it
+    // the wake: gathered around the fallen, the end of the scene after all of it
     expect(b.events.some(e => e.kind === 'beat' && e.role === 'vigil' && e.unit === d.victim.unit)).toBe(true);
     expect(b.events.some(e => e.kind === 'lift' && e.unit === d.victim.unit)).toBe(true);
     const end = b.events.filter(e => e.kind === 'end');

@@ -979,7 +979,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
     chimneyTop = new THREE.Vector3(x, roofY + 0.15, z);
   }
 
-  // ── Scaffold: tube frame and plank walks round the walls ──
+  // ── Scaffold: tube frame and plank walks around the walls ──
   parts.layer = 'scaffold';
   const off = 0.07, tube = 0.008;
   const ring: Array<[number, number, number, number]> = [[-hw - off, -hd - off, hw + off, -hd - off], [hw + off, -hd - off, hw + off, hd + off], [-hw - off, -hd - off, -hw - off, hd + off]];

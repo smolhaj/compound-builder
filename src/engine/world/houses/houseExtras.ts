@@ -90,7 +90,7 @@ export interface Deck { boards: LBox[]; framing: LBox[]; rail: LBox[]; glass: LB
  * the plane z = 0, the deck runs along x (centered) and projects toward +z for
  * `depth`, its walking surface at `yFloor`. No posts to the ground: deep
  * joists bear back into the house, a fascia board hides their ends. The
- * guard (≈ 1 m) runs round the three open sides — frameless glass panels
+ * guard (≈ 1 m) runs around the three open sides — frameless glass panels
  * under a timber cap, or steel posts strung with horizontal cables.
  */
 export function timberDeck(width: number, depth: number, yFloor: number, rail: 'glass' | 'cable'): Deck {

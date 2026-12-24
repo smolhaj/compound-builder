@@ -87,7 +87,7 @@ export function pathsInWater(world: HomesteadWorld): Hit[] {
 export function pathsTooSteep(world: HomesteadWorld, max = 0.85): Hit[] {
   const out: Hit[] = [];
   for (const t of trailsOf(world)) {
-    if (!t.surface || stairWanted(t)) continue;   // (a trail with nothing drawn on it is not seen; a stair carries a steep one)
+    if (!t.surface || stairWanted(t) || (!t.laid && t.worn === 'desire')) continue;   // (a faint desire line is not drawn up a face this steep: `trailWear`) // (a trail with nothing drawn on it is not seen; a stair carries a steep one)
     let worst = 0, at: Pt = [0, 0], prev: [number, number, number] | null = null;
     for (const [x, z, s] of samples(t.pts, 0.25)) {
       const y = world.groundAt(x, z);

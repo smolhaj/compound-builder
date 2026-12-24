@@ -302,7 +302,7 @@ export const Furniture = {
     legs(add, w, d, lift + 0.06 * M, 0.03 * M, 'iron');
     add('iron', box(w, h, d, 0, lift + 0.06 * M, 0));
     add('iron', box(w + 0.04 * M, 0.04 * M, d + 0.04 * M, 0, lift + 0.06 * M + h, 0));
-    // the door: an iron frame round a window onto the fire (the fire's glow flickers, atmosphere/hearth.ts)
+    // the door: an iron frame around a window onto the fire (the fire's glow flickers, atmosphere/hearth.ts)
     const dw = w * 0.62, dh = h * 0.5, dy = lift + 0.15 * M, dz = d / 2 + 0.01 * M;
     add('iron', box(dw, dh * 0.25, 0.02 * M, 0, dy, dz));
     add('iron', box(dw, dh * 0.25, 0.02 * M, 0, dy + dh * 0.75, dz));

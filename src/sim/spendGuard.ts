@@ -92,10 +92,12 @@ export interface FoodNudge { days: number; cost: number; /** The order that gets
 /** Low on put-by food with the cash to fix it (a month of staples leaves the living reserve intact); null otherwise. */
 export function foodNudge(s: GameState, below = FOOD_NUDGE_DAYS): FoodNudge | null {
   if (!s.people.length) return null;
-  const days = daysOfFood(s);
-  if (days >= below) return null;
   const perDay = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
   if (perDay <= 0) return null;
+  // staples already ordered and on the truck count (play 121: the card kept offering the same order for days, and a second tap bought a second month)
+  const inTransit = s.orders.filter(o => o.status === 'ordered').reduce((a, o) => a + o.lines.reduce((b, l) => b + (l.material === 'staples' ? l.qty : 0), 0), 0) * KCAL.staples / perDay;
+  const days = daysOfFood(s) + inTransit;
+  if (days >= below) return null;
   const qty = Math.max(1, Math.ceil((FOOD_NUDGE_TARGET_DAYS - Math.max(0, days)) * perDay / KCAL.staples));
   const cost = orderCost([{ material: 'staples', qty }], prices(s));
   return spendCheck(s.money, cost).below ? null : { days, cost, lines: [{ material: 'staples', qty }] };

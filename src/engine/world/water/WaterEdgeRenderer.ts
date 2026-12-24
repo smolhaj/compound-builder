@@ -195,6 +195,16 @@ export function willowGeometry(seed: number): THREE.BufferGeometry {
     for (let i = 0; i < dpos.count; i++) { const x = dpos.getX(i), z = dpos.getZ(i), l = Math.hypot(x, z) || 1, nx = x / l * 0.5, nz = z / l * 0.5, nl = Math.hypot(nx, 0.85, nz); dn[i * 3] = nx / nl; dn[i * 3 + 1] = 0.85 / nl; dn[i * 3 + 2] = nz / nl; }
     domeG.setAttribute('normal', new THREE.BufferAttribute(dn, 3)); }
   parts.push(domeG);
+  // gfx118: an inner frond curtain (open cone from the dome rim down to the hem line, inside the streamers) so the gaps between ribbons show leaf, not the dark underside of the dome
+  { const cp: THREE.Vector2[] = [new THREE.Vector2(0.4, 0.78), new THREE.Vector2(0.34, 0.6), new THREE.Vector2(0.28, WILLOW_HEM + 0.1)];
+    const cone = new THREE.LatheGeometry(cp, 12);
+    const cpos = cone.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < cpos.count; i++) { const x = cpos.getX(i), z = cpos.getZ(i); const k = 1 + 0.25 * (vnoise(x * 6 + 9, z * 6) - 0.5); cpos.setXYZ(i, x * k, cpos.getY(i), z * k); }
+    const cg = colorize(cone, (x, y, z) => [0.52 + 0.3 * y + 0.12 * vnoise(x * 12, z * 12), 1, 1]);
+    const gpos = cg.attributes.position as THREE.BufferAttribute, cn = new Float32Array(gpos.count * 3);
+    for (let i = 0; i < gpos.count; i++) { const x = gpos.getX(i), z = gpos.getZ(i), l = Math.hypot(x, z) || 1, nx = x / l * 0.6, nz = z / l * 0.6, nl = Math.hypot(nx, 0.6, nz); cn[i * 3] = nx / nl; cn[i * 3 + 1] = 0.6 / nl; cn[i * 3 + 2] = nz / nl; }
+    cg.setAttribute('normal', new THREE.BufferAttribute(cn, 3));
+    parts.push(cg); }
   // Hanging streamers: narrow tapering ribbons from the dome down, ragged hem
   const N = 56;
   const pos: number[] = [];
@@ -488,7 +498,7 @@ export class WaterEdgeRenderer {
       willows.push({ x, y: ground(x, z) - 0.02, z, s: h * (1.05 + 0.15 * r()), sy: h, rot: r() * Math.PI * 2, color: WILLOW_TINT[season] ?? WILLOW_TINT.summer });
       site.reserveTree?.(x, z, 1.3);
     }
-    // Mid-stream boulders from the flow field (white water already foams round them)
+    // Mid-stream boulders from the flow field (white water already foams around them)
     for (const rk of o.rocks) {
       if (!free(rk.x, rk.z, rk.r * 0.6)) continue;
       const g = 0.38 + 0.2 * r();

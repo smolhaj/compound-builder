@@ -16,7 +16,7 @@
  *              a day ahead, then a low structure (cellar, garden, field,
  *              outhouse, hand well) is damaged.
  *  Lightning fire  dry country in a dry summer: a red-flag warning, then a
- *              damage roll on an outbuilding unless the timber round the
+ *              damage roll on an outbuilding unless the timber around the
  *              place has been cleared (20+ trees felled).
  *  Ice storm   Appalachia, the Plains, the north, the Northwest, Dec–Feb:
  *              2–4 days of glaze. Roads shut, the power is out, limbs and
@@ -259,7 +259,7 @@ function hit(s: GameState, e: WeatherEvent, r: () => number, out: string[]): voi
       if (low.length && r() < 0.6) damage(s, pick(r, low), 0.5, 'The creek came up over the bottom.', out);
     }
     if (e.kind === 'ice_storm') { cracksGlass(s, r, 0.3, 'The ice', out); out.push(...iceStormHit(s, e.at, 'storm')); }
-    // trees down: on a building if the timber stands close (the ground cleared round the place spares it)
+    // trees down: on a building if the timber stands close (the ground cleared around the place spares it)
     const cleared = s.forestry.cleared.length >= 20;
     const struck = fin.filter(st => !st.kind.startsWith('bunker_') && !['garden', 'field', 'root_cellar', 'well_hand'].includes(st.kind));
     if (!cleared && struck.length && r() < 0.3 * Math.min(1.5, s.site.timber) * (e.kind === 'ice_storm' ? iceTreeK(s, e.at) : 1)) damage(s, pick(r, struck), 0.4, 'A tree came down across a roof.', out);

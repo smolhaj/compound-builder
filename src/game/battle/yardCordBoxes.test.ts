@@ -16,7 +16,7 @@ describe('yardCordBoxes: the camp yard cords as camera keep-outs', () => {
 });
 
 describe('yardPoleBoxes: the string-light poles as camera keep-outs', () => {
-  it('one box per pole, round the pole in the camp frame, as tall as the pole', () => {
+  it('one box per pole, around the pole in the camp frame, as tall as the pole', () => {
     for (const rot of [0, 1.1, 3]) {
       const camp = { x: 12, z: -8, rot }, boxes = yardPoleBoxes(camp, YARD.poles, YARD_LIGHT_H);
       expect(boxes.length).toBe(YARD.poles.length);

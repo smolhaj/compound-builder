@@ -1,11 +1,11 @@
 /**
  * What a big dome's floor is dressed with between the buildings (pure; drawn by DomeInterior.ts): a gravel path from each airlock in toward a central plaza,
- * benches along the paths, a supply crate stack and a sign at each door, planters round the plaza and lamp posts at the plaza. Everything keeps clear of
+ * benches along the paths, a supply crate stack and a sign at each door, planters around the plaza and lamp posts at the plaza. Everything keeps clear of
  * the buildings, the plant machinery, the airlock lanes and the shell (`Obstacle` boxes in the dome's local frame: x = rho sin a, z = rho cos a, a from +z).
  * SCALE v2: a person is 0.28 tall, a path 0.3 wide (2 m), a bench seat 0.075 high.
  */
 /** An axis-aligned box in the dome's local frame: center and half sizes (a round thing is a square of its radius). */
-export interface Obstacle { x: number; z: number; hx: number; hz: number; /** A lived-in house: its lit windows throw a pool of light round it at night. */ home?: boolean; /** The height of its floor above the ground (the porch deck): its light pool lies there. */ y?: number }
+export interface Obstacle { x: number; z: number; hx: number; hz: number; /** A lived-in house: its lit windows throw a pool of light around it at night. */ home?: boolean; /** The height of its floor above the ground (the porch deck): its light pool lies there. */ y?: number }
 export interface PathSeg { x: number; z: number; rot: number; len: number; /** Width: a footpath is PATH_W, the vehicle lane LANE_W. */ w?: number }
 export interface Prop { x: number; z: number; rot: number }
 export interface InteriorPlan {
@@ -13,7 +13,7 @@ export interface InteriorPlan {
   control?: ControlBlockPlan;
   segs: PathSeg[]; benches: Prop[]; crates: Prop[]; planters: Prop[]; signs: Prop[]; lamps: Array<{ x: number; z: number }>;
   plaza: { x: number; z: number; r: number } | null;
-  /** Pools of window light round the houses (center, radius). */
+  /** Pools of window light around the houses (center, radius). */
   glows: Array<{ x: number; z: number; r: number; y?: number; /** 'grow': the hydroponic bay's purple-white grow light (tinted pool). */ tint?: 'grow' }>;
   /** The arcology's in-dome hydroponic bay (domeHydroPlan.ts), when the floor has room for one. */
   hydro?: HydroPlan;
@@ -36,7 +36,7 @@ export function interiorPlan(tier: string, r: number, angles: readonly number[],
   if (tier !== 'glass' && tier !== 'arcology' && tier !== 'geodesic') return out;
   const nearLane = (x: number, z: number): boolean => vehicles.some(a => { const al = x * Math.sin(a) + z * Math.cos(a), ac = Math.abs(x * Math.cos(a) - z * Math.sin(a)); return al > r * 0.4 && ac < LANE_W / 2 + 0.45; });
   const free = (x: number, z: number, pad: number, inner = 0.9): boolean => Math.hypot(x, z) < r * inner && !nearLane(x, z) && !obstacles.some(o => Math.abs(x - o.x) < o.hx + pad && Math.abs(z - o.z) < o.hz + pad);
-  // a lit house throws its light on the lawn round it: the pool is centered a little toward the middle of the dome, so the lit part lies where the ground shows
+  // a lit house throws its light on the lawn around it: the pool is centered a little toward the middle of the dome, so the lit part lies where the ground shows
   // (centered on the house it hides under the floor; lying at porch height it washes the deck to white)
   for (const o of obstacles) if (o.home) { const m = Math.max(o.hx, o.hz), d = Math.hypot(o.x, o.z) || 1, off = Math.min(d, m + 0.4); out.glows.push({ x: o.x - o.x / d * off, z: o.z - o.z / d * off, r: m * 1.5 + 0.35 }); }
   // a lamp post by every lived-in house (on the side toward the middle of the dome, where its yard and porch usually lie)
@@ -81,7 +81,7 @@ export function interiorPlan(tier: string, r: number, angles: readonly number[],
       (kind === 'crate' ? out.crates : out.signs).push({ x, z, rot: Math.atan2(sx, sz) + hash(seed + ai) * 0.3 });
     }
   });
-  // a ring path round the middle of the dome, in pieces; the pieces a building or a spoke already covers are left out
+  // a ring path around the middle of the dome, in pieces; the pieces a building or a spoke already covers are left out
   { const rr = r * 0.6, n = Math.floor(2 * Math.PI * rr / STEP);
     for (let i = 0; i < n; i++) {
       const a = (i + 0.5) * 2 * Math.PI / n, x = Math.sin(a) * rr, z = Math.cos(a) * rr, d = 2 * Math.PI / n * rr + 0.02;

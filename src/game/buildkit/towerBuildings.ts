@@ -125,7 +125,7 @@ function woodTower(_def: KitPieceDef, seed = 1): THREE.Group {
   for (const [w, d, x, z] of [[half * 2, 0.02, 0, -half + 0.01], [0.02, half * 2, -half + 0.01, 0], [0.02, half * 2, half - 0.01, 0], [half * 2, 0.02, 0, half - 0.01]] as const) p.add('wood_mid', box(w, 0.02, d, x, deck + 0.026 + cabH - 0.02, z), 'rafters');
   p.add('metal_roof', new THREE.ConeGeometry(half * 1.55, 0.17, 4).rotateY(Math.PI / 4).translate(0, deck + 0.026 + cabH + 0.085, 0), 'roof');
   p.add('wood_dark', cyl(0.006, 0.07, 0, deck + 0.026 + cabH + 0.17, 0, 5), 'roof');
-  // ladder up the +z face to a trapdoor, a rail round the foot of the cab, a lantern
+  // ladder up the +z face to a trapdoor, a rail around the foot of the cab, a lantern
   ladder(p, 0, wAt(0) + 0.035, deck + 0.02);
   p.add('wood_mid', box(0.18, 0.012, 0.18, 0, deck + 0.026, half - 0.12), 'openings');
   p.add('iron', cyl(0.012, 0.03, half - 0.03, deck + 0.026 + cabH - 0.05, half - 0.03, 6), 'openings');
@@ -175,7 +175,7 @@ function shaftMarks(p: Parts, tier: ConcreteOpts['tier'], shaft: number): void {
     // a battered skirt widening toward the ground, hazard stripes, two olive ammunition lockers
     const r = (ap: number) => ap / Math.cos(Math.PI / 4);
     p.add('concrete', new THREE.CylinderGeometry(r(shaft + 0.01), r(0.29), 0.42, 4).rotateY(Math.PI / 4).translate(0, 0.21, 0), 'frame');
-    // stripes: alternating yellow and iron bars round the shaft above the skirt
+    // stripes: alternating yellow and iron bars around the shaft above the skirt
     for (let k = 0; k < 6; k++) { const m = k % 2 ? 'iron' : 'paint_yellow'; for (const f of [0, 1, 2, 3]) p.add(m, box(0.05, 0.05, 0.012, 0, 0, 0).translate(-0.125 + k * 0.05, 0.5, shaft + 0.008).rotateY(f * Math.PI / 2), L); }
     for (const sx of [-1, 1]) p.add('paint_green', box(0.07, 0.09, 0.14, sx * (shaft + 0.04), 0.52, -0.02), L);
   } else {
@@ -311,7 +311,7 @@ function octagonTower(_def: KitPieceDef, seed = 1): THREE.Group {
     pos.needsUpdate = true; g.computeVertexNormals();
     p.add('wood_dark', g, 'frame');
   }
-  // three levels of girts round every face, and a pair of braces on the four faces that sit on the axes
+  // three levels of girts around every face, and a pair of braces on the four faces that sit on the axes
   for (const y of [0.3, 0.57, 0.84]) for (let k = 0; k < n; k++) {
     const ap = apAt(y), w = 2 * ap * Math.tan(Math.PI / n);
     p.add('wood_mid', faceBox(n, k, ap, w, 0.022, 0.022, y), 'frame');
@@ -356,7 +356,7 @@ function hexTower(_def: KitPieceDef, seed = 1): THREE.Group {
   for (const y of [0.45, 0.8]) if (y < fy - 0.1) for (const k of [1, 2, 4, 5]) p.add('iron', faceBox(n, k, ap + 0.001, 0.03, 0.09, 0.004, y), 'frame');
   // the corbelled slab the cab stands on
   p.add('concrete', prism(n, cabAp + 0.03, 0.03, fy - 0.03), 'deck');
-  // plate walls round the cab with a band of slit glazing, a post at every corner, a slab roof with a parapet
+  // plate walls around the cab with a band of slit glazing, a post at every corner, a slab roof with a parapet
   const w = 2 * cabAp * Math.tan(Math.PI / n);
   for (let k = 0; k < n; k++) {
     const a = (k + 0.5) * Math.PI * 2 / n, r = cabAp / Math.cos(Math.PI / n);

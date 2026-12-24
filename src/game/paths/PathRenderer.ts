@@ -135,6 +135,36 @@ export function trailStairs(t: Trail, seed: number, ground: Ground, wallStair?: 
   return out;
 }
 
+/**
+ * Bare-earth lead-ins (OLD 124): where a stair flight starts and ends on open grass the treads sat straight on turf. One trodden patch just
+ * outside each end of every drawn run seats it (the world's `wallStair` runs are drawn with the wall and get none).
+ */
+export function stairLeadIns(t: Trail, ground: Ground, wallStair?: (x: number, z: number) => boolean): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  if (!stairWanted(t)) return out;
+  for (const r of stairRuns(t.pts, ground)) {
+    if (wallStair && t.pts.slice(r.a, r.b + 1).some(p => wallStair(p[0], p[1]))) continue;
+    const ends: Array<[number, number]> = [[r.a, r.a + 1], [r.b, r.b - 1]];
+    for (const [i, j] of ends) {
+      const p = t.pts[i], q = t.pts[Math.min(t.pts.length - 1, Math.max(0, j))], d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
+      out.push([p[0] + (p[0] - q[0]) / d * 0.16, p[1] + (p[1] - q[1]) / d * 0.16]);
+    }
+  }
+  return out;
+}
+
+/** Per-point wear of a worn track. A faint desire line (nothing laid, no bare track yet) is not drawn up a face steeper than `DESIRE_MAX_GRADE`: people do not tread a line there (OLD 124). */
+export const DESIRE_MAX_GRADE = 0.85;
+export function trailWear(t: Trail, ground: Ground): number[] {
+  if (t.laid || t.worn !== 'desire') return t.pts.map(() => t.wear);
+  return t.pts.map((p, k) => {
+    const q = t.pts[k + 1] ?? t.pts[k - 1];
+    if (!q) return t.wear;
+    const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    return d > 0.05 && Math.abs(ground(p[0], p[1]) - ground(q[0], q[1])) / d > DESIRE_MAX_GRADE ? 0 : t.wear;
+  });
+}
+
 export class PathRenderer {
   readonly group = new THREE.Group();
   private readonly _mats = new Map<string, THREE.Material>();
@@ -181,12 +211,17 @@ export class PathRenderer {
     const colors = { grass: new THREE.Color(look.grass), soil: new THREE.Color(look.soil) };
     const bySurface = new Map<PathSurface, THREE.BufferGeometry[]>();
     const push = (s: PathSurface, g: THREE.BufferGeometry | null) => { if (g) (bySurface.get(s) ?? bySurface.set(s, []).get(s)!).push(g); };
+    const patch: THREE.BufferGeometry[] = [];
     const planks: THREE.BufferGeometry[] = [], stones: THREE.BufferGeometry[] = [], stairs: THREE.BufferGeometry[] = [];
     net.trails.forEach((t, i) => {
       const seed = 17 + i * 31;
       stairs.push(...trailStairs(t, seed, ground, wallStair));
+      for (const [x, z] of stairLeadIns(t, ground, wallStair)) {
+        const c = colors.grass.clone().lerp(colors.soil, 0.9);
+        patch.push(patchGeometry(x, z, 0.24, ground, 0.01, [c.r, c.g, c.b], hashId(`${t.id}${x.toFixed(1)}`), 0.85, h2(x, z) * 3));
+      }
       // a worn track shows where nothing is laid
-      if (!t.laid) for (const g of wornRibbons(t.pts, t.pts.map(() => t.wear), ground, colors, seed)) push('dirt', g);
+      if (!t.laid) for (const g of wornRibbons(t.pts, trailWear(t, ground), ground, colors, seed)) push('dirt', g);
       else if (t.laid === 'gravel') push('gravel', laidRibbon(t.pts, ground, PATH_WIDTH.gravel, 0.016, [0.8, 0.78, 0.74]));
       else if (t.laid === 'paved') push('paved', laidRibbon(t.pts, ground, PATH_WIDTH.paved, 0.02, [0.68, 0.68, 0.66]));
       else if (t.laid === 'boards') {
@@ -196,7 +231,6 @@ export class PathRenderer {
       } else if (t.laid === 'stones') stones.push(...stoneGeometry(t.pts, ground, seed));
     });
     // the bare patch at each door where the ground is trodden
-    const patch: THREE.BufferGeometry[] = [];
     const seen = new Set<string>();
     for (const e of net.edges) {
       if (!e.trails.length) continue;

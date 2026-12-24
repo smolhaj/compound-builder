@@ -250,13 +250,13 @@ The **Food** chip colors:
 
 ### The bottom bar and the panels
 
-The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Each panel opens from the right (Build and Projects from the left) and only one is open at a time.
+The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Every panel opens at the right edge (the What to do now card stays at the left) and only one is open at a time.
 
 {{gen:drawers}}
 
 ### Pages inside the panels
 
-A long panel shows one page at a time, chosen with the row of chips under its title.
+A long panel shows one page at a time, chosen with the row of chips under its title. A page with nothing in it yet has no chip, so a young game shows fewer chips than the lists below (Outside begins with The world and Security; Utilities has no Dome page until you build a dome).
 
 {{gen:drawer-pages}}
 
@@ -539,7 +539,7 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
-A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes round again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
+A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes around again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
 
 ### Habits and household stories
 
@@ -571,7 +571,7 @@ What happens, and what it needs:
 - **Frostbite** needs warming up fast, or fingertips are lost.
 - **A toothache** left past a week becomes an abscess. Antibiotics settle it for a while; pulling the tooth ends it (a dental kit, or pliers if you must).
 - **Dysentery** comes from bad water and a house without soap: days of cramps and fever, deadly to the little and the old if they dry out. Rehydration salts help, and it spreads.
-- **Flu** goes round a house in winter, and the weak get pneumonia.
+- **Flu** goes around a house in winter, and the weak get pneumonia.
 - **Childbirth** is safer with a medic and a birthing kit, and safest at a hospital. Plan for weeks of recovery afterward.
 
 Antibiotics are the scarce item once the pharmacy shuts. The **Spend antibiotics on** switch decides whether they go to every infection or only to serious cases (the very young, the old, deep infections), which is the default and saves them for when it counts. When flu or dysentery starts to go round, press **Keep the sick apart** to separate them from the rest of the house; a clinic bay does this best. While the county hospital and the banks still work, a very bad case (a deep infection, a broken hip, severe dysentery) goes there for $3,500 if you have the cash.
@@ -855,7 +855,7 @@ On Standard, the first time someone's health would reach zero from hunger, thirs
   },
   {
     id: 'neighbors-trade', title: 'Neighbors and trade', about: 'Swap days, favors and debts, seasonal prices, relief and word of mouth',
-    md: `Four to six named households live round the place. Open **Outside**, then **Neighbors**, and click a household to see what it has to spare, what it wants and what stands between you.
+    md: `Four to six named households live around the place. Open **Outside**, then **Neighbors**, and click a household to see what it has to spare, what it wants and what stands between you.
 
 ### Swap days
 
@@ -943,7 +943,7 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
   },
   {
     id: 'flood_warning', title: 'Flood: what to do before the water', about: 'Sandbags, the herd and where the family sleeps (Standard)',
-    md: `On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.`,
+    md: `On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring around the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.`,
   },
   {
     id: 'ice_storm_prep', title: 'Ice storm and long blackout: what to do before', about: 'Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)',

@@ -12,7 +12,7 @@ export type WaterLoop = 'none' | 'grey' | 'recycle';
 export const WATER_LOOPS: readonly WaterLoop[] = ['none', 'grey', 'recycle'];
 export const LOOP_NAME: Record<WaterLoop, string> = { none: 'No loop', grey: 'Graywater loop', recycle: 'Full recycle loop' };
 
-/** Share of the household water of the people living under the shell that goes round again. */
+/** Share of the household water of the people living under the shell that goes around again. */
 export const REUSE: Record<WaterLoop, number> = { none: 0, grey: 0.35, recycle: 0.8 };
 /** Share of the rain on the footprint that reaches the cistern: glazing sheds it cleanly; a sod roof keeps most. Unfiltered loses a third to the first flush and debris. */
 export const CATCH_EFF: Record<DomeTier, number> = { earthen: 0.25, geodesic: 0.8, glass: 0.85, arcology: 0.85 };
