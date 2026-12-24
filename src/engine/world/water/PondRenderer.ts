@@ -47,7 +47,7 @@ export class PondRenderer {
       depthGLSL: /* glsl */`
         float pdD = v_aPondD;
         wDepth = smoothstep(0.0, 0.5, pdD);
-        wEdge = 1.0 - smoothstep(0.0, 0.06, pdD);`,
+        wEdge = 0.25 * (1.0 - smoothstep(0.0, 0.03, pdD));`,
     });
     const m = new THREE.Mesh(g, mat);
     m.name = 'farm_pond'; m.userData = { type: 'farm_pond', noSSAO: true };
