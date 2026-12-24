@@ -47,7 +47,7 @@ export const WATER_GLOBALS = {
   uLampPos:  { value: Array.from({ length: MAX_WATER_LAMPS }, () => new THREE.Vector3(0, -1e4, 0)) },
   uLampN:    { value: 0 },
   uLampCol:  { value: new THREE.Color(1.0, 0.72, 0.42) },
-  /** Wet pier piles (x, z, 0) and their bounding circle (cx, cz, r): small ripple rings round each, and the shallows round them deepen (a pier reads as long). */
+  /** Wet pier piles (x, z, 0) and their bounding circle (cx, cz, r): small ripple rings around each, and the shallows around them deepen (a pier reads as long). */
   uWPile:    { value: Array.from({ length: MAX_WATER_PILES }, () => new THREE.Vector3(0, 0, 0)) },
   uWPileN:   { value: 0 },
   uWPileB:   { value: new THREE.Vector3(0, 0, 0) },
@@ -202,7 +202,7 @@ function colorGLSL(o: WaterPatchOptions): string {
 #endif
   // the bed shows only in the first meter or so, then the water goes opaque
   float wSee = uWClarity * pow(smoothstep(0.45, 1.0, wShelf), 2.5) * (1.0 - 0.6 * wRiver * smoothstep(0.1, 0.4, wSpeed));
-  // round a pier's wet piles the shallows deepen: less bed showing and a darker, bluer body, so the water's edge reads against the sand and the pier reads long
+  // around a pier's wet piles the shallows deepen: less bed showing and a darker, bluer body, so the water's edge reads against the sand and the pier reads long
   float wPierK = 0.0;
   if (uWPileN > 0) { vec2 pd = wp - uWPileB.xy; wPierK = 1.0 - smoothstep(uWPileB.z, uWPileB.z + 7.0, length(pd)); }
   wSee *= 1.0 - 0.8 * wPierK;
@@ -222,7 +222,7 @@ function colorGLSL(o: WaterPatchOptions): string {
     // the swash behind it: a faint soft line a little out, drawn in and out with the lap
     float swash = smoothstep(0.34, 0.5, wEdge) * (1.0 - smoothstep(0.5, 0.66, wEdge)) * lap;
     wFoam = max(wFoam, swash * 0.1);
-    // a small ripple ring round each wet pile, widening and fading
+    // a small ripple ring around each wet pile, widening and fading
     if (uWPileN > 0 && wCamD < 80.0) {
       vec2 pc = wp - uWPileB.xy;
       if (dot(pc, pc) < (uWPileB.z + 0.5) * (uWPileB.z + 0.5)) {

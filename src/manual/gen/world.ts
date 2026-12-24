@@ -2,7 +2,8 @@ import { DIFFICULTY } from '../../sim/difficulty';
 import { difficultySummary } from '../../sim/difficulty';
 import { DIFFS, DIFF_MORE, MODES, PEACE } from '../../sim/startModes';
 import { REGIONS } from '../../sim/regions';
-import { LIFESTYLE } from '../../sim/site';
+import { LIFESTYLE, type Lifestyle } from '../../sim/site';
+import { FUNDS_RANGE } from '../../sim/startFunds';
 import { RICH_START, RICH_STARTS } from '../../sim/richStart';
 import { LOT_BLURB, LOT_KINDS, LOT_NAME } from '../../sim/lots';
 import { REGION_LOTS } from '../../sim/lotListing';
@@ -26,7 +27,8 @@ export function regions(): string {
   return table(['Region', 'Where', 'Hardiness zone', 'July high', 'January low', 'Land per acre', 'Look'], Object.values(REGIONS).map(r => [r.name, r.where, r.zone, `${r.julyHighF}°F`, `${r.janLowF}°F`, usd(r.perAcre), r.blurb]));
 }
 export function lifestyles(): string {
-  return table(['Way of living', 'Starting money', 'What it means'], Object.values(LIFESTYLE).map(l => [l.name, usd(l.budget) + (l.passive ? `, plus ${usd(l.passive)} a year` : ''), l.blurb]));
+  // the same ranges the New Game screen prints ("$450k to $1.1M to spend"): the family's jobs, ages and luck place it inside the range
+  return table(['Way of living', 'Money to spend', 'What it means'], (Object.entries(LIFESTYLE) as [Lifestyle, (typeof LIFESTYLE)[Lifestyle]][]).map(([id, l]) => [l.name, `${usd(FUNDS_RANGE[id][0])} to ${usd(FUNDS_RANGE[id][1])}${l.passive ? ', plus investment income' : ''}`, l.blurb]));
 }
 export function richStarts(): string {
   return table(['Start', 'Budget', 'What it means'], RICH_STARTS.map(k => [RICH_START[k].name, usd(RICH_START[k].budget), RICH_START[k].blurb]));

@@ -24,7 +24,7 @@ describe('traceLoops', () => {
     const per = loops[0].reduce((a, p, k) => a + Math.hypot(loops[0][(k + 1) % 4][0] - p[0], loops[0][(k + 1) % 4][1] - p[1]), 0);
     expect(per).toBeCloseTo(60);
   });
-  it('follows an L-shaped holding round the notch', () => {
+  it('follows an L-shaped holding around the notch', () => {
     const [l] = traceLoops([{ x0: 0, z0: 0, x1: 10, z1: 10 }, { x0: 10, z0: 0, x1: 20, z1: 5 }]);
     expect(l).toHaveLength(6);
   });

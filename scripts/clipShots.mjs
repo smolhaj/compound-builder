@@ -21,6 +21,7 @@ const SETS = [
   ['farmhouse', ['farmhouse'], [['cutaway-high', 'cutaway', 5, 0.95, 0.3], ['cutaway-low', 'cutaway', 3.5, 0.5, 0.4]]],
   ['lodge', ['lodge'], [['cutaway-high', 'cutaway', 7, 0.95, 0.3], ['cutaway-low', 'cutaway', 5, 0.5, 0.4], ['deck', 'full', 6, 0.55, 0.9]]],
   ['stone_house', ['stone_house'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3]]],
+  ['timber_frame', ['timber_frame'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3], ['cutaway-low', 'cutaway', 4, 0.5, 0.4]]],
   ['container_house', ['container_house'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3]]],
   ['adobe_house', ['adobe_house'], [['cutaway-high', 'cutaway', 5, 0.95, 0.3]]],
   ['meeting_hall', ['meeting_hall'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3], ['cutaway-stage', 'cutaway', 3.2, 0.55, 3.3]]],

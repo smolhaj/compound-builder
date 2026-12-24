@@ -19,8 +19,8 @@ describe('Projects panel: a dome under construction names its stage and what the
     expect(line(0, 0.05)).toMatch(/Staking/);
     expect(line(0, 0.5)).toMatch(/Excavating the crater: \d+ of 60 ft down \(.* cu yd\)/);
     expect(line(1, 0.2)).toMatch(/utilities and airlock sleeves/);
-    expect(line(1, 0.8)).toMatch(/Pouring the buried skirt: \d+% round the ring/);
-    expect(line(2, 0.3)).toMatch(/Backfilling round the skirt/);
+    expect(line(1, 0.8)).toMatch(/Pouring the buried skirt: \d+% around the ring/);
+    expect(line(2, 0.3)).toMatch(/Backfilling around the skirt/);
     expect(line(3, 0.2)).toMatch(/Raising the shell/);
     expect(line(4, 0.8)).toMatch(/commissioning/);
   });

@@ -7,7 +7,7 @@ import { innerPost, type RingForPost } from './guardPost';
 const square = (c: number, r: number): [number, number][] => [[c - r, c - r], [c + r, c - r], [c + r, c + r], [c - r, c + r], [c - r, c - r]];
 const rings: RingForPost[] = [
   { pts: square(30, 20), gates: [{ at: 5 }] },       // the property line: a gate on the south side at x = 20 + 5 = 15
-  { pts: square(30, 6), gates: [{ at: 6 }] },        // the inner ring round the house
+  { pts: square(30, 6), gates: [{ at: 6 }] },        // the inner ring around the house
 ];
 
 describe('the inner post', () => {

@@ -204,7 +204,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uFarmSt: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) },
     uFarmN: { value: 0 },
     uHoles: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
-    // round pits cut through the ground (a dome's crater, or the moat round its skirt): centre x, z, outer radius, inner radius; up to four
+    // round pits cut through the ground (a dome's crater, or the moat around its skirt): centre x, z, outer radius, inner radius; up to four
     uPits: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     // a straight slab cut away for a section: centre x, z, axis x, z (toward the viewer) / half width, length, on (1)
     uCutA: { value: new THREE.Vector4(0, 0, 0, 1) },
@@ -249,7 +249,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // sun-cured knolls and the pale streaks of old drainage, at the size of a parcel and a pasture
         {
           float ma = rNoise(xz * 0.0042 + 91.0) * 0.6 + rNoise(xz * 0.0091 + 23.0) * 0.4, mb = rNoise(xz * 0.0185 + 13.0), mc = rNoise(vec2(xz.x * 0.05 + xz.y * 0.012, xz.y * 0.0075 - xz.x * 0.004) + 5.0);
-          // (lush swales stay as bright as the meadow round them, only a touch greener, and the edge is a long ramp: a darker, crisper green read as puddles from the air)
+          // (lush swales stay as bright as the meadow around them, only a touch greener, and the edge is a long ramp: a darker, crisper green read as puddles from the air)
           col = mix(col, col * vec3(0.93, 1.05, 0.85), smoothstep(0.46, 0.86, mb * 0.55 + ma * 0.45) * 0.5);
           col = mix(col, mix(col, uDryGrass * (0.88 + 0.22 * nb), 0.7) * vec3(1.06, 1.0, 0.9), smoothstep(0.6, 0.82, ma + 0.18 * (na - 0.5)) * (0.25 + 0.5 * uDry));
           col *= 1.0 - 0.06 * smoothstep(0.66, 0.92, mc);
@@ -476,7 +476,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           crop = mix(crop, bcol * (0.75 + 0.5 * nb), border * 0.85);
           col = mix(col, crop, fieldK * uFarm * (1.0 - smoothstep(0.08, 0.2, slope)));
         }
-        // Farmland 83: where the region draws no crop fields (the desert) the ground round each farmstead still carries what a ranchette has: a trodden yard, an irrigated alfalfa strip with its head ditch, and a dry wash of pale gravel across the flat (frames match regionalFarmsteads.fieldDress).
+        // Farmland 83: where the region draws no crop fields (the desert) the ground around each farmstead still carries what a ranchette has: a trodden yard, an irrigated alfalfa strip with its head ditch, and a dry wash of pale gravel across the flat (frames match regionalFarmsteads.fieldDress).
         if (uFarmN > 0.5) {
           for (int fi = 0; fi < 6; fi++) {
             if (float(fi) >= uFarmN) break;
@@ -836,7 +836,7 @@ export class TerrainRenderer {
     this._applyHoles();
   }
   private _farmSt: Array<[number, number, number]> = [];
-  /** Farmstead frames (x, z, rotation; at most six) for the ground marks round a farmstead where the region draws no crop fields (the desert's irrigated strip, dry wash and trodden yard). */
+  /** Farmstead frames (x, z, rotation; at most six) for the ground marks around a farmstead where the region draws no crop fields (the desert's irrigated strip, dry wash and trodden yard). */
   setFarmsteads(list: ReadonlyArray<readonly [number, number, number]>): void {
     this._farmSt = list.slice(0, 6).map(r => [r[0], r[1], r[2]]);
     this._applyFarmsteads();
@@ -855,7 +855,7 @@ export class TerrainRenderer {
   }
   private _pits: Array<[number, number, number, number]> = [];
   private _cut: [number, number, number, number, number, number, number] | null = null;
-  /** Round pits cut clean through the ground (centre x, z, outer radius, inner radius; at most four): a dome's crater, or the moat round its buried skirt. */
+  /** Round pits cut clean through the ground (centre x, z, outer radius, inner radius; at most four): a dome's crater, or the moat around its buried skirt. */
   setPits(circles: ReadonlyArray<readonly [number, number, number, number]>): void {
     this._pits = circles.slice(0, 4).map(c => [c[0], c[1], c[2], c[3]]);
     this._applyPits();
@@ -985,7 +985,7 @@ export class TerrainRenderer {
     const hv = new Float32Array(pos.count);
     for (let v = 0; v < hv.length; v++) hv[v] = ys[v * 3 + 1];
     applySnaps(hv, am.snaps);
-    for (const s of am.snaps) pos.setY(s.v, hv[s.v]);
+    for (let k = 0; k < am.snaps.v.length; k++) { const v = am.snaps.v[k]; pos.setY(v, hv[v]); }
     // the diagonals follow the corner heights: choose them again where the grading changed them, so the drawn triangles are the ones surfaceAt reads
     if (retriangulate(am, hv, i0, i1 < 0 ? NX - 1 : i1, j0, j1 < 0 ? zs.length - 1 : j1, NX)) { const ix = geo.getIndex(); if (ix) ix.needsUpdate = true; }
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;

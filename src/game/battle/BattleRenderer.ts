@@ -108,7 +108,7 @@ interface U {
   face?: number;
   /** Frozen with fear until this time (sim `panic`), and the one who stands over a fallen friend (sim `heroic`). */
   frozenUntil?: number;
-  /** Behind cover: which way they lean out round it (-1, +1; 0 none), when cover was last chosen, and until when they are flat on the ground under fire. */
+  /** Behind cover: which way they lean out around it (-1, +1; 0 none), when cover was last chosen, and until when they are flat on the ground under fire. */
   lean?: number; coverAt?: number; proneUntil?: number; /** Heads down while rounds crack past (suppression). */ duckUntil?: number;
   /** Drawn size this frame (the figure grows with the camera's distance). */
   gs?: number;
@@ -984,7 +984,7 @@ export class BattleRenderer {
         this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
         this._m.toArray(this._layer.stagedMatrix(n), 0);
       } else if (u.lean && !(u.duckUntil != null && this.time < u.duckUntil) && !u.dead && u.layAt == null && !u.carriedBy && !moving) {
-        // standing back from something tall and leaning out round the edge of it to fire
+        // standing back from something tall and leaning out around the edge of it to fire
         this._e.set(0, u.rot, -u.lean * 0.42, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x + Math.cos(u.rot) * u.lean * 0.04, gy, u.z - Math.sin(u.rot) * u.lean * 0.04), this._q, this._s.setScalar(FIG_SCALE * gs));

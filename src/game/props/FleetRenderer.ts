@@ -119,7 +119,7 @@ export class FleetRenderer {
       const w = VEHICLE_SIZE[v.kind].w + 0.2;
       const c = Math.cos(y.rot), s = Math.sin(y.rot), sz = VEHICLE_SIZE[v.kind];
       let sp = { x: 0, z: 0, rot: y.rot + Math.PI };
-      // (a spot whose body, with a hand's breadth round it, touches a building, porch or deck is passed over: on along the row, then the next row)
+      // (a spot whose body, with a hand's breadth around it, touches a building, porch or deck is passed over: on along the row, then the next row)
       for (let tries = 0; tries < 60; tries++) {
         if (yardX + w > 2.4 * 2.6) { yardX = 0; yardRow++; }
         const lx = 2.6 + yardX + w / 2, lz = 1.7 + yardRow * 1.15;
@@ -134,7 +134,7 @@ export class FleetRenderer {
     return out;
   }
 
-  /** The vehicles standing in the open yard beside the camp, as boxes (paths route round them, props keep off them). Away ones are not there. */
+  /** The vehicles standing in the open yard beside the camp, as boxes (paths route around them, props keep off them). Away ones are not there. */
   openBoxes(game: GameState, ctx: FleetCtx): CarBox[] {
     const spots = this.spots(game, ctx), out: CarBox[] = [];
     for (const v of game.vehicles ?? startingVehicles()) {
@@ -172,7 +172,7 @@ export class FleetRenderer {
       if (!!v.away !== it.wasAway && spot && ctx.drive.length > 1) {
         const drive = [...ctx.drive].reverse() as Pt[];
         const yardEnd = drive[0], through = ctx.route?.([spot.x, spot.z], yardEnd) ?? [];
-        // on the ground of the yard it goes round the wall and the buildings (a gate in the line, the lane), never through them
+        // on the ground of the yard it goes around the wall and the buildings (a gate in the line, the lane), never through them
         const toDrive = through.length ? [] : ctx.groundRoute?.([spot.x, spot.z], yardEnd) ?? [];
         let out: Wp[] = [[spot.x, spot.z], ...toDrive, ...through, ...drive];
         // and it stops at the foot of a pitch it cannot climb (12 %, 7 % in snow): the rest of the run is out of sight

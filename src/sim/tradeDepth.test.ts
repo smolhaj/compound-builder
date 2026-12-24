@@ -135,7 +135,7 @@ describe('rumors', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 400; i++) {
       g.clock.t += 1;
-      for (const l of tradeDay(g)) if (/will go/.test(l)) seen.add(l.replace(/^.* says /, '').replace(/ will go.*$/, ''));
+      for (const l of tradeDay(g)) if (/will go/.test(l)) seen.add(l.replace(/^.* say /, '').replace(/ will go.*$/, ''));
     }
     const d = depthOf(g);
     expect(d.rumors.filter(r => r.done === 'right').length).toBe(0);   // nothing was moving, so no idle rumor can have been right

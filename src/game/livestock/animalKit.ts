@@ -44,7 +44,7 @@ export interface Mesh { pos: number[]; nor: number[]; col: number[]; skn: number
 export const newMesh = (): Mesh => ({ pos: [], nor: [], col: [], skn: [], mark: [], idx: [] });
 
 export interface Lod {
-  /** Vertices round a cross-section. */
+  /** Vertices around a cross-section. */
   seg: number;
   /** Spline subdivisions between two control rings. */
   sub: number;

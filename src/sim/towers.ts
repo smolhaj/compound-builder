@@ -89,7 +89,7 @@ export const TURRET_JAM = 0.012;
 /** The ground height at (x, z), set by the world when it has a terrain (tests set their own). */
 let groundProbe: ((x: number, z: number) => number) | null = null;
 export const setGroundProbe = (f: ((x: number, z: number) => number) | null): void => { groundProbe = f; };
-/** A rise this high above the land round it (≈ 3 m) gives the whole bonus; more adds nothing. */
+/** A rise this high above the land around it (≈ 3 m) gives the whole bonus; more adds nothing. */
 export const HIGH_FULL = 0.5;
 /** How much each tier leans on the ground: the low rise gains most from a natural hill, a tall tower least. */
 const HIGH_WEIGHT: Record<TowerKind, number> = { rise_lookout: 2, watchtower_wood: 1, watchtower_concrete: 0.6, watchtower_flood: 0.6, watchtower_mount: 0.6, watchtower_turret: 0.6, watchtower_octagon: 1, watchtower_hex: 0.6, tower_pod: 0.5 };

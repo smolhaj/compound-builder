@@ -786,7 +786,7 @@ export class Director {
   }
 
   /**
-   * Try the shot as designed, then the same shot swung round its subject, then pulled back, then raised, and take the first that
+   * Try the shot as designed, then the same shot swung around its subject, then pulled back, then raised, and take the first that
    * passes. When nothing does, the least bad is used and `fallbacks` counts it.
    */
   private _search(mk: (rot: number, k: number, hb: number) => Shot, ctx: ShotCtx, strict = false, freshOnly = false, veto?: (s: Shot) => boolean): Shot | null {
@@ -883,7 +883,7 @@ export class Director {
           if (surfaceCover(s.eye, s.look, s.fov, vctx.boxes, ground) > VIGIL_SURFACE) continue;
           return this._set(s);
         }
-        // standing under a wall walk or against a wall: every angle round them is under the deck or full of it. One from the yard side (away from the wall,
+        // standing under a wall walk or against a wall: every angle around them is under the deck or full of it. One from the yard side (away from the wall,
         // toward the house), on the ground, beyond the deck's edge, with the people between the lens and the wall: a low picture of the place
         const away = yardSideOf(f, vctx.boxes, house);
         if (away) {
@@ -901,7 +901,7 @@ export class Director {
     }
     if (kind === 'shoulder' && subject) {
       // the questioning (sim/questioningScene.ts): over the shoulder of the first questioner, a little above his head and to one side, onto the face of the man he is asking;
-      // both are subjects, so the lens is never blocked by the very person it is looking past, and the search swings it round them when a wall or a tree is in the way
+      // both are subjects, so the lens is never blocked by the very person it is looking past, and the search swings it around them when a wall or a tree is in the way
       const f = this._byId.get(subject), q = (this._with ?? []).map(id => this._byId.get(id)).find((a): a is Actor => !!a && !a.dead && !a.gone);
       if (f && q) {
         const d = norm3({ x: q.x - f.x, y: 0, z: q.z - f.z }), side = { x: -d.z, z: d.x };
@@ -1142,7 +1142,7 @@ export function capturePlace(captive: { x: number; z: number }, captor: { x: num
   return { x: captor.x - Math.sin(r) * 0.1, z: captor.z - Math.cos(r) * 0.1 };
 }
 
-/** Swings tried round the subject, nearest the designed angle first (radians). */
+/** Swings tried around the subject, nearest the designed angle first (radians). */
 /** By day the crew must be drawn at least this tall (px on a 720-line picture) in the shots about it: a speck is not a raid. */
 const DAY_PX = { raiders: 28, gate: 26, wide: 28, house: 20 };
 /** By night the crew is lit by lanterns and carries rings and pips, so the rule is lower, but it is there: a wide of 8 px specks tells nothing. */
@@ -1151,7 +1151,7 @@ const NIGHT_PX = { raiders: 18, gate: 16, wide: 18, house: 14 };
 export function minSubjectPx(kind: 'raiders' | 'gate' | 'wide' | 'house', night: boolean): number { return (night ? NIGHT_PX : DAY_PX)[kind]; }
 
 /**
- * The wall ring round a house, read from the wall boxes within 40 of it: its centre `c` (the mean of the boxes), its reach `R` (the farthest box
+ * The wall ring around a house, read from the wall boxes within 40 of it: its centre `c` (the mean of the boxes), its reach `R` (the farthest box
  * from the centre, 5 to 30) and `gate` (how far from the centre toward the raiders the wall first stands across the road line). Null when
  * fewer than four wall boxes stand near the house.
  */

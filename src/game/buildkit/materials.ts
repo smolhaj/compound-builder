@@ -837,7 +837,7 @@ function paintSeedPoster(): HTMLCanvasElement {
   return c;
 }
 
-/** Cross-stitch sampler: a border of hearts round a blocky HOME. */
+/** Cross-stitch sampler: a border of hearts around a blocky HOME. */
 function paintSampler(): HTMLCanvasElement {
   const N = 128;
   const [c, g] = canvas(N);
@@ -984,7 +984,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'plaster': m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); break;
     case 'deck': m = texMat(id, paintDeck, 1.6, 0.85); break;
     case 'door': m = texMat(id, paintDoor, 1.5, 0.75); break;
-    case 'trim': m = new THREE.MeshStandardMaterial({ color: 0xcdc5b0, roughness: 0.78 }); break;   // (was 0xe9e2cf: cream trim against dark walls in moonlight read as a bright outline round every roof and corner at night; a static albedo trim-down, a night dim like VEG_NIGHT would be the full fix)
+    case 'trim': m = new THREE.MeshStandardMaterial({ color: 0xcdc5b0, roughness: 0.78 }); break;   // (was 0xe9e2cf: cream trim against dark walls in moonlight read as a bright outline around every roof and corner at night; a static albedo trim-down, a night dim like VEG_NIGHT would be the full fix)
     case 'frame': m = new THREE.MeshStandardMaterial({ color: 0xd8b98a, roughness: 0.8 }); break;   // fresh-sawn studs
     case 'scaffold': m = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.45, metalness: 0.6 }); break;
     case 'string': m = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6, emissive: new THREE.Color(0.3, 0.08, 0) }); break;
@@ -1280,7 +1280,7 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
   { const cr = _cache.get('crop') as THREE.MeshStandardMaterial | undefined; if (cr) { cr.emissive.set(0x142a3a); cr.emissiveIntensity = 0.8 * Math.max(0, Math.min(1, k)); } }
   const ar = _cache.get('arcology');
   if (ar) ar.emissiveIntensity = 0.12 + 0.3 * kk;
-  // an oil lamp's flame breathes; electric light holds steady; a blackout curtain lets a glimmer round its edges
+  // an oil lamp's flame breathes; electric light holds steady; a blackout curtain lets a glimmer around its edges
   const flick = 0.9 + 0.06 * Math.sin(time * 7.1) + 0.04 * Math.sin(time * 17.3 + 1.3);
   for (const id of ['glow_oil', 'glow_oil_b', 'glow_oil_c'] as const) {
     const o = _cache.get(id);

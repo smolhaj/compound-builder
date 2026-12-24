@@ -1,6 +1,6 @@
 /**
  * The arcology's control block, drawn (sim/dome/controlBlock.ts is its plan): one armored building with five labeled wings (Power, Water, Climate, Doors and airlocks, Security)
- * round a glass-walled Operations Room with console desks, chairs and a wall of screens. Everything rides the dome's own layer x material merges (no new draw call except the one
+ * around a glass-walled Operations Room with console desks, chairs and a wall of screens. Everything rides the dome's own layer x material merges (no new draw call except the one
  * shared emissive screen sheet and one interior material): panel_steel / panel_dark / panel_light carry their painted-steel textures and normal maps, the screens, nameplates
  * and lamp swatches are cells of the shared atlas (controlScreens.ts). Faces that cannot be seen (a box's underside, the sides that sit against a neighbor) are left out.
  * Block-local frame: x across (the yard side is `yardSide`), y up from the floor, z toward the front (the dome's centre). SCALE v2: a person 0.28, a door 0.37.
@@ -82,7 +82,7 @@ export function addControlBlock(p: Parts, plan: ControlBlockPlan, detail: Detail
     A('openings', 'panel_steel', boxXZ(x0, x1, za, zb, wg.h, 0.014));
     A('walls', 'panel_dark', boxXZ(x0 - 0.008, x1 + 0.008, za - 0.008, zb + 0.008, 0.07, 0.014, ['ny', 'py']));             // the base skirt
     A('openings', wg.band, boxXZ(x0 - 0.006, x1 + 0.006, za - 0.006, zb + 0.006, 0.026, wg.h - (wg.name === 'sec' ? 0.2 : 0.1), ['ny', 'py']));              // the accent band under the parapet
-    const pt = wg.h + 0.014, pw = 0.03;      // the parapet: a raised rim of four bars round the roof edge (the roof itself stays a plain slab)
+    const pt = wg.h + 0.014, pw = 0.03;      // the parapet: a raised rim of four bars around the roof edge (the roof itself stays a plain slab)
     A('walls', 'panel_light', boxXZ(x0 - 0.012, x1 + 0.012, za - 0.012, za + pw, 0.03, pt - 0.004, ['ny']));
     A('walls', 'panel_light', boxXZ(x0 - 0.012, x1 + 0.012, zb - pw, zb + 0.012, 0.03, pt - 0.004, ['ny']));
     A('walls', 'panel_light', boxXZ(x0 - 0.012, x0 + pw, za + pw, zb - pw, 0.03, pt - 0.004, ['ny']));
@@ -111,7 +111,7 @@ export function addControlBlock(p: Parts, plan: ControlBlockPlan, detail: Detail
   A('openings', 'panel_dark', bx(0.46, 0.018, 0.2, 0, 0.395, hd + 0.11, ['ny']));
   for (const sx of [-0.2, 0.2]) A('openings', 'panel_dark', bx(0.014, 0.38, 0.014, sx, 0.014, hd + 0.19, ['ny']));
   A('walls', 'lamp', bx(0.14, 0.005, 0.02, 0, 0.39, hd + 0.13, ['py']));
-  // the roof: rear strip, front strip and two side strips round a glazed skylight over the consoles
+  // the roof: rear strip, front strip and two side strips around a glazed skylight over the consoles
   const rt = CB_H.ops;
   A('openings', 'panel_steel', boxXZ(ox0, ox1, zo, zo + 0.26, 0.026, rt - 0.012, ['ny']));
   A('openings', 'panel_steel', boxXZ(ox0, ox1, hd - 0.2, hd + 0.02, 0.026, rt - 0.012, ['ny']));

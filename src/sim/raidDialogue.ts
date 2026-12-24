@@ -96,7 +96,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
       scouts: ['Two of them. They\'re counting us.', 'Stay low. Don\'t give them a reason.'],
     },
     first_shots: { any: ['Contact! At the fence!', 'They\'re shooting! Heads down!', 'Return fire. Aim low.', 'Stay on your spot. Don\'t chase.', 'Shots from the left!', 'Everybody okay? Call out.', 'Behind the wall. Let them waste ammo.'] },
-    fight: { any: ['Steady. Pick one.', 'Watch your ammo.', 'They\'re working round the east side.', 'Stay on your post.', 'Call out if you\'re hit.', 'Reload. I\'ve got you.', 'Short bursts.', 'Anybody see the one on the left?', 'Head down between shots.', 'Say again? Left or right?', 'Missed. Missed him. Again.', 'What? I can\'t hear you. Say it again.', 'Was that you? Who fired?'] },
+    fight: { any: ['Steady. Pick one.', 'Watch your ammo.', 'They\'re working around the east side.', 'Stay on your post.', 'Call out if you\'re hit.', 'Reload. I\'ve got you.', 'Short bursts.', 'Anybody see the one on the left?', 'Head down between shots.', 'Say again? Left or right?', 'Missed. Missed him. Again.', 'What? I can\'t hear you. Say it again.', 'Was that you? Who fired?'] },
     raider_down: { any: ['One down.', 'Got one. He\'s not getting up.', 'He\'s down by the ditch.', 'That one\'s hit. Watch the rest.', 'Down. He\'s down.', 'One by the gate. Not moving.'] },
     mate_down: { any: ['Who\'s hit? Is that {n}?', '{n}! {n}, talk to me!', '{n}\'s hit! Medic!', 'No. {n}. Stay with me.', 'Cover me. Going to {n}.', '{n}\'s down! Somebody help!'] },
     defender_hit: { any: ['I\'m hit. I\'m hit!', 'My arm!', 'Leg. I can still shoot.', 'It\'s bad. I need help.', 'Graze. Keep firing.', 'I can\'t feel my hand.', 'Somebody help me. I\'m hit.'] },

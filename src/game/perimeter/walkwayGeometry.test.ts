@@ -11,6 +11,7 @@ afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-materia
 const { buildRun } = await import('./perimeterGeometry');
 const { PERIMETER } = await import('../../sim/perimeter');
 const { DECK_W } = await import('../../sim/walkway');
+const { walkTube } = await import('./walkTube');
 
 
 const M = 1 / 6;
@@ -95,4 +96,29 @@ describe('the wall-top walkway geometry', () => {
     expect(allFinite(garage)).toBe(true);
     expect(count(garage)).toBeLessThan(count(withLeaves));
   });
+});
+
+describe('a dome link walkway is a closed tube', () => {
+  for (const tier of ['earthen', 'geodesic', 'glass', 'arcology'] as const) {
+    it(`link_walk_${tier}: walls, roof, floor and a footing skirt close the cross-section along the whole run`, () => {
+      const r: PerimeterRun = { id: `lw-${tier}`, kind: `link_walk_${tier}` as PerimeterKind, pts: [[0, 0], [0, 12]] as Pt[], gates: [], done: 1, hours: 1, supplied: true, finishedAt: 0 } as PerimeterRun;
+      const g = buildRun(r, flat, 0, () => false, {});
+      const { outerW, outerH } = walkTube(tier);
+      const b = bounds(g);
+      // the run reaches both ends of its line and is as wide and tall as the airlock module that mates to it
+      expect(b.min.z).toBeLessThanOrEqual(0.05); expect(b.max.z).toBeGreaterThanOrEqual(11.95);
+      expect(b.max.x - b.min.x).toBeGreaterThanOrEqual(outerW - 0.06); expect(b.max.x - b.min.x).toBeLessThanOrEqual(outerW + 0.15);
+      expect(b.max.y).toBeGreaterThanOrEqual(outerH - 0.05);
+      expect(b.min.y).toBeLessThan(0);                // the skirt goes under the ground: no daylight below the tube
+      // closed: sample rays across the section at mid-length from the side, the top and the bottom edge; every one must hit a mesh
+      g.updateMatrixWorld(true); const meshes: THREE.Mesh[] = []; g.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+      const hit = (o: THREE.Vector3, d: THREE.Vector3) => new THREE.Raycaster(o, d).intersectObjects(meshes, false).length > 0;
+      const y0 = walkTube(tier).FLH + 0.05, y1 = outerH - 0.08, miss: string[] = [];
+      const chk = (name: string, o: THREE.Vector3, d: THREE.Vector3) => { if (!hit(o, d)) miss.push(name); };
+      for (const y of [y0, (y0 + y1) / 2, y1]) { chk(`west@${y.toFixed(2)}`, new THREE.Vector3(-1, y, 6.13), new THREE.Vector3(1, 0, 0)); chk(`east@${y.toFixed(2)}`, new THREE.Vector3(1, y, 6.13), new THREE.Vector3(-1, 0, 0)); }
+      chk('roof', new THREE.Vector3(0, 3, 6.13), new THREE.Vector3(0, -1, 0));      // roof from above
+      chk('floor', new THREE.Vector3(0, -1, 6.13), new THREE.Vector3(0, 1, 0));     // floor from below
+      expect(miss).toEqual([]);
+    });
+  }
 });

@@ -512,7 +512,7 @@ export class WeatherSim {
       tCum = Math.max(tCum, 0.35 * supercellCurve(hour) * sky.cumulus);
     }
     if (mode !== 'auto' && k === 'storm') {
-      tDistant = 0.6;   // forced storm: more cells round the horizon
+      tDistant = 0.6;   // forced storm: more cells around the horizon
     }
     // A dry blow: on a rainless spell the wind climbs through the afternoon (the dust storm reads it, see dustStorm.ts)
     if (this._blowDay && (k === 'clear' || k === 'partly' || k === 'overcast')) tWind = Math.max(tWind, this._blowDay * blowCurve(hour));

@@ -145,7 +145,7 @@ export function depthChoices(cap: number): number[] {
   if (out[out.length - 1] !== cap) out.push(cap);
   return out;
 }
-/** Share of dig attempts that reach a tunnel at this depth (0-1): the skirt rule turned round. Never rises with depth, never falls as the crew learns (property tests). */
+/** Share of dig attempts that reach a tunnel at this depth (0-1): the skirt rule turned around. Never rises with depth, never falls as the crew learns (property tests). */
 export function tunnelReach(depthFt: number, adapt = 0): number {
   const r = 1 - digStops(depthFt, adapt);
   return r < 0.01 ? 0 : r;

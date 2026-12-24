@@ -45,25 +45,27 @@ export function planLeaves(xs: ArrayLike<number>, zs: ArrayLike<number>, focus: 
   return out;
 }
 
-/** One snapped node: its vertex takes the height on the line between two vertices (t of the way from a to b). */
-export interface Snap { v: number; a: number; b: number; t: number }
+/** The snapped nodes, packed in parallel typed arrays (an array of objects cost about 48 bytes a snap): vertex `v[k]` takes the height on the line between vertices `a[k]` and `b[k]`, `t[k]` of the way from a to b. */
+export interface Snaps { v: Int32Array; a: Int32Array; b: Int32Array; t: Float64Array }
 
 export interface AdaptiveMesh {
   /** Vertex -> grid node (i, j packed as j * NX + i). */
   nodeOf: Int32Array;
   /** Grid node -> vertex, -1 when no leaf uses the node. */
   vertexOf: Int32Array;
-  leaves: Leaf[];
+  /** The leaves packed four to a leaf (i0, i1, j0, j1): an array of objects held about 32 bytes a leaf, 8 MB for the High terrain. */
+  leaf: Uint16Array | Uint32Array;
   /** Grid cell (j * (NX - 1) + i) -> leaf index. */
   cellLeaf: Int32Array;
-  snaps: Snap[];
+  snaps: Snaps;
   /** Triangle indices (two per leaf). */
   index: Uint32Array;
 }
 
 /** Heights of the vertices after snapping. */
-export function applySnaps(h: Float32Array, snaps: readonly Snap[]): void {
-  for (const s of snaps) h[s.v] = h[s.a] * (1 - s.t) + h[s.b] * s.t;
+export function applySnaps(h: Float32Array, snaps: Snaps): void {
+  const { v, a, b, t } = snaps;
+  for (let k = 0; k < v.length; k++) h[v[k]] = h[a[k]] * (1 - t[k]) + h[b[k]] * t[k];
 }
 
 
@@ -82,13 +84,15 @@ function setLeafTriangles(index: Uint32Array, q: number, a: number, b: number, c
 export function retriangulate(m: AdaptiveMesh, hv: ArrayLike<number>, i0: number, i1: number, j0: number, j1: number, NX: number): boolean {
   let changed = false;
   const was = new Uint32Array(6);
-  m.leaves.forEach((l, k) => {
-    if (l.i1 < i0 - 1 || l.i0 > i1 + 1 || l.j1 < j0 - 1 || l.j0 > j1 + 1) return;
-    const a = m.vertexOf[l.j0 * NX + l.i0], b = m.vertexOf[l.j0 * NX + l.i1], c = m.vertexOf[l.j1 * NX + l.i0], d = m.vertexOf[l.j1 * NX + l.i1];
+  const lf = m.leaf;
+  for (let k = 0, n = lf.length >> 2; k < n; k++) {
+    const li0 = lf[k * 4], li1 = lf[k * 4 + 1], lj0 = lf[k * 4 + 2], lj1 = lf[k * 4 + 3];
+    if (li1 < i0 - 1 || li0 > i1 + 1 || lj1 < j0 - 1 || lj0 > j1 + 1) continue;
+    const a = m.vertexOf[lj0 * NX + li0], b = m.vertexOf[lj0 * NX + li1], c = m.vertexOf[lj1 * NX + li0], d = m.vertexOf[lj1 * NX + li1];
     for (let t = 0; t < 6; t++) was[t] = m.index[k * 6 + t];
     setLeafTriangles(m.index, k * 6, a, b, c, d, hv);
     for (let t = 0; t < 6; t++) if (was[t] !== m.index[k * 6 + t]) changed = true;
-  });
+  }
   return changed;
 }
 
@@ -111,7 +115,7 @@ export function buildAdaptiveMesh(xs: ArrayLike<number>, zs: ArrayLike<number>, 
   const order = leaves.map((_, k) => k);
   const size = (l: Leaf): number => Math.max(xs[l.i1] - xs[l.i0], zs[l.j1] - zs[l.j0]);
   order.sort((a, b) => size(leaves[b]) - size(leaves[a]));
-  const snaps: Snap[] = [];
+  const sv: number[] = [], sa: number[] = [], sb: number[] = [], st: number[] = [];
   for (const k of order) {
     const l = leaves[k];
     const edge = (iA: number, jA: number, iB: number, jB: number, along: 'x' | 'z'): void => {
@@ -123,12 +127,13 @@ export function buildAdaptiveMesh(xs: ArrayLike<number>, zs: ArrayLike<number>, 
         const v = vertexOf[node];
         if (v < 0) continue;
         const c = along === 'x' ? xs[n] : zs[n];
-        snaps.push({ v, a: va, b: vb, t: (c - c0) / (c1 - c0) });
+        sv.push(v); sa.push(va); sb.push(vb); st.push((c - c0) / (c1 - c0));
       }
     };
     edge(l.i0, l.j0, l.i1, l.j0, 'x'); edge(l.i0, l.j1, l.i1, l.j1, 'x');
     edge(l.i0, l.j0, l.i0, l.j1, 'z'); edge(l.i1, l.j0, l.i1, l.j1, 'z');
   }
+  const snaps: Snaps = { v: Int32Array.from(sv), a: Int32Array.from(sa), b: Int32Array.from(sb), t: Float64Array.from(st) };
   applySnaps(hv, snaps);
   h.out = hv;
 
@@ -141,7 +146,9 @@ export function buildAdaptiveMesh(xs: ArrayLike<number>, zs: ArrayLike<number>, 
     q += 6;
     for (let j = l.j0; j < l.j1; j++) for (let i = l.i0; i < l.i1; i++) cellLeaf[j * (NX - 1) + i] = k;
   });
-  return { nodeOf, vertexOf, leaves, cellLeaf, snaps, index };
+  const leaf = Math.max(NX, NZ) < 65536 ? new Uint16Array(leaves.length * 4) : new Uint32Array(leaves.length * 4);
+  leaves.forEach((l, k) => { leaf[k * 4] = l.i0; leaf[k * 4 + 1] = l.i1; leaf[k * 4 + 2] = l.j0; leaf[k * 4 + 3] = l.j1; });
+  return { nodeOf, vertexOf, leaf, cellLeaf, snaps, index };
 }
 
 /** Height of the drawn surface at (x, z): the leaf's two triangles, with the same diagonal rule the index buffer uses. */
@@ -155,10 +162,10 @@ export function leafSurface(xs: ArrayLike<number>, zs: ArrayLike<number>, m: Ada
     return lo;
   };
   const ci = find(xs, x), cj = find(zs, z);
-  const l = m.leaves[m.cellLeaf[cj * (NX - 1) + ci]];
-  const u = Math.max(0, Math.min(1, (x - xs[l.i0]) / (xs[l.i1] - xs[l.i0])));
-  const v = Math.max(0, Math.min(1, (z - zs[l.j0]) / (zs[l.j1] - zs[l.j0])));
-  const ya = vh(m.vertexOf[l.j0 * NX + l.i0]), yb = vh(m.vertexOf[l.j0 * NX + l.i1]), yc = vh(m.vertexOf[l.j1 * NX + l.i0]), yd = vh(m.vertexOf[l.j1 * NX + l.i1]);
+  const q = m.cellLeaf[cj * (NX - 1) + ci] * 4, li0 = m.leaf[q], li1 = m.leaf[q + 1], lj0 = m.leaf[q + 2], lj1 = m.leaf[q + 3];
+  const u = Math.max(0, Math.min(1, (x - xs[li0]) / (xs[li1] - xs[li0])));
+  const v = Math.max(0, Math.min(1, (z - zs[lj0]) / (zs[lj1] - zs[lj0])));
+  const ya = vh(m.vertexOf[lj0 * NX + li0]), yb = vh(m.vertexOf[lj0 * NX + li1]), yc = vh(m.vertexOf[lj1 * NX + li0]), yd = vh(m.vertexOf[lj1 * NX + li1]);
   if (Math.abs(ya - yd) <= Math.abs(yb - yc)) {
     return v >= u ? ya + v * (yc - ya) + u * (yd - yc) : ya + u * (yb - ya) + v * (yd - yb);
   }

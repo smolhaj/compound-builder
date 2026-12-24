@@ -128,7 +128,7 @@ describe('blossom, frost and the pocket', () => {
   });
 });
 
-describe('a frost pocket on the lot (sim/terrain.ts: the ground lower than the land round it)', () => {
+describe('a frost pocket on the lot (sim/terrain.ts: the ground lower than the land around it)', () => {
   it('reads the lot\'s own ground: some places are pockets, some slopes drain the cold air, some neither', () => {
     const g = hill();
     const seen = { pocket: 0, drained: 0, neutral: 0 };

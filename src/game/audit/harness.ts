@@ -36,7 +36,7 @@ function stubScene(): { ws: unknown; scene: THREE.Scene } {
 }
 
 /** Stake, fortify and finish a compound the way the mountain showcase does, on any site. */
-/** The late-game kinds the visual sweep stakes round the camp (offset x, z), for audits of a full homestead. */
+/** The late-game kinds the visual sweep stakes around the camp (offset x, z), for audits of a full homestead. */
 export const LATE_KINDS: Array<[string, number, number]> = [['stone_house', -14, 6], ['guest_house', -12, -10], ['workshop', 10, 12], ['metal_garage', 18, 4], ['greenhouse', -4, 14], ['sheep_barn', -18, -2], ['root_cellar', 6, -12], ['water_tower', -22, 12], ['barn', 14, -8], ['chicken_coop', -7, 4], ['cottage', -26, -12], ['equipment_yard', 22, 14], ['apiary', 12, -16]];
 
 function buildOut(g0: GameState, rings: number, late: boolean, extra: ReadonlyArray<[string, number, number]>): { g: GameState; drive: Pt[]; camp: Pt; report: ShowcaseReport | null } {

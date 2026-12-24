@@ -8,7 +8,7 @@ import { whatToDo } from './whatToDo';
 import { compoundBoard, heldText } from './compoundBoard';
 import { operational } from './operational';
 import { suppliesAlert } from './farmPlan';
-import { stepButton, GUIDE_STEPS } from '../ui/hud/firstDayGuide';
+import { stepButton, GUIDE_STEPS, ROOF_STEP_SHORT_OF_BEDS } from '../ui/hud/firstDayGuide';
 
 const fresh = () => { const g = newGame(11); g.structures = []; g.perimeter = []; g.utilities.grid = false; if (g.site.improvements) g.site.improvements.power = false; return g; };
 const built = (g: GameState, kind: string, x: number, z: number) => { const st = planStructure(g, kind, x, z, 0); st.stage = 99; st.finishedAt = 0; return st; };
@@ -21,9 +21,17 @@ describe('first hour 66: presentation', () => {
     const only = { ...plan, steps: plan.steps.filter(x => x.id === 'food') };
     const row = { act: { act: { type: 'order', lines: [{ material: 'staples' as const, qty: 3 }] } } };
     expect(fixBasicsDuplicatesRow({ ...only, steps: only.steps.length ? only.steps : [{ id: 'food', label: 'x', usd: 1 }] }, [row])).toBe(true);
-    // a motel or crew step is not a duplicate; neither is a card with no staples row
+    // a motel step with no motel row is not a duplicate; with a staples row, a motel row and a crew row every step is offered (UX 120)
+    const all = [{ id: 'food' as const, label: 'x', usd: 1 }, { id: 'motel' as const, label: 'm', usd: 2 }, { id: 'crew' as const, label: 'c', usd: 3 }];
+    expect(fixBasicsDuplicatesRow({ ...only, steps: all }, [row, { act: { act: { type: 'rent', kind: 'motel' } } }, { act: { act: { type: 'crew' } } }])).toBe(true);
+    expect(fixBasicsDuplicatesRow({ ...only, steps: all }, [row, { act: { act: { type: 'crew' } } }])).toBe(false);
     expect(fixBasicsDuplicatesRow({ ...only, steps: [{ id: 'food', label: 'x', usd: 1 }, { id: 'motel', label: 'm', usd: 2 }] }, [row])).toBe(false);
     expect(fixBasicsDuplicatesRow({ ...only, steps: [{ id: 'food', label: 'x', usd: 1 }] }, [{ act: { act: { type: 'shop' } } }, {}])).toBe(false);
+  });
+  it('the short-of-beds welcome step does not say the family has no roof (UX 120)', () => {
+    expect(ROOF_STEP_SHORT_OF_BEDS).toMatch(/not a bed for everyone/);
+    expect(ROOF_STEP_SHORT_OF_BEDS).not.toMatch(/needs a roof/);
+    expect(ROOF_STEP_SHORT_OF_BEDS).toContain(GUIDE_STEPS[0].text.slice(0, 80));
   });
   it('the Projects section is "stuck" only when something is stuck', () => {
     expect(stuckSectionTitle(0, 1)).toBe('Crew jobs');

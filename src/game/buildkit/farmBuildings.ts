@@ -206,7 +206,7 @@ function solarFarm(def: KitPieceDef, seed = 1): THREE.Group {
   p.add('iron', box(0.4 * M, 0.5 * M, 0.2 * M, ix + 1.45 * M, 0.8 * M, iz + 0.05 * M));
   p.add('paint_red', box(0.08 * M, 0.08 * M, 0.02 * M, ix + 1.55 * M, 1.1 * M, iz + 0.17 * M));
   p.add('rubber', tube([[ix + 0.4 * M, 0.006, iz + 0.2 * M], [ix + 0.4 * M, 0.006, D / 2], [ix + 0.4 * M, 0.006, D / 2 + 0.2]], 0.02 * M, 5));   // conduit laid on the ground
-  // a perimeter of wire-mesh fence on posts round the field with a gate at the access side
+  // a perimeter of wire-mesh fence on posts around the field with a gate at the access side
   p.layer = 'roof';
   const fx = W / 2 - 0.02, fz = D / 2 - 0.02;
   for (const [ax, az, bx, bz] of [[-fx, -fz, fx, -fz], [-fx, -fz, -fx, fz], [fx, -fz, fx, fz]] as const) {
@@ -309,7 +309,7 @@ const troutGeo = (x: number, z: number, a: number, y: number): THREE.BufferGeome
 };
 
 /**
- * The private pond: an earth berm round a lined, spring-green water surface, a spillway of stones, a
+ * The private pond: an earth berm around a lined, spring-green water surface, a spillway of stones, a
  * standpipe, a dock with a feed bin, an aerator float, a wire fish fence, reed margins, and dozens of trout
  * and crayfish (decor meshes the world shows by stocking).
  */
@@ -321,7 +321,7 @@ function pond(def: KitPieceDef, seed = 1): THREE.Group {
   const bank = scaleOutline(sh, 1.18), outer = scaleOutline(sh, 1.42);
   p.layer = 'stakes';
   for (let i = 0; i < sh.length; i += 4) p.add('trim', box(0.012, 0.09, 0.012, sh[i][0] * 1.2, -0.02, sh[i][1] * 1.2));
-  // foundation: the dug basin (a dark floor shows through water-less), the spoil berm piled round it
+  // foundation: the dug basin (a dark floor shows through water-less), the spoil berm piled around it
   p.layer = 'foundation';
   p.add('soil', flat(scaleOutline(sh, 1.0), -0.02));
   p.add('earth', ring(bank, outer, 0.03, 0.0));
@@ -338,7 +338,7 @@ function pond(def: KitPieceDef, seed = 1): THREE.Group {
   const sp = sh[Math.floor(sh.length * 0.25)];
   for (let k = 0; k < 8; k++) p.add('fieldstone', ball(0.04 + 0.02 * hash(k, 9), sp[0] * 1.25 + (hash(k, 1) - 0.5) * 0.2, 0.012, sp[1] * 1.25 + k * 0.025, 1.3, 0.5, 1, 5));
   p.add('hedge2', ring(scaleOutline(sh, 1.04), scaleOutline(sh, 1.3), 0.047, 0.047), 'roof');
-  // walls: the fish fence (wire mesh on posts) round the whole bank
+  // walls: the fish fence (wire mesh on posts) around the whole bank
   p.layer = 'walls';
   const fence = scaleOutline(sh, 1.38);
   for (let i = 0; i < fence.length; i++) {
