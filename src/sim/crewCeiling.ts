@@ -1,14 +1,14 @@
 /**
- * A crew-size ceiling against the household, first two years, Standard only (docs/DECISIONS.md 2026-12-07 "Crew ceiling").
+ * A crew-size ceiling against the household, first two years, Standard and Cozy (docs/DECISIONS.md 2026-12-07 "Crew ceiling"; Cozy since 2026-12-24).
  *
  * The lethal raids on small families are crews of ten or more against households of four or fewer (about 1.5 dead a raid; crews of nine or fewer kill 0.2 to 0.6).
  * The earlier cap (sim/smallFamily.ts `earlyWaveCap`, 548 days, draft #581) only read the wave branch and read as noise. This one clamps every hostile crew at the one
  * place they all pass (`encounters.gateDay`, last step before the card is shown): at most `TIMES` heads for each person who can fight, never under `FLOOR`, for `DAYS`
  * after the hit. Menace is kept, not removed: what a wave loses to the ceiling is owed (`WaveState.owed`) and the first wave after the window brings up to half of
- * its own size again on top, so a household that is still small at month 24 meets the crew it was spared. Pure; Cozy and Hardcore never read it.
+ * its own size again on top, so a household that is still small at month 24 meets the crew it was spared. Pure; Hardcore never reads it.
  */
 import type { GameState } from './state';
-import type { Difficulty } from './difficulty';
+import { raidLimits } from './difficulty';
 
 export const CEIL = {
   ON: true,
@@ -27,9 +27,9 @@ export function fightersOf(s: Pick<GameState, 'people' | 'personState'>): number
   return s.people.reduce((a, p, i) => a + (s.personState[i]?.needs.died == null && s.personState[i].task !== 'gone' && (!p.kid || p.age >= 15) ? 1 : 0), 0);
 }
 
-/** Whether the ceiling applies now: Standard, a disaster under way, inside the window. */
+/** Whether the ceiling applies now: Standard or Cozy, a disaster under way, inside the window. */
 export const ceilingOn = (s: Pick<GameState, 'disaster' | 'clock'>): boolean =>
-  CEIL.ON && (s.disaster.difficulty ?? 'standard') === ('standard' satisfies Difficulty) && !!s.disaster.kind && s.clock.t - s.disaster.hitAt <= CEIL.DAYS;
+  CEIL.ON && raidLimits(s.disaster) && !!s.disaster.kind && s.clock.t - s.disaster.hitAt <= CEIL.DAYS;
 
 /** The most heads a hostile crew may bring now (Infinity when the ceiling is off). */
 export function crewCeiling(s: GameState): number {
@@ -41,7 +41,7 @@ export function crewCeiling(s: GameState): number {
  * Returns the heads and the new owed total (what the caller stores). Pure.
  */
 export function waveHeads(s: GameState, rolled: number, owed: number): { size: number; owed: number } {
-  if (!CEIL.ON || (s.disaster.difficulty ?? 'standard') !== 'standard') return { size: rolled, owed };
+  if (!CEIL.ON || !raidLimits(s.disaster)) return { size: rolled, owed };
   const cap = crewCeiling(s);
   if (cap !== Infinity) return { size: Math.min(rolled, cap), owed: owed + Math.max(0, rolled - cap) };
   if (owed <= 0) return { size: rolled, owed: 0 };

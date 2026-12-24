@@ -29,8 +29,8 @@ function crews(g: GameState, days: number): Array<{ day: number; kind: string; s
   return out;
 }
 
-describe('crew ceiling (Standard, first two years)', () => {
-  it('is max(FLOOR, TIMES x fighters) inside the window, nothing outside it, and Standard only', () => {
+describe('crew ceiling (Standard and Cozy, first two years)', () => {
+  it('is max(FLOOR, TIMES x fighters) inside the window, nothing outside it, and never on Hardcore', () => {
     const g = run(3, 'standard'); household(g, 3);
     expect(fightersOf(g)).toBe(3);
     expect(crewCeiling(g)).toBe(Math.max(CEIL.FLOOR, Math.ceil(CEIL.TIMES * 3)));
@@ -38,7 +38,8 @@ describe('crew ceiling (Standard, first two years)', () => {
     expect(crewCeiling(g)).toBe(CEIL.FLOOR);
     g.clock.t = g.disaster.hitAt + CEIL.DAYS + 1;
     expect(ceilingOn(g)).toBe(false); expect(crewCeiling(g)).toBe(Infinity);
-    for (const d of ['cozy', 'hardcore'] as Difficulty[]) { const h = run(3, d); expect(crewCeiling(h)).toBe(Infinity); }
+    expect(crewCeiling(run(3, 'hardcore'))).toBe(Infinity);
+    const c = run(3, 'cozy'); household(c, 3); expect(crewCeiling(c)).toBe(Math.ceil(CEIL.TIMES * 3));
   });
   it('counts teens of 15 and up but not young children, and not the dead or gone', () => {
     const g = run(4, 'standard');
@@ -80,11 +81,13 @@ describe('crew ceiling (Standard, first two years)', () => {
     expect(g.gate.waves?.owed ?? 0).toBe(0);
     void owed; void dayIndex;
   });
-  it('Cozy and Hardcore: crews are never held and nothing is owed', () => {
-    for (const d of ['cozy', 'hardcore'] as Difficulty[]) {
-      const g = run(31, d); household(g, 2);
-      crews(g, CEIL.DAYS);
-      expect(g.gate.waves?.owed).toBeUndefined();
-    }
+  it('Hardcore: crews are never held and nothing is owed; Cozy meets no crew over the ceiling', () => {
+    const g = run(31, 'hardcore'); household(g, 2);
+    crews(g, CEIL.DAYS);
+    expect(g.gate.waves?.owed).toBeUndefined();
+    const c = run(31, 'cozy'); household(c, 2);
+    const list = crews(c, CEIL.DAYS);
+    expect(list.length).toBeGreaterThan(0);
+    for (const x of list) expect(x.size).toBeLessThanOrEqual(CEIL.TIMES * 2);
   });
 });

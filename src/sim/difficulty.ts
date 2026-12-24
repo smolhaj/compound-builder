@@ -59,6 +59,13 @@ export const DIFFICULTY: Record<Difficulty, DifficultyDef> = {
   hardcore: { hunt: 25, warn: 0.15, raid: 1.7, cadence: 0.55, wound: 2.2, storms: 1.5, price: 1, recovery: 2.5, permits: 1, money: 0.6, adapt: 1, hunger: 1.8, winter: 2, wave: 2.2, lull: 0.75, talk: 0.85, climateStretch: 0.8, climateAmp: 1.2, events: 1.6 },
 };
 
+/**
+ * Whether the raid limits hold on this level: the crew ceiling of the first two years (sim/crewCeiling.ts), the yearly thinning of the waves and the halved
+ * count a second collapse opens with (sim/waves.ts). Standard and Cozy; Hardcore keeps the full climb. (Cozy joined on 2026-12-24: without them its raids climbed
+ * past Standard's by years nine and ten, docs/review/balance-main.md section 6.) No difficulty on an old save is Standard.
+ */
+export const raidLimits = (d: { difficulty?: Difficulty } | undefined): boolean => (d?.difficulty ?? 'standard') !== 'hardcore';
+
 /** The multiplier on the daily odds of an everyday misfortune (1 at Standard, so the same dice give the same game). */
 export const eventK = (d: { difficulty?: Difficulty } | undefined): number => diffOf(d).events;
 

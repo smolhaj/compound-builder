@@ -692,7 +692,7 @@ export function gateDay(s: GameState): Encounter | null {
     const gh = grudgeCrewHands(s, day);
     if (gh) { const was = e.size; e.size += gh.hands; e.strength = Math.round(e.strength * e.size / Math.max(1, was)); e.dossier = [...e.dossier, gh.line]; e.grudge = gh.id; }
   }
-  // the first two years, Standard: no hostile crew is bigger than the household could ever face (sim/crewCeiling.ts); a wave's overflow is owed, not lost
+  // the first two years, Standard and Cozy: no hostile crew is bigger than the household could ever face (sim/crewCeiling.ts); a wave's overflow is owed, not lost
   if (e.strength && (HOSTILE.has(e.kind) || isExtraRaid(e.kind))) {
     const cap = crewCeiling(s);
     if (e.size > cap) { const was = e.size; e.strength = Math.round(e.strength * cap / Math.max(1, was)); e.size = cap; e.dossier = e.dossier.map((l, i) => i === 0 ? l.replace(String(was), String(cap)) : l); }

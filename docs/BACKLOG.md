@@ -610,3 +610,5 @@ Games: Standard Appalachia hillside (20 acres, `LOT=steep`), Hardcore Plains, Co
 
 - [S] Pets (old122): the daily-life roster does not pass its availability to `assignCare(s, { capacity })` / `careHours`; pet care is a chore backlog there and a fixed hour or two per resident in `sim/pets.ts` (two views of one workload)
 - [S] (done 2026-12-23, gfx118: cliff wall night dim 0.62 to 0.74; judge `mountain_west` aerial night) The mountain_west gorge cliff wall is still the lightest surface in the night aerial after the 0.62 dim (`/tmp/claude-0/gfx116/f/mountain_west-s7-over-night.png`): cut its albedo further or tint it toward the ground
+
+- [M] (balfix137) Cozy occupation quota: a household that refuses and fights the quartermaster meets the same crew of 4 every 16 days for as long as the occupation lasts (ten-year review worlds 60 and 90: 20 to 23 fights a year, five years running), with no escalation and no end. Consider a longer cadence on Cozy (`REQ.CADENCE`), or a truce or a reprisal after several refusals in a row.
