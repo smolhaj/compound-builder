@@ -4,6 +4,7 @@
  * ditches are earthworks in the terrain itself (ParcelTerrain.setEarthworks);
  * here they get only their gate posts. Sizes follow scale.test.ts (1 m = 1/6).
  */
+import { walkTube } from './walkTube';
 import { MOAT, breakHalf, waterBed, waterHalf, type MoatChannel } from './moatChannel';
 import { deckGrade } from './bridgeDeck';
 import * as THREE from 'three';
@@ -332,7 +333,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       // polycarbonate in an aluminum frame with triangulated braces, armored panels in a dark space frame with a solid armored band, or an earth-covered adobe box under sod.
       // A plank deck, structural ribs every bay, a lit interior. No open mesh, no timber roof.
       const tier = run.kind.slice(10) as 'earthen' | 'geodesic' | 'glass' | 'arcology';
-      const big = tier === 'arcology', H = (big ? 3.4 : 2.9) * M, iw = (big ? 2.7 : 2.3) * M, FLH = 0.5 * M, hw2 = iw / 2 + 0.07 * M;
+      const big = tier === 'arcology', { H, iw, FLH } = walkTube(tier), hw2 = iw / 2 + 0.07 * M;
       const panel: KitMaterialId = tier === 'glass' ? 'glass' : tier === 'geodesic' ? 'polycarb' : tier === 'arcology' ? 'arcology' : 'adobe';
       const frame: KitMaterialId = tier === 'geodesic' ? 'aluminum' : tier === 'earthen' ? 'plaster' : 'steel';
       const solid = tier === 'earthen';
@@ -363,6 +364,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
             beam(A.x, A.z, B.x, B.z, FLH + H * 0.55, 0.04 * M, 0.52 * M, frame);                     // a plaster course line
           }
         }
+        // the footing skirt: a low concrete band down each side from the floor to a little under the ground, so the tube sits on the ground and no daylight shows under it
+        for (const u of [-hw2, hw2]) { const A = side(u, a), B = side(u, b); beam(A.x, A.z, B.x, B.z, -0.04, FLH + 0.04, 0.05 * M, 'concrete'); }
         // the roof: a closed panel across the span, with a rib over it (an earth-covered corridor takes a deep sod roof)
         const span = iw + 0.2 * M;
         beam(a.x, a.z, b.x, b.z, FLH + H, 0.03 * M, span, panel);
