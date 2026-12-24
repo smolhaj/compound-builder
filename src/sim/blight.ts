@@ -6,7 +6,7 @@
  * `blightCut` is multiplied into `crops.troubleFactor`, so the Farm tab's trouble column and the harvest agree. State: `disaster.fx.blight`.
  */
 import type { GameState } from './state';
-import { calendarOf, dayIndex } from './state';
+import { calendarOf } from './state';
 import { farmOf } from './farm';
 import type { CropId, SeedLine } from './crops';
 import type { FxCard, FxCtx, FxGoal } from './disasterFx';
@@ -124,4 +124,3 @@ export function blightGoal(s: GameState): FxGoal {
   ] };
 }
 
-export const blightDay = (s: GameState): number => dayIndex(s.clock.t);
