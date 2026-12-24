@@ -120,7 +120,7 @@ export const slumped = (s: GameState): Array<{ st: Structure; w: WallInfo }> => 
 /** Pallets to restack a fallen wall. */
 export const restackPallets = (w: WallInfo): number => Math.max(1, Math.ceil(w.pallets * WALL.RESTACK_SHARE));
 
-const label = sentenceName;
+const label = (kind: string): string => sentenceName(kind);   // (called, never copied: src/importOrder.test.ts)
 
 /**
  * Once a day: a tall wall with no drainage channel behind it may let go in the thaw (days 60-150) or on a day of rain storm, more likely the taller it
