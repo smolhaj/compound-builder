@@ -200,7 +200,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
     scenes = scenes.map((sc, i) => (i === 0 ? { ...sc, lock: planLockdown(lockFacts(game, { hour, seed, fight }), crew) } : sc));
   }
   scenes = withPace(scenes, raidClass({ scenes: scenes.length, crew: e.size, broke }));
-  const plan = finishPlan(e.kind, hour, scenes, fresh.style);
+  const plan = { ...finishPlan(e.kind, hour, scenes, fresh.style), ...(fresh.fenced === false ? { fenced: false } : {}) };
   // the scenes before the assault are cosmetic fights that cost rounds, never blood
   let rounds = 0;
   for (const sp of spent) for (const [cal, n] of Object.entries(sp)) {

@@ -284,7 +284,8 @@ export function planSiege(inp: SiegeInput): SiegePlan {
       for (const sc of scenes) if (sc.gap > 0) sc.gap = Math.max(600, Math.round(sc.gap * k));
     }
   }
-  return finishPlan(inp.kind, inp.hour, scenes, crew);
+  const plan = finishPlan(inp.kind, inp.hour, scenes, crew);
+  return inp.fenced === false ? { ...plan, fenced: false } : plan;
 }
 
 /** Totals for a list of scenes (also used to splice a plan after a mid-siege change of stance). */
@@ -292,7 +293,7 @@ export function finishPlan(crew: EncounterKind, startHour: number, list: Scene[]
   const scenes = list.map((sc, i) => ({ ...sc, index: i, gap: i === 0 ? 0 : sc.gap }));
   const totalGame = scenes.reduce((a, sc) => a + sc.gap + sceneGame(sc), 0);
   const totalReal = scenes.reduce((a, sc) => { const p = playbackLengths(sc); return a + (sc.gap > 0 ? GAP_CARD_SECONDS : 0) + p.lead + p.fight + p.tail; }, 0);
-  return { scenes, crew, startHour, night: isNight(startHour), totalGame, totalReal, ...(style !== undefined ? { style } : {}), ...(inp.fenced === false ? { fenced: false } : {}) };
+  return { scenes, crew, startHour, night: isNight(startHour), totalGame, totalReal, ...(style !== undefined ? { style } : {}) };
 }
 
 /**
