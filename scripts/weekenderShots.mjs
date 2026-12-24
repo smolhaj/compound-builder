@@ -105,7 +105,7 @@ try {
     // open the Family drawer and bring the 'Two homes' section (with the empty-place exposure rows) into view
     await page.getByRole('button', { name: /^Family/ }).first().click().catch(() => {});
     await page.waitForTimeout(600);
-    await page.getByRole('button', { name: 'Home', exact: true }).first().click().catch(() => {});   // the Two homes section lives on the Home sub-tab
+    await page.getByRole('button', { name: 'Kin & guests', exact: true }).first().click().catch(() => {});   // the Two homes section lives on the Kin & guests sub-tab
     await page.waitForTimeout(500);
     await page.evaluate(() => { const h = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && e.textContent?.trim() === 'Two homes'); h?.scrollIntoView({ block: 'start' }); });
     await page.waitForTimeout(400);
