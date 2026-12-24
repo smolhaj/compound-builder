@@ -217,8 +217,8 @@ export function damagePieces(d: Pick<RaidDamage, 'kind' | 'id'> & Partial<Pick<R
     out.push(part(new THREE.CylinderGeometry(0.22, 0.26, 0.008, 9), char[0], 0, 0.005, 0));
     for (let i = 0; i < 3; i++) out.push(part(box(0.22 + r() * 0.1, 0.03, 0.03), char[i % 3], (r() - 0.5) * 0.25, 0.02 + i * 0.02, (r() - 0.5) * 0.25, (r() - 0.5) * 0.3, r() * Math.PI, 0));
   } else {
-    // (a burned-down house, not a heap: the wreck is drawn 2.2x so its stubs and chimney read from the air and at the edge of the yard)
-    return burnPieces(d.id, r).map(g => g.scale(2.2, 2.2, 2.2));
+    // (a burned-down cabin at true size, about 34 ft long with stubs up to 12 ft: at 2.2x it stood 20 ft over a person beside it)
+    return burnPieces(d.id, r).map(g => g.scale(1.6, 1.2, 1.6));
   }
   return out;
 }
