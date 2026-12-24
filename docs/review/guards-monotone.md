@@ -50,6 +50,14 @@ The 22 and 16 in the matrix above are the same comparison at 100 fights, inside 
 
 The live-game rates in the balance review (survival, raids held) were measured before this fix and have not been run again.
 
+## Domes and the fortress
+
+The same bug sat in the dome shells. Three guards took a geodesic dome (Standard, militia of 18, 240 fights) from 70 to 55 percent held; now it is 80 and 80. Glass: 85 to 78, now 92 and 91. The arcology was always 100. A dome's shell is now opened by a truck, a satchel or a rocket only.
+
+**One balance figure moved past a test bound and is worth an owner look.** The "overwhelming" crew (18, savage militia, no late-wave kit) used to be kept out of a Standard fortress 57 percent of the time and now 70 (400 fights); a stone wall alone went from 31 to 44. Part of that crew's strength was the bug. `defenseTiers.test.ts` had a ceiling of 65 on 24 seeds; it is now 78 on 160 seeds. If about half is still wanted, the crew that does it is about 24 to 27 (20: 69, 22: 66, 24: 53, 27: 55 percent kept). Ordinary Standard crews against a fortress: 98 to 100 (militia of 8) and 96 to 99 (savage 10).
+
 ## Tests
 
 `sim/monotone.test.ts`: one and three contract guards join the list of defensive elements (guards were never on it), and a walled lot against a grenade-carrying militia is fought with none, one and three guards on each difficulty. On the old code all three difficulties fail on the hold rate with one guard (28, 7 and 7 percent against 37, 14 and 10 allowed), and on the rule that every wall-wrecking blast has a rocket or a charge behind it.
+
+Two existing tests changed: the fortress ceiling above, and the dome panel-repair test in `dome/siege.test.ts`, which relied on a grenade opening a glass shell and now gives the crew a rocket.
