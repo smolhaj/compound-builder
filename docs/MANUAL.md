@@ -703,7 +703,7 @@ Peace lengths: <!-- gen:peace -->
 <!-- gen:difficulty -->
 ### Cozy
 
-Long warning, gentle raids, nobody dies for good.
+Long warning, gentle raids. Wounds and sickness do not kill, but months without food still can.
 
 - warning before the hit +60%
 - size of raiding crews -30%
@@ -717,7 +717,7 @@ Long warning, gentle raids, nobody dies for good.
 - savings after the land +15%
 - everyday accidents, illness and predators -40%
 - raiders come in a few small waves, weeks apart
-- nobody dies for good
+- wounds and sickness leave people weak, not dead, but months without food can still kill, the weakest first (old age, childbirth and being carried off are as real as ever)
 
 ### Standard
 
@@ -2550,7 +2550,7 @@ Some dangers come from outside and some from inside the wire. This section cover
 
 ### A neighbor at the door (Standard)
 
-On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). The Watch shows it: the man goes down, a second defender kneels to him, takes him up and carries him behind cover, and the report lists him as wounded, not killed. It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. Cozy never lets anyone die for good, and Hardcore has none of this.
+On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). The Watch shows it: the man goes down, a second defender kneels to him, takes him up and carries him behind cover, and the report lists him as wounded, not killed. It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. On Cozy wounds and sickness leave people weak, not dead, but about four months without food can still kill, the weakest first, so watch the pantry. Hardcore has none of this.
 
 ## Neighbors and trade
 

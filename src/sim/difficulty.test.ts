@@ -4,6 +4,7 @@ import { newGame } from './state';
 import { newDisaster, priceFactor, tension, tracksAt } from './disaster';
 import { cadence, postureOf } from './encounters';
 import { reviewDays } from './paperwork';
+import { DIFFS } from './startModes';
 
 const LEVELS: Difficulty[] = ['cozy', 'standard', 'hardcore'];
 
@@ -92,7 +93,8 @@ describe('the menu text', () => {
     const cz = difficultySummary('cozy').join('; ');
     expect(cz).toContain('warning before the hit +60%');
     expect(cz).toContain('size of raiding crews -30%');
-    expect(cz).toContain('nobody dies for good');
+    expect(cz).toContain('months without food can still kill');   // (hunger kills on Cozy after four months: sim/starvation.ts)
+    for (const text of [cz, ...DIFFS.map(d => d[2])]) expect(text).not.toMatch(/nobody dies/);
   });
 });
 

@@ -92,7 +92,7 @@ export function casualtyJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>
  * Standard only (docs/DECISIONS.md 2026-12-05 "Hamlet hazard"): a defender who would be killed in a fight is dragged to cover by the others and lives, gravely
  * wounded, once per person. The fight is still the main killer of a place that holds (about 60 percent of deaths in wiped games), and a place of fifteen
  * that buries two a raid cannot replace them; this is the same mercy the small family has, for a person once, at any size. Never a captive or an executed
- * man, never Cozy (nobody dies there) or Hardcore (permadeath). The wound is the same grave wound the cap makes: weeks out, and an untreated one still kills.
+ * man, never Cozy (a fight kills nobody there) or Hardcore (permadeath). The wound is the same grave wound the cap makes: weeks out, and an untreated one still kills.
  */
 export const DRAG = { ON: true } as const;
 /** A built clinic (or fitted clinic suite) with an able adult at Medicine level `MEDIC` or better gives the drag a second chance, once per person per `GAP_DAYS`. Standard only. */

@@ -5,7 +5,7 @@
  * (hunger after a raid stripped the pantry, an untreated infection, thirst, cold), not lost fights. When someone's health would reach zero from one of
  * those, once per person, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, sits the night, and leaves
  * a sack of staples (about three weeks of the household's food). The person is weak, not well: the cause is still there, so the family has the time it
- * takes to fix it, once each. Cozy never dies and Hardcore is permadeath; both read other rules and never reach this. Pure; the only state is `Needs.rescued`.
+ * takes to fix it, once each. Cozy has its own floor (sim/starvation.ts) and Hardcore is permadeath; both read other rules and never reach this. Pure; the only state is `Needs.rescued`.
  */
 import type { GameState } from './state';
 import type { Needs } from './needs';

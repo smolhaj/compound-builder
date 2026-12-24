@@ -24,7 +24,7 @@
  * money after the land, because the competent bot lives or dies on how much it can buy in the peace, and raid knobs alone saturate:
  * a family that holds the wall holds it at any crew size.)
  *
- * Cozy also never lets anyone die for good (see needs / battle / body), and
+ * Cozy also never lets a wound or a sickness kill (see needs / battle / body; long hunger still does: starvation.ts), and
  * Hardcore is permadeath: those rules read `difficulty === 'cozy'` directly.
  */
 export type Difficulty = 'cozy' | 'standard' | 'hardcore';
@@ -68,6 +68,9 @@ export const diffOf = (d: { difficulty?: Difficulty } | undefined): DifficultyDe
 /** One signed percent: "+35%", "-40%", or null when it is Standard. */
 const pct = (k: number): string | null => (Math.abs(k - 1) < 0.005 ? null : `${k > 1 ? '+' : '-'}${Math.round(Math.abs(k - 1) * 100)}%`);
 
+/** Cozy's promise, as the rules keep it: `sim/starvation.ts` still lets four months of hunger kill, and a captive or old age is as real as anywhere (docs/review/balance-main.md: 8 of 44 ten-year Cozy games starved out). */
+export const COZY_DEATH = 'wounds and sickness leave people weak, not dead, but months without food can still kill, the weakest first (old age, childbirth and being carried off are as real as ever)';
+
 /** What a level changes, in plain words (the setup screen's description under the chips). Standard says so. */
 export function difficultySummary(d: Difficulty): string[] {
   const k = DIFFICULTY[d], out: string[] = [];
@@ -89,7 +92,7 @@ export function difficultySummary(d: Difficulty): string[] {
   out.push(d === 'cozy' ? 'raiders come in a few small waves, weeks apart' : d === 'hardcore' ? 'raiders come in waves that climb fast, with short quiet between' : 'raiders come in waves that grow over the collapse, with quiet weeks between');
   if (k.winter) out.push(`the first winter after the hit brings a deep freeze that burns ${k.winter > 1 ? 'twice the usual' : 'the'} woodpile and fuel, then a thaw that spoils ${k.winter > 1 ? 'twice the' : ''} fresh and frozen food`.replace('  ', ' '));
   if (d === 'standard') out.push('once each, a neighbor pulls a person back from hunger, thirst, cold or a wound that would have killed them, and leaves a sack of staples');
-  if (d === 'cozy') out.push('nobody dies for good');
+  if (d === 'cozy') out.push(COZY_DEATH);
   if (d === 'hardcore') out.push('permadeath');
   return out.length ? out : ['the intended game'];
 }
