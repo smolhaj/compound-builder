@@ -55,7 +55,7 @@ export function buildWoods(o: WoodsInput): THREE.Group {
     if (!t) continue;
     const y = o.ground(t.x, t.z), r = trunkRadius(t.scale, t.kind), h = fallHeading(t.id);
     if (j.stage === 'marked') {
-      // paint band round the trunk, and a flagging stake out past the crown so the mark reads from above
+      // paint band around the trunk, and a flagging stake out past the crown so the mark reads from above
       paint.push(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 0.05, 12, 1, true).translate(t.x, y + 0.34, t.z));
       const fx = t.x - Math.sin(h) * 0.85 * t.scale * t.sx, fz = t.z - Math.cos(h) * 0.85 * t.scale * t.sx, fy = o.ground(fx, fz);
       bark.push(new THREE.CylinderGeometry(0.006, 0.006, 0.26, 5).translate(fx, fy + 0.13, fz));

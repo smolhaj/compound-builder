@@ -49,7 +49,7 @@ import { stepBeast, type Beast, type StepCtx } from '../wildlife/wildlifeAI';
 describe('animals round obstacles', () => {
   // a wall along x = 5 from z = -20 to 20 with a gap at z in [8, 10]
   const wall = (x: number, z: number) => Math.abs(x - 5) < 0.3 && Math.abs(z) < 20 && !(z > 8 && z < 10);
-  it('goes straight when clear, round a wall through its gap, and not at all when walled in', () => {
+  it('goes straight when clear, around a wall through its gap, and not at all when walled in', () => {
     expect(animalRoute([0, 30], [10, 30], wall)).toEqual([]);
     const r = animalRoute([0, 0], [10, 0], wall)!;
     expect(r.length).toBeGreaterThan(1);
@@ -58,7 +58,7 @@ describe('animals round obstacles', () => {
     expect(animalRoute([0, 0], [10, 0], closed)).toBeNull();
   });
   it('a walking beast never crosses a cliff band on its way', () => {
-    const cliff = (x: number, z: number) => Math.abs(x - 5) < 0.4 && z > -2 && z < 6;     // a short rock band with ground open round its ends
+    const cliff = (x: number, z: number) => Math.abs(x - 5) < 0.4 && z > -2 && z < 6;     // a short rock band with ground open around its ends
     const b: Beast = { id: 'a', sp: 'deer', x: 3, z: 2, rot: 0, hx: 3, hz: 2, tx: 8, tz: 2, mood: 'walk', t: 500, phase: 0, vis: 1, want: true, head: 0, v: 0, male: false, side: 'free', group: 0, k: 0.3 };
     const ctx: StepCtx = { threats: [], allowed: (x, z) => !cliff(x, z), rnd: () => 0.5, speedK: 1, route: (bb, tx, tz) => animalRoute([bb.x, bb.z], [tx, tz], cliff) };
     let crossed = false;
@@ -66,7 +66,7 @@ describe('animals round obstacles', () => {
     expect(crossed).toBe(false);
     expect(Math.hypot(b.x - 8, b.z - 2)).toBeLessThan(0.3);
   });
-  it('with no way round it gives up and grazes', () => {
+  it('with no way around it gives up and grazes', () => {
     const b: Beast = { id: 'a', sp: 'deer', x: 3, z: 2, rot: 0, hx: 3, hz: 2, tx: 8, tz: 2, mood: 'walk', t: 30, phase: 0, vis: 1, want: true, head: 0, v: 0, male: false, side: 'free', group: 0, k: 0.3 };
     stepBeast(b, 0.1, { threats: [], allowed: () => true, rnd: () => 0.5, speedK: 1, route: () => null });
     expect(b.mood).toBe('graze');

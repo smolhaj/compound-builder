@@ -166,13 +166,15 @@ const COST: Record<Theme, Record<'full' | 'partial' | 'never', string>> = {
 
 const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 /** How the era went, by grade: a short clause. */
-const GRADE_WORD = (g: string) => g === 'A' ? 'came through it with hardly a loss worth the name' : g === 'B' ? 'came through it well' : g === 'C' ? 'came through it, with scars' : g === 'D' ? 'barely came through it' : 'did not come through it whole';
+const GRADE_WORD = (g: string) => g === 'A' ? 'came through it with hardly a loss worth the name' : g === 'B' ? 'came through it well' : g === 'C' ? 'came through it, with scars' : g === 'D' ? 'barely came through it' : g === 'R' || g === 'S' ? 'came through it' : 'did not come through it whole';   // (R = a rich start, S = a sandbox: not graded, so neither is told it fell short)
+/** A family name in the plural ("the Hales", "the Reyeses", "the Marches"). */
+const pluralName = (n: string): string => /(s|x|z|ch|sh)$/i.test(n) ? `${n}es` : `${n}s`;
 
 /** The epilogue written when an era closes. Era-keyed: its number, the disaster, how the world ended up and the grade. */
 export function eraEpilogue(n: number, kind: string, name: string, fate: 'full' | 'partial' | 'never', grade: string, family: string): string {
   const which = n <= 10 ? ORD[n] : `${n}th`;
   const t = themeOf(kind);
-  const later = n >= 3 ? ` By now the ${family}s were an old hand at this.` : n === 2 ? ' The second time was a little easier to face, and no easier to bear.' : '';
+  const later = n >= 3 ? ` By now the ${pluralName(family)} were old hands at this.` : n === 2 ? ' The second time was a little easier to face, and no easier to bear.' : '';
   return `The ${which} era, ${name.toLowerCase()}, is over. The ${family} family ${GRADE_WORD(grade)}; ${COST[t][fate]}.${later}`;
 }
 

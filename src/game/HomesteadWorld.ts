@@ -224,10 +224,10 @@ import { GateRig, LeafSink } from './fx/gateRig';
 import { planToPort, portFrameOf } from '../sim/dome/portRoad';
 import { controlBlockPlan, turnPlan } from '../sim/dome/controlBlock';
 import { apronSpan, insideLane, onApron, portCycleSeconds, vehicleTail, type PortFrame } from '../sim/dome/vehiclePort';
-/** Clear ground round a dome's shell and apron (world units: 2 = 40 ft). */
+/** Clear ground around a dome's shell and apron (world units: 2 = 40 ft). */
 const KILL_ZONE = 2.0;
 import { guardCount } from '../sim/guards';
-import { makeLinkFixtures, linksKey, type LinkFixtureInput, type LinkFixtures } from './fx/DomeLinks';
+import { makeLinkFixtures, linkRunInside, linksKey, type LinkFixtureInput, type LinkFixtures } from './fx/DomeLinks';
 import { domeFrom, domesOf as standingDomes } from '../sim/dome/standing';
 import { campClashesDome, type CampDome } from './fx/campInDome';
 import { linkState, linksOf } from '../sim/dome/linkGraph';
@@ -407,7 +407,7 @@ export class HomesteadWorld {
   private _campPad: Pad | null = null;
   /** The camp pad as drawn now: `_campPad` at the natural level, or lowered to a graded dome's floor when the camp stands inside it. */
   private _campPadCur: Pad | null = null;
-  /** The chore yard round the camp (sim/daily.ts). */
+  /** The chore yard around the camp (sim/daily.ts). */
   private readonly _yard: Yard;
   readonly family: FamilyRenderer;
   /** The people down in the bunker (seats, bunks, the console): game/people/BunkerFolk. */
@@ -777,6 +777,9 @@ export class HomesteadWorld {
   /** The dome shells and which run joins which two domes, for the walk between linked domes (people take the covered way: `_viaDomeLink`). */
   private _linkShells: Array<{ id: string; x: number; z: number; r: number }> = [];
   private _linkEnds = new Map<string, [string, string]>();
+  /** The runs that are dome links: a link walkway is drawn right up to its airlock module's outer door, not trimmed a margin clear of the shell like a wall or a drain. */
+  private _linkRunIds = new Set<string>();
+  private _linkInside: (x: number, z: number) => boolean = () => false;
   /** Put the finished dome links into the corridor net, so a walk from one dome to its linked partner goes through the tunnel or walkway. */
   private _syncLinkRoutes(game: GameState, domes: ReturnType<typeof standingDomes>): void {
     this._linkShells = domes.map(d => ({ id: d.id, x: d.x, z: d.z, r: d.r }));
@@ -807,6 +810,8 @@ export class HomesteadWorld {
   /** The link airlocks, vent stacks and buried sleeves of the dome links (game/fx/DomeLinks), redrawn when a link is built or changes state. */
   private _syncLinks(game: GameState): void {
     const ls = linksOf(game);
+    this._linkRunIds = new Set(ls.map(l => l.runId));
+    this._linkInside = linkRunInside(standingDomes(game));
     if (!ls.length && !this._links) return;
     const domes = standingDomes(game), ins: LinkFixtureInput[] = ls.map(link => ({
       link, state: linkState(game, link),
@@ -873,11 +878,11 @@ export class HomesteadWorld {
     // the arcology's control block: planned in the dome's own frame exactly as the builder draws it (buildkit/domeBuildings), then turned with the dome
     const cb0 = ref.tier === 'arcology' && vehicles.length ? controlBlockPlan(ref.tier, ref.r, vehicles[0] - b.placed.rot * Math.PI / 2) : null, cb = cb0 ? turnPlan(cb0, b.placed.rot * Math.PI / 2) : null;
     const plan = interiorPlan(ref.tier, ref.r, angles, obs, b.placed.rot + 1, vehicles, cb);
-    // the plant's equipment is lit at night: a pool of light round every unit (the yard and gallery read as a working place, not a dark plane)
+    // the plant's equipment is lit at night: a pool of light around every unit (the yard and gallery read as a working place, not a dark plane)
     { const big = plantLayout(ref.tier, ref.r, filtering, { rot: b.placed.rot }).parts.filter(q => !q.onShell && !q.high && q.shape === 'box' && q.h > 0.12 && Math.max(q.w, q.d) > 0.3 && Math.hypot(q.x, q.z) < ref.r * 1.8).sort((p, q) => Math.max(q.w, q.d) - Math.max(p.w, p.d)).slice(0, 8);
       // (the pool lies on the aisle side of each unit, in front of its doors, where the ground shows)
       for (const q of big) { const d = Math.hypot(q.x, q.z) || 1, m = Math.max(q.w, q.d), off = m / 2 + 0.5; plan.glows.push({ x: q.x - q.x / d * (off + 0.5), z: q.z - q.z / d * (off + 0.5), r: m * 0.8 + 1.1 }); if (plan.lamps.length < 26) plan.lamps.push({ x: q.x - q.x / d * (off + 0.35), z: q.z - q.z / d * (off + 0.35) }); } }
-    // a big dome's working floor is lit like an airtight plant hall: soft wide pools down the aisle in front of the plant (and round the middle), clean and even
+    // a big dome's working floor is lit like an airtight plant hall: soft wide pools down the aisle in front of the plant (and around the middle), clean and even
     if (ref.tier === 'arcology') { const yg = yardGeometry(ref.tier, ref.r, b.placed.rot); if (yg) for (const f of [0.35, 0.55, 0.75]) { const x = Math.sin(yg.phi) * ref.r * f, z = Math.cos(yg.phi) * ref.r * f; plan.glows.push({ x, z, r: 2.4 }); plan.lamps.push({ x: x + Math.cos(yg.phi) * 0.9, z: z - Math.sin(yg.phi) * 0.9 }); } }
     const made = { plan, key };
     this._interiorCache.set(b.placed.id, made);
@@ -1045,7 +1050,7 @@ export class HomesteadWorld {
 
   /**
    * Spots for what came with the land (house, barn, well, septic): the house
-   * by the camp facing the drive, the rest round it on open, level ground
+   * by the camp facing the drive, the rest around it on open, level ground
    * that's the family's own and clear of the creek, the drive and each other.
    */
   siteImprovements(list: ReadonlyArray<{ id: string; kind: string }>, query: SiteQuery, anchor?: { x: number; z: number }): Record<string, { x: number; z: number; rot: number }> {
@@ -1289,14 +1294,14 @@ export class HomesteadWorld {
   }
 
   /** Parcel trees (near, detailed) inside the margin; regional far trees beyond it. */
-  /** Is (x, z) in (or within `m` of) a dome's open crater or the moat round its skirt? Trees and ground cover keep out. */
+  /** Is (x, z) in (or within `m` of) a dome's open crater or the moat around its skirt? Trees and ground cover keep out. */
   /** QA: force the arcology's plant yard roof state for a shot (null: the game's own state, interlocks included). */
   private _roofQA: RoofState | null = null;
   private _airlockQA: AirlockLook | null = null;
   /** QA: the yard's service airlock look (doors slid open, cycling lamps); null: sealed. */
   setYardAirlockLook(s: AirlockLook | null): void { this._airlockQA = s; for (const [, f] of this._domePlants) { this._root.remove(f.group); f.dispose(); } this._domePlants.clear(); }
   setYardRoofLook(s: RoofState | null): void { this._roofQA = s; for (const [, f] of this._domePlants) { this._root.remove(f.group); f.dispose(); } this._domePlants.clear(); }
-  /** The kill zone round every dome (owner, 2026-11-21): no tree, shrub or rock within about 40 ft (2 units) of the shell's base or of the apron and the road's end, so the approach is open ground. */
+  /** The kill zone around every dome (owner, 2026-11-21): no tree, shrub or rock within about 40 ft (2 units) of the shell's base or of the apron and the road's end, so the approach is open ground. */
   private _portZones: PortFrame[] = [];
   private _inKillZone(x: number, z: number): boolean {
     for (const b of this._built.values()) if (b.cover && Math.hypot(x - b.placed.x, z - b.placed.z) < KIT[b.placed.kind].cellsX * CELL / 2 + KILL_ZONE) return true;
@@ -1364,7 +1369,7 @@ export class HomesteadWorld {
   }
 
   /**
-   * What the ground cover may grow on: nothing through a building (and a skirt round it), the camp, the drive and county road, a fence or
+   * What the ground cover may grow on: nothing through a building (and a skirt around it), the camp, the drive and county road, a fence or
    * wall line, a retaining wall, water, a path (it thins to a worn edge), a barn's paddock (trodden bare), or a crop field.
    */
   private readonly _coverSampler: CoverSampler = {
@@ -1802,7 +1807,7 @@ export class HomesteadWorld {
   /** Tree cover at a tunnel's exit (how it is hidden). */
   private _exitWoods(r: PerimeterRun): number { const e = r.pts[r.pts.length - 1]; return this.tunnelExitWoods(e[0], e[1]); }
 
-  /** How wooded a tunnel exit's spot is (0–1), from the trees actually standing round it. */
+  /** How wooded a tunnel exit's spot is (0–1), from the trees actually standing around it. */
   tunnelExitWoods(x: number, z: number): number {
     let n = 0;
     for (const t of this.treeSpecs) if (Math.abs(t.x - x) < 1.6 && Math.abs(t.z - z) < 1.6 && Math.hypot(t.x - x, t.z - z) < 1.6) n++;   // within ≈ 10 m
@@ -1898,7 +1903,7 @@ export class HomesteadWorld {
     for (const r of runs) {
       // old posts lean and rails sag (atmosphere/aging): rebuilt as the lean steps
       const lean = LEANS.has(r.kind) && r.finishedAt !== null ? Math.round(fenceLean((t - r.finishedAt) / 365) * 10) / 10 : 0;
-      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${this._moatCaps.get(r.id)?.map(Number).join('') ?? ''}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
+      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${this._linkRunIds.has(r.id) ? 'L' : ''}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${this._moatCaps.get(r.id)?.map(Number).join('') ?? ''}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
       const cur = this._runGroups.get(r.id);
       if (cur?.key === key) continue;
       if (cur) { this._root.remove(cur.group); cur.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
@@ -1907,7 +1912,7 @@ export class HomesteadWorld {
       const rg = r.kind === 'moat' ? { ...r, gates: openGates(r) } : r;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
+        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => (this._linkRunIds.has(r.id) ? this._linkInside(x, z) : this.onDome(x, z, 0.6)) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
@@ -2188,7 +2193,7 @@ export class HomesteadWorld {
     return this._viaCorridors(from[0], from[1], to[0], to[1], w, () => []);
   };
 
-  /** A vehicle's way on the ground of the yard: round the wall, the buildings and the ground a truck cannot climb (12 %; 0.14 u of clearance each side; game/paths/groundMovers). */
+  /** A vehicle's way on the ground of the yard: around the wall, the buildings and the ground a truck cannot climb (12 %; 0.14 u of clearance each side; game/paths/groundMovers). */
   vehicleGroundRoute(from: [number, number], to: [number, number]): Array<[number, number]> | null {
     const w = this._walkWorld(), hard = w.hardFor(LANE.TRUCK_MAX_GRADE);
     return animalRoute(from, to, hard, (x, z) => w.cost?.(x, z) ?? 1, 0.2, 1.6);
@@ -2202,7 +2207,7 @@ export class HomesteadWorld {
     const key = sum.toFixed(3);
     if (key !== this._solidKey) {
       this._solidKey = key;
-      // (the drawn building with its porch, deck, stairs and rails: a box round the whole group, not just the footprint)
+      // (the drawn building with its porch, deck, stairs and rails: a box around the whole group, not just the footprint)
       const boxes = [...this._built.values()].filter(b => !b.under && KIT[b.placed.kind].level !== 'underground' && KIT[b.placed.kind].level !== 'cover').map(b => {
         b.group.updateMatrixWorld(true);
         const bx = new THREE.Box3().setFromObject(b.group), fp = footprint(KIT[b.placed.kind], b.placed.x, b.placed.z, b.placed.rot, true);
@@ -2840,7 +2845,7 @@ export class HomesteadWorld {
   private _tentOld: Array<{ x: number; z: number }> = [];
   /** Per tent: the platform's level where one was graded on a slope (it gets a stone edge), else null. */
   private _tentFlat: Array<number | null> = [];
-  /** Pitch a dome tent round the camp for each one somebody sleeps in tonight. */
+  /** Pitch a dome tent around the camp for each one somebody sleeps in tonight. */
   syncTents(game: GameState): void {
     const n = tentsPitched(game);
     if (n === 0 && this.tents.group.children.length === 0) { this._tentPos = []; return; }
@@ -2894,7 +2899,7 @@ export class HomesteadWorld {
     if (!this.food.group.parent) this._ws.scene.add(this.food.group);
     const shown: ShownPlace[] = [];
     for (const [group, wants] of [[homes, wHome], [stores, wStore]] as const) {
-      // board by board in turn round the buildings, so each has its share (and empties with the rest);
+      // board by board in turn around the buildings, so each has its share (and empties with the rest);
       // within one: the pallets and the freezer, then the boards nearest eye height (≈ 1.2 m) on every unit before the high and low ones
       const lists = group.map(b => (b.group.userData.foodSlots as FoodSlot[]).map(slot => ({ b, slot }))
         .sort((x, y) => +(y.slot.floor || y.slot.freezer) - +(x.slot.floor || x.slot.freezer) || Math.round(Math.abs(x.slot.o[1] - 1.2 * M) / (0.2 * M)) - Math.round(Math.abs(y.slot.o[1] - 1.2 * M) / (0.2 * M))));
@@ -3134,7 +3139,7 @@ export class HomesteadWorld {
   private get _moatOn(): boolean { return !this._under && this._view === 'cutaway'; }
 
   /**
-   * For each dome: the open crater while it is dug and backfilled (or the moat round a finished dome's skirt in the Cutaway view), the buried works as far as they
+   * For each dome: the open crater while it is dug and backfilled (or the moat around a finished dome's skirt in the Cutaway view), the buried works as far as they
    * are built, and the round hole in the ground over each. Rebuilt only when what is drawn changes (depth steps, the pour front, the crew, the view).
    */
   private _syncDomeDigs(list: readonly Structure[]): void {
@@ -3206,7 +3211,7 @@ export class HomesteadWorld {
     }
     return out;
   }
-  /** Ground sensors fitted (the stock): posts round the skirt in the Cutaway moat. Set from the game each sync. */
+  /** Ground sensors fitted (the stock): posts around the skirt in the Cutaway moat. Set from the game each sync. */
   private _sensors = 0;
   setSensors(n: number): void { if (n !== this._sensors) { this._sensors = n; for (const id of this._digKeys.keys()) { const k = this._digKeys.get(id)!; if (k.startsWith('m')) this._digKeys.delete(id); } if (this._lastStructures.length) this._syncDomeDigs(this._lastStructures); } }
 
@@ -3766,7 +3771,7 @@ export class HomesteadWorld {
 
   private _homesKey = '';
   private _homes: Home[] = [];
-  /** The buildings that house animals, with how many rings stand round each (worked out again when a building or a ring is finished). */
+  /** The buildings that house animals, with how many rings stand around each (worked out again when a building or a ring is finished). */
   private _animalHomes(game: GameState): Home[] {
     const key = `${game.structures.filter(x => x.finishedAt !== null).length}|${game.perimeter.filter(r => r.finishedAt !== null).length}|${[...this._built.keys()].length}`;
     if (key === this._homesKey) return this._homes;
@@ -4065,7 +4070,7 @@ export class HomesteadWorld {
     m.color.setHex(ud.cropBase).lerp(CROP_DEAD, this._cropDead * 0.85);
   }
 
-  /** The wet piles of every finished pier, in world x, z, for the water shader (ripple rings, deeper shallows round the pier). */
+  /** The wet piles of every finished pier, in world x, z, for the water shader (ripple rings, deeper shallows around the pier). */
   private _syncWaterPiles(): void {
     const pts: Array<[number, number]> = [], v = new THREE.Vector3();
     for (const o of this._built.values()) {
@@ -4397,7 +4402,7 @@ export class HomesteadWorld {
     if (this.walls.blocks(x, z)) return true;     // a retaining wall (the cut a road runs in): over only at its stairs
     if (Math.hypot(x - this.camp.x, z - this.camp.z) < 0.4 + r) return true;
     if (this._yardAt(x, z, r)) return true;
-    // trunks: only the ones in the cells round the point (a spatial hash, `_trunks`); this runs millions of times when a cutscene's people are routed, and
+    // trunks: only the ones in the cells around the point (a spatial hash, `_trunks`); this runs millions of times when a cutscene's people are routed, and
     // a scan of every tree on the parcel made one scene's routing take over three minutes
     const cells = this._trunks(), fx = Math.floor(x), fz = Math.floor(z);
     for (let ix = -1; ix <= 1; ix++) for (let iz = -1; iz <= 1; iz++) {
@@ -4597,7 +4602,7 @@ export function scaleFigure(x: number, z: number, y = 0): THREE.Group {
 const LIME = new THREE.MeshBasicMaterial({ color: 0xece8d8, transparent: true, opacity: 0.85, depthWrite: false });
 /** The staked footprint: lines (vertex alpha 0.9) and a faint filled pad (alpha 0.26) in ONE mesh, so a staked piece still costs one draw call and reads from the air. */
 const LIME_FILL = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false });
-/** Lime lines round a footprint (local coordinates), about 25 cm wide, just above the ground. */
+/** Lime lines around a footprint (local coordinates), about 25 cm wide, just above the ground. */
 function planMark(def: KitPieceDef, ground?: (lx: number, lz: number) => number): THREE.Group {
   const g = new THREE.Group();
   g.name = 'planMark';

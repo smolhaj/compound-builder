@@ -164,7 +164,7 @@ function vault(def: KitPieceDef, seed: number, opts: BuildOpts, spec: VaultSpec,
     };
     p.collide(...walls('walls'));
     walls('cutwalls', CUT_H);
-    // a darker painted dado band round the room (the classic shelter look; it hides the scuffs)
+    // a darker painted dado band around the room (the classic shelter look; it hides the scuffs)
     if (spec.inner && !spec.arch) {
       const dado = 1.1 * M, t = 0.004, i = T + t / 2;
       const run = (layer: BuildLayer, ax: number, az: number, bx: number, bz: number, side: Side, shift: number) =>
@@ -269,13 +269,13 @@ function vault(def: KitPieceDef, seed: number, opts: BuildOpts, spec: VaultSpec,
         if (alongX) doorLeaf(p, hinge, face, false, -sgn, true);
         else doorLeaf(p, face, hinge, true, -sgn, true);
       }
-      // fallout shielding: deep concrete reveals (the shielding wall is thicker round the opening)
+      // fallout shielding: deep concrete reveals (the shielding wall is thicker around the opening)
       if (fo >= 2) {
         const dep = (fo >= 3 ? 0.22 : 0.14) * M, w = 0.12 * M;
         for (const e of [-1, 1]) jamb(e * (DOOR_W / 2 + w / 2 + 0.008), w, 0, DOOR_H + 0.1 * M, dep, 'concrete');
         jamb(0, DOOR_W + 2 * w + 0.016, DOOR_H, 0.1 * M, dep, 'concrete');
       }
-      // Faraday cage: a black rubber gasket round the door frame
+      // Faraday cage: a black rubber gasket around the door frame
       if (fa >= 2) {
         const g = 0.03 * M;
         for (const e of [-1, 1]) jamb(e * (DOOR_W / 2 + 0.006 + g / 2 + 0.004), g, 0, DOOR_H + 0.03 * M, 0.02 * M, 'rubber');
@@ -304,7 +304,7 @@ function vault(def: KitPieceDef, seed: number, opts: BuildOpts, spec: VaultSpec,
       for (let z = B + gap; z < F - 0.02; z += gap) for (const [side, x] of [['left', -hw + d], ['right', hw - d]] as Array<[Side, number]>) if (!skip(side, z)) p.add('steel', box(0.006, yh, 0.03 * M, x, ys, z), 'walls');
       band('steel', ys + yh, 0.04 * M, 0.01, T + 0.012, ['walls']);
     }
-    // Faraday cage: a copper bonding strap round the room, mesh showing at the ceiling seams (welded shell)
+    // Faraday cage: a copper bonding strap around the room, mesh showing at the ceiling seams (welded shell)
     if (fa >= 1) band('copper', 0.3 * M, 0.05 * M, 0.004, T + (fo >= 3 ? 0.012 : 0.004), ['walls', 'cutwalls']);
     if (fa >= 3) band('wire_mesh', H - 0.14 * M, 0.12 * M, 0.004, T + 0.004, ['walls']);
     // blast: steel I-beams under the reinforced roof slab; posts at the long walls (hardened shell)
@@ -438,7 +438,7 @@ function hatch(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
     for (const [w, d, x, z] of [[2 * sh + 2 * t, t, 0, -sh - t / 2], [2 * sh + 2 * t, t, 0, sh + t / 2], [t, 2 * sh, -sh - t / 2, 0], [t, 2 * sh, sh + t / 2, 0]] as const) {
       p.add('concrete', box(w, depth - VAULT_H + 0.04, d, x, VAULT_H, z), 'roof');
     }
-    // the collar: a concrete ring round the open shaft, a little proud of the grass
+    // the collar: a concrete ring around the open shaft, a little proud of the grass
     const cw = 0.05, co = sh + cw;
     for (const [w, d, x, z] of [[2 * co, cw, 0, -sh - cw / 2], [2 * co, cw, 0, sh + cw / 2], [cw, 2 * sh, -sh - cw / 2, 0], [cw, 2 * sh, sh + cw / 2, 0]] as const) p.add('concrete', box(w, 0.06, d, x, depth - 0.02, z), 'deck');
     // the steel lid, shut: hinged at the back, a lifting handle and a padlock hasp at the front
@@ -475,7 +475,7 @@ function floorhatch(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gro
     const p = c.p, I = 'interior' as const;
     // the cap under the house floor, with the opening for the stair (hidden in the cutaway with the roof)
     for (const r of minusHoles({ x0: -0.25, x1: 0.25, z0: -0.25, z1: 0.25 }, [{ x0: hole.x0 - 0.006, x1: hole.x1 + 0.006, z0: hole.z0 - 0.006, z1: hole.z1 + 0.006 }])) p.add('concrete', box(r.x1 - r.x0, 0.04, r.z1 - r.z0, (r.x0 + r.x1) / 2, depth - 0.052, (r.z0 + r.z1) / 2), 'roof');
-    // steel frame round the opening, flush with the floor, and the rubber gasket on its inner lip
+    // steel frame around the opening, flush with the floor, and the rubber gasket on its inner lip
     const fx0 = Math.max(hole.x0 - 0.006, inner.x0), fx1 = Math.min(hole.x1 + 0.006, inner.x1), fz0 = hole.z0 - 0.006, fz1 = hole.z1 + 0.006;   // the frame stops at the shaft wall
     for (const [w, d, x, z] of [[fx1 - fx0, 0.006, (fx0 + fx1) / 2, fz0 + 0.003], [fx1 - fx0, 0.006, (fx0 + fx1) / 2, fz1 - 0.003], [0.006, fz1 - fz0, fx0 + 0.003, (fz0 + fz1) / 2], [0.006, fz1 - fz0, fx1 - 0.003, (fz0 + fz1) / 2]] as const) p.add('steel', box(w, 0.014, d, x, depth - 0.008, z), I);
     for (const [w, d, x, z] of [[hole.x1 - hole.x0, 0.003, (hole.x0 + hole.x1) / 2, hole.z0 + 0.0015], [hole.x1 - hole.x0, 0.003, (hole.x0 + hole.x1) / 2, hole.z1 - 0.0015], [0.003, hole.z1 - hole.z0, hole.x0 + 0.0015, (hole.z0 + hole.z1) / 2], [0.003, hole.z1 - hole.z0, hole.x1 - 0.0015, (hole.z0 + hole.z1) / 2]] as const) p.add('rubber', box(w, 0.006, d, x, depth - 0.004, z), I);
@@ -512,7 +512,7 @@ function floorhatch(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gro
   const lp = new Parts(seed + 3, opts), lx0 = hole.x0 + 0.002, lx1 = hole.x1 - 0.002, lz0 = hole.z0 + 0.002, lz1 = hole.z1 - 0.002, w = lx1 - lx0, len = lz1 - lz0, cx = (lx0 + lx1) / 2, cz = (lz0 + lz1) / 2;
   const L = (m: Parameters<Parts['add']>[0], geo: THREE.BufferGeometry) => lp.add(m, geo, 'interior');
   L('steel', box(w, 0.002, len, cx, depth - 0.012, cz));                  // bottom skin
-  L('hide_pink', box(w - 0.008, 0.014, len - 0.008, cx, depth - 0.01, cz));   // rigid foam: the insulated edge shows round the rim
+  L('hide_pink', box(w - 0.008, 0.014, len - 0.008, cx, depth - 0.01, cz));   // rigid foam: the insulated edge shows around the rim
   L('deck', box(w - 0.002, 0.004, len - 0.002, cx, depth + 0.004, cz));  // top skin: boards matching the floor
   for (const [bw, bd, x, z] of [[w, 0.004, cx, lz0 + 0.002], [w, 0.004, cx, lz1 - 0.002], [0.004, len, lx0 + 0.002, cz], [0.004, len, lx1 - 0.002, cz]] as const) L('steel', box(bw, 0.018, bd, x, depth - 0.012, z));
   L('iron', new THREE.CylinderGeometry(0.014, 0.014, 0.004, 14).translate(cx, depth + 0.0075, lz0 + 0.06));   // a recessed pull ring

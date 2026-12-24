@@ -64,7 +64,7 @@ export function frameOf(camp: Pt, fall: number, ground: (x: number, z: number) =
 export interface ShowcaseOptions {
   /** Where the compound goes: on the shelf at the foot of the rock face (`shelf`, the default), or on the bench above the face with a rock tunnel up to it from the motor court on the shelf (`bench`: the north-star picture). */
   layout?: 'shelf' | 'bench';
-  /** Rings in all, the outer one included (1 = the plain wall of the picture; 2 adds a keep ring round the lodge). */
+  /** Rings in all, the outer one included (1 = the plain wall of the picture; 2 adds a keep ring around the lodge). */
   rings?: number;
   /** The wall: the stone-and-timber one (default) or poured concrete with hexagonal towers (the black wall of the north-star picture). */
   wall?: 'stone' | 'concrete';
@@ -130,7 +130,7 @@ export function* mountainShowcaseSteps(io: ShowcaseIO, opts: ShowcaseOptions = {
     steps.push({ step: label, ok: true, at: best.sp, note: best.d > 0.5 ? `${best.d.toFixed(1)} units from the wanted spot` : undefined });
     return { x: best.sp[0], z: best.sp[1], rot: best.rot };
   };
-  // the compound is compact (the north-star picture is about 60 x 50 m): the shelf between the rock face and its lip, round the camp
+  // the compound is compact (the north-star picture is about 60 x 50 m): the shelf between the rock face and its lip, around the camp
   S('lodge', dEdge - 2.5, 3, { rots: [0, 1, 2, 3], radius: 8, label: 'Lodge (walkout basement)' });
   S('greenhouse_heated', dFace + 3, -6, { label: 'Glass greenhouse' });
   S('bunker_hatch', dEdge - 7, 0, { label: 'Bunker hatch' });
@@ -152,7 +152,7 @@ export function* mountainShowcaseSteps(io: ShowcaseIO, opts: ShowcaseOptions = {
   io.finishAll();
   yield 'Finishing';
 
-  // ── the rest of the compound goes inside the wall that is now standing round the lodge and greenhouse ──
+  // ── the rest of the compound goes inside the wall that is now standing around the lodge and greenhouse ──
   const ring0 = outerRingOf(io.game());
   if (ring0) {
     stakeInside(io, steps, 'Vegetable bed 1', 'garden', ring0, P(dFace + 7, -7));
@@ -234,7 +234,7 @@ function* benchShowcaseSteps(io: ShowcaseIO, opts: ShowcaseOptions): Generator<s
     steps.push({ step: 'Terraced garden beds', ok: !err, at: spots[0], note: err ?? `${pluralize(terr.tiers.length, 'bed')} on a ${terr.slopePct}% slope` });
   } else steps.push({ step: 'Terraced garden beds', ok: false, note: 'terraceSite found no 10-26% fall near the home' });
 
-  // the ring round the compound (not the camp): wall, towers, keep ring
+  // the ring around the compound (not the camp): wall, towers, keep ring
   const concrete = opts.wall === 'concrete';
   yield 'Terraces';
   const fr = io.fortify({ scope: 'core', shape: 'irregular', wall: concrete ? 'concrete_wall' : 'stone_wall', towers: 5, towerKind: concrete ? 'watchtower_hex' : 'watchtower_octagon', passage: false, rings: opts.rings ?? 1, ringWall: 'stone_wall', ringSally: true, motorCourt: false, gate: false }, C);

@@ -22,6 +22,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   { id: 'start', text: 'Last, press **Start** (or **Space**) and the clock runs. Watch the chips in the top bar: amber means act soon, red means act now. **Space** pauses again whenever you want to think. The **Field Guide** (I) answers anything.' },
 ];
 
+/** The first step's words when a home is already there but sleeps too few (UX 120: a lot with a farmhouse and a family of five read "the family needs a roof"). */
+export const ROOF_STEP_SHORT_OF_BEDS = `Welcome. The clock is paused, so take your time: **drag** to turn the view, **wheel** to zoom. First, there is a roof but not a bed for everyone. Press **Build** (${k('build')}) and stake another home, or press the button on the goal card, "Lay out a starter compound".`;
+
 /** What a step's main button does. Only the last step starts the clock; the first two open the panel the step is about (nothing runs before it has been looked at). */
 export interface StepButton { label: string; /** The drawer to open; null starts the clock. */ drawer: 'build' | 'supplies' | null }
 export function stepButton(id: GuideStep['id']): StepButton {

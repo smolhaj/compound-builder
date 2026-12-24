@@ -77,6 +77,11 @@ describe('era epilogues', () => {
     expect(set.size).toBe(5);
     expect(eraEpilogue(1, 'zzz', 'Odd', 'never', 'F', 'Hale')).toContain('never came back');
   });
+  it('an ungraded rich or sandbox start is not told it fell short; surnames pluralize', () => {
+    expect(eraEpilogue(1, 'grid_down', 'Grid-down', 'full', 'R', 'Hale')).not.toContain('did not come through');
+    expect(eraEpilogue(3, 'grid_down', 'Grid-down', 'full', 'S', 'Reyes')).toContain('the Reyeses were old hands');
+    expect(eraEpilogue(3, 'grid_down', 'Grid-down', 'full', 'C', 'Hale')).toContain('the Hales were');
+  });
   it('payoff is points for A and B only, more in a harder world', () => {
     expect(eraPayoff('C', 'full', 'drought')).toBe(0);
     expect(eraPayoff('A', 'full', 'drought')).toBe(40);

@@ -1,6 +1,6 @@
 /**
  * Two people sent to the same spot (the diggers at one grave, mourners round one body) must not end up standing inside each other: a target within
- * `r` of another's target is moved to the nearest free point on a ring round it. Pure.
+ * `r` of another's target is moved to the nearest free point on a ring around it. Pure.
  */
 export function spreadApart(c: { x: number; z: number }, others: ReadonlyArray<{ x: number; z: number }>, r = 0.1): { x: number; z: number } {
   const clash = (p: { x: number; z: number }) => others.some(o => Math.hypot(o.x - p.x, o.z - p.z) < r - 1e-9);
@@ -20,7 +20,7 @@ export const WALL_BACK = 0.075, WALL_RIFLE = 0.13;
 
 /**
  * A step away from a wall the figure stands against: a stock still figure (frozen with fear, crouched behind cover, a kneeling digger) may stand with its back and
- * its rifle through the house wall, since its cell is a free tile next to the solid one. Probes round it (eight points at the back radius, and the rifle tip ahead
+ * its rifle through the house wall, since its cell is a free tile next to the solid one. Probes around it (eight points at the back radius, and the rifle tip ahead
  * of `rot`); each probe in a solid pushes the figure the opposite way. A doorway (solid on both sides) cancels itself and stays put. `max` caps the step.
  * Returns `{ x: 0, z: 0 }` when nothing touches. Pure (tested).
  */

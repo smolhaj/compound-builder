@@ -10,7 +10,7 @@
  * Real references:
  *   plains   Story County IA / Champaign County IL farmstead: white foursquare
  *            house, red gambrel-roof barn, concrete stave silo or a blue
- *            glass-lined Harvestore silo, corrugated grain bins round a
+ *            glass-lined Harvestore silo, corrugated grain bins around a
  *            leg, steel machine shed, spruce / red-cedar windbreak on the
  *            north and west; a quarter of farms with two long hog
  *            confinement barns (Iowa leads the US in hogs).
@@ -41,7 +41,7 @@
  *   north_woods  northern Minnesota / Maine: a steep-roofed log or
  *            clapboard house, a woodshed stacked full, a small gray barn,
  *            a sauna (the Finnish settlements of the Iron Range), spruce
- *            close round the clearing.
+ *            close around the clearing.
  *   upper_midwest  a Wisconsin dairy farm: white gabled-ell farmhouse, a
  *            big red gambrel dairy barn with a milk house, two concrete
  *            stave silos (and often a blue Harvestore), a steel machine
@@ -244,7 +244,7 @@ export function buildFarmstead(
       break;
     }
     case 'north_woods': {
-      // steep-roofed log / clapboard house, woodshed, small gray barn, sauna; spruce round the clearing
+      // steep-roofed log / clapboard house, woodshed, small gray barn, sauna; spruce around the clearing
       B(-3.2, -3.4, 0, 1.3, 0.75, 1.1, pick(pal.house, h), pick([0x3e3f42, 0x6a3a2c, 0x3a4a3e], h2), 0.75);
       BX(-2.7, -3.4, 0, 0.14, 1.45, 0.14, 0x7a7068);                                  // chimney
       { const [x, z] = W(-0.4, -4.2); props.roof([x, z], ground(x, z) + 0.45, f.rot, 1.4, 0.7, 0x5a5048, 0.12); }
@@ -329,7 +329,7 @@ export function buildFarmstead(
       // stackyard and a second stack in the open
       BX(-3.4, 4.2, Math.PI / 2, 3.2, 0.7, 1.3, 0xb8a060);
       BX(-0.6, 5.8, 0, 2.2, 0.55, 1.1, 0xbaa666);
-      // pole corral: two rails round a square pen
+      // pole corral: two rails around a square pen
       const [cx, cz, r] = [4.6, -4.6, 1.8];
       for (const [ax, az, bx2, bz2] of [[-r, -r, r, -r], [r, -r, r, r], [r, r, -r, r], [-r, r, -r, -r]]) {
         const mx = cx + (ax + bx2) / 2, mz = cz + (az + bz2) / 2;
@@ -447,7 +447,7 @@ const FIELD_HEDGE: Partial<Record<RegionKind, FarmTreeSpecies>> = {
 const HAY_REGIONS: ReadonlySet<RegionKind> = new Set(['rust_belt', 'upper_midwest', 'appalachia', 'ozarks', 'drumlin', 'mountain', 'plains', 'hill_country', 'north_woods', 'sound']);
 
 /**
- * Farmland 83: what stands in the neighbor's home field, so the ground round a farmstead is not a bare plane: a pasture fence round the
+ * Farmland 83: what stands in the neighbor's home field, so the ground around a farmstead is not a bare plane: a pasture fence around the
  * home paddock (open at the lane side), a hedgerow or tree line on the field edge, round bales in the hay
  * country, and in the desert (no crop fields) scrub clumps, scrub clumps here and, painted on the ground, an irrigated strip, a trodden yard and a dry wash. Local frame as above; the yard is the
  * +-7.5 square, the lane arrives at (0, -5), the annex (when planned) lies behind it, so nothing is placed inside |x| < 10 and z < 28

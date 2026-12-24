@@ -4,7 +4,7 @@
  * over a height grid gives, per cell (1 cell = 1 world unit ≈ 6 m):
  *
  *  - slope, and which way it faces (sun, wind);
- *  - high ground: how far the cell stands above the land round it, and how
+ *  - high ground: how far the cell stands above the land around it, and how
  *    far a watcher on it can see;
  *  - approach cost: what it costs a crew on foot to cross it (steep ground,
  *    cliffs that need ladders, the creek that must be forded) and from that
@@ -44,7 +44,7 @@ export const T = {
   FLOOD_RISE: 0.5,
   /** Cells upstream that make a draw (a channel that runs in heavy rain). */
   DRAW: 70,
-  /** A cold-air pocket: this far below the ground round it (≈ 1.8 m) on near-level ground. */
+  /** A cold-air pocket: this far below the ground around it (≈ 1.8 m) on near-level ground. */
   FROST_DROP: 0.3,
   /** A lane is choked where the cheap going across it is this many units wide or less (48 m: a crew cannot spread; the coarse lane grid resolves features of about 4 units and up). */
   CHOKE: 8,
@@ -56,7 +56,7 @@ export interface Terrain {
   slope: Float32Array;
   /** Unit vector pointing downhill (x, z) per cell. */
   fall: Float32Array;
-  /** Rise above the mean of a ring of ground round it, units (≥ 0). */
+  /** Rise above the mean of a ring of ground around it, units (≥ 0). */
   high: Float32Array;
   /** How far a watcher standing here sees, 0–1 of `T.SIGHT` (average over 16 directions, eye 1.8 m above ground). */
   sight: Float32Array;
@@ -169,7 +169,7 @@ export function analyzeTerrain(src: GroundSource, rect: Rect, opts: { step?: num
     const k = j * nx + i, x = x0 + i * step, z = z0 + j * step;
     if (creek && Math.abs(z - creek.zAt(x)) < 14 && h[k] < creek.waterY(x) + T.FLOOD_RISE) wet[k] = 2;
     else if ((flow[k] >= T.DRAW && slope[k] < 0.25) || (flow[k] >= 18 && slope[k] < 0.06)) wet[k] = 1;
-    // a cold-air pocket: below the ground round it on near-level ground (cold air drains downhill and pools)
+    // a cold-air pocket: below the ground around it on near-level ground (cold air drains downhill and pools)
     if (slope[k] < 0.12 && high[k] === 0) {
       let ring = 0;
       for (let q = 0; q < 8; q++) ring += hAt(x + Math.cos(q * Math.PI / 4) * 8 * step, z + Math.sin(q * Math.PI / 4) * 8 * step);
@@ -423,7 +423,7 @@ export function siteCandidates(t: Terrain, ctx: SiteContext, lanes?: readonly La
   const out: SiteCandidate[] = [];
   const { lot, camp } = ctx;
   const { nx, nz, x0, z0, step } = t.grid;
-  // a flat-topped rise: the highest cell with a level patch and a clear advantage over the land round it
+  // a flat-topped rise: the highest cell with a level patch and a clear advantage over the land around it
   let keep: SiteCandidate | null = null, tower: SiteCandidate | null = null, frost: SiteCandidate | null = null;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * step, z = z0 + j * step;

@@ -391,7 +391,7 @@ describe('the wall bites', () => {
     expect(snags).toBe(0);
   });
 
-  it('a gap in the property line lets them walk round the wire: no snags where nothing has to be climbed', () => {
+  it('a gap in the property line lets them walk around the wire: no snags where nothing has to be climbed', () => {
     let closedSnags = 0, openSnags = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const g = afterHit(seed), h = g.site.home;

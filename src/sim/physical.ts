@@ -4,6 +4,7 @@
  * insurance, make the same crews wait, and keep their peacetime choices (riders, retrofits) and decision cards in one JSON-safe bag:
  * `disaster.fx.physical` (save v98 `fx`, no save bump).
  */
+import { sentenceName } from './kindName';
 import { domeImmune, shelterLine, type OutsideThreat } from './domeShelter';
 import { log } from './economy';
 import { reportPowerLoss } from './powerLoss';
@@ -41,7 +42,7 @@ export function kindBag<T extends object>(s: GameState, key: string, init: () =>
   return (fx[key] ??= init()) as T;
 }
 
-const label = (k: string) => k.replace(/_/g, ' ');
+const label = sentenceName;
 const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
 // ── applying a state ─────────────────────────────────────────────────────────────────────────────────────────────────

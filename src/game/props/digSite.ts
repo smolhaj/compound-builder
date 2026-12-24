@@ -136,7 +136,7 @@ export function buildDumpTruck(tip = 0, loaded = true): THREE.Group {
   return g;
 }
 
-/** Plywood formwork round a wall pour: panels standing along the sides of a rect (x0..x1, z0..z1 in the group's frame), `h` tall, with walers, braces back to the soil and a rebar cage inside. */
+/** Plywood formwork around a wall pour: panels standing along the sides of a rect (x0..x1, z0..z1 in the group's frame), `h` tall, with walers, braces back to the soil and a rebar cage inside. */
 export function buildFormwork(w: number, d: number, h: number): THREE.Group {
   const b = new Bits();
   const side = (len: number, x: number, z: number, alongX: boolean) => {

@@ -269,7 +269,7 @@ function floorOpenings(c: FurnishCtx): Collider[] {
   return [...(c.parts.opts.hatches ?? []).map(h => grow(h, 0.08)), ...(c.spec.floorHoles ?? []).map(h => grow(h, 0.16))];
 }
 
-/** Whether the block's rectangle `r` (center cx, cz) stands clear of what is already there: `pad` round every piece, the door zones, the openings in the floor and the interior partitions (`partGap`). */
+/** Whether the block's rectangle `r` (center cx, cz) stands clear of what is already there: `pad` around every piece, the door zones, the openings in the floor and the interior partitions (`partGap`). */
 function clearOf(r: Collider, cx: number, cz: number, pad: number, taken: readonly Collider[], zones: readonly Collider[], holes: readonly Collider[], parts: ReadonlyArray<[number, number, number, number]>, partGap = 0.3): boolean {
   if (taken.some(t => hit(grow(t, pad), r)) || zones.some(z => hit(z, r)) || holes.some(h => hit(h, r))) return false;
   return !parts.some(([ax, az, bx, bz]) => {
@@ -362,7 +362,7 @@ function findFreeSpot(c: FurnishCtx, v: { x0: number; x1: number; z0: number; z1
 export interface Placement { set: FurnishSet; wall: Wall; along: number; /** Stands in the room (the second pass), not against a free wall run: `compact` is the smaller variant. */ free?: boolean; compact?: boolean; /** Built into the plan (a small home): the shallow wall-hugging variant. */ builtIn?: boolean }
 
 /**
- * Put the sets in. Returns where each landed (the tests read it). `start` rotates the walls tried so the sets spread round the room.
+ * Put the sets in. Returns where each landed (the tests read it). `start` rotates the walls tried so the sets spread around the room.
  * First pass: each set whole, against a free stretch of wall. A set that found none then gets a second pass: whole but free-standing in
  * the room with a walkway behind it; then its compact variant against a wall; then the compact variant free-standing. A set with no room
  * even so is left out.

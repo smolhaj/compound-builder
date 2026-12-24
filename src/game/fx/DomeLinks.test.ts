@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { portal, portalMound } from './DomeLinks';
+import { portal, portalMound, linkRunInside, LINK_MODULE_LEN, LINK_MODULE_DOOR_IN } from './DomeLinks';
+import { setGroundOverride } from '../../sim/terrainState';
+import { place } from '../../sim/raidTestKit';
+import { DOME_KIND } from '../../sim/dome/tiers';
+import { domesOf } from '../../sim/dome/standing';
+import { orderLink, linksOf } from '../../sim/dome/links';
 
 describe('tunnel portal', () => {
   it('stands on the terrain on a slope: nothing hangs below the lowest ground or rises above a person-high headwall', () => {
@@ -30,4 +35,32 @@ describe('tunnel portal mound', () => {
     const m = portalMound(0.34);
     expect(m.mx - m.mLen).toBeGreaterThan(0.34);
   });
+});
+
+describe('link runs meet both shells', () => {
+  // The run is drawn from the dome's footprint half-size plus LINK_RUN_PAD (HomesteadWorld, `onDome` trim); the airlock module stands from the shell's door point out to
+  // LINK_MODULE_LEN. The run's first drawn point must lie inside the module, past its inner door and not beyond its outer door, for every tier pair and both link kinds.
+  const tiers = ['earthen', 'geodesic', 'glass', 'arcology'] as const;
+  for (const a of tiers) for (const b of tiers) for (const kind of ['walkway', 'tunnel'] as const) {
+    it(`${a} to ${b} ${kind}: the drawn run starts inside the airlock module at both ends`, () => {
+      setGroundOverride({ h: () => 0, creek: null });
+      try {
+        const g = place(3, 'standard', 'bare'); g.perimeter = []; g.money = 50_000_000;
+        const gap = 40;
+        g.structures.push({ id: 'dA', kind: DOME_KIND[a], x: 33 - gap / 2, z: 33, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }, { id: 'dB', kind: DOME_KIND[b], x: 33 + gap / 2, z: 33, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
+        orderLink(g, 'dA', 'dB', kind);
+        const ls = linksOf(g);
+        if (!ls.length) return;      // (a tier pair the rules refuse to link: nothing to draw)
+        for (const d of domesOf(g)) {
+          const lk = d.airlocks.find(x => x.role === 'link'); if (!lk) continue;
+          const door = Math.hypot(lk.x - d.x, lk.z - d.z), inside = linkRunInside([d]), at = (rho: number) => inside(d.x + (lk.x - d.x) / door * rho, d.z + (lk.z - d.z) / door * rho);
+          expect(Math.abs(d.r - door)).toBeLessThan(0.06);                          // the dome's radius is the shell's door point
+          const outer = door + LINK_MODULE_LEN - LINK_MODULE_DOOR_IN;
+          expect(at(door - 0.2)).toBe(true);                                        // inside the shell: undrawn
+          expect(at(outer + 0.02)).toBe(false);                                     // past the module's outer door: drawn
+          expect(at(outer - 0.12)).toBe(true);                                      // the run begins within 0.12 u of the outer door, inside the module (no gap)
+        }
+      } finally { setGroundOverride(null); }
+    });
+  }
 });

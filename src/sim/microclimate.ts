@@ -3,7 +3,7 @@
  * cold-air pockets and the wind field; this is where the sim reads them for everything that grows, makes power or burns wood:
  *
  *  Garden    a bed in a cold-air pocket starts nine days later and ends nine days sooner (cold pools at both ends of the
- *            season); one on a slope that drains the cold air starts four days earlier. Exposed to wind (1.15 or more: a crest about 3 m above the ground round it)
+ *            season); one on a slope that drains the cold air starts four days earlier. Exposed to wind (1.15 or more: a crest about 3 m above the ground around it)
  *            it dries and lodges: 5 % less. A hedge or a fence within 12 m on the windward side takes half of that.
  *  Field     the same, over the crop's weeks: a pocket costs 8 % (frost in the grain-fill), an exposed field 4 %.
  *  Orchard   the pocket was already read (sim/orchard.ts); wind adds a lower fruit set (bees stay in the hive above
