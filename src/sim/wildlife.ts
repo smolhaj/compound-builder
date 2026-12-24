@@ -462,7 +462,7 @@ function sighting(sp: SpeciesId, n: number, sd: Species, season: string, r: () =
     case 'antelope': return `${word('A pronghorn', 'pronghorn')} ran the fence line along ${where}.`;
     case 'javelina': return `${word('A javelina', 'javelina')} rooted along ${where}.`;
     case 'turkey': return `${word('A tom turkey', 'wild turkeys')} scratched through ${where}.`;
-    case 'rabbit': return `A cottontail froze at the edge of ${where}.`;
+    case 'rabbit': return `A cottontail froze at ${where}, one ear up.`;
     case 'squirrel': return `A squirrel scolded the family from the nearest tree.`;
     case 'grouse': return `A grouse drummed from the timber.`;
     case 'waterfowl': return `${word('A duck', 'ducks')} dropped onto the water ${season === 'winter' ? 'where the ice had opened' : 'near the creek'}.`;

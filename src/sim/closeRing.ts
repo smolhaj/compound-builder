@@ -16,7 +16,7 @@ export const CLOSE_RING_WALL: PerimeterKind = 'chain_link';
 /** How far past the outermost home the ring stands (world units, 1 = 20 ft), and its least side. */
 export const CLOSE_RING_MARGIN = 3, CLOSE_RING_MIN_SIDE = 10;
 
-/** The yard the ring encloses: the box round every home (finished or staked), grown by a margin, clipped to the home block. */
+/** The yard the ring encloses: the box around every home (finished or staked), grown by a margin, clipped to the home block. */
 export function closeRingRect(s: GameState): Rect {
   const h = s.site.home;
   const homes = s.structures.filter(st => isHome(st.kind) && !st.unplaced);
@@ -29,7 +29,7 @@ export function closeRingRect(s: GameState): Rect {
   return { x0: x - w, z0: z - d, x1: x + w, z1: z + d };
 }
 
-/** The ring is one closed run round the homes: a creek crossing would cut it into pieces that never read as a ring, so the order leaves creek bars to the Defense tab. */
+/** The ring is one closed run around the homes: a creek crossing would cut it into pieces that never read as a ring, so the order leaves creek bars to the Defense tab. */
 const closed = (geo: PropertyGeometry): PropertyGeometry => ({ ...geo, creekZ: undefined });
 
 export function planCloseRing(s: GameState, geo: PropertyGeometry = {}): WallPlan {
@@ -51,6 +51,6 @@ export function layCloseRing(s: GameState, geo: PropertyGeometry = {}): number {
   const plan = planCloseRing(s, geo);
   let n = 0;
   for (const r of plan.runs) { planRun(s, r.kind, r.pts.map(p => [p[0], p[1]] as Pt), r.gates.map(g => ({ ...g })), 0, true); n++; }
-  if (n) log(s, `Staked a closed chain-link ring round the homes (about $${Math.round(plan.cost).toLocaleString('en-US')} in materials): the family builds it as the goods come in.`);
+  if (n) log(s, `Staked a closed chain-link ring around the homes (about $${Math.round(plan.cost).toLocaleString('en-US')} in materials): the family builds it as the goods come in.`);
   return n;
 }

@@ -25,7 +25,7 @@ describe('the herd on the route network', () => {
     const day = r.animals();
     expect(day).toHaveLength(5);
     expect(day.every(a => !a.inside)).toBe(true);
-    // the raid: every one goes in at the inner barn (x about 10), the ones by the far barn go round the wall's end or stay (no way: they wait)
+    // the raid: every one goes in at the inner barn (x about 10), the ones by the far barn go around the wall's end or stay (no way: they wait)
     step(1500, c({ raided: true }));
     const raid = r.animals();
     expect(crossed).toBe(false);

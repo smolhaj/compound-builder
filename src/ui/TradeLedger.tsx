@@ -29,8 +29,8 @@ function LedgerBody() {
     {c.moving.map((m, i) => <div key={i} style={row} title={m.why}>
       <span style={{ color: DIM }}>{m.good}</span><span>{m.coming ? 'coming' : `+${m.pct}%`} · {m.days} days · {m.why}</span>
     </div>)}
-    <div style={sub}>Word going round</div>
-    {!c.rumors.length && <div style={{ ...row, color: DIM }}>No word yet.</div>}
+    <div style={sub}>Word going around</div>
+    {!c.rumors.length && <div style={{ ...row, color: DIM }}>No word yet. Rumors start a few days after a raid, a storm or an outbreak.</div>}
     {c.rumors.map((r, i) => <div key={i} style={row}>
       <span style={{ color: DIM }}>{r.source}: {r.text}</span><span>{r.state === 'right' ? 'proved right' : r.state === 'wrong' ? 'proved wrong' : 'not yet known'}</span>
     </div>)}

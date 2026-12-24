@@ -409,7 +409,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
       // fringe: a second shell over the front, its rim low on the brow and ragged at the ends (shown for some hair, not for buzz cuts)
       const fr = (a: number): number => 0.5 - 0.2 * Math.pow(Math.cos((a - Math.PI / 2) * 1.55), 2) + 0.1 * Math.sin(a * 11 + 0.6) + 0.07 * Math.cos(a);
       add(hairShell(1.125, fr, 0.8, D >= 2 ? 8 : 4, D >= 2 ? 3 : 2, Math.PI / 2 - 1.0, Math.PI / 2 + 1.0, false), P.FRINGE);
-      // thin hair: only a band round the sides and back, the crown bare
+      // thin hair: only a band around the sides and back, the crown bare
       const hr = (a: number): number => -0.34 + 0.12 * Math.pow(Math.max(0, Math.sin(a)), 3) - 0.2 * Math.pow(Math.max(0, -Math.sin(a)), 1.4);
       add(hairShell(1.07, hr, -0.02, hs, D >= 2 ? 2 : 1, 0, Math.PI * 2, false), P.HORSE);
     }

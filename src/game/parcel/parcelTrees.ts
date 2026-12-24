@@ -131,7 +131,7 @@ export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[]
  * stems at the timber's edge). On a half-cell offset grid with its own random
  * stream and id range (500,000 + cell), so the canopy trees and their ids
  * are untouched: young firs under the canopy in thick timber, aspen suckers
- * round the edge.
+ * around the edge.
  */
 export function planUnderstory(t: ParcelTerrain, o: PlantOptions): ParcelTree[] {
   const rnd = mulberry32(t.seed * 4513 + 101 + (o.idBase ?? 0));

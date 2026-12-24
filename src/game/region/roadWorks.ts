@@ -2,7 +2,7 @@
  * The way in, drawn (docs/DECISIONS.md, "Roads follow the land"): from the
  * plan (sim/roadPlan.ts) a curved gravel ribbon on the benched ground, banked
  * on the curves, with what the land asks of it: stone-faced banks where the
- * cut or fill is tall, a guardrail on the drop side and round the hairpins, a
+ * cut or fill is tall, a guardrail on the drop side and around the hairpins, a
  * culvert with pipe ends and headwalls, a ford or a low-water slab with vent
  * pipes and depth posts, a one-lane plank-and-steel bridge on stone abutments,
  * a rough stone portal at each end of a rock bore, a cattle guard at the gate,
@@ -417,7 +417,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     sign.applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI / 4));
     sign.applyMatrix4(new THREE.Matrix4().makeRotationY(f.rot + Math.PI).setPosition(x, y + 0.2, z));
     parts.add('paint_yellow', sign);
-    // delineator posts round the apex
+    // delineator posts around the apex
     for (let k = stationAt(h.s - 2.5); k < n && plan.pts[k].s < h.s + 2.5; k += 5) {
       const q = fr[k], px = q.x + q.nx * outSide * (BED.halfW + 0.03), pz = q.z + q.nz * outSide * (BED.halfW + 0.03);
       parts.box('white', px, ground(px, pz) + 0.035, pz, 0.014, 0.07, 0.014, q.rot);
@@ -483,7 +483,7 @@ function culvert(parts: Parts, fr: readonly Frame[], a: number, b: number, groun
   // the pipe: corrugated metal
   parts.tube('steel', A, B, r, 12);
   for (const e of [A, B]) {
-    // a headwall of concrete round the mouth
+    // a headwall of concrete around the mouth
     parts.box('concrete', e[0], e[1] - r * 0.2, e[2], 0.2 + (big ? 0.1 : 0), r * 2.6, 0.04, f.rot + Math.PI / 2);
     // the dark inside
     parts.tube('dark', [e[0], e[1], e[2]], [e[0] + (e === A ? -1 : 1) * f.nx * 0.001, e[1], e[2] + (e === A ? -1 : 1) * f.nz * 0.001], r * 0.92, 10, false);

@@ -4,7 +4,7 @@ import { KIT, placementProblem, type SiteQuery } from './kit';
 
 /** Playthru 109: a joiner's home (a rig, a modular home, a cabin) is sited by the sim near the house, then re-checked against the terrain once. */
 describe('joiner home siting', () => {
-  it('a spot is legal for the real building, not only for the wider yard cell round it (the wide footprint read its grade from edges that missed the bump: 13 of 48 homes on hillside, island and 5-acre lots stood too steep or buried)', () => {
+  it('a spot is legal for the real building, not only for the wider yard cell around it (the wide footprint read its grade from edges that missed the bump: 13 of 48 homes on hillside, island and 5-acre lots stood too steep or buried)', () => {
     // a corrugated hillside: ridges 0.35 u apart, so a footprint's two edge samples can land on a crest and a trough or both on the flat
     const bumpy: SiteQuery = { height: (x, z) => 0.5 * Math.max(0, Math.cos(2 * Math.PI * x / 1.3)) ** 6 + 0.002 * z, owned: () => true, water: () => false };
     const real = KIT.modular_home, wide = { ...real, cellsX: real.cellsX + 2, cellsZ: real.cellsZ + 2 };

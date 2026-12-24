@@ -264,7 +264,7 @@ const FRAG = /* glsl */`
       float dens = 0.0, root = 0.0;
       for (int i = 0; i < 7; i++) {
         float fi = float(i);
-        // (clusters round the compass: a few columns are always somewhere in view)
+        // (clusters around the compass: a few columns are always somewhere in view)
         float a0 = 0.5 + fi * 0.9 + 0.55 * sin(fi * 2.3);
         float da = azs - a0; da = atan(sin(da), cos(da));
         float top = 0.30 + 0.16 * fract(fi * 0.618);
@@ -428,7 +428,7 @@ const FRAG = /* glsl */`
       float clearSky = (1.0 - cloudOcc) * smoothstep(0.0, 0.1, h) * uNight;
       if (clearSky > 0.001) {
         float st = starLayer(d, 150.0, 0.05, px) + starLayer(d, 70.0, 0.03, px) * 1.5;
-        // Milky Way: a band round a great circle, dust lanes, a warmer core.
+        // Milky Way: a band around a great circle, dust lanes, a warmer core.
         vec3 gp = normalize(vec3(0.35, 0.42, -0.84));
         vec3 gx = normalize(cross(gp, vec3(0.0, 1.0, 0.0)));
         vec3 gy = cross(gp, gx);

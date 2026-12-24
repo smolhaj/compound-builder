@@ -31,7 +31,7 @@ describe('the wall-top deck laid out as walkable nodes', () => {
     });
   }
 
-  it('a gate leaves no deck across it: the walk round the ring goes the other way', () => {
+  it('a gate leaves no deck across it: the walk around the ring goes the other way', () => {
     const l = deckLayout(ring([{ at: 12, w: 2 }]), 'steel_wall')!;
     // the two nodes either side of the gate are not neighbors
     const a = nearestNode(l, 11 - 0.2, 0.17), b = nearestNode(l, 13 + 0.2, 0.17);

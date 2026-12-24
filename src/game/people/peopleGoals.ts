@@ -3,15 +3,15 @@
  * from their sim task (pure; tested). The renderer walks them there.
  *
  *  build    a work spot along the structure's walls (spread by person), facing in
- *  chores   round the camp / home: fire, water barrel, woodpile
+ *  chores   around the camp / home: fire, water barrel, woodpile
  *  school   kids at the camp table (seated)
- *  leisure  evenings sat round the fire; daytime kids roam near camp
+ *  leisure  evenings sat around the fire; daytime kids roam near camp
  *  sleep    inside the tent / cabin (hidden once there)
  *  daily life (sim/daily.ts): hoeing / weeding the garden and fields, feed
  *  pails at the coop, the axe at the chopping block and stacking, buckets
  *  between the well and the house, stirring at the fire pit, laundry at the
  *  line and the tub, a hammer at the fence, the watch (tower, a rifle along
- *  the wall, the gate), meals at the picnic table, a gathering round the fire
+ *  the wall, the gate), meals at the picnic table, a gathering around the fire
  */
 import type { DeckLayout } from '../perimeter/walkwayLayout';
 import { FIG_POSE, FIG_TOOL } from '../../engine/world/people/figureKit';
@@ -126,7 +126,7 @@ export function goalFor(i: number, kid: boolean, task: TaskKind, target: string 
     case 'build': {
       const st = target ? ctx.site(target) : null;
       if (st) {
-        // spots round the walls, just outside them, spread by person index
+        // spots around the walls, just outside them, spread by person index
         const spots: Array<[number, number]> = [[0.35, 1], [-1, 0.2], [1, -0.3], [-0.3, -1], [1, 0.45], [-1, -0.5]];
         const [u, v] = spots[i % spots.length];
         const lx = u * (st.w / 2 + 0.12), lz = v * (st.d / 2 + 0.12);
@@ -198,7 +198,7 @@ export function goalFor(i: number, kid: boolean, task: TaskKind, target: string 
     }
     case 'leisure': {
       if (ctx.home?.seats?.length && (hour >= 18 || hour < 6)) {
-        // evenings at home: round the table, or in the chairs by the stove / fire (the home's seats, local frame)
+        // evenings at home: around the table, or in the chairs by the stove / fire (the home's seats, local frame)
         const seats = ctx.home.seats;
         const [sx, sz, fx, fz] = seats[i % seats.length];
         const h = ctx.home, c = Math.cos(h.rot), sn = Math.sin(h.rot);
@@ -207,7 +207,7 @@ export function goalFor(i: number, kid: boolean, task: TaskKind, target: string 
         return { x, z, pose: FIG_POSE.BENCH, face: faceTo(x, z, tx, tz), hidden: false, work: false };
       }
       if (hour >= 18 || hour < 6 || !kid) {
-        // round the fire, each in their own place
+        // around the fire, each in their own place
         const a = (i / 4) * Math.PI * 2 + 0.4;
         const x = fire[0] + Math.cos(a) * 0.2, z = fire[1] + Math.sin(a) * 0.2;
         return { x, z, pose: FIG_POSE.LAWN, face: faceTo(x, z, fire[0], fire[1]), hidden: false, work: false };
@@ -303,7 +303,7 @@ export function dailyGoal(i: number, kid: boolean, task: TaskKind, hour: number,
       return goal(x, z, FIG_POSE.KNEEL, null, { work: true });
     }
     case 'pets': {
-      // the dogs' bowls by the door: a pail of water, then a walk round the yard
+      // the dogs' bowls by the door: a pail of water, then a walk around the yard
       const walk = wobble(i, clock, 0.02) < 0.4;
       const a = wobble(i + 9, clock, 0.01) * Math.PI * 2;
       const [x, z] = walk ? at(Math.cos(a) * 0.9, Math.sin(a) * 0.9 + 0.4) : at(CAMP.barrel.x - 0.25, CAMP.barrel.z + 0.2);
@@ -362,7 +362,7 @@ export function dailyGoal(i: number, kid: boolean, task: TaskKind, hour: number,
       return goal(x, z, FIG_POSE.REACH, faceTo(x, z, tx, tz), { work: true });
     }
     case 'study': {
-      // an evening class: round the table at home, else at the camp table with the books
+      // an evening class: around the table at home, else at the camp table with the books
       if (ctx.home?.seats?.length) return goalFor(i, kid, 'leisure', null, 19, ctx, clock);
       return goalFor(i, kid, 'school', null, hour, ctx, clock);
     }
@@ -405,7 +405,7 @@ export function dailyGoal(i: number, kid: boolean, task: TaskKind, hour: number,
       return goal(x, z, FIG_POSE.BENCH, faceTo(x, z, tx, tz));
     }
     case 'party': {
-      // the grill, round the fire on the stools, at the picnic table, standing about
+      // the grill, around the fire on the stools, at the picnic table, standing about
       if (i === 0 && hour < 20) {
         const [x, z] = at(YARD.grill.x - 0.11, YARD.grill.z);
         const [gx, gz] = at(YARD.grill.x, YARD.grill.z);

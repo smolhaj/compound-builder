@@ -58,7 +58,7 @@ const FRAG = /* glsl */`
   void main() {
     float a;
     if (vShape.x > 1.5) {
-      // a vehicle's plan: full strength under the body, then a rounded fall-off over BOX_MARGIN round it (distance outside the body's rectangle)
+      // a vehicle's plan: full strength under the body, then a rounded fall-off over BOX_MARGIN around it (distance outside the body's rectangle)
       vec2 p = (vUv - 0.5) * vSize;
       float dOut = length(max(abs(p) - (vSize * 0.5 - vec2(BOX_MARGIN)), 0.0));
       a = pow(1.0 - smoothstep(0.1 * BOX_MARGIN, BOX_MARGIN, dOut), 1.1);

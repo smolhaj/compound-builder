@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { DomeLink, LinkState } from '../../sim/dome/linkGraph';
+import { walkTube } from '../perimeter/walkTube';
 import { kitMaterial } from '../buildkit/materials';
 
 export interface LinkFixtureInput {
@@ -42,6 +43,11 @@ function cyl(r: number, h: number, cx: number, cy: number, cz: number, color: nu
   return g;
 }
 
+const GASKET = 0x1c1f22;
+/** A walkway module's cladding by the tube's shell tier (matches the run's panels in perimeterGeometry: glass, twin-wall polycarbonate, armored panels, adobe). */
+const CLAD: Record<'earthen' | 'geodesic' | 'glass' | 'arcology', { wall: number; roof: number; rib: number }> = {
+  glass: { wall: 0xb4d2dc, roof: 0xa4c4d0, rib: 0x4a5058 }, geodesic: { wall: 0xdde5e8, roof: 0xcfd9dd, rib: 0xaab4ba }, arcology: { wall: 0x4a525a, roof: 0x3a4148, rib: 0x2a2e33 }, earthen: { wall: 0xb89b72, roof: 0x5f6b3a, rib: 0x8a7352 },
+};
 const TURF = 0x4f5a34, EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
 /**
  * The earth-set mouth of a tunnel (docs/BACKLOG.md dome link portal): a concrete headwall across the far end of the cutting with a dark opening, and a long
@@ -85,6 +91,14 @@ export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle:
   mg.setAttribute('color', new THREE.BufferAttribute(ma, 3)); out.push(mg);
 }
 
+/** The link airlock module's length from the shell's door point (u), and how far its outer door stands in from its far face. */
+export const LINK_MODULE_LEN = 0.46, LINK_MODULE_DOOR_IN = 0.05;
+/** How far past a dome's footprint edge a link run is drawn: to the module's outer door, so the run and the module meet with no gap (a wall or drain stops 0.6 u clear instead). */
+export const LINK_RUN_PAD = LINK_MODULE_LEN - LINK_MODULE_DOOR_IN - 0.03;
+
+/** Is (x, z) in the stretch a link run leaves undrawn: inside any dome's shell and the airlock module's length? `r` is the shell's own radius (a geodesic dome's footprint is wider than its shell, so the footprint is the wrong edge). */
+export const linkRunInside = (domes: ReadonlyArray<{ x: number; z: number; r: number }>) => (x: number, z: number): boolean => domes.some(d => Math.hypot(x - d.x, z - d.z) < d.r + LINK_RUN_PAD);
+
 /** World coordinates of the group are the sim's; `ground(x, z)` is the terrain height. */
 export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: number, z: number) => number): LinkFixtures {
   const group = new THREE.Group(); group.name = 'dome_links';
@@ -96,19 +110,31 @@ export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: n
       if (!e) return;
       // the airlock module: from the shell's door a short way out. The run's own end (covered walkway or tunnel mouth) meets its far face.
       const s = Math.sin(e.angle), c = Math.cos(e.angle);
-      const len = 0.46, w = 0.34, h = 0.42, mx = e.x + s * (len / 2 - 0.04), mz = e.z + c * (len / 2 - 0.04), gy = ground(mx, mz);
+      // a walkway's module is the tube's own cross-section in the tube's cladding (the same shell tier), so the run mates to it flush; a tunnel's stays the small steel sleeve
+      const tube = link.kind === 'walkway' && link.shell ? walkTube(link.shell) : null, look = tube ? CLAD[link.shell!] : null;
+      const len = LINK_MODULE_LEN, w = tube ? tube.outerW : 0.34, h = tube ? tube.outerH - 0.03 : 0.42, mx = e.x + s * (len / 2 - 0.04), mz = e.z + c * (len / 2 - 0.04), gy = ground(mx, mz);
       const y = (dy: number): number => gy + dy;
       // a hollow chamber (a person walks through it): two side walls, a roof cap and a deck, a framed door at each end (the shell door and the outer door), a lit window in each side wall
       const side = (dx: number): [number, number] => [mx + c * dx, mz - s * dx];
-      for (const sg of [-1, 1]) { const [sx, sz] = side(sg * (w / 2 - 0.01)); surface.push(box(0.02, h, len, sx, y(h / 2), sz, e.angle, STEEL)); const [wx, wz] = side(sg * (w / 2 + 0.002)); surface.push(box(0.008, 0.1, 0.16, wx, y(h * 0.62), wz, e.angle, GLASS)); }
-      surface.push(box(w, 0.02, len, mx, y(h + 0.01), mz, e.angle, FRAME));
+      for (const sg of [-1, 1]) { const [sx, sz] = side(sg * (w / 2 - 0.01)); surface.push(box(0.02, h, len, sx, y(h / 2), sz, e.angle, look ? look.wall : STEEL)); const [wx, wz] = side(sg * (w / 2 + 0.002)); surface.push(box(0.008, 0.1, 0.16, wx, y(h * 0.62), wz, e.angle, GLASS)); }
+      surface.push(box(w, 0.02, len, mx, y(h + 0.01), mz, e.angle, look ? look.roof : FRAME));
       surface.push(box(w - 0.05, 0.01, len, mx, y(0.012), mz, e.angle, DARK));
+      if (tube) {
+        // a footing under and round the module, a rib at each end and mid-length (the tube's bays), and a gasket ring where the module meets the shell and where the run meets it
+        surface.push(box(w + 0.08, 0.05, len + 0.06, mx, y(0.0), mz, e.angle, CONC));
+        for (const off of [-0.03, len / 2 - 0.04, len - 0.07]) { const [rx, rz] = [e.x + s * (off + 0.03), e.z + c * (off + 0.03)];
+          for (const sg of [-1, 1]) surface.push(box(0.03, h + 0.02, 0.03, rx + c * sg * (w / 2), y(h / 2), rz - s * sg * (w / 2), e.angle, look!.rib));
+          surface.push(box(w + 0.03, 0.03, 0.03, rx, y(h + 0.02), rz, e.angle, look!.rib)); }
+        for (const off of [0.0, len - 0.03]) { const rx = e.x + s * off, rz = e.z + c * off;
+          for (const sg of [-1, 1]) surface.push(box(0.025, h + 0.05, 0.045, rx + c * sg * (w / 2 + 0.01), y((h + 0.05) / 2), rz - s * sg * (w / 2 + 0.01), e.angle, GASKET));
+          surface.push(box(w + 0.05, 0.03, 0.045, rx, y(h + 0.04), rz, e.angle, GASKET)); }
+      }
       const door = (cx: number, cz: number): void => {   // jambs and a lintel: an open doorway with its frame
         for (const sg of [-1, 1]) { const [jx, jz] = [cx + c * sg * (w / 2 - 0.045), cz - s * sg * (w / 2 - 0.045)]; surface.push(box(0.035, h, 0.035, jx, y(h / 2), jz, e.angle, FRAME)); }
         surface.push(box(w - 0.04, 0.04, 0.035, cx, y(h - 0.02), cz, e.angle, FRAME));
       };
       door(e.x + s * 0.02, e.z + c * 0.02);
-      const ox = e.x + s * (len - 0.05), oz = e.z + c * (len - 0.05);
+      const ox = e.x + s * (len - LINK_MODULE_DOOR_IN), oz = e.z + c * (len - LINK_MODULE_DOOR_IN);
       door(ox, oz);
       lamps.push({ x: ox + c * (w * 0.32), y: y(h * 0.9), z: oz - s * (w * 0.32), color: lampColor });
       // a tunnel leaves the shell through a portal: an open concrete cutting beyond the airlock's outer door (two wing walls, a dark ramp floor between them) with an earth berm
