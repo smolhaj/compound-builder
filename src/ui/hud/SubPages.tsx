@@ -8,7 +8,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type Reac
 import { useDrawerStore } from '../../store/drawerStore';
 import { useWorldStore } from '../../store/worldStore';
 import type { DrawerId } from './drawerRegistry';
-import { pickPage, visiblePages } from './subPages';
+import { pickPage, visiblePages, wantedPage } from './subPages';
 import { Tip } from './HoverCard';
 import { T, tv, type Tone } from './tokens';
 import { TONE } from './style';
@@ -43,7 +43,7 @@ export function DrawerPages({ drawer, alerts, always = false, children }: { draw
   });
   const seen = always ? null : filled;
   // (UX 120: nothing picked yet and a page wants attention: open on it, red before amber, not on the first page)
-  const wanted = Object.entries(alerts ?? {}).filter(([, t]) => !!t).sort(([, a], [, b]) => (a === 'bad' ? 0 : 1) - (b === 'bad' ? 0 : 1))[0]?.[0];
+  const wanted = wantedPage(alerts);
   const active = pickPage(drawer, saved ?? wanted, seen ?? undefined);
   const chips = visiblePages(drawer, seen);
   return <PageCtx.Provider value={{ drawer, active }}>

@@ -89,3 +89,7 @@ export function visiblePages(d: DrawerId, nonEmpty: ReadonlySet<string> | null):
   const defs = pagesOf(d);
   return nonEmpty ? defs.filter(p => nonEmpty.has(p.id)) : defs;
 }
+
+/** The page a drawer opens on while nothing is picked and a page wants attention: red before amber. A body that mounts one page only (Supplies' farm views in Hud.tsx) must ask this too, or the drawer opens blank. */
+export const wantedPage = (alerts: Partial<Record<string, string | undefined>> | undefined): string | undefined =>
+  Object.entries(alerts ?? {}).filter(([, t]) => !!t).sort(([, a], [, b]) => (a === 'bad' ? 0 : 1) - (b === 'bad' ? 0 : 1))[0]?.[0];

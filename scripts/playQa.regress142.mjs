@@ -17,7 +17,7 @@ export async function play(A) {
     const res = [], vis = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.display === 'none' || c.visibility === 'hidden' || Number(c.opacity) < 0.1) return false; } return true; };
     for (const e of document.querySelectorAll('button, h1, h2, h3, span, p, div, label, a, summary, td, th, li')) {
       const own = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()); if (!own.length || !vis(e) || e.closest('details:not([open])')?.querySelector('summary')?.contains(e) === false) continue;
-      const rg = document.createRange(); rg.selectNodeContents(own[0]); const r = rg.getBoundingClientRect(); if (r.width < 3 || r.height < 3) continue;
+      const rg = document.createRange(); rg.selectNodeContents(own[0]); const r = rg.getClientRects()[0] ?? rg.getBoundingClientRect(); if (r.width < 3 || r.height < 3) continue;
       const words = own.map(n => n.textContent.trim()).join(' ').slice(0, 60), cs = getComputedStyle(e);
       // inside a scrolling box the rest is reached by scrolling: only judge what shows
       let cut = false; for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (/auto|scroll|hidden|clip/.test(c.overflowY + c.overflowX)) { const b = p.getBoundingClientRect(); if (r.bottom > b.bottom + 1 || r.top < b.top - 1 || r.right > b.right + 1 || r.left < b.left - 1) { cut = true; if (/hidden|clip/.test(c.overflowX) && !/auto|scroll/.test(c.overflowX + c.overflowY) && r.right > b.right + 3 && cs.textOverflow !== 'ellipsis' && c.textOverflow !== 'ellipsis' && r.top >= b.top - 1 && r.bottom <= b.bottom + 1) res.push('CUTX ' + words); } } }
