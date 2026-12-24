@@ -25,7 +25,7 @@ export const CHIP_MEANING: Record<ChipKey, string> = {
 
 export function chips(): string {
   const s = baseline(), real = new Map(topChips(s, compoundBoard(s)).map(c => [c.id, c.label]));
-  return table(['Chip', 'Name', 'What it tells you'], CHIP_ORDER.map(id => [id, real.get(id) ?? (id === 'debt' ? 'Owed' : id), CHIP_MEANING[id]]));
+  return table(['Chip', 'What it tells you'], CHIP_ORDER.map(id => [real.get(id) ?? (id === 'debt' ? 'Owed' : id), CHIP_MEANING[id]]))   // (UX 120: the first column is the card title in the Field Guide: the chip's name, not its internal id);
 }
 
 export function drawers(): string {
