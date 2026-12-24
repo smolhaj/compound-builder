@@ -16,6 +16,7 @@
  */
 import type { RegionId } from '../../sim/regions';
 import { mulberry32 } from '../../sim/rng';
+import type { SiteLayout } from '../../sim/layout';
 import { PARCEL_SIZE } from '../parcel/parcelTerrain';
 
 /** Road surface width (≈ 6 m gravel). */
@@ -23,7 +24,9 @@ export const ROAD_W = 1.0;
 /** The county road runs this far north and south of the parcel. */
 export const ROAD_EXTENT = 700;
 
-export interface CountyRoad { x(z: number): number; region: RegionId }
+/** The second road of a corner lot: its center line z(x) from the country behind the place (x0) to where it meets the county road (x1). */
+export interface SideRoad { z(x: number): number; x0: number; x1: number }
+export interface CountyRoad { x(z: number): number; region: RegionId; side?: SideRoad | null }
 
 const sst = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -42,7 +45,24 @@ const WAVES: Record<RegionId, [number, number, number, number]> = {
   rust_belt: [1.0, 16, 0.4, 6],
 };
 
-export function countyRoad(region: RegionId, seed: number): CountyRoad {
+/** Beyond the corner the road swings away from the place: how far off the corner it starts, how far out it goes, over what length. */
+const BEND = { FROM: 9, OUT: 78, RUN: 105 } as const;
+
+/** The county road past this place; a layout (sim/layout.ts) bends it away past one corner, or adds a second road along one side. */
+export function countyRoad(region: RegionId, seed: number, layout?: SiteLayout | null): CountyRoad {
+  const base = straightRoad(region, seed), lay = layout?.road;
+  if (!lay) return base;
+  if (lay === 'bendL' || lay === 'bendR') {
+    // the road comes in at an angle: past the corner it runs off aslant for a few hundred yards, then straightens again
+    const off = (z: number) => { const d = (lay === 'bendL' ? -z : z - PARCEL_SIZE) - BEND.FROM; return d <= 0 ? 0 : BEND.OUT * sst(0, 1, d / BEND.RUN); };
+    return { region, x: z => base.x(z) + off(z) };
+  }
+  const left = lay === 'cornerL', z0 = left ? -3.6 : PARCEL_SIZE + 3.6, r = mulberry32(seed * 5381 + 77), p = r() * 6.28, amp = region === 'plains' ? 0 : 0.5;
+  const z = (x: number) => z0 + amp * Math.sin(x / 26 + p) * sst(PARCEL_SIZE + 3, PARCEL_SIZE - 18, x);
+  return { region, x: base.x, side: { z, x0: -190, x1: base.x(z0) } };
+}
+
+function straightRoad(region: RegionId, seed: number): CountyRoad {
   const base = PARCEL_SIZE + 3.4;
   const r = mulberry32(seed * 7919 + 101);
   const [a1, l1, a2, l2] = WAVES[region];
@@ -54,6 +74,11 @@ export function countyRoad(region: RegionId, seed: number): CountyRoad {
   }
   return { region, x: (z: number) => base + a1 * Math.sin(z / l1 + p1) + a2 * Math.sin(z / l2 + p2) };
 }
+
+/** Distance from the side road's center line (Infinity where there is none). */
+export const sideRoadDist = (side: SideRoad | null | undefined, x: number, z: number): number => (side && x > side.x0 - 1 && x < side.x1 + 0.5 ? Math.abs(z - side.z(x)) : Infinity);
+/** Is (x, z) on a county road (the one past the front, or a corner lot's second one), plus `pad`? */
+export const onCountyRoad = (c: CountyRoad, x: number, z: number, pad = 0): boolean => Math.abs(x - c.x(z)) < ROAD_W / 2 + pad || sideRoadDist(c.side, x, z) < ROAD_W / 2 + pad;
 
 /** County road centre line, sampled every `step` units. */
 export function roadLine(c: CountyRoad, step = 4): Array<[number, number]> {

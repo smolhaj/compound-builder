@@ -185,7 +185,7 @@ function NamesSelect() {
   </>);
 }
 const SIGHTS: Array<['off' | 'road' | 'ridge' | 'night' | 'viewshed', string, string]> = [
-  ['off', 'Off', 'No sightline overlay'], ['road', 'Road', 'How exposed each spot is to people on the county road'], ['ridge', 'Ridge', 'Seen from the high ground to the west'],
+  ['off', 'Off', 'No sightline overlay'], ['road', 'Road', 'How exposed each spot is to people on the county road'], ['ridge', 'Ridge', 'Seen from the high ground behind the place'],
   ['night', 'Night', 'Where your lit windows give you away after dark'], ['viewshed', 'View from…', 'Click a spot to see what can be seen from there (Shift-click: from a 33 ft tower)']];
 const SPEEDS: Array<[Speed, string]> = [[0, '❚❚'], [1, '▶'], [2, '▶▶'], [3, '▶▶▶'], [4, '⏩']];
 const TASK_TEXT: Record<string, string> = { build: 'Building', forestry: 'In the woods', chores: 'Chores', sleep: 'Asleep', school: 'School', leisure: 'Free time', idle: 'Idle', job: 'At work in town', gone: 'Died', shelter: 'Sheltering', away: 'Away from the place', town: 'At the town house', ...DAILY_TASK_TEXT };
@@ -193,7 +193,7 @@ const TASK_TEXT: Record<string, string> = { build: 'Building', forestry: 'In the
 /** What each sightline map means, shown while it is on (the road / ridge / night maps are faint washes, not outlines). */
 const SIGHT_LEGEND: Record<'road' | 'ridge' | 'night', string> = {
   road: 'Red-orange: in plain view of people on the county road. Light green: hidden by trees, walls or the lie of the land. The map fills in over a few seconds after a change.',
-  ridge: 'Red-orange: in plain view from the high ground to the west. Light green: hidden. The map fills in over a few seconds after a change.',
+  ridge: 'Red-orange: in plain view from the high ground behind the place. Light green: hidden. The map fills in over a few seconds after a change.',
   night: 'Warm: a lit window that shows from the county road. Pale blue: lamplight that stays hidden. Indigo ground: nothing lit shows. If no window is lit yet, there is nothing to draw.',
 };
 

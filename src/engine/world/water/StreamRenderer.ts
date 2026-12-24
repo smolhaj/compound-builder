@@ -14,13 +14,16 @@ import { computeWaterFlow, encodeFlow, flowSpeedAt, type FlowField } from './wat
 import { patchWaterMaterial, WATER_LOOKS } from './waterShading';
 import { WaterEdgeRenderer, type EdgeSite } from './WaterEdgeRenderer';
 import type { Quality } from '../WorldScene';
+import { creekDir, creekOff, creekU, creekXZ, creekY, type CreekFrame } from '../../../sim/creekLine';
 
 export interface StreamOptions {
-  /** Course from x0 to x1 (flows toward +x). */
+  /** Course from x0 to x1 (flows toward +x, or along the frame's first axis: then x is the stream coordinate). */
   x0: number;
   x1: number;
   zAt(x: number): number;
   waterY(x: number): number;
+  /** The course lies turned in the world (sim/creekLine.ts); absent: along x. */
+  frame?: CreekFrame | null;
   /** Half-width of the surface ribbon (covers the channel and floodplain lip). */
   band: number;
   site: EdgeSite;
@@ -34,6 +37,8 @@ export interface StreamOptions {
    * and the reeds crowd the shallows): a creek that runs into a marsh and sinks away, not a ribbon cut off square in a field.
    */
   taper?: { from: number; to: number };
+  /** The same at the upstream end (`from` down to `to`): the course begins as a trickle in the brush, not a square end of open water. */
+  head?: { from: number; to: number };
 }
 
 /** The depth a tapering creek has left at `x`: the water's `d` thinned by how far into the taper it is (0 at the start, past 1 at the end). Pure, tested. */
@@ -71,17 +76,26 @@ export class StreamRenderer {
     this.clear();
     const texel = TEXEL[o.quality];
     // Raster over the course's bounding box
-    let zMin = Infinity, zMax = -Infinity;
-    for (let x = o.x0; x <= o.x1; x += 0.5) { const z = o.zAt(x); zMin = Math.min(zMin, z); zMax = Math.max(zMax, z); }
-    const ox = o.x0, oz = zMin - o.band - 1;
-    const W = Math.ceil((o.x1 - o.x0) / texel), H = Math.ceil((zMax - zMin + 2 * o.band + 2) / texel);
+    const turned = !!o.frame;
+    let zMin = Infinity, zMax = -Infinity, xMin = o.x0, xMax = o.x1;
+    if (turned) { xMin = Infinity; xMax = -Infinity; }
+    for (let x = o.x0; x <= o.x1; x += 0.5) {
+      const [wx, wz] = creekXZ(o, x, o.zAt(x));
+      zMin = Math.min(zMin, wz); zMax = Math.max(zMax, wz);
+      if (turned) { xMin = Math.min(xMin, wx); xMax = Math.max(xMax, wx); }
+    }
+    if (turned) { xMin -= o.band + 1; xMax += o.band + 1; }
+    const ox = xMin, oz = zMin - o.band - 1;
+    const W = Math.ceil((xMax - xMin) / texel), H = Math.ceil((zMax - zMin + 2 * o.band + 2) / texel);
+    const head = o.head ? { from: -o.head.from, to: -o.head.to } : undefined, headed = (d: number, u: number): number => taperedDepth(d, -u, head);
     const depth = new Float32Array(W * H);
     const wet = new Uint8Array(W * H);
     const data = new Uint8Array(W * H * 4);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const x = ox + (i + 0.5) * texel, z = oz + (j + 0.5) * texel;
       const k = j * W + i;
-      const d = Math.abs(z - o.zAt(x)) > o.band || o.dry?.(x, z) ? -1 : taperedDepth(o.waterY(x) - o.site.ground(x, z), x, o.taper);
+      const u = turned ? creekU(o, x, z) : x;
+      const d = Math.abs(creekOff(o, x, z)) > o.band || (turned && (u < o.x0 || u > o.x1)) || o.dry?.(x, z) ? -1 : headed(taperedDepth(o.waterY(u) - o.site.ground(x, z), u, o.taper), u);
       depth[k] = d;
       if (d > 0) wet[k] = 1;
       data[k * 4] = Math.round(Math.min(1, Math.max(0, (d + DEPTH_OFF) / DEPTH_RANGE)) * 255);
@@ -92,7 +106,7 @@ export class StreamRenderer {
     dtex.magFilter = dtex.minFilter = THREE.LinearFilter;
     dtex.needsUpdate = true;
     const flow = computeWaterFlow({
-      W, H, wet, texel, downstream: [1, 0],
+      W, H, wet, texel, downstream: creekDir(o),
       maxRiverHalfWidth: 3, baseSpeed: 0.45, refHalfWidth: 0.7,
       rockDensity: o.quality === 'low' ? 0 : 0.6, seed: o.seed,
     });
@@ -131,7 +145,8 @@ export class StreamRenderer {
       const zc = o.zAt(x), y = o.waterY(x) + 0.004;
       for (let k = 0; k <= across; k++) {
         const q = (i * (across + 1) + k) * 3;
-        pos[q] = x; pos[q + 1] = y; pos[q + 2] = zc - o.band + (2 * o.band * k) / across;
+        const v = zc - o.band + (2 * o.band * k) / across, [wx, wz] = creekXZ(o, x, v);
+        pos[q] = wx; pos[q + 1] = y; pos[q + 2] = wz;
       }
     }
     const idx: number[] = [];
@@ -157,13 +172,13 @@ export class StreamRenderer {
 
     // Shore planting (shore 0.5 = waterline; > 0.5 water)
     this._edges.buildShore({
-      bounds: { x0: o.x0 + 1, z0: oz, x1: o.x1 - 1, z1: oz + H * texel },
+      bounds: { x0: xMin + 1, z0: oz, x1: xMax - 1, z1: oz + H * texel },
       shore: (x, z) => Math.min(1, Math.max(0, 0.5 + this.depthAt(x, z) / 0.6)),
       depth: (x, z) => Math.min(1, Math.max(0, this.depthAt(x, z) / 0.4)),
       speed: (x, z) => this.speedAt(x, z),
       rocks: flow.rocks.map(r => ({ x: ox + r.x * texel, z: oz + r.y * texel, r: Math.max(0.06, r.r * texel) })),
       site: o.site,
-      waterY: o.waterY((o.x0 + o.x1) / 2),
+      waterY: (x, z) => creekY(o, x, z),
       quality: o.quality,
       season: o.season,
       seed: o.seed,

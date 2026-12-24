@@ -600,7 +600,7 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 ### Overlays
 
 <!-- gen:overlays -->
-- **Sightlines** (View box): **Road** shows how exposed each spot is to people on the county road (red-orange in plain view, a light green wash where trees, walls or the lie of the land hide it). **Ridge** shows what is seen from the high ground to the west. **Night** shows which lit windows can be seen from the road after dark; with nothing lit there is nothing to draw. **View from...** asks you to click a spot and shows what can be seen from there (Shift-click for the view from a 33 ft tower). The maps fill in over a few seconds after a change.
+- **Sightlines** (View box): **Road** shows how exposed each spot is to people on the county road (red-orange in plain view, a light green wash where trees, walls or the lie of the land hide it). **Ridge** shows what is seen from the high ground behind the place (the side away from the road). **Night** shows which lit windows can be seen from the road after dark; with nothing lit there is nothing to draw. **View from...** asks you to click a spot and shows what can be seen from there (Shift-click for the view from a 33 ft tower). The maps fill in over a few seconds after a change.
 - **Blueprint:** names and roles over the buildings, the defensive rings, gates, towers and tunnels, with the defense readouts. Far from the compound the labels shrink to names only (the cursor on a name opens its card); up close each shows its role and state.
 - **Weak spots:** marks only where a climber can bypass a wall: something that stands within a step of it, a tree that reaches over it, or overgrown brush. A key at the bottom of the screen names each color (red a building, orange a tree, olive brush) and counts the marks; with none, it says so and why.
 - **Boundary:** draws the property line on the ground; it also shows while you draw a fence or a wall.
@@ -791,6 +791,8 @@ The lot you are offered has a shape: <!-- gen:lots -->
 
 One ridge or valley bench in six, and one dry hillside in eight, has a rock scarp to the north over a level shelf: the compound sits at its foot.
 <!-- /gen:lots -->.
+
+**No two places lie alike.** The county road can run along any side of the land: look at the little plan on each listing (north is up; the red mark is the house site, the pale line is the county road, blue is water, dark green is woods) and at its *Lay* row. Some lots sit where two roads meet (the land across the second road is never for sale), and on some the road bends away past the corner. The creek may cross toward the road, run slantwise, lie between the house and the road (the drive then crosses it on a bridge, a culvert or a ford), or run along the back. Woods may screen the road, stand at the back or down one side, or be a planted shelterbelt round open ground. Compass words everywhere, the north wall or the west forty, are the real ones for your place, and so is the sun: a place whose road is on the north has its back to the south.
 
 ### Buying more land
 

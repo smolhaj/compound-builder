@@ -3,6 +3,7 @@
  * things only the planted world holds: trees inside crop blocks, in open water, on the drive or the county road, and people, animals and the camp's props in water.
  * The scene half (placementSweepCases.ts) covers roads, bridges, pads, porches, cliffs and walls on many more places without building meshes.
  */
+import { creekDist } from '../../sim/creekLine';
 import { describe, expect, it } from 'vitest';
 import { LONG_TEST_MS } from '../../testTime';
 import { buildAuditWorld } from './harness';
@@ -32,7 +33,7 @@ describe('world sweep: a grown place, planted', () => {
       let nCrop = 0, nWet = 0, nRoad = 0;
       for (const t of world.treeSpecs) {
         if (crops.some(c => t.x > c.r.x0 && t.x < c.r.x1 && t.z > c.r.z0 && t.z < c.r.z1)) nCrop++;
-        if (world.parcel.isCreek(t.x, t.z) && (!!world.parcel.lakeY || Math.abs(t.z - world.parcel.creek.zAt(t.x)) < world.parcel.creek.halfWidth)) nWet++;
+        if (world.parcel.isCreek(t.x, t.z) && (!!world.parcel.lakeY || creekDist(world.parcel.creek, t.x, t.z) < world.parcel.creek.halfWidth)) nWet++;
         if (t.x > -2 && t.x < PARCEL_SIZE + 2 && (world.onAccess(t.x, t.z, 0) || Math.abs(t.x - world.county.x(t.z)) < ROAD_W / 2)) nRoad++;
       }
       if (nCrop) bad.push(`${nCrop} trees inside a crop block`);

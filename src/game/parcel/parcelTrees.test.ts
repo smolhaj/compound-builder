@@ -1,3 +1,4 @@
+import { creekDist } from '../../sim/creekLine';
 import { describe, expect, it } from 'vitest';
 import { ParcelTerrain } from './parcelTerrain';
 import { planParcelTrees } from './parcelTrees';
@@ -21,7 +22,7 @@ describe('planParcelTrees', () => {
 
   it('keeps trunks out of the creek and stands them on the ground', () => {
     for (const s of trees) {
-      expect(Math.abs(s.z - t.creek.zAt(s.x))).toBeGreaterThan(t.creek.halfWidth + 0.4);
+      expect(creekDist(t.creek, s.x, s.z)).toBeGreaterThan(t.creek.halfWidth + 0.4);
       expect(s.y).toBeCloseTo(t.height(s.x, s.z), 6);
     }
   });

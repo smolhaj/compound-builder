@@ -20,6 +20,7 @@
  * grade from the road, the cliffs and the aspect, for the listing card and the
  * slope-driven costs. Pure; no three.js.
  */
+import { creekDist, creekU, creekV, creekXZ, frameAt, type CreekFrame } from './creekLine';
 import { createNoise2D } from 'simplex-noise';
 import { mulberry32 } from './rng';
 import type { Rect } from './land';
@@ -67,6 +68,10 @@ export interface LotSpec {
   creek?: boolean;
   /** A hillside, ridge or bench with a cutbank: a rock face notched across the slope above a level shelf (the camp bench cut into the mountain; on a ridge or bench the face stands to the north). Absent = no face, as before. */
   cutbank?: boolean;
+  /** The whole shape turned a quarter about the middle of the lot, so what stood on the north side stands at the back and the road is reached across it (square lots; sim/layout.ts). */
+  turn?: boolean;
+  /** The shape mirrored north to south (the wall on the other side). */
+  mirror?: boolean;
 }
 
 export interface LotField {
@@ -75,7 +80,7 @@ export interface LotField {
   /** Relief above the datum at (x, z), units. */
   h(x: number, z: number): number;
   /** Creek centerline z at x, and its bed level (non-increasing eastward). Null: no running water on the place. */
-  creek: { zAt(x: number): number; bedY(x: number): number; halfWidth: number } | null;
+  creek: { zAt(x: number): number; bedY(x: number): number; halfWidth: number; frame?: CreekFrame | null } | null;
   /** Still water: the plane's level in the same frame (the lake, for the bluff and the island). */
   lake: { y: number } | null;
   /** A raised strip across the water to the island: its center line and half width. */
@@ -362,7 +367,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
         let sd = z - wall;   // > 0 on the valley side
         if (wing) sd = Math.min(sd, x - (xw0 + 1.6 * n(z, 0, 0.06, 4) + 0.6 * n(x, z, 0.2, 6)));
         // (the wall eases down toward the county road, so the road does not run through the cliff)
-        const top = T * (1 - 0.8 * sst(PARCEL - 16, PARCEL + 2, x)) + 0.03 * T * n(x, z, 0.12, 2) + 0.002 * Math.max(0, -sd);
+        const top = T * (1 - 0.8 * sst(PARCEL - 16, PARCEL + 2, spec.turn ? cx + (z - cz) : x)) + 0.03 * T * n(x, z, 0.12, 2) + 0.002 * Math.max(0, -sd);
         if (sd <= 0) return floor(x, z) + top;
         const t1 = clamp(sd / cw, 0, 1), t2 = clamp((sd - cw) / sw, 0, 1);
         const f = sd < cw ? 1 - (1 - cliffTo) * sst(0, 1, t1) : cliffTo * (1 - sst(0, 1, t2) ** 0.8);
@@ -466,7 +471,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       out.open = (x, z) => 1 - sst(0.88, 1.12, dOf(x, z));
       out.campAt = [gcx + 3, gcz - 0.55 * Rz];
       raw = (x, z) => {
-        const ad = Math.abs(z - zc(x)), d = dOf(x, z), east = 1 - 0.8 * sst(48, 64, x);
+        const ad = Math.abs(z - zc(x)), d = dOf(x, z), east = 1 - 0.8 * sst(48, 64, spec.turn ? cx + (z - cz) : x);
         const floor = bed(x) + 0.35 + 0.5 * sst(0.6, 2.6, ad) + 0.02 * R * n(x, z, 0.1, 3) * sst(0.5, 1, d);
         // (the creek keeps its own valley through the forested rim: the generic channel cut under it would otherwise stand a Hr-deep, vertical-walled slot in the hills where the creek leaves the lot)
         const cv = sst(0.4, 9, ad);
@@ -511,7 +516,32 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
     };
   }
   out.rock = rock;
+  if (spec.mirror) {
+    const flipZ = (x: number, z: number): [number, number] => [x, 2 * cz - z];
+    layOver(out, flipZ, flipZ, a => -a);
+    if (out.creek) { const zAt0 = out.creek.zAt; out.creek = { ...out.creek, zAt: x => 2 * cz - zAt0(x) }; }
+  }
+  // (a quarter turn: the shape's north side goes to the back, its road side to the left, its south side to the road)
+  if (spec.turn) {
+    const fr = { frame: frameAt(cx, cz, -Math.PI / 2) };
+    layOver(out, (x, z) => [creekU(fr, x, z), creekV(fr, x, z)], (u, v) => creekXZ(fr, u, v), a => a - Math.PI / 2);
+    if (out.creek) out.creek = { ...out.creek, frame: fr.frame };
+  }
   return out;
+}
+
+
+/** Lay a finished field over the ground another way: `inv` takes a point of the ground to the shape's own frame, `fwd` the other way, `ang` turns a direction. */
+function layOver(f: LotField, inv: (x: number, z: number) => [number, number], fwd: (x: number, z: number) => [number, number], ang: (a: number) => number): void {
+  const h = f.h, rock = f.rock, open = f.open;
+  f.h = (x, z) => { const [a, b] = inv(x, z); return h(a, b); };
+  f.rock = (x, z) => { const [a, b] = inv(x, z); return rock(a, b); };
+  if (open) f.open = (x, z) => { const [a, b] = inv(x, z); return open(a, b); };
+  if (f.homeSpot) f.homeSpot = fwd(...f.homeSpot);
+  if (f.campAt) f.campAt = fwd(...f.campAt);
+  if (f.spring) f.spring = fwd(...f.spring);
+  if (f.causeway) f.causeway = { ...f.causeway, pts: f.causeway.pts.map(p => fwd(p[0], p[1])) };
+  f.fall = ang(f.fall);
 }
 
 // ── stats ──
@@ -550,7 +580,7 @@ export const PAD_SLOPE = 0.12;
 export const CLIFF_SLOPE = 0.7;
 
 /** The road meets the lot at its east edge: the drive starts at (x = 67, the pad's z). */
-export function lotStats(f: LotField, step = 2): LotStats {
+export function lotStats(f: LotField, step = 2, south: readonly [number, number] = [0, 1]): LotStats {
   const { rect } = f;
   const nx = Math.max(2, Math.round((rect.x1 - rect.x0) / step) + 1), nz = Math.max(2, Math.round((rect.z1 - rect.z0) / step) + 1);
   const dx = (rect.x1 - rect.x0) / (nx - 1), dz = (rect.z1 - rect.z0) / (nz - 1);
@@ -558,7 +588,7 @@ export function lotStats(f: LotField, step = 2): LotStats {
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const h = f.h(rect.x0 + i * dx, rect.z0 + j * dz); H[j * nx + i] = h;
     if (f.lake && h < f.lake.y + 0.02) wet[j * nx + i] = 1;
-    if (f.creek) { const x = rect.x0 + i * dx, z = rect.z0 + j * dz; if (Math.abs(z - f.creek.zAt(x)) < f.creek.halfWidth && h < f.creek.bedY(x) + 0.55) wet[j * nx + i] = 1; }
+    if (f.creek) { const x = rect.x0 + i * dx, z = rect.z0 + j * dz; if (creekDist(f.creek, x, z) < f.creek.halfWidth && h < f.creek.bedY(creekU(f.creek, x, z)) + 0.55) wet[j * nx + i] = 1; }
   }
   const at = (i: number, j: number) => H[Math.min(nz - 1, Math.max(0, j)) * nx + Math.min(nx - 1, Math.max(0, i))];
   const slope = new Float32Array(nx * nz);
@@ -615,7 +645,7 @@ export function lotStats(f: LotField, step = 2): LotStats {
   }
   const uphill = Math.atan2(gzs, gxs), aspect = Math.hypot(gxs, gzs) < 0.5 ? f.fall : uphill + Math.PI;
   const tilt = Math.min(0.4, Math.hypot(gxs, gzs) / 16 / 4);
-  const sun = clamp(1 + 0.8 * tilt * Math.sin(aspect), 0.75, 1.25);
+  const sun = clamp(1 + 0.8 * tilt * (Math.cos(aspect) * south[0] + Math.sin(aspect) * south[1]), 0.75, 1.25);
   // the road: from (67, pad z) straight to the pad
   const acc = accessProfile(f, px, pz);
   const crk = f.creek;
@@ -623,7 +653,7 @@ export function lotStats(f: LotField, step = 2): LotStats {
   let lowWater = Infinity;
   if (crk) lowWater = crk.bedY(rect.x1); else if (f.lake) lowWater = f.lake.y;
   let flood = 0;
-  if (crk) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = rect.x0 + i * dx; if (H[j * nx + i] < crk.bedY(x) + 0.25) flood++; }
+  if (crk) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = rect.x0 + i * dx, z = rect.z0 + j * dz; if (H[j * nx + i] < crk.bedY(creekU(crk, x, z)) + 0.25) flood++; }
   // standing over the land around it
   // (the water round an island counts as the lake's surface, not the bed under it)
   let ring = 0;
@@ -637,7 +667,7 @@ export function lotStats(f: LotField, step = 2): LotStats {
     let open = true, cost = 0, prev = f.h(px + ca * 22, pz + sa * 22);
     for (let r = 21; r >= 0; r--) {
       const x = px + ca * r, z = pz + sa * r, h = f.h(x, z), m = Math.abs(h - prev);
-      if (m > 0.5 || (f.lake && h < f.lake.y + 0.02) || (f.creek && Math.abs(z - f.creek.zAt(x)) < f.creek.halfWidth && h < f.creek.bedY(x) + 0.55)) open = false;
+      if (m > 0.5 || (f.lake && h < f.lake.y + 0.02) || (f.creek && creekDist(f.creek, x, z) < f.creek.halfWidth && h < f.creek.bedY(creekU(f.creek, x, z)) + 0.55)) open = false;
       cost += 1 + 4 * m; prev = h;
     }
     if (open) lanesOpen++;
@@ -694,7 +724,7 @@ export function profileLine(f: LotField, a: [number, number], b: [number, number
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1), x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t), h = f.h(x, z);
-    const wet = (!!f.lake && h < f.lake.y + 0.02) || (!!f.creek && Math.abs(z - f.creek.zAt(x)) < f.creek.halfWidth && h < f.creek.bedY(x) + 0.55);
+    const wet = (!!f.lake && h < f.lake.y + 0.02) || (!!f.creek && creekDist(f.creek, x, z) < f.creek.halfWidth && h < f.creek.bedY(creekU(f.creek, x, z)) + 0.55);
     out.push({ d: t * len * 6, yM: h * 6, wet });
   }
   return out;

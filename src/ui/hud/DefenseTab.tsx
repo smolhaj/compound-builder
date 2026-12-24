@@ -190,7 +190,7 @@ export function DefenseTab() {
       </div>}
       <WallProperty />
       <FortifyRing />
-      {d.gaps.length > 0 && <Note tone="warn">Open ground on the line, e.g. on the {spotsText(d.gaps, game.site.home)}. Turn on the property line to see it.</Note>}
+      {d.gaps.length > 0 && <Note tone="warn">Open ground on the line, e.g. on the {spotsText(d.gaps, game.site.home, 3, game.site)}. Turn on the property line to see it.</Note>}
     </Section>
     <Section title="Upgrade the walls">
       {game.perimeter.filter(r => runFinished(r) && UPGRADE_NEXT[r.kind]).length === 0 && <Hint more="A finished fence or wall can be upgraded in place to the next tier: the old one stands until the new one is up, and half its materials come back.">Nothing to upgrade yet.</Hint>}
