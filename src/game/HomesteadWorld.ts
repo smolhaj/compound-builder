@@ -166,7 +166,7 @@ import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
 import { ROAD_W, countyRoad, onCountyRoad, pastRoadEnd, roadAt, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
 import { buildRoadEnd, stopSigns } from './region/roadEnd';
-import { nearFarmland, surveyGrid } from './region/nearFarmland';
+import { nearFarmland, surveyGrid, type FarmCtx } from './region/nearFarmland';
 import { PondRenderer } from '../engine/world/water/PondRenderer';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
 import { onGap, type CountyGap } from '../sim/countyCrossings';
@@ -2115,12 +2115,18 @@ export class HomesteadWorld {
     return { fieldOrigin: g.origin, quarters: { home: g.home, pivot: g.pivot } };
   }
 
+  private _farmCtxOf: FarmCtx | null = null;
+  private _farmCtx(): FarmCtx {
+    if (this._farmCtxOf?.owned !== this._ownedLand) this._farmCtxOf = { parcel: this.parcel, county: this.county, home: this.home, owned: this._ownedLand, farms: this.farms, noise: vnoise };
+    return this._farmCtxOf!;
+  }
+
   /** What the terrain mesh draws: the parcel with its pads; the forest floor under the parcel's own trees is a shade, not a dark blot. */
   private readonly _terrainSource = {
     sample: (x: number, z: number) => {
       const t = this.parcel.sample(x, z);
       const o = Math.max(-x, x - PARCEL_SIZE, -z, z - PARCEL_SIZE, 0);
-      t.field = Math.max(t.field, nearFarmland({ parcel: this.parcel, county: this.county, home: this.home, owned: this._ownedLand, farms: this.farms, noise: vnoise }, x, z, t.forest));
+      t.field = Math.max(t.field, nearFarmland(this._farmCtx(), x, z, t.forest));
       t.forest *= o < TREE_MARGIN ? 0.62 : 1;
       return t;
     },
