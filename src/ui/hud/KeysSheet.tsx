@@ -29,9 +29,11 @@ export function KeysSheet() {
   const open = useDrawerStore(d => d.keys), set = useDrawerStore(d => d.setKeys), scale = useWorldStore(w => w.uiScale);
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') set(false); };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
+    // (UX 120: in the capture phase and stopping the press, so one Esc closes the sheet and nothing under it: with the Build drawer open its search box
+    // took the Esc first (React stops it there) and closed the drawer, leaving the sheet up until a second press)
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); set(false); } };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
   }, [open, set]);
   if (!open) return null;
   const kbd = { fontFamily: T.font.mono, fontSize: tv.font('sm'), border: `1px solid ${T.color.lineStrong}`, borderRadius: 4, padding: '1px 6px', color: tv.color('text'), background: tv.color('control'), whiteSpace: 'nowrap' as const };

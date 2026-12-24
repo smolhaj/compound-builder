@@ -80,7 +80,7 @@ const monthOf = (doy: number): string => new Date(2027, 0, doy).toLocaleString('
 const daysText = (r: [number, number]): string => (r[1] === 0 ? 'strikes at once' : r[0] === r[1] ? `${r[0]} day` : `${r[0]} to ${r[1]} days`);
 export function storms(): string {
   const where = (k: StormKind) => Object.values(REGIONS).filter(r => (r.storms[k] ?? 0) > 0).map(r => r.name).join(', ') || 'none at start';
-  return table(['Storm', 'Usual season', 'Notice', 'Lasts', 'The warning you hear', 'What it does', 'Where it comes'], (Object.keys(STORM_TEXT) as StormKind[]).map(k => [words(k), `${monthOf(SEASON[k][0])} to ${monthOf(SEASON[k][1])}`, AHEAD[k] ? `${AHEAD[k]} day${AHEAD[k] > 1 ? 's' : ''}` : 'none', daysText(LASTS[k]), WARN[k], STORM_TEXT[k], where(k)]));
+  return table(['Storm', 'Usual season', 'Notice', 'Lasts', 'The warning you hear', 'What it does', 'Where it comes'], (Object.keys(STORM_TEXT) as StormKind[]).map(k => [words(k).charAt(0).toUpperCase() + words(k).slice(1), `${monthOf(SEASON[k][0])} to ${monthOf(SEASON[k][1])}`, AHEAD[k] ? `${AHEAD[k]} day${AHEAD[k] > 1 ? 's' : ''}` : 'none', daysText(LASTS[k]), WARN[k], STORM_TEXT[k], where(k)]));
 }
 
 /** For each region, the disasters it makes likelier or rarer than the usual. */
