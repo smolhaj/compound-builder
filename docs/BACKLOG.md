@@ -604,6 +604,8 @@ Games: Standard Appalachia hillside (20 acres, `LOT=steep`), Hardcore Plains, Co
 - [M] (done 2026-12-24, layout139: `road:across|teeL|teeR|deadL|deadR`) Dead ends and T junctions are not built: traffic, the truck and the passers-by run the county road end to end.
 - [M] (layout139, OWNER QUESTION) A farm pond has no rule of its own: stock water, fish, a fire pond, ducks, and ice in winter are all plausible and none is in the GDS.
 - [S] (layout139) A place on a dead-end road is as busy as one on a through road (`roadTraffic.ts` does not know the layout). Fewer passers-by would be true to life and would move encounter counts.
+- [S] (layout139) Along a bending county road the edge of the near fields steps in and out by a mesh cell past the first 20 u from the lot (terrain cells grow there); a mask texture (`uFarmTex`) would make it clean.
+- [S] (layout139) Patches of dark forest floor with few or no trees on them show from the air in the Ozarks and Hill Country beyond the lot (the far-tree density is thinner than the terrain's forest mask).
 - [S] (layout139) There is no humid Deep South region: the engine has the `bayou` landscape (long lots, kudzu, cotton) but no `RegionId` uses it.
 
 ## UX 115 (2026-12-23): first-hour card rows

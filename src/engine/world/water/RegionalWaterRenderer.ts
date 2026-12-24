@@ -49,14 +49,13 @@ export class RegionalWaterRenderer {
     const field = { height: o.height, kind: o.kind };
     // Far depth map (0 = shore … 1 = ≥ 4 units deep) for shallow / deep tint
     const NT = q === 'low' ? 128 : 256, half = R_MAX * 0.75;
-    const data = new Uint8Array(NT * NT * 4);
+    const data = new Uint8Array(NT * NT);   // (one channel: the shader reads .r only, and the copy kept in memory is a quarter the size)
     for (let j = 0; j < NT; j++) for (let i = 0; i < NT; i++) {
       const x = cx - half + (i + 0.5) / NT * half * 2, z = cz - half + (j + 0.5) / NT * half * 2;
       const dep = Math.min(1, Math.max(0, (wy - field.height(x, z) + 1) / 5));
-      const k = (j * NT + i) * 4;
-      data[k] = Math.round(dep * 255); data[k + 3] = 255;
+      data[j * NT + i] = Math.round(dep * 255);
     }
-    const tex = new THREE.DataTexture(data, NT, NT);
+    const tex = new THREE.DataTexture(data, NT, NT, THREE.RedFormat);
     tex.magFilter = tex.minFilter = THREE.LinearFilter;
     tex.needsUpdate = true;
     // Near field round the town: finer depth (true shoreline / lapping edge)
@@ -65,17 +64,16 @@ export class RegionalWaterRenderer {
     const tx0 = cx - nh, tz0 = cz - nh, tex1 = (nh * 2) / NN;
     const wet = new Uint8Array(NN * NN);
     const ndep = new Float32Array(NN * NN);
-    const ndata = new Uint8Array(NN * NN * 4);
+    const ndata = new Uint8Array(NN * NN);
     for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) {
       const x = tx0 + (i + 0.5) * tex1, z = tz0 + (j + 0.5) * tex1;
       const d = wy - field.height(x, z);
       const k = j * NN + i;
       if (d > 0) wet[k] = 1;
       ndep[k] = d;
-      ndata[k * 4] = Math.round(Math.min(1, Math.max(0, (d + 1) / 5)) * 255);
-      ndata[k * 4 + 3] = 255;
+      ndata[k] = Math.round(Math.min(1, Math.max(0, (d + 1) / 5)) * 255);
     }
-    const ntex = new THREE.DataTexture(ndata, NN, NN);
+    const ntex = new THREE.DataTexture(ndata, NN, NN, THREE.RedFormat);
     ntex.magFilter = ntex.minFilter = THREE.LinearFilter;
     ntex.needsUpdate = true;
     const down: Record<RegionKind, [number, number]> = {
