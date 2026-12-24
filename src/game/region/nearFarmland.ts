@@ -5,7 +5,7 @@
  * the mask up to the line fence and the far side of the county road. Drawing only: the sim, the trees and the ground
  * never read it. Pure (tested).
  */
-import { creekDist } from '../../sim/creekLine';
+import { creekDist, creekU } from '../../sim/creekLine';
 import type { RegionId } from '../../sim/regions';
 import { PARCEL_SIZE, type ParcelTerrain } from '../parcel/parcelTerrain';
 import { pastRoadEnd, sideRoadDist, type CountyRoad } from './countyRoad';
@@ -15,6 +15,8 @@ export const NEAR_FARM: Partial<Record<RegionId, readonly [number, number]>> = {
   plains: [1, 1], upper_midwest: [1, 0.95], rust_belt: [0.95, 0.75], new_england: [1, 0.85], mountain_west: [0.95, 0.6],
   ozarks: [0.85, 0.6], appalachia: [1, 0.85], hill_country: [0.9, 0.35], pnw: [1, 0.55],
 };
+/** Regions whose fields lie on the square survey (TerrainRenderer's `plss`). */
+const SQUARE = new Set<RegionId>(['plains', 'upper_midwest', 'mountain_west']);
 /** Fields give way to the regional landscape's own mask between these distances from the forty. */
 const FAR0 = 220, FAR1 = 340;
 
@@ -35,12 +37,16 @@ export function nearFarmland(c: FarmCtx, x: number, z: number, forest: number): 
   if (Math.abs(rx) < 1.7 && !pastRoadEnd(c.county, z, 3)) return 0;
   if (rx < 0 && x > c.home.x1 - 1 && z > c.home.z0 - 1.4 && z < c.home.z1 + 1.4) return 0;   // (nor on the strip between the place and the road)
   if (sideRoadDist(c.county.side, x, z) < 1.6) return 0;
-  if (p.hasStream && p.creekHome && creekDist(p.creek, x, z) < 5) return 0;
+  if (p.hasStream && p.creekHome && creekDist(p.creek, x, z) < 5 && creekU(p.creek, x, z) < PARCEL_SIZE / 2 + 80) return 0;   // (past there the water has sunk away: HomesteadWorld._water)
   if (p.pondOff(x, z) < 1.5) return 0;
   let f = k[0] * (1 - sst(0.18, 0.4, forest)) * (1 - sst(FAR0, FAR1, out));
   if (f <= 0) return 0;
-  // some of it lies in rough grass: whole patches, a couple of fields across
-  if (k[1] < 1) f *= sst(k[1] + 0.06, k[1] - 0.06, 0.5 + 0.9 * (c.noise(x * 0.011 + 3, z * 0.011 - 5, 139 + p.seed % 97) - 0.5) * 2 * 0.62);
+  // some of it lies in rough grass: whole quarters of the survey, or patches a couple of fields across where the fields are not square
+  if (k[1] < 1 && SQUARE.has(p.regionId)) {
+    const g = surveyGrid(c, p.seed), qx = Math.floor((x - g.origin[0]) / QUARTER), qz = Math.floor((z - g.origin[1]) / QUARTER);
+    const s = Math.sin(qx * 12.99 + qz * 78.23 + p.seed % 89) * 43758.55;
+    if (!(qx === g.pivot[0] && qz === g.pivot[1]) && s - Math.floor(s) > k[1]) return 0;
+  } else if (k[1] < 1) f *= sst(k[1] + 0.06, k[1] - 0.06, 0.5 + 0.9 * (c.noise(x * 0.011 + 3, z * 0.011 - 5, 139 + p.seed % 97) - 0.5) * 2 * 0.62);
   for (const q of c.farms) { const d = Math.max(Math.abs(x - q.x), Math.abs(z - q.z)); if (d < 13) f *= sst(9, 13, d); }
   return f;
 }

@@ -1554,7 +1554,7 @@ export class HomesteadWorld {
         const site = { stand, slope, moist: Math.min(1, 0.65 * (1 - smoothstepJs(0, 18, dz - hw)) + 0.5 * swale) };
         if (roll / keep >= 0.3 * rw.sage * sageDensity(site) * forestFade) continue;
         const ss = sageScale(sR, site);
-        if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || this.onPerimeterLine(px, pz, 0.5)) continue;
+        if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || this.onPerimeterLine(px, pz, 0.5) || this.terrain.coverAt(px, pz).field > 0.3) continue;   // (no sage in a sown field)
         sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: ss, rot, tone });
         const sr = mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
         for (const t of sageSatellites(ss, sr)) {
