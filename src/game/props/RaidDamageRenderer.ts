@@ -112,8 +112,8 @@ function pocksPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
   const ax = (r() - 0.5) * 0.4;
   for (let i = 0; i < 34; i++) {
     const x = ax + (r() + r() - 1) * span, y = 0.07 + (r() + r()) * 0.15, s = 0.005 + r() * 0.004;
-    out.push(raw(new THREE.CircleGeometry(s * 1.75, 5), r() > 0.3 ? 0x9a7c56 : 0xb0a184, x, y, 0.0035, 0, 0, r() * 3));            // the chipped halo (bare wood, some plaster; small: wide pale rings read as washers stuck on the wall)
-    out.push(raw(new THREE.CircleGeometry(s, 6), 0x120e0b, x, y, 0.0045));                                                          // the hole
+    out.push(raw(new THREE.CircleGeometry(s * 1.7, 9), r() > 0.25 ? 0x7a5c40 : 0x94826a, x, y, 0.0035, 0, 0, r() * 3));            // the chipped halo (bare wood, some plaster; small: wide pale rings read as washers stuck on the wall)
+    out.push(raw(new THREE.CircleGeometry(s * 1.2, 7), 0x120e0b, x, y, 0.0045));                                                          // the hole
   }
   for (let i = 0; i < 3; i++) { const x = ax + (r() - 0.5) * span * 1.6, y = 0.1 + r() * 0.2; out.push(raw(box(0.1 + r() * 0.1, 0.008, 0.002), 0x2a231d, x, y, 0.005, 0, 0, (r() - 0.5) * 0.9)); }   // gouges where a round skipped
   for (let i = 0; i < 7; i++) out.push(raw(box(0.03 + r() * 0.03, 0.004, 0.008), 0xb89a6a, ax + (r() - 0.5) * span * 1.6, 0.003, 0.03 + r() * 0.1, 0, r() * 3, 0));   // splinters and plaster on the ground
@@ -233,7 +233,7 @@ export function glassPieces(h: GlassHome, ground: Ground): THREE.BufferGeometry[
   const along = (t: number, side: number): [number, number] => side === 0 ? [h.x0 + (h.x1 - h.x0) * t, h.z1 + 0.04 + r() * 0.22] : [h.x1 + 0.04 + r() * 0.22, h.z0 + (h.z1 - h.z0) * t];
   for (let i = 0; i < 40; i++) {
     const [x, z] = along(r(), i % 2), w = 0.012 + r() * 0.024;
-    out.push(wpart(new THREE.BoxGeometry(w, 0.004, w * (0.4 + r() * 0.6)), i % 3 ? 0xa9bcc6 : 0x8ea6b3, x, ground(x, z) + 0.004 + r() * 0.002, z, 0, r() * 3.14, 0));
+    out.push(wpart(new THREE.BoxGeometry(w, 0.004, w * (0.4 + r() * 0.6)), i % 3 ? 0x74868f : 0x8b9ea8, x, ground(x, z) + 0.004 + r() * 0.002, z, 0, r() * 3.14, 0));
   }
   for (let i = 0; i < 2; i++) { const [x, z] = along(0.25 + i * 0.45, 0); out.push(wpart(new THREE.BoxGeometry(0.16, 0.012, 0.1), 0x2a2a28, x, ground(x, z) + 0.01, z + 0.1, 0, r() * 1.2, 0)); }
   return out;
@@ -245,11 +245,19 @@ function placed(list: THREE.BufferGeometry[], x: number, y: number, z: number, r
   return list.map(g => g.applyMatrix4(m));
 }
 
+/** On a slope the heap follows the ground: every vertex is moved by how far the ground under it lies above or below the ground at the middle (a wreck eight units wide hung out over a bank as a flat plate). Marks on a house wall stay upright and square. */
+function drape(d: Pick<RaidDamage, 'kind' | 'x' | 'z'>, ground: Ground, list: THREE.BufferGeometry[]): THREE.BufferGeometry[] {
+  if (d.kind === 'scorch' || d.kind === 'pocks' || d.kind === 'panel' || d.kind === 'plant') return list;
+  const g0 = ground(d.x, d.z);
+  for (const g of list) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + ground(p.getX(i), p.getZ(i)) - g0); }
+  return list;
+}
+
 /** Build the merged geometry for a list of damage (null: none). `heading` is the wall direction at a damage, in radians. */
 export function buildDamageGeometry(items: readonly RaidDamage[], ground: Ground, heading: (d: RaidDamage) => number, glass: readonly GlassHome[] = []): THREE.BufferGeometry | null {
   const all: THREE.BufferGeometry[] = [];
   for (const h of glass) all.push(...glassPieces(h, ground).map(g => g));
-  for (const d of items) if (d.done < d.hours) all.push(...placed(damagePieces(d), d.x, ground(d.x, d.z) + (d.kind === 'plant' ? 0.07 : 0), d.z, d.kind === 'burn' || d.kind === 'plant' || d.kind === 'rubble' ? 0 : d.kind === 'scorch' || d.kind === 'pocks' ? d.face ?? 0 : heading(d)));   // (a plant unit's scorch lies on the yard slab or the pad, above it)
+  for (const d of items) if (d.done < d.hours) all.push(...drape(d, ground, placed(damagePieces(d), d.x, ground(d.x, d.z) + (d.kind === 'plant' ? 0.07 : 0), d.z, d.kind === 'burn' || d.kind === 'plant' || d.kind === 'rubble' ? 0 : d.kind === 'scorch' || d.kind === 'pocks' ? d.face ?? 0 : heading(d))));   // (a plant unit's scorch lies on the yard slab or the pad, above it)
   return all.length ? mergeGeometries(all) : null;
 }
 

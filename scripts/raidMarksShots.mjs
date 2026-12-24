@@ -87,7 +87,9 @@ try {
     }, view);
     if (!ok) { console.log(stage, view, 'no such mark'); return; }
     if (ok !== true) console.log(view, ok);
+    if (weather === 'rain') await page.evaluate(() => { window.__cb.ws._wetnessTarget = window.__cb.ws._wetnessCurrent = 1; });   // (ground already soaked: the picture is taken a moment after the rain is switched on)
     await frames(first ? 14 : 5); first = false;
+    if (weather === 'rain') { await page.evaluate(() => { window.__cb.ws._wetnessTarget = window.__cb.ws._wetnessCurrent = 1; }); await frames(2); }
     for (const n of ['OK', 'Close', 'Got it']) { const btn = page.getByRole('button', { name: n, exact: true }); if (await btn.count()) await btn.first().evaluate(e => e.click()).catch(() => {}); }
     await page.addStyleTag({ content: '[role=dialog],[role=status]{visibility:hidden!important}' });
     await page.evaluate(q => window.__cb.qa.renderFull(q), quality);

@@ -559,13 +559,13 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
   const out: BattleEvent[] = [];
   let unrouted = 0;
   const lost: WalkResult['lost'] = [];
-  const events = b.events;
+  const events = [...b.events];
   let cur = 0;
   const end = b.duration + 1;
   const side = new Map(b.units.map(u => [u.id, u.side]));
 
   /** Send a unit toward (x, z): straight when that is clear, else through the openings. */
-  const lifts: Array<{ e: Extract<BattleEvent, { kind: 'lift' | 'hostage' | 'taken' }>; v: K; c: K; until: number; /** Taken off a platform: on his way down the ladder; he gives up at its foot. */ down?: boolean }> = [];
+  const lifts: Array<{ e: Extract<BattleEvent, { kind: 'lift' | 'hostage' | 'taken' }>; v: K; c: K; until: number; /** Taken off a platform: on his way down the ladder; he gives up at its foot. */ down?: boolean; /** What the captor was told to do meanwhile: done once he has his man. */ next?: BattleEvent }> = [];
   const pending: Array<{ at: number; k: K; x: number; z: number; kind: 'move' | 'cover' | 'hide'; walk?: boolean; y?: number; how?: string }> = [];
   const issue = (k: K, t: number, x: number, z: number, kind: 'move' | 'cover' | 'hide', walk: boolean | undefined, y?: number, how?: string, vias?: Pt[], head?: { up?: Pt; down?: Pt }) => {
     k.queue = []; k.heldFor = undefined; k.settleAt = undefined; k.lastKind = kind; k.ty = kind === 'move' ? (y ?? 0) : 0;
@@ -670,6 +670,7 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
         case 'move': case 'cover': case 'hide': {
           if (!k || k.dead || k.frozen) { out.push(e); break; }
           if (k.carriedBy) { out.push(e); break; }
+          { const sz = lifts.find(L => L.c === k && L.e.kind === 'taken'); if (sz) { sz.next = e; break; } }   // (he has a man to seize first: the crew's next order waits)
           let x = e.x, z = e.z;
           if ('near' in e && e.near) { const o2 = ks.get(e.near.unit); if (o2) { x = o2.x + Math.cos(e.near.a) * e.near.r; z = o2.z + Math.sin(e.near.a) * e.near.r; } }
           k.fleeing = false;
@@ -685,6 +686,7 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
         }
         case 'flee': case 'taken': {
           if (!k || k.dead) { out.push(e); break; }
+          if (e.kind === 'flee') { const sz = lifts.find(L => L.c === k && L.e.kind === 'taken'); if (sz) { sz.next = e; break; } }
           // (seized: the one taken stands where they are with their hands up until the raider has walked up to them; they do not run off on their own before he has a hand on them)
           const by = e.kind === 'taken' && o.route && !k.carriedBy && (k.y < 0.05 || k.foot) ? ks.get(e.by) : undefined;
           if (by && !by.dead && !by.carriedBy && by.y < 0.05 && Math.hypot(by.x - k.x, by.z - k.z) > 0.2) {
@@ -736,7 +738,7 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
     }
     for (let i2 = lifts.length - 1; i2 >= 0; i2--) {
       const L = lifts[i2];
-      if (L.v.dead || L.c.dead || t > L.until) { lifts.splice(i2, 1); if (L.e.kind === 'taken' && !L.v.dead && !L.v.carriedBy) runOut(L.v, L.e, t); continue; }   // (his man never got to him: led off all the same, as the sim says)
+      if (L.v.dead || L.c.dead || t > L.until) { lifts.splice(i2, 1); if (L.next && !L.c.dead) events.splice(cur, 0, { ...L.next, t: r2(t) }); if (L.e.kind === 'taken' && !L.v.dead && !L.v.carriedBy) runOut(L.v, L.e, t); continue; }   // (his man never got to him: led off all the same, as the sim says)
       if (L.down) {
         if (L.v.y > 0.04 || L.v.queue.length || Math.hypot(L.v.tx - L.v.x, L.v.tz - L.v.z) > 0.02) continue;
         L.down = false;
@@ -744,6 +746,7 @@ export function walkBattle(b: Battle, w: NavWorld, o: WalkOpts): WalkResult {
       }
       if (Math.hypot(L.c.x - L.v.x, L.c.z - L.v.z) <= 0.2 && L.e.kind === 'taken') {
         lifts.splice(i2, 1);
+        if (L.next) events.splice(cur, 0, { ...L.next, t: r2(t + 0.6) });   // (a moment with a hand on him, then off)
         if (L.v.carriedBy || lifts.some(o2 => o2.v === L.v)) out.push({ ...L.e, t: r2(t) }); else runOut(L.v, L.e, t);
       } else if (Math.hypot(L.c.x - L.v.x, L.c.z - L.v.z) <= 0.2) { lifts.splice(i2, 1); L.v.carriedBy = L.e.by; out.push({ ...L.e, t: r2(t) }); }
     }

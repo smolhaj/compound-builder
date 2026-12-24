@@ -637,7 +637,7 @@ export class Director {
     let face = 0.3;
     while (face < 6 && ctx.boxes.some(b => b.kind !== 'brush' && b.kind !== 'tree' && flatDist(pt(face, 0, 0).x, pt(face, 0, 0).z, b) < 0.25)) face += 0.2;
     const mark = pt(face, 0, 0.45), sg = this.variant % 2 ? -1 : 1;
-    for (const out of [3.2, 4.2, 5.4, 7]) for (const lift of [0.45, 0.8, 1.3, 1.9]) for (const side of [2, -2, 3.2, -3.2, 0.8, -0.8]) {
+    for (const out of [3.2, 4.2, 5.4, 7]) for (const lift of [0.45, 0.8, 1.3, 1.9]) for (const side of [1.4, -1.4, 2.4, -2.4, 0.6, -0.6]) {
       const eye = pt(face + out, side * sg, lift), look = pt(Math.max(0, face - 1), 0, 0.3);
       const s: Shot = { kind: 'establish', since: time, hold, fov: 52, eye, look, mustSee: [mark], drift: { x: -g.ox * 0.05, y: 0, z: -g.oz * 0.05 } };
       if (!shotProblems(s, ctx).length && !this._repeats(s)) return s;

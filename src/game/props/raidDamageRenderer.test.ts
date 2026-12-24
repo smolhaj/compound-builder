@@ -65,3 +65,12 @@ describe('a heap of rubble is not drawn through what stands there (raids135)', (
     expect(clearSpot({ x: 5, z: 5 }, tent)).toEqual({ x: 5, z: 5 });
   });
 });
+
+describe('on a slope (raids135)', () => {
+  it('a wreck follows the ground: no piece hangs under it or floats over it', () => {
+    const slope = (x: number, z: number) => x * 0.2 + z * 0.1;
+    const flat = buildDamageGeometry([{ ...base, id: 'b1', kind: 'burn' }], () => 0, () => 0)!, on = buildDamageGeometry([{ ...base, id: 'b1', kind: 'burn' }], slope, () => 0)!;
+    const a = flat.getAttribute('position'), b = on.getAttribute('position');
+    for (let i = 0; i < a.count; i += 7) expect(b.getY(i) - slope(b.getX(i), b.getZ(i))).toBeCloseTo(a.getY(i), 4);
+  });
+});

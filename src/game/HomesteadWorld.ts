@@ -704,7 +704,11 @@ export class HomesteadWorld {
       return { x: f.outer[0], z: f.outer[1], ox: f.u[0], oz: f.u[1], control: { x: c[0], z: c[1] }, kind: 'port' };
     }
     const e = this._entry; if (!e) return null;
-    const gx = e.crossing.x, gz = e.crossing.z, d0 = this.access.drive[0], dx = (d0?.[0] ?? gx + 1) - gx, dz = (d0?.[1] ?? gz) - gz, l = Math.hypot(dx, dz) || 1, ox = dx / l, oz = dz / l;
+    const gx = e.crossing.x, gz = e.crossing.z, dr = this.access.drive;
+    // the way out is the driveway's own line at the gate (the drive runs from the road in), not a beeline to its far end: on a drive that bends, that put the lens beside the wall, not in front of the leaves
+    let o = dr[0] ?? [gx + 1, gz], left = e.crossing.driveArc - 1.2;
+    for (let i = 1; i < dr.length && left > 0; i++) { const L = Math.hypot(dr[i][0] - dr[i - 1][0], dr[i][1] - dr[i - 1][1]), k = Math.min(1, left / (L || 1)); o = [dr[i - 1][0] + (dr[i][0] - dr[i - 1][0]) * k, dr[i - 1][1] + (dr[i][1] - dr[i - 1][1]) * k]; left -= L; }
+    const dx = o[0] - gx, dz = o[1] - gz, l = Math.hypot(dx, dz) || 1, ox = dx / l, oz = dz / l;
     return { x: gx, z: gz, ox, oz, control: { x: gx - ox * 0.5 + oz * 0.45, z: gz - oz * 0.5 - ox * 0.45 }, kind: 'wall' };
   }
   /** QA: set the state lamps of every entrance (green open, amber cycling, red sealed). */
