@@ -1,3 +1,5 @@
+import { creekDist, creekOff } from '../sim/creekLine';
+import { homeYaw, quarterTurns, southOf } from '../sim/compass';
 import { escOnPointerRelease, escTopOf } from '../ui/hud/escStack';
 import { escSnapshot } from '../ui/hud/drawerHooks';
 import { moatStates } from '../sim/waterWorks';
@@ -135,6 +137,7 @@ export function GameCanvas() {
     const canvas = ref.current!;
     bootMark('start');
     const ws = new WorldScene(canvas, { antialias: useWorldStore.getState().quality === 'low' });
+    ws.setCompass(quarterTurns(useGameStore.getState().game.site));   // (the sun keeps to the real sky: sim/compass.ts)
     bootMark('worldScene');
     const world = new HomesteadWorld(ws, useGameStore.getState().game.seed, useGameStore.getState().game.site);
     world.setBridgeDown(useGameStore.getState().game.roadBridge?.down ?? false);   // (the bridge on the way in, brought down on purpose or standing)
@@ -206,6 +209,7 @@ export function GameCanvas() {
     const valley = new ValleyFog();
     let fogPlace: ReturnType<typeof fogPlaceOf> | null = null, fogPlaceAt = -9, fogCampY = 0;
     const cam = new DioramaCamera(canvas);
+    cam.yaw = homeYaw(useGameStore.getState().game.site);   // (north stays up and to the right; the road comes in from whichever side it is on)
     cam.groundAt = world.groundAt;
     cam.solidAt = world.crownAt;
     const occluders = new CameraOccluders(ws.scene, () => []);   // the diorama camera keeps its own ground clearance
@@ -364,10 +368,11 @@ export function GameCanvas() {
       water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => world.onCamp(x, z) || world.onAccess(x, z, 0.1) || world.onRoadBed(x, z),
       lat: REGION_LAT[useGameStore.getState().game.site.region],
+      south: southOf(useGameStore.getState().game.site),
     };
     // open water for the fortress planners: the lake, or the creek's channel (a low dry pocket is not water); the same test the placement sweep holds walls to
-    const openWater = (x: number, z: number): boolean => world.parcel.isCreek(x, z) && (!!world.parcel.lakeY || Math.abs(z - world.parcel.creek.zAt(x)) < world.parcel.creek.halfWidth + 0.6);
-    useWorldStore.getState().setSiteGeo({ creekZ: x => world.parcel.creek.zAt(x), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), water: openWater, bedDelta: (x, z) => { const n = world.parcel.natural(x, z).h, b = world.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; }, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h, site: { ...siteQ, lot: !!world.parcel.lot } });
+    const openWater = (x: number, z: number): boolean => world.parcel.isCreek(x, z) && (!!world.parcel.lakeY || creekDist(world.parcel.creek, x, z) < world.parcel.creek.halfWidth + 0.6);
+    useWorldStore.getState().setSiteGeo({ creekZ: (x: number) => world.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(world.parcel.creek, x, z), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), water: openWater, bedDelta: (x, z) => { const n = world.parcel.natural(x, z).h, b = world.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; }, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h, site: { ...siteQ, lot: !!world.parcel.lot } });
     useWorldStore.getState().setSiteQuery(siteQ);
     const starter = new StarterPreview(ws.scene, world);
     world.setBurnedFarms(burnedFarms(useGameStore.getState().game));

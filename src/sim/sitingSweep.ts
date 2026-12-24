@@ -3,6 +3,7 @@
  * the other three): a worker takes one file at a time, and this sweep (about 80 lots, three plans each) was one test and the longest pole of its chunk.
  * Same lots, same assertions, run once each.
  */
+import { creekOff } from './creekLine';
 import { describe, expect, it } from 'vitest';
 import { LONG_TEST_MS } from '../testTime';
 import { makeLotSite, REGION_LOTS } from './lotListing';
@@ -25,7 +26,7 @@ export function sitingSweep(region: RegionId, lotSeeds: readonly number[] = [1, 
         const sc = makeScene(site, 7 + ls, `${region}/${kind}/${ls}`);
         sc.g.money = 600_000;
         sc.query = pointMemo(sc.query);   // (three plans and the checks below ask the same points)
-        const geo = { drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as [number, number], roadGate: [sc.access.gate.x, sc.access.gate.z] as [number, number], creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth };
+        const geo = { drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as [number, number], roadGate: [sc.access.gate.x, sc.access.gate.z] as [number, number], creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth };
         const G = new Ground(sc.query), yard = { x: sc.access.yard.x, z: sc.access.yard.z };
         const old = planStarter(sc.g, { query: sc.query, geo, legacy: true }), now = planStarter(sc.g, { query: sc.query, geo }), again = planStarter(sc.g, { query: sc.query, geo });
         const tag = sc.label;

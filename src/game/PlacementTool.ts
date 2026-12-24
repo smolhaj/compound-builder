@@ -1,3 +1,5 @@
+import { creekY } from '../sim/creekLine';
+import { southOf } from '../sim/compass';
 import { isOrchard, orchardSiteNote } from '../sim/orchard';
 import * as THREE from 'three';
 import { ownsAt } from '../sim/land';
@@ -85,6 +87,7 @@ export class PlacementTool {
       roadway: (x, z) => _world.onAccess(x, z, 0.1) || _world.onRoadBed(x, z),
       get lot() { return !!_world.parcel.lot; },
       lat: REGION_LAT[useGameStore.getState().game.site.region],
+      south: southOf(useGameStore.getState().game.site),
       rule: (kind, x, z) => (kind === 'micro_hydro' ? hydroProblem(useGameStore.getState().game, x, z) : isDock(kind) ? dockProblem(useGameStore.getState().game) : null),
     };
     const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window, t: K, f: (e: HTMLElementEventMap[K]) => void) => {
@@ -279,7 +282,7 @@ export class PlacementTool {
     this._ok = problem === null && !clash && !this._yardRefused && !handDig;
     const fp = footprint(def, x, z, this._turn);
     // a bunker room's ghost hangs at its bunker's floor level, under the see-through ground
-    const y = isUnderground(def) ? previewDatum(def, x, z, this._turn, this._site.height, placed) ?? this._site.height(x, z) - DEPTH : def.waterside ? (this._world.parcel.lakeY ?? this._world.parcel.creek.waterY(x)) + 0.02 : this._world.parcel.padHeight(fp.x0, fp.z0, fp.x1, fp.z1);
+    const y = isUnderground(def) ? previewDatum(def, x, z, this._turn, this._site.height, placed) ?? this._site.height(x, z) - DEPTH : def.waterside ? (this._world.parcel.lakeY ?? creekY(this._world.parcel.creek, x, z)) + 0.02 : this._world.parcel.padHeight(fp.x0, fp.z0, fp.x1, fp.z1);
     g.position.set(x, y, z);
     g.rotation.y = this._turn * Math.PI / 2;
     g.visible = true;

@@ -1,4 +1,5 @@
 /** Siting probe (SITING=1): legacy vs scored starter siting over lot kinds x seeds x regions; writes SITING_OUT (json). */
+import { creekOff } from '../src/sim/creekLine';
 import { describe, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { makeLotSite } from '../src/sim/lotListing';
@@ -21,7 +22,7 @@ describe.runIf(on)('siting probe', () => {
         const site = makeLotSite({ region, kind, seed: ls * 5 + 1, relief: region === 'north_woods' ? 3 : 8, acres: 40, elevM: 1800, cutbank: !!process.env.SITING_CUT });
         const sc = makeScene(site, 7 + ls, `${region}/${kind}/${ls}`);
         sc.g.money = 600_000;
-        const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, roadGate: [sc.access.gate.x, sc.access.gate.z] as [number, number], drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as [number, number], ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
+        const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth, roadGate: [sc.access.gate.x, sc.access.gate.z] as [number, number], drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as [number, number], ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
         const G = new Ground(sc.query), yard = { x: sc.access.yard.x, z: sc.access.yard.z };
         const rec: Record<string, unknown> = { label: sc.label, camp: [sc.camp.x, sc.camp.z] };
         for (const mode of ['legacy', 'scored'] as const) {

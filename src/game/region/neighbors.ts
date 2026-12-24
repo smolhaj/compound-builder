@@ -4,7 +4,9 @@
  * a few Cache Valley / Gallatin Valley style farms on the plain east and
  * south of the parcel, on gentle ground clear of the creek and the reservoir.
  */
+import { creekDist, creekY } from '../../sim/creekLine';
 import type { Farmstead } from '../../engine/world/houses/farmstead';
+import { sideRoadDist, type SideRoad } from './countyRoad';
 import { PARCEL_SIZE, type ParcelTerrain } from '../parcel/parcelTerrain';
 
 function mulberry32(seed: number): () => number {
@@ -23,14 +25,14 @@ export const FARM_ROAD_CLEAR = 14;
 
 /** Open water at (x, z): the lake, or the creek's own channel (a low pocket of the ground below the creek's level is a dip, not water: the same rule as the stray-things audit). */
 export function openWater(t: ParcelTerrain, x: number, z: number): boolean {
-  return t.isCreek(x, z) && (t.lakeY !== null || (t.creek.waterY(x) > -40 && Math.abs(z - t.creek.zAt(x)) < t.creek.halfWidth + 0.6));
+  return t.isCreek(x, z) && (t.lakeY !== null || (creekY(t.creek, x, z) > -40 && creekDist(t.creek, x, z) < t.creek.halfWidth + 0.6));
 }
 
 /**
  * `road` is the county road's center line x at a given z. A farmstead is never sited with its yard on that road or on open water (Overlap 102: some seeds put a
  * neighbor's barn on the county road, or a yard in the lake or the creek's flood channel).
  */
-export function planNeighbors(t: ParcelTerrain, count = 3, road?: (z: number) => number): Farmstead[] {
+export function planNeighbors(t: ParcelTerrain, count = 3, road?: (z: number) => number, side?: SideRoad | null): Farmstead[] {
   const rnd = mulberry32(t.seed * 31 + 5);
   const out: Farmstead[] = [];
   const c = PARCEL_SIZE / 2;
@@ -49,8 +51,9 @@ export function planNeighbors(t: ParcelTerrain, count = 3, road?: (z: number) =>
       lo = Math.min(lo, h); hi = Math.max(hi, h);
     }
     if (hi - lo > 1.2 || lo < wy + 0.6) continue;
-    if (Math.abs(z - t.creek.zAt(x)) < 16) continue;
+    if (creekDist(t.creek, x, z) < 16) continue;
     if (road && [-11, 0, 11].some(dz => Math.abs(x - road(z + dz)) < FARM_ROAD_CLEAR)) continue;
+    if (side && [-11, 0, 11].some(dx => sideRoadDist(side, x + dx, z) < FARM_ROAD_CLEAR)) continue;
     if ([[-11, -11], [11, -11], [-11, 11], [11, 11], [0, 0], [0, 11], [0, -11], [11, 0], [-11, 0]].some(([dx, dz]) => openWater(t, x + dx, z + dz))) continue;
     const rot = Math.floor(rnd() * 4) * Math.PI / 2 + (rnd() - 0.5) * 0.1;
     out.push({ x, z, rot, big: rnd() < 0.35 });

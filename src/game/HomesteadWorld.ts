@@ -1,3 +1,4 @@
+import { creekDist, creekOff, creekY, creekYNear, creekU, creekXZ, creekNear, creekSide } from '../sim/creekLine';
 import { setGroundProbe } from '../sim/towers';
 import { setRoadSightProbe } from '../sim/roadWarn';
 import { RetainWallLayer } from './terrain/RetainWalls';
@@ -159,11 +160,11 @@ import type { Pad, Pit } from './parcel/parcelTerrain';
 import { pitReach } from './parcel/parcelTerrain';
 import { SeasonController, climateFor, type ClimateOverlay, type SeasonMode } from '../engine/world/season/seasonState';
 import { writeSeasonUniforms, writeWaterLock } from '../engine/world/season/seasonShader';
-import { PARCEL_SIZE, ParcelTerrain } from './parcel/parcelTerrain';
+import { CREEK_HEAD, PARCEL_SIZE, ParcelTerrain } from './parcel/parcelTerrain';
 import { CLASSIC, type Site as LandSite } from '../sim/site';
 import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
-import { ROAD_W, countyRoad, roadLine, type CountyRoad } from './region/countyRoad';
+import { ROAD_W, countyRoad, onCountyRoad, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
 import { onGap, type CountyGap } from '../sim/countyCrossings';
 import { attachCountyBed, countyDeckY, countyGapsFor, roadPlanFor } from '../sim/roadState';
@@ -503,15 +504,15 @@ export class HomesteadWorld {
     ws.setSite({ x0: 0, z0: 0, x1: PARCEL_SIZE, z1: PARCEL_SIZE });
     this.home = { ...site.home };
     this._suburban = (site.acres ?? 40) <= 5;
-    this.parcel = new ParcelTerrain(seed, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home });
+    this.parcel = new ParcelTerrain(seed, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home, layout: site.layout });
     attachCountyBed(this.parcel);   // the county road is graded into the ground (sim/countyBed.ts) before anything reads the ground
     setGroundProbe((x, z) => this.parcel.natural(x, z).h);
     setRoadSightProbe(() => this._roadSightK());
     this.regionWorld = this.parcel.world;
     this.climate = this.regionWorld.climate;
     this.regionId = (site.region ?? 'mountain_west') as RegionId;
-    this.county = countyRoad(site.region, seed);
-    this.farms = planNeighbors(this.parcel, 3, this.county.x);
+    this.county = countyRoad(site.region, seed, site.layout);
+    this.farms = planNeighbors(this.parcel, 3, this.county.x, this.county.side);
     this.camp = this._pickCamp();
     this.countyGaps = this._findCountyGaps();
     this.plan = roadPlanFor(site, seed, this.parcel);
@@ -557,8 +558,7 @@ export class HomesteadWorld {
     this._yard.group.rotation.y = this.camp.rot;
     this._root.add(this._yard.group);
     this._root.add(this.walls.group);
-    const zc = this.parcel.creek.zAt(this.center.x + 3);
-    this._root.add(scaleFigure(this.center.x + 3, zc + 4, this.parcel.height(this.center.x + 3, zc + 4)));
+    { const ck = this.parcel.creek, u = creekU(ck, this.center.x + 3, this.center.z), [fx, fz] = creekXZ(ck, u, ck.zAt(u) + 4); this._root.add(scaleFigure(fx, fz, this.parcel.height(fx, fz))); }
     ws.scene.add(this._root);
     ws.scene.add(this._batch.group);
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('webglcontextrestored', this._onCtxRestored, true);
@@ -581,7 +581,7 @@ export class HomesteadWorld {
       scene: ws.scene, groundAt: this.groundAt, floorAt: this.walkHeight,
       blocked: (x, z, r, self, mode) => this._livedBlocked(x, z, r, self, mode), pathDist: this.paths.distTo, pathVersion: () => this.paths.version, groundVersion: () => this.terrain.version,
       doors: () => this.paths.network.nodes.filter(n => !n.ring).map(n => [n.ax, n.az] as const),
-      gate: () => this._livedGate(), landing: g => { const c = this._pathExtras(g).creek; return c ? { x: c.x, z: c.z, face: this.parcel.creek.zAt(c.x) > c.z ? 0 : Math.PI } : null; },
+      gate: () => this._livedGate(), landing: g => { const c = this._pathExtras(g).creek; return c ? { x: c.x, z: c.z, face: ((d) => Math.atan2(d[0], d[1]))(creekSide(this.parcel.creek, -(Math.sign(creekOff(this.parcel.creek, c.x, c.z)) || 1))) } : null; },
       look: () => ({ season: seasonState.visual, snow: seasonState.params.snow > 0.25, mud: this.atmos.mud > 0.4, quality: this._quality ?? 'high' }),
       aprons: (list, key) => this.paths.renderer.setAprons([...list, ...this._driveApron()], this.groundAt, key + '|' + this._drive),
       changed: () => this._ws.invalidateShadows(),
@@ -825,7 +825,7 @@ export class HomesteadWorld {
   /** Water or creek bank (with a margin of about 60 ft) at a world point: the ground loop's bore caps keep off it. */
   private _wetGround(x: number, z: number): boolean {
     const wy = regionWaterY(this.regionWorld.kind), ly = this.parcel.lakeY;
-    if (this.parcel.hasStream && Math.abs(z - this.parcel.creek.zAt(x)) < 3.4) return true;
+    if (this.parcel.hasStream && creekDist(this.parcel.creek, x, z) < 3.4) return true;
     if (wy !== null && this.parcel.region.height(x, z) < wy + 0.4) return true;
     return ly !== null && this.parcel.height(x, z) < ly + 0.4;
   }
@@ -916,7 +916,7 @@ export class HomesteadWorld {
         if (Math.hypot(ox - px, oz - pz) > 0.5) continue;
         if (this.onBuilding(ox, oz, SPRING_BOX_R) || this.onCamp(ox, oz, SPRING_BOX_R + 0.3) || this.onAccess(ox, oz, SPRING_BOX_R + 0.3) || this.onPerimeterLine(ox, oz, SPRING_BOX_R)) continue;
         const e = 0.25, slope = Math.hypot(this.groundAt(ox + e, oz) - this.groundAt(ox - e, oz), this.groundAt(ox, oz + e) - this.groundAt(ox, oz - e)) / (2 * e);
-        const score = slope * 40 + this.groundAt(ox, oz) * 0.5 + Math.abs(r - 11) * 0.1 + Math.abs(oz - this.parcel.creek.zAt(ox)) * 0.05;
+        const score = slope * 40 + this.groundAt(ox, oz) * 0.5 + Math.abs(r - 11) * 0.1 + creekDist(this.parcel.creek, ox, oz) * 0.05;
         if (!best || score < best.score) best = { x: ox, z: oz, score };
       }
       this._springAt = best ? [best.x, best.z] : [this.camp.x + 9, this.camp.z];
@@ -1069,7 +1069,7 @@ export class HomesteadWorld {
 
   /** Is (x, z) on the county road or the driveway (plus `pad`)? */
   onAccess(x: number, z: number, pad = 0): boolean {
-    if (Math.abs(x - this.county.x(z)) < ROAD_W / 2 + pad) return true;
+    if (onCountyRoad(this.county, x, z, pad)) return true;
     const a = this.access, b = a.box, m = DRIVE_W / 2 + pad;
     if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && distToLine(a.driveQ, x, z) < m) return true;
     return Math.hypot(x - a.yard.x, z - a.yard.z) < 0.8 + pad;
@@ -1122,6 +1122,15 @@ export class HomesteadWorld {
     const road = new THREE.Mesh(buildCrownedRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
     const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
     road.receiveShadow = true; this._roads.add(road);
+    // a corner lot's second road, running in from the country behind to the crossroads
+    const sideRd = this.county.side;
+    if (sideRd) {
+      const pts: Array<[number, number]> = [], end = sideRd.x1 - ROAD_W * 0.42;
+      for (let x = sideRd.x0; x < end; x += 1) pts.push([x, sideRd.z(x)]);
+      pts.push([end, sideRd.z(end)]);
+      const lane = new THREE.Mesh(buildCrownedRibbon(pts, ROAD_W * 0.86, (x, z) => this.groundAt(x, z), () => 1), roadMat);
+      lane.receiveShadow = true; this._roads.add(lane);
+    }
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
     this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 3.2 }));
@@ -1271,10 +1280,12 @@ export class HomesteadWorld {
     this.cats.setQuality(q);
     this.contact.setQuality(q);
     this._bandKey = '';
+    // (where the county road bends away past a corner, the fine core is carried that way over the first of the bend, and is narrower across, so it costs the same: the road's bench needs its half-unit cells)
+    const lay = this.parcel.layout?.road, bend = lay === 'bendL' ? -14 : lay === 'bendR' ? 14 : 0;
     this.terrain.build({
       source: this._terrainSource,
-      kind: this.regionWorld.kind, cx: this.center.x, cz: this.center.z,
-      core: { x: PARCEL_SIZE / 2 + 70, z: PARCEL_SIZE / 2 + 22 }, quality: q, waterY: regionWaterY(this.regionWorld.kind),
+      kind: this.regionWorld.kind, cx: this.center.x, cz: this.center.z + bend, fieldOrigin: [this.center.x, this.center.z],
+      core: { x: PARCEL_SIZE / 2 + (bend ? 50 : 70), z: PARCEL_SIZE / 2 + (bend ? 36 : 22) }, quality: q, waterY: regionWaterY(this.regionWorld.kind),
     });
     this.ridges.build({ kind: this.regionWorld.kind, look: regionLookFor(this.regionWorld.kind), cx: this.center.x, cz: this.center.z, half: R_MAX, height: (x, z) => this.parcel.sample(x, z).h, quality: q });
     const gc = this.terrain.groundColors();
@@ -1407,7 +1418,7 @@ export class HomesteadWorld {
     const slope = (x: number, z: number) => this.parcel.region.slope(x, z);
     // (farmland 83: the paddock fence and hedgerow stop short of the county road and the creek)
     const crk = this.parcel.creek;
-    const onRoadOrWater = (x: number, z: number) => Math.abs(x - this.county.x(z)) < ROAD_W / 2 + 1.6 || Math.abs(z - crk.zAt(x)) < 2.6 || (wy !== null && this.parcel.region.height(x, z) < wy + 0.15);
+    const onRoadOrWater = (x: number, z: number) => onCountyRoad(this.county, x, z, 1.6) || creekDist(crk, x, z) < 2.6 || (wy !== null && this.parcel.region.height(x, z) < wy + 0.15);
     for (const f of this.farms) buildFarmstead(f, kind, props, this.groundAt, slope, tree, onRoadOrWater);
     this.terrain.setFarmsteads(this.farms.filter(f => !f.burned).map(f => [f.x, f.z, f.rot] as const));
     // the neighbors' line fences, the region's way (wire on T-posts, split rail, stone walls, woven wire)
@@ -1415,7 +1426,7 @@ export class HomesteadWorld {
     // (no fence or pole stands on the county road's bridges or down the cut it spans)
     const overGap = (x: number, z: number) => this.countyGaps.length > 0 && Math.abs(x - this.county.x(z)) < 8 && onGap(this.countyGaps, z) !== null;
     buildLineFences(planLineFences(this.county.x, ROAD_W / 2, -330, PARCEL_SIZE + 330), this.regionWorld.fence, props, this.groundAt,
-      (x, z) => onFarmstead(this.farms, x, z, 1.5) || overGap(x, z) || Math.abs(z - creek.zAt(x)) < 2.2 || (wy !== null && this.parcel.region.height(x, z) < wy + 0.15) || insideHome(x, z),
+      (x, z) => onFarmstead(this.farms, x, z, 1.5) || sideRoadDist(this.county.side, x, z) < ROAD_W / 2 + 0.8 || overGap(x, z) || creekDist(creek, x, z) < 2.2 || (wy !== null && this.parcel.region.height(x, z) < wy + 0.15) || insideHome(x, z),
       (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); });
     if (this.regionWorld.powerline) buildPowerline(props, this.groundAt, (x, z) => onFarmstead(this.farms, x, z, 4) || (wy !== null && this.parcel.region.height(x, z) < wy + 0.3) || insideHome(x, z));
     props.finish();
@@ -1441,7 +1452,7 @@ export class HomesteadWorld {
     return {
       size: PARCEL_SIZE, camp: this.camp, groundAt: this.groundAt,
       roadX: z => this.county.x(z), roadHalf: ROAD_W / 2, gateZ: this._truckRoute()[0][1],
-      creekZ: x => this.parcel.creek.zAt(x), creekWaterY: x => this.parcel.creek.waterY(x),
+      creekPt: (u, lat = 0) => creekXZ(this.parcel.creek, u, this.parcel.creek.zAt(u) + lat), creekNear: (x, z) => creekNear(this.parcel.creek, x, z), creekWaterY: (x, z) => creekY(this.parcel.creek, x, z), creekFar: this.parcel.creek.frame ? (x, z) => creekDist(this.parcel.creek, x, z) : undefined,
       farms: this.farms,
       boxOf: id => {
         const b = this._built.get(id); if (!b) return undefined;
@@ -1496,8 +1507,8 @@ export class HomesteadWorld {
         const px = x + rnd() * C, pz = z + rnd() * C, roll = rnd(), sR = rnd(), rot = rnd() * 6.283, tone = rnd();
         if (k > 0 && inHome(px, pz)) continue;
         if (roll > keep) continue;
-        const s = this.parcel.natural(px, pz), dz = Math.abs(pz - creek.zAt(px)), hw = creek.halfWidth;
-        if (s.h < creek.waterY(px) + 0.05 || (this.parcel.lot?.lake && this.parcel.isCreek(px, pz))) continue;
+        const s = this.parcel.natural(px, pz), dz = creekDist(creek, px, pz), hw = creek.halfWidth;
+        if (s.h < creekYNear(creek, px, pz) + 0.05 || (this.parcel.lot?.lake && this.parcel.isCreek(px, pz))) continue;
         // willow on the banks: a dense band just above the water
         if (dz > hw + 0.25 && dz < hw + 2.6) {
           // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
@@ -1532,7 +1543,7 @@ export class HomesteadWorld {
         const sr = mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
         for (const t of sageSatellites(ss, sr)) {
           const qx = px + t.dx, qz = pz + t.dz, qh = this.parcel.natural(qx, qz);
-          if (qh.forest > 0.25 || qh.h < creek.waterY(qx) + 0.05 || Math.abs(qz - creek.zAt(qx)) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5)) continue;
+          if (qh.forest > 0.25 || qh.h < creekYNear(creek, qx, qz) + 0.05 || creekDist(creek, qx, qz) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5)) continue;
           sage.push({ x: qx, y: this.groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
         }
       }
@@ -1637,7 +1648,7 @@ export class HomesteadWorld {
       for (let x = r.x0 + 3; x < r.x1; x += 6) for (let z = r.z0 + 3; z < r.z1; z += 6) {
         const s = this.parcel.natural(x, z);
         forest += s.forest; n++;
-        if (Math.abs(z - this.parcel.creek.zAt(x)) < 8) creek++;
+        if (creekDist(this.parcel.creek, x, z) < 8) creek++;
         if (this.parcel.region.slope(x, z) < 0.06) flat++;
       }
       out[p.id] = creek / n > 0.08 ? 'creek_bottom' : forest / n > 0.3 ? 'timber' : flat / n > 0.6 ? 'hay' : 'grazing';
@@ -1763,7 +1774,7 @@ export class HomesteadWorld {
 
   /** Water a tunnel can't pass under: the creek channel (its line, with a margin, on and off the parcel) and the stream. */
   private readonly _underWater = (x: number, z: number): boolean =>
-    Math.abs(z - this.parcel.creek.zAt(x)) < this.parcel.creek.halfWidth + 0.45 || this.parcel.isCreek(x, z) || this.stream.depthAt(x, z) > 0;
+    creekDist(this.parcel.creek, x, z) < this.parcel.creek.halfWidth + 0.45 || this.parcel.isCreek(x, z) || this.stream.depthAt(x, z) > 0;
 
   /** Escape tunnel tool: why this route won't do (null = it will). */
   tunnelRouteProblem(pts: ReadonlyArray<[number, number]>): string | null {
@@ -2047,7 +2058,8 @@ export class HomesteadWorld {
     if ((this.parcel.relief === 'bajada' && !this.parcel.creekHome) || !this.parcel.hasStream) this.stream.clear();
     else this.stream.build({
       // the course runs on past the county road, thins into a marsh and sinks away there (not cut off square in the neighbor's field)
-      x0: this.center.x - 62, x1: this.center.x + 92, zAt: c.zAt, waterY: c.waterY, band: 3, taper: { from: this.center.x + 54, to: this.center.x + 88 },
+      x0: this.center.x - 62 - (c.frame && !this.parcel.lot ? CREEK_HEAD : 0), x1: this.center.x + 92, zAt: c.zAt, waterY: c.waterY, frame: c.frame, band: 3, taper: { from: this.center.x + 54, to: this.center.x + 88 },
+      head: c.frame && !this.parcel.lot ? { from: this.center.x - 62 - CREEK_HEAD + 40, to: this.center.x - 62 - CREEK_HEAD + 4 } : undefined,
       site: {
         ground: this.groundAt,
         blocked: (x, z, r, tree) => tree && this.treeClearance(x, z) < r,
@@ -2108,7 +2120,7 @@ export class HomesteadWorld {
     // what a straight walk cannot cross: a building, the built wall, the creek, and cliff ground (a rock face, a cutbank)
     const hardFor = (limit: number) => (x: number, z: number): boolean => {
       for (const r of boxes) if (x > r.x0 - 0.14 && x < r.x1 + 0.14 && z > r.z0 - 0.14 && z < r.z1 + 0.14) return true;
-      if (hasCreek && Math.abs(z - this.parcel.creek.zAt(x)) < half + 0.25) return true;
+      if (hasCreek && creekDist(this.parcel.creek, x, z) < half + 0.25) return true;
       // a lake (a bluff or an island lot): nobody on foot or hoof walks into open water; the wet rim a few inches deep stays walkable (geometry audit: deer, elk and rabbits stood in the lake)
       if (lakeY !== null && g(x, z) < lakeY - LAKE_WADE) return true;
       if (this._perimeterBlocked(x, z, 0.08)) return true;
@@ -2265,8 +2277,8 @@ export class HomesteadWorld {
       if (g && distToLine(this.access.driveQ, g.x, g.z) > 1.2) ex.gate = g;
     }
     if (this.parcel.creekHome && home) {
-      const cz = this.parcel.creek.zAt(home.x), side = Math.sign(home.z - cz) || 1, half = this.parcel.creek.halfWidth;
-      if (Math.abs(home.z - cz) < 22) ex.creek = { x: home.x - 1.5, z: this.parcel.creek.zAt(home.x - 1.5) + side * (half + 0.55) };
+      const ck = this.parcel.creek, off = creekOff(ck, home.x, home.z), side = Math.sign(off) || 1, half = ck.halfWidth;
+      if (Math.abs(off) < 22) { const u = creekU(ck, home.x, home.z) - 1.5, [cx, cz] = creekXZ(ck, u, ck.zAt(u) + side * (half + 0.55)); ex.creek = { x: cx, z: cz }; }
     }
     return ex;
   }
@@ -2315,7 +2327,7 @@ export class HomesteadWorld {
   private _livedBlocked(x: number, z: number, r: number, self: string, mode: Mode): boolean {
     const inHome = x > this.home.x0 && x < this.home.x1 && z > this.home.z0 && z < this.home.z1;
     if (!inHome && !this._inOwned(x, z) && mode !== 'porch') return true;
-    if (this.parcel.creekHome && Math.abs(z - this.parcel.creek.zAt(x)) < this.parcel.creek.halfWidth + 0.2 + r * 0.3) return true;
+    if (this.parcel.creekHome && creekDist(this.parcel.creek, x, z) < this.parcel.creek.halfWidth + 0.2 + r * 0.3) return true;
     for (const b of this._built.values()) {
       const def = KIT[b.placed.kind];
       if (b.under || def.level === 'underground' || def.level === 'cover') continue;
@@ -2541,7 +2553,7 @@ export class HomesteadWorld {
       natural: (x, z) => lvl(x, z) ?? this._naturalH(x, z), seen: this.parcel.height,
       padHeight: (x0, z0, x1, z1) => lvl((x0 + x1) / 2, (z0 + z1) / 2) ?? this.parcel.padHeight(x0, z0, x1, z1),
       isLot: !!this.parcel.lot, touchesAccess: (rr, m) => this._touchesAccess(rr, m),
-      waterLevel: x => this.parcel.lakeY ?? this.parcel.creek.waterY(x),
+      waterLevel: (x, z) => this.parcel.lakeY ?? creekY(this.parcel.creek, x, z),
       near: [...this._built.values()].filter(b => !b.under && !b.cover && b.placed.id !== p.id).map(b => b.wall?.rect ?? b.fpPorch),
       garage: [...this._built.values()].find(b => b.placed.kind === 'gate_garage' && b.placed.id !== p.id)?.placed ?? null,
     });
@@ -4142,9 +4154,9 @@ export class HomesteadWorld {
           const back = new THREE.Vector3(0, 0, -(HYDRO_HOUSE.D / 2 + 3.2 * M)).applyAxisAngle(new THREE.Vector3(0, 1, 0), b.group.rotation.y).add(b.group.position);
           const n = 14, pts: Array<[number, number, number]> = [];
           for (let k = 0; k <= n; k++) { const f = k / n, x = back.x + (site.intake[0] - back.x) * f, z = back.z + (site.intake[1] - back.z) * f; pts.push(loc(x, z, this.groundAt(x, z))); }
-          const creek = this.parcel.creek, iy = creek.waterY(site.intake[0]);
+          const creek = this.parcel.creek, iy = creekY(creek, site.intake[0], site.intake[1]);
           const w = loc(site.intake[0], site.intake[1], iy);
-          line = hydroLine(pts, { x: w[0], y: w[1], z: w[2], half: creek.halfWidth, yaw: b.group.rotation.y ? -b.group.rotation.y : 0 });
+          line = hydroLine(pts, { x: w[0], y: w[1], z: w[2], half: creek.halfWidth, yaw: (b.group.rotation.y ? -b.group.rotation.y : 0) - (creek.frame ? Math.atan2(creek.frame.s, creek.frame.c) : 0) });
           b.group.add(line);
           b.group.userData.hydroLine = line;
         }
@@ -4475,7 +4487,7 @@ export class HomesteadWorld {
     for (let r = 0; r < 30; r += 0.5) {
       for (let a = 0; a < Math.PI * 2; a += 0.4) {
         const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-        if (this.parcel.isCreek(px, pz) || Math.abs(pz - this.parcel.creek.zAt(px)) < 1.5) continue;
+        if (this.parcel.isCreek(px, pz) || creekDist(this.parcel.creek, px, pz) < 1.5) continue;
         if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.9) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35) && !this.onPerimeterLine(px, pz, 0.6) && !this.crownAt(px, 0.3, pz) && !this.crownAt(px, 1.0, pz) && ![...this.stream.willowSpots(), ...this.lakes.willowSpots()].some(w => Math.hypot(w.x - px, w.z - pz) < w.r + 0.5)) return [px, pz];
       }
     }

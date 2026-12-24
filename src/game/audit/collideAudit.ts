@@ -4,6 +4,7 @@
  * over a sweep of regions, seeds and lots, and `COLLIDE_REPORT=file` appends one count line per place for the before/after table.
  * Deliberate crossings (a gate in a wall, a bridge or ford over a moat, a door at the end of a trail) are not violations.
  */
+import { creekDist, creekY } from '../../sim/creekLine';
 import type { HomesteadWorld } from '../HomesteadWorld';
 import type { GameState } from '../../sim/state';
 import type { PerimeterRun } from '../../sim/perimeter';
@@ -75,8 +76,8 @@ export function pathsInWater(world: HomesteadWorld): Hit[] {
   for (const t of trailsOf(world)) {
     for (const [x, z] of samples(t.pts, 0.25)) {
       if (x < 0 || z < 0 || x > PARCEL_SIZE || z > PARCEL_SIZE || !p.isCreek(x, z)) continue;
-      if (!p.lakeY && Math.abs(z - p.creek.zAt(x)) >= p.creek.halfWidth + 0.6) continue;   // (the channel or the lake; other wet ground is a dip, as in strayThings)
-      const depth = (p.lakeY ?? p.creek.waterY(x)) - world.groundAt(x, z);
+      if (!p.lakeY && creekDist(p.creek, x, z) >= p.creek.halfWidth + 0.6) continue;   // (the channel or the lake; other wet ground is a dip, as in strayThings)
+      const depth = (p.lakeY ?? creekY(p.creek, x, z)) - world.groundAt(x, z);
       if (depth > DEEP) { out.push({ check: 'path in deep water', detail: `trail ${t.id} at ${x.toFixed(1)},${z.toFixed(1)} (${depth.toFixed(2)} u deep)` }); break; }
     }
   }
@@ -236,7 +237,7 @@ export function routesThroughSolids(world: HomesteadWorld, g: GameState, cap = 4
       if (Math.hypot(x - from[0], z - from[1]) < 0.9 || Math.hypot(x - to[0], z - to[1]) < 0.9 || arc < 0) continue;   // (a node that is the doorway itself)
       const k = solidAt(world, x, z);
       if (k) { bad = `through a ${k} at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
-      if (x > 0 && z > 0 && x < PARCEL_SIZE && z < PARCEL_SIZE && P.isCreek(x, z) && (!P.lakeY ? Math.abs(z - P.creek.zAt(x)) < P.creek.halfWidth + 0.3 : true) && (P.lakeY ?? P.creek.waterY(x)) - world.groundAt(x, z) > DEEP && !world.walls.blocks(x, z)) { bad = `in deep water at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
+      if (x > 0 && z > 0 && x < PARCEL_SIZE && z < PARCEL_SIZE && P.isCreek(x, z) && (!P.lakeY ? creekDist(P.creek, x, z) < P.creek.halfWidth + 0.3 : true) && (P.lakeY ?? creekY(P.creek, x, z)) - world.groundAt(x, z) > DEEP && !world.walls.blocks(x, z)) { bad = `in deep water at ${x.toFixed(1)},${z.toFixed(1)}`; break; }
     }
     if (bad) out.push({ check: vehicle ? 'vehicle route through a solid' : 'person route through a solid', detail: `${name}: ${bad}` });
   };

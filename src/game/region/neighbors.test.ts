@@ -1,3 +1,4 @@
+import { creekDist } from '../../sim/creekLine';
 import { describe, expect, it } from 'vitest';
 import { ParcelTerrain, PARCEL_SIZE } from '../parcel/parcelTerrain';
 import { FARM_ROAD_CLEAR, openWater, planNeighbors } from './neighbors';
@@ -12,7 +13,7 @@ describe('planNeighbors', () => {
       expect(farms.length).toBe(3);
       for (const f of farms) {
         expect(Math.max(Math.abs(f.x - PARCEL_SIZE / 2), Math.abs(f.z - PARCEL_SIZE / 2))).toBeGreaterThan(PARCEL_SIZE / 2 + 20);
-        expect(Math.abs(f.z - t.creek.zAt(f.x))).toBeGreaterThan(15);
+        expect(creekDist(t.creek, f.x, f.z)).toBeGreaterThan(15);
       }
       for (let i = 0; i < farms.length; i++) for (let j = i + 1; j < farms.length; j++) {
         expect(Math.hypot(farms[i].x - farms[j].x, farms[i].z - farms[j].z)).toBeGreaterThan(59);

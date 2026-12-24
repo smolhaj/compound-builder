@@ -20,8 +20,12 @@ export interface PlaceHost {
   roadX(z: number): number;
   roadHalf: number;
   gateZ: number;
-  creekZ(x: number): number;
-  creekWaterY(x: number): number;
+  /** The creek's course: the point at stream coordinate `u` (0 to `size` crosses the parcel), `lat` off its center line. */
+  creekPt(u: number, lat?: number): [number, number];
+  /** The point of the course abreast of (x, z). */
+  creekNear(x: number, z: number): [number, number];
+  creekWaterY(x: number, z: number): number;
+  creekFar?: ((x: number, z: number) => number) | undefined;
   farms: ReadonlyArray<{ x: number; z: number; rot: number }>;
   boxOf(structureId: string): Box | undefined;
   /** Inside a building, the drive, a neighbor yard or a fence line: nothing is laid there. */
@@ -104,9 +108,9 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
       case 'structure': { const b = h.boxOf(a.id); return b ? [b.cx, b.cz] : null; }
       case 'neighbor': case 'field': { const f = h.farms[a.at === 'neighbor' ? a.i : a.i % Math.max(1, h.farms.length)]; return f ? [f.x, f.z] : null; }
       case 'road': return onRoad(near(a.s), 0);
-      case 'creek': { const x = 8 + r() * (h.size - 16); return [x, h.creekZ(x)]; }
+      case 'creek': { const x = 8 + r() * (h.size - 16); return h.creekPt(x); }
       case 'town': return onRoad(-ROAD_FAR + 8, 0);
-      case 'lowland': return [h.camp.x, h.creekZ(h.camp.x)];
+      case 'lowland': return h.creekNear(h.camp.x, h.camp.z);
       case 'sky': return [h.camp.x + Math.sin(a.bearing) * 190, h.camp.z + Math.cos(a.bearing) * 190];
     }
   };
@@ -132,8 +136,8 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
           p = ok(x, z) ? [x, z] : null;
         } else if (a.at === 'compound') p = around(c[0], c[1], 2.5, m.kind === 'ash_drift' || m.kind === 'dead_field' ? 20 : 15, r, false, 10);
         else if (a.at === 'creek') {
-          const x = 6 + r() * (h.size - 12), dz = (r() - 0.5) * (m.kind === 'dry_bed' ? 2 : 7);
-          const z = h.creekZ(x) + dz;
+          const u = 6 + r() * (h.size - 12), dz = (r() - 0.5) * (m.kind === 'dry_bed' ? 2 : 7);
+          const [x, z] = h.creekPt(u, dz);
           p = ok(x, z, m.kind === 'mud_line' || m.kind === 'dry_bed') && !farmBlock(x, z) ? [x, z] : null;
         } else p = around(c[0], c[1], 12, m.kind === 'dead_field' ? 38 : 28, r, false, 10);
         if (p) decal(m, p[0], p[1], r); else out.dropped++;
@@ -153,7 +157,7 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
           prop(m, 'barrier', x, z, Math.PI / 2 + (r() - 0.5) * 0.25, 1, 0xd9d4c6);
           prop(m, 'cone', x + side * 0.3, z - 0.5, 0, 1, 0xe5651c); prop(m, 'cone', x + side * 0.3, z + 0.5, 0, 1, 0xe5651c);
           if (m.sev > 0.6) prop(m, 'sandbags', x - side * 0.25, z, Math.PI / 2, 1, 0xb59a6a);
-        } else if (a.at === 'creek') { const c = around(h.size * 0.5, h.creekZ(h.size * 0.5), 2, 12, r, true); if (c) { prop(m, 'plank', c[0], c[1], r() * 3, 1, 0x7a5c3a); prop(m, 'sign', c[0] + 0.4, c[1], 0, 1, 0xb8472f); } }
+        } else if (a.at === 'creek') { const c = around(...h.creekPt(h.size * 0.5), 2, 12, r, true); if (c) { prop(m, 'plank', c[0], c[1], r() * 3, 1, 0x7a5c3a); prop(m, 'sign', c[0] + 0.4, c[1], 0, 1, 0xb8472f); } }
         break;
       }
       case 'checkpoint': {
@@ -209,7 +213,7 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
         if (!c) break;
         const n = a.at === 'compound' ? 1 : 1;
         for (let k = 0; k < n; k++) {
-          const p = a.at === 'creek' ? ((): [number, number] | null => { const x = 6 + r() * (h.size - 12), z = h.creekZ(x) + (r() - 0.5) * 8; return ok(x, z, true) && !farmBlock(x, z) ? [x, z] : null; })()
+          const p = a.at === 'creek' ? ((): [number, number] | null => { const u = 6 + r() * (h.size - 12), [x, z] = h.creekPt(u, (r() - 0.5) * 8); return ok(x, z, true) && !farmBlock(x, z) ? [x, z] : null; })()
             : a.at === 'road' ? onRoad(near(a.s) + (r() - 0.5) * 4, (r() - 0.5) * h.roadHalf * 1.4) : around(c[0], c[1], 3, 15, r);
           if (p) { prop(m, r() < 0.5 ? 'log' : 'plank', p[0], p[1], r() * 3.14, 0.8 + 0.6 * r(), r() < 0.5 ? 0x6e5238 : 0x8a7452); } else out.dropped++;
         }

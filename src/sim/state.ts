@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 160;
+export const SAVE_VERSION = 161;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -498,7 +498,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
     site,
     stock: { ...emptyStock(), firewood: STARTING_FIREWOOD, canned: 2, canner: 1, ...startingBedding(people.length) },
     neighbors: generateNeighbors(seed),
-    land: newLand(seed, generateNeighbors(seed).map(n => n.id), (setup.site ?? CLASSIC).home),
+    land: newLand(seed, generateNeighbors(seed).map(n => n.id), (setup.site ?? CLASSIC).home, setup.site ?? CLASSIC),
     gate: newGate(seed),
     breakins: newBreakins(),
     tools: starterKit(people, seed),

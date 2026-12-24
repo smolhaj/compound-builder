@@ -77,6 +77,7 @@ async function wizard({ region, difficulty, lotPick = 'first', mode = 'Surprise'
   }
   if (lotPick === 'farmhouse') { for (let i = 0; i < nc; i++) if (/farmhouse/i.test(await cards.nth(i).innerText())) { pickIdx = i; break; } }
   if (lotPick === 'bare') { for (let i = 0; i < nc; i++) { const tx = await cards.nth(i).innerText(); if (!/farmhouse|house|cabin|barn|trailer|mobile|rv/i.test(tx.replace(/Leaves[^\n]*/g, ''))) { pickIdx = i; break; } } note('bare pick card ' + pickIdx); }
+  if (lotPick instanceof RegExp) { pickIdx = -1; for (let i = 0; i < nc && pickIdx < 0; i++) if (lotPick.test(await cards.nth(i).innerText()) && !/Over budget/.test(await cards.nth(i).innerText())) pickIdx = i; note(`card matching ${lotPick}: ${pickIdx}`); pickIdx = Math.max(0, pickIdx); }
   if (lotPick === 'poorest') { let bl = 1e18; for (let i = 0; i < nc; i++) { const t = await cards.nth(i).innerText(); const m = t.match(/Leaves \$([\d,]+)/); const v = m ? Number(m[1].replace(/,/g, '')) : 1e18; if (v < bl) { bl = v; pickIdx = i; } } note('poorest pick leaves $' + bl); }
   if (lotPick === 'priciest') { let bp = -1; for (let i = 0; i < nc; i++) { const pr = await priceOf(i); if (pr < 1e9 && pr > bp) { bp = pr; pickIdx = i; } } note('priciest pick ' + bp); }
   if (nc) { await cards.nth(pickIdx).click(); note('lot: ' + (await cards.nth(pickIdx).innerText()).replace(/\n+/g, ' | ').slice(0, 300)); }

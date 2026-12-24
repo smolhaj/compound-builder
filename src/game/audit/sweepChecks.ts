@@ -10,6 +10,7 @@
  *   TP tunnel portals (the two ends of a bore) in water, in a building, on a road; N neighbors' farmsteads against the player's lot and the county road
  * `sweepScene` returns rows (check, what, detail); a row is a defect unless `SWEEP_OK` names it with a reason.
  */
+import { creekDist, creekY } from '../../sim/creekLine';
 import { KIT, footprint } from '../buildkit/kit';
 import { isUnderground } from '../buildkit/underground';
 import { DRIVE_W, distToLine } from '../region/access';
@@ -56,9 +57,9 @@ const countyLine = (sc: Scene): Pt[] => { const o: Pt[] = []; for (let z = -6; z
 export function wetDepth(sc: Scene, x: number, z: number): number {
   const p = sc.parcel;
   if (!p.isCreek(x, z)) return 0;
-  const channel = !!p.lakeY || Math.abs(z - p.creek.zAt(x)) < p.creek.halfWidth + 0.6;
+  const channel = !!p.lakeY || creekDist(p.creek, x, z) < p.creek.halfWidth + 0.6;
   if (!channel) return 0;
-  return Math.max(0, (p.lakeY ?? p.creek.waterY(x)) - p.natural(x, z).h);
+  return Math.max(0, (p.lakeY ?? creekY(p.creek, x, z)) - p.natural(x, z).h);
 }
 
 /** Roads: the drive's stations (and its two edges) over water outside a crossing; bridge ends on ground; the county road over water outside a gap. */
@@ -259,7 +260,7 @@ function worksRows(sc: Scene, out: SweepRow[]): void {
     }
   }
   // neighbors: a farmstead's yard (about 22 u across) clear of the player's lot, the county road and open water
-  for (const f of planNeighbors(sc.parcel, 3, z => sc.county.x(z))) {
+  for (const f of planNeighbors(sc.parcel, 3, z => sc.county.x(z), sc.county.side)) {
     const yard: Rect = { x0: f.x - 11, z0: f.z - 11, x1: f.x + 11, z1: f.z + 11 };
     for (const [x, z] of samples(yard, 8)) {
       if (x > 0 && x < PARCEL_SIZE && z > 0 && z < PARCEL_SIZE && ownsAt(g, x, z)) { out.push({ check: 'N1', what: "neighbor's yard runs onto the player's land", detail: `farm at ${at(f.x, f.z)}, sample ${at(x, z)}` }); break; }
