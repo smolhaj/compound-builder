@@ -10,13 +10,13 @@ import { copyFileSync } from 'node:fs';
 export async function play(A) {
   const { page, st, shot, note, issue, wizard, stake, orderPlans, hireAll, click, scanText, frameCamp, run, out } = A;
   const YEARS = Number(process.env.YEARS ?? 3), SIDE = process.env.SIDE ?? 'any', PHASE = process.env.PHASE ?? 'all', HOUR = PHASE === 'all' || PHASE === 'hour';
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(90000);   // (the world is built inside the wizard's last click)
   const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Take them in/, /^Open the house/] : c.pendKind === 'trader' ? [/^Trade/] : c.pendKind === 'gang' ? [/^Defend/, /^Parley/] : [/^Hold on/, /^Open the house/, /^Let them stay/, /^Send them on/, /^Parley/, /^Warn off/, /^Defend/], shotGate: n => n <= 3 };
   /** Words the player cannot read: off the window, cut by their box, or under another HUD piece. */
   const lint = tag => page.evaluate(() => {
     const res = [], vis = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.display === 'none' || c.visibility === 'hidden' || Number(c.opacity) < 0.1) return false; } return true; };
     for (const e of document.querySelectorAll('button, h1, h2, h3, span, p, div, label, a, summary, td, th, li')) {
-      const own = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()); if (!own.length || !vis(e)) continue;
+      const own = [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()); if (!own.length || !vis(e) || e.closest('details:not([open])')?.querySelector('summary')?.contains(e) === false) continue;
       const rg = document.createRange(); rg.selectNodeContents(own[0]); const r = rg.getBoundingClientRect(); if (r.width < 3 || r.height < 3) continue;
       const words = own.map(n => n.textContent.trim()).join(' ').slice(0, 60), cs = getComputedStyle(e);
       // inside a scrolling box the rest is reached by scrolling: only judge what shows
@@ -54,8 +54,8 @@ export async function play(A) {
     if (r.bad.length) issue(`${tag}: ${r.bad.join(', ')}`); return r;
   };
   const exportTo = async file => {
-    await esc(); if (!(await page.getByRole('button', { name: 'Export save' }).count())) { await page.locator('[data-testid=top-menu]').click().catch(() => {}); await page.waitForTimeout(300); await click(/^Save( game)?$/); await page.waitForTimeout(300); }
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: 'Export save' }).click()]).catch(async e => { issue('export failed ' + e.message.slice(0, 100)); await shot('export-failed'); return [null]; });
+    await esc(); if (!(await page.getByRole('button', { name: 'Export', exact: true }).count())) { await page.locator('[data-testid=top-menu]').click().catch(() => {}); await page.waitForTimeout(300); await click(/^Save( game)?$/); await page.waitForTimeout(300); }
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: 'Export', exact: true }).click()]).catch(async e => { issue('export failed ' + e.message.slice(0, 100)); await shot('export-failed'); return [null]; });
     if (!dl) return null; await dl.saveAs(file); note('exported ' + file); await page.keyboard.press('Escape'); return file;
   };
   const snap = () => page.evaluate(() => { const g = window.__cb.game.getState().game; return { v: g.version, day: Math.floor(g.clock.t), money: Math.round(g.money), people: g.people.length, structs: g.structures.map(s => s.kind + '@' + s.x.toFixed(1) + ',' + s.z.toFixed(1)).sort().join(' '), perim: g.perimeter.length, layout: JSON.stringify(g.site.layout ?? null), region: g.site.region, name: g.site.name }; });
@@ -65,6 +65,7 @@ export async function play(A) {
     await click(/^Replace$/); await page.waitForTimeout(6000); await page.waitForFunction(() => window.__cb?.world?.camp); await page.keyboard.press('Escape');
   };
   const roundTrip = async tag => { const a = await snap(), f = await exportTo(`${out}/${tag}.json`); if (!f) return; await page.evaluate(() => window.__cb.game.getState().advance(3)); await importFrom(f); const b = await snap(); for (const k of Object.keys(a)) if (a[k] !== b[k]) issue(`${tag} round trip ${k}: ${String(a[k]).slice(0, 120)} vs ${String(b[k]).slice(0, 120)}`); note(`${tag} round trip done day ${b.day}`); await look('camp', 30, 0.9); await shot(`${tag}-reloaded`); };
+  const orders = () => page.evaluate(() => { const g = window.__cb.game.getState().game; return JSON.stringify((g.orders ?? []).slice(-14).map(o => ({ m: o.lines.map(l => l.material + ' ' + Math.round(l.qty)).join(','), day: Math.round(o.placedAt), due: Math.round(o.dueAt), s: o.status, fetch: o.fetch }))).slice(0, 900); });
   const raid = async (tag, n, nFrames) => {
     await page.evaluate(n => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.clock.speed = 0; g.clock.t = Math.floor(g.clock.t) + 0.6; g.gate.pending = { id: 'qaR' + n, kind: 'gang', day: Math.floor(g.clock.t), title: 'QA armed gang', dossier: ['Armed men at the gate.'], size: n, armed: true, strength: n * 2.3, wants: { canned: 2 }, stances: ['hide', 'parley', 'warn', 'defend', 'pay'] }; return { game: g, cutscene: null }; }), n);
     await page.evaluate(() => window.__cb.game.getState().advance(0.001)); await page.waitForTimeout(1200); await lint(tag + ' prompt'); await shot(tag + '-prompt');
@@ -82,7 +83,7 @@ export async function play(A) {
   // ── start ──
   const pick = SIDE === 'any' ? 'first' : new RegExp(`County roads? on the ${SIDE}`);
   await wizard({ region: process.env.REGION, difficulty: process.env.DIFF ?? 'Standard', lotPick: pick, mode: 'Scenario', scenario: { kind: process.env.KIND ?? 'grid_down', peace: '18 months' }, extra: { wish: process.env.WISH ? process.env.WISH.split(',') : undefined } });
-  await page.waitForFunction(() => window.__cb?.world?.camp);
+  await page.waitForFunction(() => window.__cb?.world?.camp); page.setDefaultTimeout(8000);
   if (process.env.SAVE) { await importFrom(process.env.SAVE); note('LOADED ' + JSON.stringify(await snap()).slice(0, 900)); await look('camp', 34, 0.9); await shot('loaded', true); }
   note('PLACE ' + JSON.stringify(await page.evaluate(() => { const g = window.__cb.game.getState().game, w = window.__cb.world; return { v: g.version, name: g.site.name, layout: g.site.layout, acres: g.site.acres, creek: g.site.creek, camp: w.camp, gate: w.access.gate, pre: g.structures.map(s => s.kind) }; })));
   if (HOUR || process.env.SAVE && PHASE === 'load') { await look('camp', 70, 1.0); await shot('place-aerial', true); await look('gate', 22, 0.6, 1.2); await shot('gate', true); await page.mouse.move(640, 300); await sweep('d0', 'all'); }
@@ -104,7 +105,7 @@ export async function play(A) {
     const m = await movers('first hour'); if (m.truck) { trucks++; still = last && m.truck.join() === last.join() ? still + 1 : 0; last = m.truck; if (trucks === 1 || trucks === 4 || trucks === 9) { await page.evaluate(p => { const cb = window.__cb; cb.cam.target.set(p[0], cb.world.groundAt(p[0], p[1]), p[1]); cb.cam.radius = 9; cb.cam.pitch = 0.55; }, m.truck); await shot('truck-' + trucks, trucks !== 4); note('truck at ' + m.truck); await frameCamp(); } }
   }
   note(`first hour: ${JSON.stringify(await st()).slice(0, 300)} truck polls ${trucks}, unchanged ${still}`); if (!trucks) note('NO TRUCK seen in the first hour');
-  await eye(); await shot('eye-day', true); await sweep('hour1', ['projects', 'supplies', 'board']);
+  note('ORDERS ' + await orders()); await eye(); await shot('eye-day', true); await sweep('hour1', ['projects', 'supplies', 'board']);
   }
   // ── the years ──
   if (PHASE !== 'hour' && PHASE !== 'load') {
