@@ -18,7 +18,7 @@ import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { SMALL, coverOffered } from './smallFamily';
 import { survivalDay } from './survivalCards';
 import { dilemmaDay } from './dilemmas';
-import { crewCeiling, waveHeads } from './crewCeiling';
+import { crewCeiling, savageHeld, trackHeld, waveHeads } from './crewCeiling';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
 import { planOpener, scoutSpotted } from './raidOpeners';
@@ -330,6 +330,7 @@ export function raiderTemper(s: GameState, kind: EncounterKind, r: () => number)
   const savage = (kind === 'gang' ? 0.06 : kind === 'militia' ? 0.02 : 0.02) + 0.3 * grim * (kind === 'gang' ? 1.2 : 0.7);
   const hard = 0.15 + 0.35 * grim;
   const u = r();
+  if (u < savage && savageHeld(s)) return 'hard';   // (Hardcore's first year: sim/crewCeiling.ts HARD_OPEN)
   return u < savage ? 'savage' : u < savage + hard ? 'hard' : 'desperate';
 }
 const TEMPER_SIGN: Record<RaiderTemper, string[]> = {
@@ -644,7 +645,8 @@ export function gateDay(s: GameState): Encounter | null {
   }
   // the difficulty's crew size (the battle counts heads: `strength` is only the dossier's figure for them)
   if (e.strength) {
-    const k = diffOf(s.disaster).raid * stageAttention(s).crew, was = e.size, size = Math.max(1, Math.round(was * k));
+    // (a crew that comes back was already sized for the difficulty the first time: Hardcore's 1.7 used to be taken twice, 34 heads returning as 58)
+    const k = e.back && diffOf(s.disaster).raid > 1 ? 1 : diffOf(s.disaster).raid * stageAttention(s).crew, was = e.size, size = Math.max(1, Math.round(was * k));
     e.strength = Math.round(e.strength * size / Math.max(1, was));
     if (size !== was) { e.size = size; e.dossier = e.dossier.map((l, i) => i === 0 ? l.replace(String(was), String(size)) : l); }
   }
@@ -692,7 +694,7 @@ export function gateDay(s: GameState): Encounter | null {
     const gh = grudgeCrewHands(s, day);
     if (gh) { const was = e.size; e.size += gh.hands; e.strength = Math.round(e.strength * e.size / Math.max(1, was)); e.dossier = [...e.dossier, gh.line]; e.grudge = gh.id; }
   }
-  // the first two years, Standard and Cozy: no hostile crew is bigger than the household could ever face (sim/crewCeiling.ts); a wave's overflow is owed, not lost
+  // the first two years on Standard and Cozy, the first six months on Hardcore: no hostile crew is bigger than the household could ever face (sim/crewCeiling.ts); a wave's overflow is owed, not lost
   if (e.strength && (HOSTILE.has(e.kind) || isExtraRaid(e.kind))) {
     const cap = crewCeiling(s);
     if (e.size > cap) { const was = e.size; e.strength = Math.round(e.strength * cap / Math.max(1, was)); e.size = cap; e.dossier = e.dossier.map((l, i) => i === 0 ? l.replace(String(was), String(cap)) : l); }
@@ -1103,7 +1105,7 @@ export function resolve(s: GameState, stance: Stance): Outcome {
       const hidden = p.bunker || p.safeRoom;
       // a savage crew doesn't stop at the stores: they hunt for whoever lives here; so does a crew come back for them
       // (a crew of hungry men back for more stores takes them; a hard one back for whoever lives here looks harder)
-      if (bunkerDone) { /* settled below ground (sim/bunkerHide.ts) */ } else if (found && !hidden && ((e.temper === 'savage' && r() < 0.6) || (e.back && e.temper === 'hard' && r() < 0.35))) {
+      if (bunkerDone) { /* settled below ground (sim/bunkerHide.ts) */ } else if (found && !hidden && ((e.temper === 'savage' && r() < 0.6) || (e.back && e.temper === 'hard' && !trackHeld(s) && r() < 0.35))) {
         stance = 'defend';
         lines.push(e.back ? 'This time they came looking. They found the trail into the timber.' : 'They didn\'t stop at the house. They came into the trees after you, with dogs.');
       } else if (!found) { title = 'They never knew'; text = p.bunker ? 'Lights out, everyone down the hatch. Boots on the porch, voices, then the truck pulls away.' : 'Everyone into the timber, flat in the deadfall. Boots on the porch, voices, then the truck pulls away.'; tone = 'good'; }

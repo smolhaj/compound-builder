@@ -2221,7 +2221,7 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 
 ### A small household and the crews
 
-On Standard and Cozy, for the first two years after the hit, no hostile crew is bigger than a household could ever have had to face: at most two and a half heads for each person who can fight (adults, and teens of 15 and up), and never fewer than three. A family of four meets a crew of ten at the most, not twenty. What a wave loses to that ceiling is not forgotten: the first wave after the two years brings up to half its own size again on top. A place that grows gets bigger crews as it grows, and Hardcore has no ceiling.
+On Standard and Cozy, for the first two years after the hit, no hostile crew is bigger than a household could ever have had to face: at most two and a half heads for each person who can fight (adults, and teens of 15 and up), and never fewer than three. A family of four meets a crew of ten at the most, not twenty. What a wave loses to that ceiling is not forgotten: the first wave after the two years brings up to half its own size again on top. A place that grows gets bigger crews as it grows, and Hardcore keeps only a looser one for the first six months: three and a half heads for each person who can fight, with nothing owed after. In those six months a crew that comes back also goes through the house but does not track a hiding family into the timber. In Hardcore's first year the crews are hard at worst; the savage ones, who hunt for whoever lives here, start coming in the second.
 
 ### Dirty guns and damp ammunition
 
