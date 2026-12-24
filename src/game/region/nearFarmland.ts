@@ -33,6 +33,7 @@ export function nearFarmland(c: FarmCtx, x: number, z: number, forest: number): 
   const rx = x - c.county.x(z);
   // (the lot lines run to the road: nothing is sown on the verge)
   if (Math.abs(rx) < 1.7 && !pastRoadEnd(c.county, z, 3)) return 0;
+  if (rx < 0 && x > c.home.x1 - 1 && z > c.home.z0 - 1.4 && z < c.home.z1 + 1.4) return 0;   // (nor on the strip between the place and the road)
   if (sideRoadDist(c.county.side, x, z) < 1.6) return 0;
   if (p.hasStream && p.creekHome && creekDist(p.creek, x, z) < 5) return 0;
   if (p.pondOff(x, z) < 1.5) return 0;

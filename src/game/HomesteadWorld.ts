@@ -2095,6 +2095,7 @@ export class HomesteadWorld {
     this.terrain.setWetBank(wb?.tex ?? null, wb?.rect ?? null);
     this.terrain.setShoreY(this.parcel.lakeY, regionWaterY(this.regionWorld.kind));
     const pd = this.parcel.pond;
+    this.terrain.setPond(pd);
     if (pd) this.pond.build({ ...pd, off: (x, z) => this.parcel.pondOff(x, z), ground: this.groundAt, quality: q, season: seasonState.plants }); else this.pond.clear();
     const kind = this.regionWorld.kind, lakeY = this.parcel.lakeY, wy = lakeY ?? regionWaterY(kind);
     if (wy !== null) {

@@ -43,7 +43,7 @@ export class PondRenderer {
     g.translate(o.x, o.y, o.z);
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff });
     patchWaterMaterial(mat, {
-      key: 'farm_pond', look: WATER_LOOKS.pond, attributes: { aPondD: 'float' }, lite: o.quality === 'low', rippleScale: 0.5,
+      key: 'farm_pond', look: WATER_LOOKS.stock, attributes: { aPondD: 'float' }, lite: o.quality === 'low', rippleScale: 0.5,
       depthGLSL: /* glsl */`
         float pdD = v_aPondD;
         wDepth = smoothstep(0.0, 0.5, pdD);
