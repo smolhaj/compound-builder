@@ -985,7 +985,7 @@ export class TerrainRenderer {
     const hv = new Float32Array(pos.count);
     for (let v = 0; v < hv.length; v++) hv[v] = ys[v * 3 + 1];
     applySnaps(hv, am.snaps);
-    for (const s of am.snaps) pos.setY(s.v, hv[s.v]);
+    for (let k = 0; k < am.snaps.v.length; k++) { const v = am.snaps.v[k]; pos.setY(v, hv[v]); }
     // the diagonals follow the corner heights: choose them again where the grading changed them, so the drawn triangles are the ones surfaceAt reads
     if (retriangulate(am, hv, i0, i1 < 0 ? NX - 1 : i1, j0, j1 < 0 ? zs.length - 1 : j1, NX)) { const ix = geo.getIndex(); if (ix) ix.needsUpdate = true; }
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;
