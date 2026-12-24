@@ -140,7 +140,7 @@ export function attachCountyBed(p: ParcelTerrain): void {
   const profile = countyProfile(z => p.natural(county.x(z), z).h, z => { const g = onGap(gaps, z); return g ? countyDeckY(p, county, g, z) : null; }, COUNTY_Z0, COUNTY_Z1);
   // (a road that ends has no bench past its turnaround)
   const e = county.end, over = TURNAROUND_R + 0.5, none: CountyGap[] = e ? [{ z0: e.dir < 0 ? -1e6 : e.z + over, z1: e.dir < 0 ? e.z - over : 1e6 } as CountyGap] : [];
-  p.setCountyBed(countyBedOf(profile, county.x, none.length ? [...gaps, ...none] : gaps), profile);
+  p.setCountyBed(countyBedOf(profile, county.x, none.length ? [...gaps, ...none] : gaps, e?.kind === 'dead' ? z => (Math.abs(z - e.z) < TURNAROUND_R + 0.4 ? TURNAROUND_R + 0.35 : COUNTY_HALF) : undefined), profile);
   const sd = county.side;
   if (sd) {
     // the second road (a corner lot's, a T junction's) is graded the same way and meets the first at its own level

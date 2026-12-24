@@ -200,7 +200,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uPivot: { value: look.pivots ? 1 : 0 },
     uLongLot: { value: look.longLots ? 1 : 0 },
     uFieldOrigin: { value: new THREE.Vector2(0, 0) },
-    // a farm pond: center x, z, how far its trodden bank reaches, water level (0 reach: none)
+    // a farm pond: center x, z, radius, water level (radius 0: none)
     uPondB: { value: new THREE.Vector4(0, 0, 0, 0) },
     uQuarters: { value: new THREE.Vector4(-1e6, -1e6, -1e6, -1e6) },
     uRiver: { value: new THREE.Vector3(0, 0, 0) },
@@ -479,8 +479,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             }
           }
           // (a field at the fence is not neon: a green canopy seen from near keeps more of the shade between its leaves)
-          float cg = smoothstep(-0.01, 0.11, crop.g - max(crop.r, crop.b)) * (1.0 - smoothstep(260.0, 700.0, camF));
-          crop = mix(crop, mix(vec3(dot(crop, vec3(0.3, 0.55, 0.15))), crop, 0.76) * vec3(0.78, 0.72, 0.74), cg);
+          float cgN = 1.0 - smoothstep(260.0, 700.0, camF), cgL = smoothstep(0.14, 0.38, dot(crop, vec3(0.3, 0.55, 0.15))) * cgN;
+          crop *= mix(vec3(1.0), vec3(0.62, 0.6, 0.5), smoothstep(-0.03, 0.06, crop.g - max(crop.r, crop.b)) * cgL) * (1.0 - 0.1 * cgL);
           crop *= 0.82 + 0.24 * nb;
           crop *= 1.0 - 0.08 * rowsK * step(0.001, abs(rowC)) * (0.5 + 0.5 * sin(rowC * 4.0));
           crop = mix(crop, vec3(0.14, 0.2, 0.09) * (0.8 + 0.4 * nb), scrubK * 0.7);
@@ -727,7 +727,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // a farm pond's bank: bare, trodden and damp where the stock comes down, ragged at its top
         if (uPondB.z > 0.0) {
           float pbd = length(xz - uPondB.xy);
-          if (pbd < uPondB.z) { float pbh = alt - uPondB.w + (nb - 0.5) * 0.22; col = mix(col, mix(vec3(0.13, 0.11, 0.075), vec3(0.185, 0.155, 0.1), smoothstep(0.0, 0.16, pbh)) * (0.85 + 0.3 * nc), (1.0 - smoothstep(0.12, 0.34, pbh)) * 0.85); }
+          float pbk = 1.0 - smoothstep(uPondB.z - 0.2, uPondB.z + 1.9, pbd + (nb - 0.5) * 3.0 + (rNoise(xz * 0.9) - 0.5) * 1.2);
+          if (pbk > 0.0) { float pbh = alt - uPondB.w + (nb - 0.5) * 0.22; col = mix(col, mix(vec3(0.13, 0.11, 0.075), vec3(0.185, 0.155, 0.1), smoothstep(0.0, 0.16, pbh)) * (0.85 + 0.3 * nc), (1.0 - smoothstep(0.1, 0.32, pbh)) * 0.85 * pbk); }
         }
         // Damp shore and wet mud just above the water line
         float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);
@@ -851,7 +852,7 @@ export class TerrainRenderer {
   /** The farm pond's bank (null: no pond). */
   setPond(p: { x: number; z: number; r: number; y: number } | null): void {
     const u = this._u;
-    if (u) (u['uPondB'].value as THREE.Vector4).set(p?.x ?? 0, p?.z ?? 0, p ? p.r * 1.25 + 1.6 : 0, p?.y ?? 0);
+    if (u) (u['uPondB'].value as THREE.Vector4).set(p?.x ?? 0, p?.z ?? 0, p?.r ?? 0, p?.y ?? 0);
   }
 
   setHoles(rects: ReadonlyArray<readonly [number, number, number, number]>): void {
