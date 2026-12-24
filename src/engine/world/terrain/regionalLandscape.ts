@@ -138,12 +138,12 @@ export function regionLookFor(kind: RegionKind): RegionLook {
     case 'mountain': return { ...base, treeLine: 205, snowLine: 265, snowLineWinter: 8, rock: 0x7f6b5a, forest: 0x1f3320, evergreen: 0.95, dry: 0.22, grass: 0x66783f, dryGrass: 0x836f3f, farm: 0.7, fieldSize: 44, fieldMode: 'plss', pivots: true };
     // rounded chaparral-mantled ranges: rock only on the steepest sandstone faces
     case 'coast': return { ...base, dry: 0.75, rock: 0x8a7a62, forest: 0x343c22, evergreen: 0.15, grass: 0x7d7a48, dryGrass: 0xa58c5c, farm: 0.75, fieldSize: 36, fieldMode: 'orchard', rockSlope: 0.6 };
-    case 'sound': return { ...base, treeLine: 260, snowLine: 210, snowLineWinter: 120, rock: 0x6a665f, forest: 0x203a26, evergreen: 0.9, farm: 0.15, fieldSize: 22,
+    case 'sound': return { ...base, treeLine: 260, snowLine: 210, snowLineWinter: 120, rock: 0x6a665f, forest: 0x203a26, evergreen: 0.9, farm: 0.15, fieldSize: 22, grass: 0x3f6e3e,
       // dark wet duff under fir and cedar, moss over everything
       floor: { duff: 0x44412a, litter: 0x62503a, moss: 0x437a34, litterK: 0.3, mossK: 0.75, meadow: 0.8 } };
-    case 'drumlin': return { ...base, snowLine: 1e9, snowLineWinter: -8, forest: 0x34492a, farm: 0.6, fieldSize: 26, stoneWalls: true, evergreen: 0.35, rockSlope: 0.62 };
+    case 'drumlin': return { ...base, snowLine: 1e9, snowLineWinter: -8, forest: 0x34492a, grass: 0x68883a, dry: 0.08, farm: 0.6, fieldSize: 26, stoneWalls: true, evergreen: 0.35, rockSlope: 0.62 };
     // Great Plains: wheat, sorghum and native grass on the section grid, cottonwoods only on the creeks; center pivots
-    case 'plains': return { ...base, snowLineWinter: -15, forest: 0x34502c, farm: 1, fieldSize: 52, evergreen: 0.05, fieldMode: 'plss', pivots: true, dry: 0.3, grass: 0x6f7a44, dryGrass: 0x8c7f46 };
+    case 'plains': return { ...base, snowLineWinter: -15, forest: 0x34502c, farm: 1, fieldSize: 52, evergreen: 0.05, fieldMode: 'plss', pivots: true, dry: 0.4, grass: 0x767a42, dryGrass: 0x9a8648 };
     case 'bayou': return { ...base, forest: 0x2f4426, farm: 0.45, fieldSize: 40, evergreen: 0.35, longLots: true, kudzu: true };
     case 'city': return { ...base, farm: 0.2, fieldSize: 40, fieldMode: 'plss' };
     // oak–hickory / tulip-poplar cove forest, hay in the bottoms, sandstone ledges on the steep faces
@@ -157,13 +157,13 @@ export function regionLookFor(kind: RegionKind): RegionLook {
       // needle duff (rusty brown) with grey-green reindeer moss patches
       floor: { duff: 0x6a553a, litter: 0x866a46, moss: 0x7f8f64, litterK: 0.55, mossK: 0.3, meadow: 0.45 } };   // (palette85: 0.8 dulled the open meadow to a gray olive with tan mottling from the air in July; 0.45 keeps it green)
     // dairy country: 40-acre fields on the survey grid, hardwood woodlots, kettle lakes
-    case 'upper_midwest': return { ...base, snowLineWinter: -15, forest: 0x2f4a28, evergreen: 0.2, grass: 0x5f7a3c, farm: 0.9, fieldSize: 34, fieldMode: 'plss', rockSlope: 0.6 };
+    case 'upper_midwest': return { ...base, snowLineWinter: -15, forest: 0x2f4a28, evergreen: 0.2, grass: 0x4f7d44, farm: 0.9, fieldSize: 34, fieldMode: 'plss', rockSlope: 0.6 };
     // oak–hickory and shortleaf pine, fescue pasture on the ridgetops, gray chert and limestone bluffs
-    case 'ozarks': return { ...base, snowLineWinter: 40, forest: 0x34502a, evergreen: 0.25, rock: 0x9c968a, grass: 0x5e7a38, farm: 0.45, fieldSize: 22, rockSlope: 0.45 };
+    case 'ozarks': return { ...base, snowLineWinter: 40, forest: 0x34502a, evergreen: 0.25, rock: 0x9c968a, grass: 0x728a3a, dry: 0.12, farm: 0.45, fieldSize: 22, rockSlope: 0.45 };
     // live oak and Ashe juniper savanna on caliche-pale grass; white limestone on the risers
     case 'hill_country': return { ...base, dry: 0.55, forest: 0x3c4a2c, evergreen: 0.75, rock: 0xc4bba4, grass: 0x7c8048, dryGrass: 0xab9a68, farm: 0.25, fieldSize: 28, rockSlope: 0.3 };
     // second-growth hardwoods on the valley sides, old dairy fields on the uplands
-    case 'rust_belt': return { ...base, snowLineWinter: -10, forest: 0x31492a, evergreen: 0.12, grass: 0x5c7a3a, farm: 0.6, fieldSize: 26, rockSlope: 0.5 };
+    case 'rust_belt': return { ...base, snowLineWinter: -10, forest: 0x31492a, evergreen: 0.12, grass: 0x6a7640, dry: 0.16, farm: 0.6, fieldSize: 26, rockSlope: 0.5 };
   }
 }
 
