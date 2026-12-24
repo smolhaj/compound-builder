@@ -262,7 +262,7 @@ export function risksAt(g: HazardGround, x: number, z: number, building: string,
   return out;
 }
 
-const LABEL = sentenceName;
+const LABEL = (kind: string): string => sentenceName(kind);   // (called, never copied: src/importOrder.test.ts)
 
 /** One plain line for a risk. */
 export function riskLine(r: HazardRisk, building?: string): string {

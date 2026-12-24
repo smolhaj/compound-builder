@@ -7,6 +7,7 @@
  * units. Footprints are in cells; `rot` turns in quarter turns.
  */
 import type { KitMaterialId } from './materials';
+import { CELL } from './cell';
 import { FINISHABLE } from '../../sim/finishes';
 import { TIER, DOME_TIERS, parseDomeKind, withSizedDomes } from '../../sim/dome/tiers';
 import { rectVsCircle } from '../../sim/dome/siting';
@@ -18,7 +19,7 @@ const TIER_CELLS = Object.fromEntries(DOME_TIERS.map(t => [t, TIER[t].cells])) a
 const TIER_BLURB = Object.fromEntries(DOME_TIERS.map(t => [t, TIER[t].blurb])) as Record<(typeof DOME_TIERS)[number], string>;
 
 /** World units per build cell (3 m). */
-export const CELL = 0.5;
+export { CELL };
 
 export interface KitPieceDef {
   id: string;
