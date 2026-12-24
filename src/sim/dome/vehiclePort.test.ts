@@ -98,7 +98,7 @@ describe('the road ends at the port', () => {
     expect(a.cut).toBe(true);
     expect(a.route.length).toBeGreaterThan(drive.length * 0.3);
   });
-  it('a drive from the yard side: the port stands off the yard and the road goes round it, never through the wall', () => {
+  it('a drive from the yard side: the port stands off the yard and the road goes around it, never through the wall', () => {
     const yg = yardGeometry(tier, r, rot)!, from: Pt = [cx + Math.sin(yg.phi) * 30, cz + Math.cos(yg.phi) * 30];
     const drive = mk(from, [cx, cz]), want = bearingToRoad(cx, cz, drive), angle = choosePortAngle({ tier, r, rot }, want).angle;
     expect(angDist(angle, yg.phi)).toBeGreaterThan(yg.W / 2 / r);

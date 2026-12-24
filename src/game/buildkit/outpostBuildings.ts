@@ -5,7 +5,7 @@
  *  Cabin village  six 4 x 4.5 m cabins on pier footings, a gable of tin over each, a door and a window to the green, a stovepipe, a bunk
  *                 on each side inside; a gravel path ring, a fire circle of fieldstone with log benches in the middle of a 24 m square.
  *  Helipad        12 x 12 m slab, a painted H in a yellow ring, sixteen edge lights, a windsock on a pole, an extinguisher post.
- *  Tower pod      a 10 m steel mast with a spiral stair round it, a railed platform, a glazed 3 m pod with a cone roof and a sweep light.
+ *  Tower pod      a 10 m steel mast with a spiral stair around it, a railed platform, a glazed 3 m pod with a cone roof and a sweep light.
  *  Stilted house  the 6 x 5 m cottage lifted 2.4 m on a grid of piles with cross bracing, a deck and a straight stair to the ground.
  */
 import * as THREE from 'three';
@@ -136,7 +136,7 @@ function towerPod(_def: KitPieceDef, seed = 1): THREE.Group {
   p.add('concrete', cylY(1.0 * M, 0.5 * M, 0, -0.35 * M, 0, 12));
   p.layer = 'frame';
   p.add('steel', cylY(0.2 * M, MAST, 0, 0.1 * M, 0, 12));
-  // the spiral stair: 44 treads round the mast, a handrail on posts
+  // the spiral stair: 44 treads around the mast, a handrail on posts
   const steps = 44, rise = (MAST - 0.2 * M) / steps;
   for (let i = 0; i < steps; i++) {
     const a = i * 0.34, y = 0.15 * M + i * rise;

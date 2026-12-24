@@ -111,7 +111,7 @@ const pick = <T>(r: () => number, xs: T[]): T => xs[Math.floor(r() * xs.length)]
 export const SOURCE: Record<RadioSet, string[]> = {
   ham: ['On the 40-meter net:', 'The county emergency net:', 'A ham in the next state over:'],
   shortwave: ['On the shortwave:', 'A station out of the city, faint:', 'The emergency broadcast loop:'],
-  none: ['Over the fence:', 'Word from down the road:', 'Someone at the crossroads says'],
+  none: ['Over the fence:', 'Word from down the road:', 'Someone at the crossroads says:'],
 };
 
 /** Is this ticker line something the radio said (so the feed leaves it out: only the radio can be wrong)? */

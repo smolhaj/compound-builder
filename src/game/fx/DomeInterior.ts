@@ -150,7 +150,7 @@ function controlPieces(cb: ControlBlockPlan, ground: (lx: number, lz: number) =>
         out.push(box(wide, 0.012, 0.07, x, yy, z, rot, 0x30343a, 0, 0, run.y - rr - 0.012, 0, 0, [3]));
         if (k === 'power' && q % 3 === 1) { out.push(box(0.1, 0.08, 0.1, x, yy, z, rot, 0x8c9399, 0, 0, run.y - 0.04, 0.05, q)); out.push(box(0.07, 0.01, 0.07, x, yy, z, rot, 0x5a5f66, 0, 0, run.y + 0.04)); }
       }
-      // a flange coupling at the start of the segment (the manifold's, or the turn's); spheres round the turns
+      // a flange coupling at the start of the segment (the manifold's, or the turn's); spheres around the turns
       { const f = new THREE.CylinderGeometry(rr * 1.45, rr * 1.45, 0.014, side); f.rotateZ(Math.PI / 2); f.rotateY(Math.atan2(-(bz - az), bx - ax)); f.translate(ax + dx * 0.06, gy(ax, az) + run.y, az + dz * 0.06); out.push(col(f, 0x7d838a)); }
       if (i < pts.length - 1 && k !== 'power') { const j = new THREE.SphereGeometry(r * 1.12, 6, 4); j.translate(bx, gy(bx, bz) + run.y, bz); out.push(col(j, hex)); }
     }

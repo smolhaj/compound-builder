@@ -3,6 +3,7 @@ import { committedCrewWages, foodNudge, livingReserve, spendCheck, spendCheckCom
 import { planStructure } from './construction';
 import { crewQuote, hireCrew } from './crews';
 import { newGame } from './state';
+import { placeOrder } from './economy';
 import { suggestions } from './guidance';
 
 const bare = (money: number) => { const g = newGame(7); g.money = money; for (const k of ['staples', 'canned', 'frozen', 'fresh'] as const) g.stock[k] = 0; if (g.pantry) g.pantry = { ...g.pantry, items: {} }; return g; };
@@ -24,6 +25,12 @@ describe('spend guard', () => {
     expect(n).not.toBeNull();
     expect(n!.cost).toBeGreaterThan(0);
     expect(suggestions(g, 30).some(x => x.id === 'stock_food')).toBe(true);
+  });
+  it('stops nudging once the staples are on order (a second tap must not buy a second month)', () => {
+    const g = bare(300_000);
+    const n = foodNudge(g)!;
+    expect(placeOrder(g, n.lines)).not.toBeNull();
+    expect(foodNudge(g)).toBeNull();
   });
   it('stays quiet with food on hand or no cash to spare', () => {
     const g = bare(300_000); g.stock.staples = 400;

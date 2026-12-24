@@ -1,5 +1,5 @@
 /**
- * Buying land (GDS §5, decided with the user): the land round the place is
+ * Buying land (GDS §5, decided with the user): the land around the place is
  * real neighbor parcels on the survey grid (40-acre quarter-quarter
  * sections, like the home place), each owned by one of the named neighbor
  * households. Whether they'll sell depends on how they feel about you; old
@@ -59,7 +59,7 @@ export interface LandState {
 }
 
 const F = HOME;
-/** Survey-grid pieces round the place (east is the county road), by the size of the place. */
+/** Survey-grid pieces around the place (east is the county road), by the size of the place. */
 function blocksFor(home: Rect): Array<[string, Rect]> {
   const forty = (i: number, j: number): Rect => ({ x0: i * F, z0: j * F, x1: (i + 1) * F, z1: (j + 1) * F });
   // the 80 takes the west forty; the next ring out is one forty further west
@@ -94,7 +94,7 @@ export function newRing2(seed: number, neighborIds: string[], home: Rect, after:
   }));
 }
 
-/** The neighboring land on the survey grid round the place. */
+/** The neighboring land on the survey grid around the place. */
 export function newLand(seed: number, neighborIds: string[], home: Rect = { x0: 0, z0: 0, x1: HOME, z1: HOME }): LandState {
   const r = mulberry32(seed * 2711 + 1);
   const ring1 = blocksFor(home).map(([name, rect], k) => ({
@@ -203,8 +203,8 @@ export function landMarketDay(s: GameState, day: number): string | null {
   const p = open[Math.floor(r() * open.length)];
   p.forSale = true;
   const n = s.neighbors.find(x => x.id === p.owner);
-  const why = n?.kind === 'old_farmer' ? 'is retiring' : n?.kind === 'widow' ? 'is moving in with her daughter' : 'needs the money';
-  const line = `For sale: ${p.name} — ${n ? n.name[0].toUpperCase() + n.name.slice(1) : 'the owner'} ${why}. ${pluralize(acresOf(p.rect), 'acre')} of ${LAND_NAME[p.kind]}.`;
+  const why = n?.kind === 'old_farmer' ? 'are retiring' : n?.kind === 'widow' ? 'are moving in with their daughter' : 'need the money';
+  const line = `For sale: ${p.name}. ${n ? n.name[0].toUpperCase() + n.name.slice(1) : 'The owner'} ${n ? why : why.replace(/^are /, 'is ').replace('need ', 'needs ').replace('their', 'their')}. ${pluralize(acresOf(p.rect), 'acre')} of ${LAND_NAME[p.kind]}.`;
   log(s, line);
   return line;
 }

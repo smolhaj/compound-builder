@@ -10,7 +10,7 @@
  *    it cuts the barrier to 60 % of that, less the share of the line it is.
  *  - A creek through the place crosses the line twice (in on the west, out on
  *    the east). Each crossing needs creek bars; with either open the creek is
- *    the way round every wall and gate, and the barrier can't pass 35.
+ *    the way around every wall and gate, and the barrier can't pass 35.
  */
 import { PERIMETER, PREDATOR_BLOCK, holdScale, peopleBlock, runFinished, runGrowth, type PerimeterRun, type Pt } from './perimeter';
 import type { Rect } from './land';

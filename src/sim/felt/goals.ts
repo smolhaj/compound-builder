@@ -29,7 +29,7 @@ export function feltGoals(s: GameState, _ctx: FxCtx, spec: FeltSpec): string[] {
   for (const st of c.steps) {
     if (g.done.includes(st.id) || !st.done(s)) continue;
     g.done.push(st.id);
-    out.push(`Goal done: ${st.reward.title}. ${st.reward.line}`);
+    out.push(st.reward.title === 'Done' ? `Goal done: ${st.reward.line}` : `Goal done: ${st.reward.title}. ${st.reward.line}`);
   }
   if (c.steps.every(st => g.done.includes(st.id)) && !g.done.includes(completeId(c))) {
     g.done.push(completeId(c));

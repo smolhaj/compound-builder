@@ -103,8 +103,8 @@ export function setFigureCamera(x: number, y: number, z: number): void { FIGURE_
 
 /**
  * GLSL of the gripped hand. The hand's triangles are shared between the relaxed hand and the fist: each hand vertex carries a code (figureGeometry tagHand:
- * part kind, ring, side index) and the vertex shader rebuilds the fist from it, so the grip costs no triangles. The fist is built round a handle that runs along
- * the forearm, a little inward of the wrist line and forward of it (GRIP_DX, GRIP_DZ): the palm faces it from the outside, each finger is a tube that wraps round it
+ * part kind, ring, side index) and the vertex shader rebuilds the fist from it, so the grip costs no triangles. The fist is built around a handle that runs along
+ * the forearm, a little inward of the wrist line and forward of it (GRIP_DX, GRIP_DZ): the palm faces it from the outside, each finger is a tube that wraps around it
  * in a horizontal plane (the index finger on top), the thumb crosses over the top of the fingers. Written for the +x hand; the caller mirrors x.
  */
 const f5 = (v: number): string => v.toFixed(5);
@@ -365,7 +365,7 @@ ${GEAR_DECODE}
         agAng = mix(agAng, agIsLeg * (-0.95 + agSide * sin(aAnim.x) * 0.45) + agIsArm * -1.0, agBike);
         // Scooter: standing, one foot back, hands on the bar
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? 0.0 : 0.28) + agIsArm * -0.92, agScoot);
-        // Carrying a box: both forearms forward round it (legs keep walking)
+        // Carrying a box: both forearms forward around it (legs keep walking)
         agAng = mix(agAng, agIsLeg * agAng + agIsArm * -0.55, agCarry);
         // Reach: +x arm swings forward / up (frisbee throw, pointing, strumming), the other hangs
         float agThrow = 0.5 + 0.5 * sin(agT * 1.7);

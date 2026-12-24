@@ -31,7 +31,7 @@ export const YARD_ROOF = 0.2;
 
 /**
  * The opaque walls of a dome that the camera must keep out of (they are not perimeter runs in the live game, so `obstaclesOf` cannot read them there):
- * the concrete wall of the glass / arcology plant yard (a closed ring outside the shell) the arcology's control block and its armored skirt band round the foot. The glass
+ * the concrete wall of the glass / arcology plant yard (a closed ring outside the shell) the arcology's control block and its armored skirt band around the foot. The glass
  * above the band is not boxed: a shot may look through it. Pure (tested in cameraShots.test.ts).
  */
 export function domeWallBoxes(d: Pick<Dome, 'tier' | 'x' | 'z' | 'r' | 'airlocks'> & { structure: { rot: number } }): Box[] {

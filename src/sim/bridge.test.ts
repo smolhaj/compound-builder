@@ -79,7 +79,7 @@ describe('the price table', () => {
 });
 
 describe('what a crew does about it', () => {
-  it('with no bridge the gorge is a barrier: the easy way is round it; with a bridge standing the crew comes at its outer door', () => {
+  it('with no bridge the gorge is a barrier: the easy way is around it; with a bridge standing the crew comes at its outer door', () => {
     setGroundOverride(GORGE);
     const g = game(); g.site = { ...g.site, home: { x0: 0, z0: 0, x1: 67, z1: 67 } };
     const before = lanesOf(g);

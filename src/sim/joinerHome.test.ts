@@ -134,7 +134,7 @@ describe('where they stay: the options', () => {
     const e = at(g, 9, { cash: 80_000, rig: 'rv_camper' });
     for (const o of stayOptions(g, e)) { expect(o.line.length).toBeLessThan(150); expect(o.tip.length).toBeGreaterThan(o.line.length); expect(o.line).not.toMatch(/\n/); }
   });
-  it('a modular home is priced from the table and needs the joiner’s own money', () => {
+  it('a modular home is priced from the table and needs the joiner\'s own money', () => {
     const g = peace(6);
     const q = modularQuote(g);
     expect(q.total).toBeGreaterThan(58_000);

@@ -197,7 +197,7 @@ function furnishGreenhouse(p: Parts): void {
       if (k > 0 && k < 4 && p.rnd() < 0.8) for (let f = 0; f < 3; f++) add(f === 2 && k > 2 ? 'crop' : 'paint_red', new THREE.IcosahedronGeometry(0.032 * M, 0).translate(bx - Math.cos(a) * 0.06 * M + f * 0.03 * M, y - 0.06 * M - f * 0.02 * M, z - Math.sin(a) * 0.06 * M));
     }
     if (strung) {
-      // twine from the wire down round the stem to a clip at the base
+      // twine from the wire down around the stem to a clip at the base
       add('linen', tube([[bx, wireY, z], [bx + 0.03 * M, soilY + h * 0.7, z + 0.02 * M], [bx - 0.03 * M, soilY + h * 0.35, z - 0.02 * M], [bx, soilY + 0.05 * M, z]], 0.006 * M, 6));
     } else {
       // a wire cage: three rings on four legs
@@ -351,7 +351,7 @@ function greenhouse(_def: KitPieceDef, seed = 1): THREE.Group {
     p.add('polycarb', box(slope, pane, D, 0, 0, 0).rotateZ(-sx * ang).translate(sx * hw / 2, (E + R) / 2 + t / 2, 0));
   }
   p.add('aluminum', box(slope * 0.45, 0.006, 0.6 * M, 0, 0, 0).rotateZ(-(ang + 0.35)).translate(hw * 0.25, R - (R - E) * 0.2 + 0.02, -hd * 0.4));
-  // walls: side panels, the back gable, the front gable round the door
+  // walls: side panels, the back gable, the front gable around the door
   p.layer = 'walls';
   for (const x of [-hw, hw]) p.add('polycarb', box(pane, E - y0, D, x, y0, 0));
   const gable = (z: number, door: boolean) => {
@@ -492,9 +492,9 @@ function orchard(def: KitPieceDef, seed = 1): THREE.Group {
     p.collide({ x0: x - 0.03, z0: z - 0.03, x1: x + 0.03, z1: z + 0.03 });
   }
   // finish: drip irrigation (the orchard's water): a valve box at the front corner, a mainline up the
-  // side, a lateral down each row, and a ring of emitter line round each tree on its mulch
+  // side, a lateral down each row, and a ring of emitter line around each tree on its mulch
   p.layer = 'openings';
-  // (the long mainline and laterals are dark green poly tube half sunk in the grass, not stark black strings across the lawn; the short emitter rings round each tree stay black rubber but now sit half sunk)
+  // (the long mainline and laterals are dark green poly tube half sunk in the grass, not stark black strings across the lawn; the short emitter rings around each tree stay black rubber but now sit half sunk)
   const trees = orchardTrees(def), rows = [...new Set(trees.map(t => t.z))], mx = x0 + 0.03, lr = 0.06, dr = 0.016 * M;
   const vz = z1 - 0.16;
   p.add('paint_green', box(0.5 * M, 0.25 * M, 0.35 * M, mx, -0.01, vz));

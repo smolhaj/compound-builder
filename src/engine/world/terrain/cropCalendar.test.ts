@@ -53,7 +53,7 @@ describe('cropCalendar', () => {
     expect(cropSlotsFor('plains', 196).crops).not.toContain('rangePasture');
     expect(cropSlotsFor('mountain', 196).crops).toContain('rangePasture');   // other regions keep theirs
   });
-  it('wraps smoothly round the new year', () => {
+  it('wraps smoothly around the new year', () => {
     for (const keys of Object.values(CROPS)) {
       const a = cropColor(keys, 365), b = cropColor(keys, 1);
       for (let i = 0; i < 3; i++) expect(Math.abs(a[i] - b[i])).toBeLessThan(0.05);

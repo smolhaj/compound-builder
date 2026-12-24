@@ -1,12 +1,12 @@
 /**
  * Where a shooter takes cover (pure, tested; presentation only). Real gunfights are not fought standing in the open: people get behind the nearest
- * thing that stops a round from where the threat is, drop to a knee behind something low, lean out round the corner of something tall, and go prone
+ * thing that stops a round from where the threat is, drop to a knee behind something low, lean out around the corner of something tall, and go prone
  * in the open when rounds crack past. The battle sim decides who hits whom; this decides how the figure carries itself while it does.
  *
  *   candidates   the solid boxes (walls, buildings, crates: `Box`) and round clumps (a bush, a rock, a tree trunk, the well: `Round`)
  *   choice       the nearest one within reach whose body lies between the shooter and the threat (it blocks the line to the threat)
  *   stance       behind something low (under a kneeling man's chest) he kneels and rises to fire over it; behind something tall he stands
- *                back and leans out round the end of it; with nothing in reach he stays in the open and goes prone under fire
+ *                back and leans out around the end of it; with nothing in reach he stays in the open and goes prone under fire
  * World units: 1 = 6 m, a person is 0.28 tall (a kneeling chest is about 0.1).
  */
 import type { Box } from './cameraObstacles';
@@ -72,7 +72,7 @@ export function chooseCover(at: { x: number; z: number }, threat: { x: number; z
   // stand on the far side of it from the threat, on the line through its middle
   const half = best.box ? Math.min((best.box.x1 - best.box.x0), (best.box.z1 - best.box.z0)) / 2 : best.round!.r;
   const px = best.cx - ux * (half + BEHIND), pz = best.cz - uz * (half + BEHIND);
-  // lean out round the nearer end of a tall cover (the side the shooter is already on)
+  // lean out around the nearer end of a tall cover (the side the shooter is already on)
   const cross = (best.cx - at.x) * uz - (best.cz - at.z) * ux;
   const side: -1 | 0 | 1 = best.h <= LOW + 0.1 ? 0 : cross >= 0 ? -1 : 1;
   return { x: px, z: pz, stance: best.h <= 0.34 ? 'kneel' : 'lean', side, walk: hypot(px - at.x, pz - at.z) };

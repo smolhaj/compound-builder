@@ -147,7 +147,7 @@ describe('the road, drawn', () => {
 });
 
 describe('bank facing on the inside of a bend', () => {
-  /** Stations round a circular arc of radius R (turning left when `left`), 0.1 apart. */
+  /** Stations around a circular arc of radius R (turning left when `left`), 0.1 apart. */
   const arc = (R: number, left: boolean, n = 40): Frame[] => Array.from({ length: n }, (_, i) => {
     const a = (left ? 1 : -1) * i * 0.1 / R, rot = a, fx = Math.sin(rot), fz = Math.cos(rot);
     const cx = left ? R : -R;

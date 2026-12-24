@@ -60,7 +60,8 @@ export function homeInFlight(s: GameState): boolean {
 /** Days the thin shelf has been showing (0 until it is noticed). */
 export const foodNagDays = (s: GameState): number => { const m = s.stalls?.[FOOD_NAG_KEY]; return m ? Math.max(0, Math.floor(s.clock.t - m.since)) : 0; };
 /** The calm pantry line has run its course and folds away: after FOOD_FOLD_DAYS, and only while no warning is up (a red food card is never folded). */
-export const foodNagFolded = (s: GameState): boolean => foodNagDays(s) >= FOOD_FOLD_DAYS && s.disaster.phase === 'peace';
+/** (UX 120: not while the shelf is under 3 days, counting what is on order: the line stays until that is fixed, then folds.) */
+export const foodNagFolded = (s: GameState): boolean => foodNagDays(s) >= FOOD_FOLD_DAYS && s.disaster.phase === 'peace' && foodDaysAhead(s) >= 3;
 
 /**
  * Once a day (engine): remember when the thin shelf was first noticed, drop the memory when it is full again, and say once in the Log when the

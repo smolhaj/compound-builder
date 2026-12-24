@@ -18,7 +18,7 @@ describe('vehicle yard spur', () => {
     it(`lies on the ground like a driveway apron over ${name}`, () => {
       const vs = top(ground);
       expect(vs.length).toBeGreaterThan(20);
-      // the crown stands at most a hand over the ground (the drape reaches round each point for the coarse terrain mesh), never more
+      // the crown stands at most a hand over the ground (the drape reaches around each point for the coarse terrain mesh), never more
       for (const v of vs) expect(v.y - v.gy).toBeLessThan(0.07);
       // the far end is flush with the road: 6 mm over the ground at every point of it
       const zFar = Math.max(...vs.map(v => v.z)), far = vs.filter(v => v.z > zFar - 1e-6);

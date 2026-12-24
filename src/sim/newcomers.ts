@@ -236,13 +236,13 @@ interface Spec {
 }
 
 const SPECS: Spec[] = [
-  { id: 'nurse', w: 5, title: 'A nurse walking home', story: ['Came off a double at the county hospital when the generators ran dry. Walking to her sister’s, ninety miles on, in clinic shoes.'], adults: [{ body: 'f', age: [29, 52], lead: ['medic'] }], kids: [0, 1], brings: { meds: 2 }, odds: [['solid', 0.62], ['gem', 0.18], ['sick', 0.1], ['lazy', 0.1]], from: ['the county hospital', 'the clinic on Route 9'] },
+  { id: 'nurse', w: 5, title: 'A nurse walking home', story: ['Came off a double at the county hospital when the generators ran dry. Walking to her sister\'s, ninety miles on, in clinic shoes.'], adults: [{ body: 'f', age: [29, 52], lead: ['medic'] }], kids: [0, 1], brings: { meds: 2 }, odds: [['solid', 0.62], ['gem', 0.18], ['sick', 0.1], ['lazy', 0.1]], from: ['the county hospital', 'the clinic on Route 9'] },
   { id: 'mechanic', w: 4, title: 'A mechanic with a truck', story: ['His flatbed ran dry two miles up the road and he pushed it to your drive. Says he can fix anything with an engine and has the tools to prove it.'], adults: [{ body: 'm', age: [28, 55], lead: ['mechanic', 'builder'] }], brings: { fuel: 3, hardware: 2, vehicle_parts: 1 }, tool: 'wrench_set', vehicle: true, odds: [['solid', 0.55], ['gem', 0.2], ['lazy', 0.1], ['thief', 0.1], ['scout', 0.05]], from: ['the truck stop on the interstate', 'a shop in town'] },
   { id: 'family', w: 6, title: 'A family with kids', story: ['Walked out when the water stopped. The youngest has been warm since yesterday.', 'From the subdivision by the highway. Their street emptied out in a week.'], adults: [{ age: [28, 46], lead: ['gardener'] }, { age: [28, 46], lead: ['teacher'] }], kids: [1, 3], brings: { canned: 2 }, odds: [['solid', 0.6], ['gem', 0.1], ['sick', 0.2], ['lazy', 0.1]], from: ['the subdivision on the highway', 'town'] },
   { id: 'hiker', w: 3, title: 'A hurt hiker', story: ['Came down off the ridge trail on a broken ankle, using a fence post for a crutch. Says he was out for the weekend and then the phones went.'], adults: [{ age: [24, 50], lead: ['hunter'] }], hurt: { what: 'a broken ankle', sev: 38 }, odds: [['solid', 0.68], ['gem', 0.2], ['lazy', 0.12]], from: ['the ridge trail', 'the national forest'] },
-  { id: 'veteran', w: 3, title: 'A veteran on foot', story: ['Walking since the city. Doesn’t say much about where he served, and keeps the wall at his back.'], adults: [{ age: [30, 62], lead: ['hunter', 'medic', 'negotiator'], job: 'soldier' }], odds: [['solid', 0.55], ['gem', 0.15], ['sick', 0.1], ['scout', 0.1], ['thief', 0.05], ['lazy', 0.05]], from: ['the city', 'the old armory in town'] },
+  { id: 'veteran', w: 3, title: 'A veteran on foot', story: ['Walking since the city. Doesn\'t say much about where he served, and keeps the wall at his back.'], adults: [{ age: [30, 62], lead: ['hunter', 'medic', 'negotiator'], job: 'soldier' }], odds: [['solid', 0.55], ['gem', 0.15], ['sick', 0.1], ['scout', 0.1], ['thief', 0.05], ['lazy', 0.05]], from: ['the city', 'the old armory in town'] },
   { id: 'teen', w: 3, title: 'A teenager alone', story: ['Says his folks are a day behind him on the road. Nobody has come up the road behind him.'], adults: [], teen: true, odds: [['solid', 0.7], ['gem', 0.22], ['sick', 0.08]], from: ['the school in town', 'a farm to the east'] },
-  { id: 'drifter', w: 4, title: 'A drifter looking for work', story: ['Easy smile, good boots, a story that is a little too smooth. Says he’ll work for a roof and a meal.'], adults: [{ age: [24, 52] }], odds: [['thief', 0.4], ['lazy', 0.2], ['scout', 0.15], ['solid', 0.15], ['gem', 0.1]], from: ['Billings', 'wherever the work is', 'down south'] },
+  { id: 'drifter', w: 4, title: 'A drifter looking for work', story: ['Easy smile, good boots, a story that is a little too smooth. Says he\'ll work for a roof and a meal.'], adults: [{ age: [24, 52] }], odds: [['thief', 0.4], ['lazy', 0.2], ['scout', 0.15], ['solid', 0.15], ['gem', 0.1]], from: ['Billings', 'wherever the work is', 'down south'] },
   { id: 'traveler', w: 3, title: 'A friendly traveler', story: ['His car quit on the county road. Pleasant, curious, and glad to talk: about the road, the neighbors, how you manage out here.'], adults: [{ age: [30, 55] }], odds: [['scout', 0.7], ['solid', 0.3]], from: ['the county seat', 'a town two counties over'] },
   { id: 'couple', w: 4, title: 'A couple from town', story: ['From the subdivision by the highway. Their house was broken into last night.'], adults: [{ age: [26, 55], lead: ['gardener'] }, { age: [26, 55], lead: ['negotiator'] }], odds: [['solid', 0.6], ['gem', 0.15], ['lazy', 0.1], ['sick', 0.08], ['thief', 0.07]], from: ['the subdivision by the highway'] },
   { id: 'brothers', w: 3, title: 'Two brothers from the ranches', story: ['From a ranch to the south. Good shots; they want work and a roof.'], adults: [{ body: 'm', age: [22, 40], lead: ['hunter'] }, { body: 'm', age: [22, 40], lead: ['hunter', 'builder'] }], odds: [['solid', 0.55], ['gem', 0.15], ['lazy', 0.1], ['thief', 0.1], ['scout', 0.1]], from: ['a ranch to the south'] },
@@ -319,7 +319,7 @@ export function strangerArrival(s: GameState, r: () => number, id: string, day: 
     dossier: [
       pick(r, spec.story),
       `${n} ${n === 1 ? 'person' : 'people'}${kidsN ? `, ${kidsN} ${kidsN === 1 ? 'kid' : 'kids'}` : ''}: ${people.map(p => `${p.first}, ${p.age}`).join('; ')}.`,
-      `Say they’re good at: ${best.join(', ') || 'not much yet'}.`,
+      `Say they're good at: ${best.join(', ') || 'not much yet'}.`,
       ...(hurtWho ? [`${hurtWho.first} is hurt: ${spec.hurt!.what}.`] : []),
       `Brings: ${kitLine(brings, extras, people)}.`,
       `${n} more to feed: about ${caloriesText(people.reduce((a, p) => a + needOf(p), 0))} a day.`,
@@ -353,18 +353,18 @@ export const MAX_QUESTIONS = QUESTIONS.length;
 const TELLS: Record<Character, string[]> = {
   solid: ['Keeps checking the road behind them: afraid of something, or someone.', 'Rubs their hands raw, the way people do who are ashamed to be asking.'],
   gem: ['Eyes the pump and the gutters while they talk, the way people do who fix things.', 'Hands like old leather; they have worked.'],
-  lazy: ['Looks at the house, not the work: where the beds are and what’s for supper.', 'Sizes up the woodpile, then the porch.'],
+  lazy: ['Looks at the house, not the work: where the beds are and what\'s for supper.', 'Sizes up the woodpile, then the porch.'],
   thief: ['Their eyes keep sliding to the shed, the truck and the porch.', 'They offer to “look after the place” while you are out: a bit too keen.'],
   scout: ['Asks how many adults live here, and who stands watch at night.', 'Asks which way the road goes, and who else is out here. Friendly, and a little too curious.'],
-  sick: ['A wet cough they try to swallow, and a flush that is not from the walking.', 'The youngest hasn’t spoken once. Warm to the touch.'],
+  sick: ['A wet cough they try to swallow, and a flush that is not from the walking.', 'The youngest hasn\'t spoken once. Warm to the touch.'],
 };
 const ANSWER: Record<Character, Array<(from: string, top: string) => string>> = {
-  solid: [f => `From ${f}. We left when it got bad.`, () => 'Nobody. We’d tell you if there were.', t => `${t}. I’ll show you, if you give me something to do.`],
-  gem: [f => `${f}. Long way.`, () => 'No. Just us.', t => `A bit of ${t}. I’d rather show you than say.`],
-  lazy: [f => `Oh, ${f}. You know.`, () => 'Probably not.', () => 'Anything you need. I’ve done it all.'],
+  solid: [f => `From ${f}. We left when it got bad.`, () => 'Nobody. We\'d tell you if there were.', t => `${t}. I'll show you, if you give me something to do.`],
+  gem: [f => `${f}. Long way.`, () => 'No. Just us.', t => `A bit of ${t}. I'd rather show you than say.`],
+  lazy: [f => `Oh, ${f}. You know.`, () => 'Probably not.', () => 'Anything you need. I\'ve done it all.'],
   thief: [() => 'Around. Here and there.', () => 'No. Why, are you expecting somebody?', () => 'Whatever you need. Anything at all.'],
   scout: [f => `${f}, mostly. Nice place you have. How many of you live here?`, () => 'No. Why do you ask? Is there trouble out this way?', () => 'I pick things up quick. Say, do you keep the gate shut at night?'],
-  sick: [f => `From ${f}. We’ve been walking since Tuesday.`, () => 'No, nobody. (A cough.)', () => 'Whatever you need, when we’re over this.'],
+  sick: [f => `From ${f}. We've been walking since Tuesday.`, () => 'No, nobody. (A cough.)', () => 'Whatever you need, when we\'re over this.'],
 };
 
 /** One question at the gate. The answer and, sometimes, what you notice go on the card. Returns why not, or null. */
@@ -406,7 +406,7 @@ export interface AdmitOpts {
   /** Guests: the day they go home, and why they came. */
   guestUntil?: number;
   why?: string;
-  /** What they are is already known (a month's trial, a prisoner who came round). */
+  /** What they are is already known (a month's trial, a prisoner who came around). */
   known?: boolean;
   /** A month of trial behind them (loyalty starts a little higher). */
   tried?: boolean;
@@ -599,14 +599,14 @@ function requestSettle(s: GameState, n: Neighbor, party: GuestParty, people: Per
   return true;
 }
 
-/** Word gets round: a household's disposition falls, and every other household hears how the gate was shut. */
+/** Word gets around: a household's disposition falls, and every other household hears how the gate was shut. */
 export function refuseNeighbor(s: GameState, n: Neighbor, hard: number): string[] {
   const out: string[] = [];
   n.disposition = Math.max(-100, n.disposition - hard);
   let heard = 0;
   for (const o of s.neighbors) if (o.id !== n.id && o.status === 'home' && o.members > 0) { o.disposition = Math.max(-100, o.disposition - 3); heard++; }
-  if (heard) out.push(`Word gets round: ${heard} ${heard === 1 ? 'household hears' : 'households hear'} the gate was shut on ${familyLabel(n.name)}.`);
-  lifeOf(s, n).history.push({ day: dayIndex(s.clock.t), text: 'Turned away at the family’s gate when they asked for shelter.', known: true, how: 'seen' });
+  if (heard) out.push(`Word gets around: ${heard} ${heard === 1 ? 'household hears' : 'households hear'} the gate was shut on ${familyLabel(n.name)}.`);
+  lifeOf(s, n).history.push({ day: dayIndex(s.clock.t), text: 'Turned away at the family\'s gate when they asked for shelter.', known: true, how: 'seen' });
   return out;
 }
 
@@ -769,7 +769,7 @@ export function loyaltyWord(l: number): string {
 }
 /** What the family knows about them, in a word. */
 export function trustWord(b: Bond, day: number): string {
-  if (b.revealed) return b.secret === 'solid' || b.secret === 'gem' ? 'you trust them' : b.secret === 'thief' ? 'a thief' : b.secret === 'scout' ? 'someone’s scout' : b.secret === 'lazy' ? 'carrying little' : 'sick';
+  if (b.revealed) return b.secret === 'solid' || b.secret === 'gem' ? 'you trust them' : b.secret === 'thief' ? 'a thief' : b.secret === 'scout' ? 'someone\'s scout' : b.secret === 'lazy' ? 'carrying little' : 'sick';
   return day - b.since < 14 ? 'you do not know them yet' : 'still making up your mind';
 }
 
@@ -842,7 +842,7 @@ export function newcomersDay(s: GameState): string[] {
           moveOut(s, b.id, 'stole and left');
           leftNeighbor(s, b, 30);
           g.humanity = Math.max(0, g.humanity - 1);
-          const text = `In the night ${name}’s bed was empty. ${lost.length ? `So were the shelves: ${lost.join(', ')}.` : 'Nothing was missing but them.'}`;
+          const text = `In the night ${name}'s bed was empty. ${lost.length ? `So were the shelves: ${lost.join(', ')}.` : 'Nothing was missing but them.'}`;
           lines.push(text);
           if (!g.pending && !g.card) g.card = { title: `${name} is gone`, text, tone: 'bad', lines: ['You took them in on a handshake. That was the price of finding out.'] };
         }
@@ -854,7 +854,7 @@ export function newcomersDay(s: GameState): string[] {
           moveOut(s, b.id, 'left in the night');
           leftNeighbor(s, b, 30);
           sendCrew(s, name, r);
-          lines.push(`${name}’s bed was empty at dawn, and the pack gone. They had counted the posts and the guns and the hours of the watch. A crew will be coming.`);
+          lines.push(`${name}'s bed was empty at dawn, and the pack gone. They had counted the posts and the guns and the hours of the watch. A crew will be coming.`);
         }
       } else if (b.secret === 'lazy') {
         const k = topSkill(p), was = p.skills[k];

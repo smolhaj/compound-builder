@@ -196,7 +196,7 @@ export function outbreakBulletin(s: GameState, ctx: FxCtx): { text: string; tone
   if (ctx.r() > 0.5) return null;
   const p = prevAt(o, d), peakNext = o.waves.find(w => w.peak > d), past = o.waves.filter(w => w.peak < d).length;
   const pandemic = v.kind === 'pandemic', deaths = Math.round(p * 11000 * (v.serious * 20 + 0.4) / 7);
-  if (d < 7) return { text: pandemic ? 'the hospital in the county seat is on diversion; call before you come, and stay home if you can.' : 'a quarantine zone is set round three cities; the roads into the county are checked.', tone: 2 };
+  if (d < 7) return { text: pandemic ? 'the hospital in the county seat is on diversion; call before you come, and stay home if you can.' : 'a quarantine zone is set around three cities; the roads into the county are checked.', tone: 2 };
   if (p > v.ref * 0.5 * diffK(s)) return { text: `the state reports ${deaths} deaths this week. The county seat has asked for refrigerated trucks.`, tone: 3 };
   if (past >= 1 && peakNext && peakNext.peak - d < 30) return { text: `cases are climbing again. Hospital capacity: ${Math.max(1, Math.round(9 - 6 * (1 - (peakNext.peak - d) / 30)))}% of ICU beds free.`, tone: 2 };
   if (past >= 1 && p < v.ref * 0.1) return { text: pandemic ? 'officials cautiously say the wave has passed; they urge continued masks.' : 'the quarantine zone around the cities is holding. Stay put.', tone: 1 };

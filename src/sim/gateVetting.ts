@@ -1,6 +1,6 @@
 /**
  * Per-ring gate vetting (docs/DECISIONS.md, "Raid depth"). A household that holds two or more rings has two gates a stranger passes: the outer
- * one (the wall round the yards) and the inner one (the line round the house). The player chooses where the guards look them over:
+ * one (the wall round the yards) and the inner one (the line around the house). The player chooses where the guards look them over:
  *
  *  - none   as before: nobody is checked beyond the talk at the gate, and the secret shows within weeks (sim/newcomers.ts).
  *  - outer  checked at the outer gate; a bad one is turned back there, before they are inside anything.
