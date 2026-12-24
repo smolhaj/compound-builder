@@ -11,7 +11,7 @@ import { Furniture, M, foodSlot, piece, pipe, sickSlot, wallRun, type Add, type 
 import { Clutter } from './clutter';
 import { dressEvenings } from './goodsDress';
 import { dressCozy } from './cozyDress';
-import { ACTIVE, box, buildGabled, minusHoles, Parts, windowAt, type BuildOpts, type FurnishCtx, type WallOpening } from './shell';
+import { ACTIVE, box, buildGabled, minusHoles, addBeam, addSlab, breastHole, stairHole, Parts, windowAt, type BuildOpts, type FurnishCtx, type WallOpening } from './shell';
 import type { KitMaterialId } from './materials';
 import { ROOF_MAT, WALL_MAT } from './finishMaterials';
 
@@ -298,7 +298,10 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
 
   // ── main floor ──
   // the great room at the back: a stone hearth up to the loft, sofa and chairs around it, a rug, books
+  parts.partTop = o.f2 - 0.027;   // partitions stop under the loft slab
+  const nFp = parts.furniture.length;
   I({ x: -0.5, z: back + 0.06 }, a => Furniture.fireplace(a, 3.4));
+  const fpC = parts.furniture[nFp];
   I({ x: -0.5, z: -0.7 }, a => Furniture.rug(a, 3.2, 2.4), false);
   I({ x: -0.5, z: -0.52, rot: Math.PI }, a => Furniture.sofa(a, 'quilt_blue'));
   I({ x: -0.82, z: -0.78, rot: Math.PI / 2 + 0.4 }, a => Furniture.armchair(a, 'quilt_red'));
@@ -328,7 +331,9 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   I({ x: right - 0.04, z: -0.02, rot: -Math.PI / 2 }, a => Furniture.washstand(a));
   I({ x: 0.54, z: -0.05 }, a => (w.plumbed && w.septic ? Furniture.flushToilet(a) : Furniture.toilet(a)));
   // the stair up, along the master suite's front wall
+  const nSt = parts.furniture.length;
   I({ x: 0.08, z: -0.22 }, a => Furniture.stairs(a, 3.0, 3.6, 0.95));
+  const stC = parts.furniture[nSt];
   // lived in
   const tableY = c.y0 + 0.004 + 0.76 * M, counterY = c.y0 + 0.004 + 0.9 * M;
   for (const [z, x, r] of [[0.58, 0.22, 1.57], [0.82, 0.22, 1.57], [0.58, 0.38, -1.57], [0.82, 0.38, -1.57]] as const) c.C({ x, z, y: tableY, rot: r }, a => Clutter.plate(a), 0.7);
@@ -349,8 +354,9 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
 
   // ── the loft floor: boards over the back, the great room open below the glass gable, a gallery rail around the opening ──
   const open = 0.28;                                                      // the open edge (z) of the loft floor
-  parts.add('deck', box(right - left, 0.025, open - back, 0, o.f2 - 0.025, (open + back) / 2), 'loft');
-  for (const z of [-0.75, -0.1, 0.55]) parts.add('wood_dark', box(right - left, 0.04, 0.045, 0, o.f2 - 0.07, z), 'loft');
+  // the slab stops round the chimney breast (a hole), and the beams stop at the inner wall faces
+  addSlab(parts, { x0: left, x1: right, z0: back, z1: open }, o.f2, 0.025, [...breastHole(fpC), ...stairHole(stC)]);
+  for (const z of [-0.75, -0.1, 0.55]) addBeam(parts, left, right, z, o.f2 - 0.07);
   const gal: Array<readonly [number, number]> = [[left, open], [0.1, open]];
   void gal;
   U({ x: 0, z: open - 0.02 }, a => Furniture.rail(a, ((right - left) - 0.5) / M));
@@ -426,6 +432,7 @@ interface TwoStorey { y0: number; f2: number; open: number | null; hearth: numbe
 /** Rooms of a 9 × 12 m two-storey house: great room with a hearth, kitchen and dining, a bedroom and bath at the back; two bedrooms, a bath and a landing above. */
 function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   const { I, left, right, front, back, parts } = c;
+  let fpC: Collider | undefined;
   const w = parts.opts;
   const f2y = o.f2 + 0.004;
   const U = (p: { x: number; z: number; rot?: number }, fn: (a: Add) => void) => { piece(parts.sink, 'loft', { ...p, y: f2y }, fn, false); };
@@ -440,7 +447,7 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   c.partition(0.52, back, 0.52, -0.45, [door(0.2)], 'plaster', 0.44);
   c.partition(0.52, -0.45, right, -0.45, [], 'plaster', 0.44);
   // dining room (back left): the hearth, a table and chairs
-  I({ x: -0.3, z: back + 0.06 }, a => Furniture.fireplace(a, o.hearth));
+  { const n0 = parts.furniture.length; I({ x: -0.3, z: back + 0.06 }, a => Furniture.fireplace(a, o.hearth)); fpC = parts.furniture[n0]; }
   I({ x: -0.55, z: -0.5 }, a => Furniture.diningTable(a));
   dressEvenings(c, { x: -0.55, z: -0.5, rot: 0 });
   I({ x: left + 0.03, z: -0.3, rot: Math.PI / 2 }, a => Furniture.shelfUnit(a, 1.2, 1.8, 'jars'));
@@ -485,7 +492,7 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   });
   } else {
   // great room at the back, around the hearth
-  I({ x: -0.3, z: back + 0.06 }, a => Furniture.fireplace(a, o.hearth));
+  { const n0 = parts.furniture.length; I({ x: -0.3, z: back + 0.06 }, a => Furniture.fireplace(a, o.hearth)); fpC = parts.furniture[n0]; }
   I({ x: -0.3, z: -0.55 }, a => Furniture.rug(a, 2.8, 2.0), false);
   I({ x: -0.3, z: -0.42, rot: Math.PI }, a => Furniture.sofa(a, 'quilt_blue'));
   I({ x: -0.6, z: -0.66, rot: Math.PI / 2 + 0.4 }, a => Furniture.armchair(a, 'quilt_red'));
@@ -540,9 +547,10 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   }
   // the upper floor: boards over the plan, a hole for the stair, a landing between the rooms
   const top = o.open ?? front;
-  const floor = minusHoles({ x0: left, x1: right, z0: back, z1: top }, [{ x0: -0.02, x1: 0.18, z0: -0.56, z1: 0.14 }]);
+  const floor = minusHoles({ x0: left, x1: right, z0: back, z1: top }, [{ x0: -0.02, x1: 0.18, z0: -0.56, z1: 0.14 }, ...breastHole(fpC)]);
   for (const r of floor) parts.add('deck', box(r.x1 - r.x0, 0.025, r.z1 - r.z0, (r.x0 + r.x1) / 2, o.f2 - 0.025, (r.z0 + r.z1) / 2), 'loft');
-  for (const z of [-0.6, 0.0, 0.5]) if (z < top) parts.add('wood_dark', box(right - left, 0.04, 0.045, 0, o.f2 - 0.07, z), 'loft');
+  // loft beams: stop at the inner wall faces and at every partition that runs up to the slab
+  for (const z of [-0.6, 0.0, 0.5]) if (z < top) addBeam(parts, left, right, z, o.f2 - 0.07);
   if (o.open !== null) U({ x: 0, z: o.open - 0.02 }, a => Furniture.rail(a, (right - left - 0.4) / M));
   U({ x: 0.42, z: -0.2, rot: 0 }, a => Furniture.rail(a, 0.25 / M));
   const par = (ax: number, az: number, bx: number, bz: number, ops: Array<{ at: number; w: number; sill: number; h: number }> = []) => parts.collide(...wallRun(parts.sink, 'loft', 'pine_panel', { ax, az, bx, bz, y0: o.f2, h: 0.42, t: 0.02, openings: ops }));
