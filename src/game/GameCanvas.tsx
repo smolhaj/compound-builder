@@ -769,8 +769,8 @@ export function GameCanvas() {
       world.updateWildlife(dt, game, speedK);
       world.updateLivestock(dt, game, hourOf(game.clock.t), speedK);
       world.updateFleet(dt, game, speedK);
-      world.endContact();
       world.updateDeliveries(dt, game, speedK);
+      world.endContact();   // (after the truck has moved: its ground shade trailed it by a frame, a truck length at a low frame rate)
       world.updateRoadLife(dt, game, speedK);
       const speed = game.clock.speed;
       const { timeOfDay: t, dayOfYear, totalDays, seasonMode, weatherMode: weatherPick } = useWorldStore.getState();
