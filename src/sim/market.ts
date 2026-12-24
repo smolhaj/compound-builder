@@ -268,7 +268,7 @@ export function haggle(s: GameState, stallId: string, i: number, qty: number, gi
 
 const clampRep = (x: number) => Math.max(-100, Math.min(100, x));
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
-/** Word gets round the neighbors too. */
+/** Word gets around the neighbors too. */
 function spread(s: GameState, d: number): void {
   for (const n of s.neighbors) if (n.status === 'home') n.disposition = Math.max(-100, Math.min(100, n.disposition + d));
 }
@@ -312,7 +312,7 @@ export function roadHome(s: GameState, r: () => number): string[] {
   // the drive (sim/gateSecurity.ts): a vehicle coming home is at its most exposed with the gate open. Its own roll: nothing else moves.
   if (t.vehicle) {
     const roll = arrivalRoll(s, { carried: t.carried, armed: !!t.armed }, 1);
-    if (roll === 'foiled') out.push(`A second car turned in behind ${p.first}'s at the drive. ${hasSallyGate(s) ? 'The outer gate had already shut before the inner one opened' : intercomLive(s) ? 'The camera showed it in time, and the gate stayed shut' : 'The guard held the gate until it had gone'}: they turned round at the road.`);
+    if (roll === 'foiled') out.push(`A second car turned in behind ${p.first}'s at the drive. ${hasSallyGate(s) ? 'The outer gate had already shut before the inner one opened' : intercomLive(s) ? 'The camera showed it in time, and the gate stayed shut' : 'The guard held the gate until it had gone'}: they turned around at the road.`);
     if (roll === 'ambush') {
       const lost = t.bought ?? [];
       for (const l of lost) mmove(s, l.good as MarketGood, -Math.min(l.qty, mhave(s, l.good as MarketGood)));
@@ -349,7 +349,7 @@ export function marketDay(s: GameState): string[] {
     m.rep = clampRep(m.rep - 20);
     if (!m.banned.includes(e.vendor)) m.banned.push(e.vendor);
     spread(s, -5);
-    out.push(`Word got round: ${e.vendor} says the family cheated them at the market. People are talking.`);
+    out.push(`Word got around: ${e.vendor} says the family cheated them at the market. People are talking.`);
   }
   m.exposed = m.exposed.filter(x => x.day > day);
   if (!marketOpen(s)) return out;

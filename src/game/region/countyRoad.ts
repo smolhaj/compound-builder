@@ -9,7 +9,7 @@
  *  - Mountain West: long easy curves along the range front;
  *  - Pacific Northwest, New England, Ozarks, Hill Country, Rust Belt: winding
  *    to the degree the land is (0.5-0.9 of the hollow road);
- *  - Desert: nearly straight caliche with a gentle bend round the arroyo head;
+ *  - Desert: nearly straight caliche with a gentle bend around the arroyo head;
  *  - North Woods / Upper Midwest: gravel with gentle curves.
  * Pure (tested). The sim never reads this; the world, the delivery truck and the
  * fences do. `x(z)` is the road's centre line.

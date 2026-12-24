@@ -345,7 +345,7 @@ describe('Fortify my ring: the core compound is the default', () => {
     expect(full.wall.lineM).toBeGreaterThan(core.wall.lineM);
   });
 
-  it('puts the ring, the garage and every tower inside a square of the core size round the family', () => {
+  it('puts the ring, the garage and every tower inside a square of the core size around the family', () => {
     const g = game();
     const geoC = centered(g), c = coreRect(g, geoC);
     expect(c.x1 - c.x0).toBe(CORE_SIDE);
@@ -476,7 +476,7 @@ describe('Fortify my ring goes round what is already built', () => {
     }
   });
 
-  it('the inner rings go round a building in their way too, and no tower stands on a big building', () => {
+  it('the inner rings go around a building in their way too, and no tower stands on a big building', () => {
     const g = game(), core = coreRect(g, geo(g)), cx = (core.x0 + core.x1) / 2, cz = (core.z0 + core.z1) / 2;
     const house = planStructure(g, 'farmhouse', cx + 3, cz - 2, 0), shop = planStructure(g, 'workshop', cx - 4, cz + 3, 0);
     layFortress(g, planFortress(g, geo(g), { scope: 'core', shape: 'irregular', passage: false, rings: 3, towers: 5 }));

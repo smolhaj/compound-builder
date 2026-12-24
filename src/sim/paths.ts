@@ -98,7 +98,7 @@ export function roleOf(kind: string): Role {
 /** Roles that people walk to every day (a path is worth laying; the rest wear a track and no more). */
 export const MAIN_ROLES: readonly Role[] = ['home', 'guest', 'work', 'barn', 'gate'];
 
-/** A stop on the place: where people go (its door, or the circle round the camp). */
+/** A stop on the place: where people go (its door, or the circle around the camp). */
 export interface PathNode {
   id: string;
   kind: string;

@@ -65,7 +65,7 @@ export function QuartersPanel() {
         {line && <Hint tone="warn" more="Sharing a room or a roof with another household, or more people than beds, costs a little morale and sleep (capped). Give each household its own building to end it.">{line}</Hint>}
         {homes.length > 0 && <div style={{ marginTop: 4 }}>{roleSel('sickbay')}{roleSel('guards')}</div>}
         {homes.length > 0 && <BedroomsList label={label} homeIds={homes.map(h => h.id)} />}
-        {homes.length === 0 && <Note>No finished home yet.</Note>}
+        {homes.length === 0 && <Note>No finished home yet. Once a house, cabin or rig stands, each household is given a bed here.</Note>}
       </div>
     </Group>
   );

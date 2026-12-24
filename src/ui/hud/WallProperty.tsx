@@ -27,7 +27,7 @@ export function WallProperty() {
   const [kind, setKind] = useState<PerimeterKind>('chain_link');
   const [laid, setLaid] = useState(false);
   const [look, setLook] = useState<ContainerLook>('black');
-  /** 'line' walls the property line; any other value walls a compound of that shape round the family's buildings. */
+  /** 'line' walls the property line; any other value walls a compound of that shape around the family's buildings. */
   const [around, setAround] = useState<'line' | RingShape>('line');
   // the planner opens below the fold in a long panel: bring it into view the moment it opens
   useEffect(() => {

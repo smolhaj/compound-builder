@@ -392,7 +392,7 @@ export function SetupScreen() {
         {/* footer: the choice so far and the way on */}
         <div style={{ padding: '12px 24px', borderTop: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, color: C.dim, fontSize: 12.5, minWidth: 200 }}>
-            {R.name} · {LIFESTYLE[life].name}{lot ? ` · ${picked ? '' : 'default place: '}${pluralize(lot.acres, 'acre')} for ${usd(lot.price)} · ` : ''}{lot && <span data-testid="setup-cash-left" data-tone={cashTone} style={{ color: TONE_C[cashTone], fontWeight: cashTone === 'ok' ? 400 : 700 }}>{cashTone === 'ok' ? '' : '\u25B2 '}{usd(cashLeft)} left{lot ? ` after ${usd(closingCost(lot.price))} closing costs` : ''}</span>}
+            {R.name} · {LIFESTYLE[life].name}{lot ? ` · ${picked ? '' : 'default place: '}${pluralize(lot.acres, 'acre')} for ${usd(lot.price)} · ` : ''}{lot && <span data-testid="setup-cash-left" data-tone={cashTone} style={{ color: TONE_C[cashTone], fontWeight: cashTone === 'ok' ? 400 : 700 }}>{cashTone === 'ok' ? '' : '\u25B2 '}{usd(cashLeft)} left{lot ? ` after ${usd(closingCost(lot.price))} closing costs` : ''}</span>}{lot && step < 2 && diff === 'standard' && <span style={{ color: C.dim }}> (Standard: step 3 can change it)</span>}
           </div>
           {g.setupCanClose && <button style={chip(false)} onClick={() => g.openSetup(false)}>Back to my game</button>}
           {step > 0 && <button style={chip(false)} onClick={() => setStep(step - 1)}>Back</button>}

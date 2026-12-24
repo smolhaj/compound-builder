@@ -67,7 +67,7 @@ export interface PlantPart {
   steel?: boolean;
   /** Texture instead of geometry: the box's faces (`x`, `y`, `z` for the big pair, or `px`...`nz`) show a cell of the plant's decal atlas (game/fx/plantDecals.ts): louvers, fins, warning and data plates, a lit lamp panel. */
   decal?: { cell: string; face: string; flip?: boolean };
-  /** A soft dark frame round a footprint (contact shadow, stain): the box's top only, its vertex colors fading from `color` at the rim to this color at the inner edge. */
+  /** A soft dark frame around a footprint (contact shadow, stain): the box's top only, its vertex colors fading from `color` at the rim to this color at the inner edge. */
   soft?: number;
   /** Drawn self-lit (a ceiling that no light reaches): the work sheet with a glow of its own. */
   selfLit?: boolean;
@@ -472,7 +472,7 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
       for (const sd of [-1, 1]) B(Fy, dx + sd * (tw * 0.65), v - td * 0.2, 0.025, 0.62 * kk, 0.025, C.steel, y + 0.03, u);   // gantry posts
       B(Fy, dx, v - td * 0.2, tw * 1.35, 0.025, 0.03, C.steel, y + 0.03 + 0.6 * kk, u);                             // crossbeam
       for (const k of [-1, 0, 1]) Cy(Fy, dx + k * tw * 0.3, v - td * 0.2, 0.01 * kk, 0.12 * kk, C.porc, y + 0.03 + 0.48 * kk, u);   // insulator strings
-      // the fence line round the pad
+      // the fence line around the pad
       const fw = tw + 0.4, fd = td + 0.4;
       for (const sd of [-1, 1]) { B(Fy, dx + sd * fw / 2, v, 0.012, 0.012, fd, C.pipe, y + 0.2 * kk, u); B(Fy, dx + sd * fw / 2, v, 0.012, 0.012, fd, C.pipe, y + 0.34 * kk, u); B(Fy, dx, v + sd * fd / 2, fw, 0.012, 0.012, C.pipe, y + 0.2 * kk, u); B(Fy, dx, v + sd * fd / 2, fw, 0.012, 0.012, C.pipe, y + 0.34 * kk, u); }
       for (const [px, pz] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]]) Cy(Fy, dx + px * fw / 2, v + pz * fd / 2, 0.01, 0.4 * kk, C.steel, y, u);

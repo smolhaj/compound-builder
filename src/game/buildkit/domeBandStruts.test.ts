@@ -1,6 +1,6 @@
 /**
  * The arcology's lattice stops at the top of its armored skirt band. A strut 0.03 wide that ran on down inside the opaque band poked through its face (the footing sits 0.02 inside
- * the band), a ring of dark spikes round the foot of the shell on Medium and High. The census below reads the frame mesh the world draws.
+ * the band), a ring of dark spikes around the foot of the shell on Medium and High. The census below reads the frame mesh the world draws.
  */
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';

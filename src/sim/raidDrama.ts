@@ -7,7 +7,7 @@
  *   the fall   the first named defender who really dies (not a Cozy "badly wounded", not one taken): the camera finds the shooter
  *              and the shot, the playback slows, the hit lands and the figure staggers and goes down; the two nearest defenders drop
  *              to a knee and one runs to them.
- *   the wake   after the fight: the family comes out of the house and gathers round the fallen, kneeling; the one closest to them
+ *   the wake   after the fight: the family comes out of the house and gathers around the fallen, kneeling; the one closest to them
  *              (partner, parent, child) says what they would say; the injured are bandaged where they sit; two carry the fallen to the
  *              house; and, only if the sim left a raider alive on the drive, two armed defenders walk up to him.
  * Lines come from the same `LineDirector` as the fight, so nobody repeats a line.
@@ -193,7 +193,7 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
       events.push({ t: r2(ta + 4.8), kind: 'aid', unit: tended[1], by: helper.id, what: 'pressure' });
     }
     T = Math.max(T, ta + 5);
-    // the worse hurt is helped inside, an arm round the shoulders (at a walk)
+    // the worse hurt is helped inside, an arm around the shoulders (at a walk)
     const sev = Math.max(0, ...b.events.filter(e => e.kind === 'wound' && e.unit === inj).map(e => (e as { sev: number }).sev));
     const door = { x: r2(inp.house.x), z: r2(inp.house.z) };
     if (sev >= 45) {

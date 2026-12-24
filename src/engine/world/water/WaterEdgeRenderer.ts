@@ -500,7 +500,7 @@ export class WaterEdgeRenderer {
       willows.push({ x, y: ground(x, z) - 0.02, z, s: h * (1.05 + 0.15 * r()), sy: h, rot: r() * Math.PI * 2, color: WILLOW_TINT[season] ?? WILLOW_TINT.summer });
       site.reserveTree?.(x, z, 1.3);
     }
-    // Mid-stream boulders from the flow field (white water already foams round them)
+    // Mid-stream boulders from the flow field (white water already foams around them)
     for (const rk of o.rocks) {
       if (!free(rk.x, rk.z, rk.r * 0.6)) continue;
       const g = 0.38 + 0.2 * r();

@@ -309,9 +309,9 @@ export function DefenseTab() {
     <Page id="houses">
     <HouseHardening />
     <Group id="def-houses" title="The houses" extra={exposed.length ? `${exposed.length} exposed` : undefined} defaultOpen={false}>
-      {d.homes.length === 0 && <Note>No house finished yet.</Note>}
+      {d.homes.length === 0 && <Note>No house is finished yet. Once one stands it is listed here, with whether the line and the walls cover it.</Note>}
       {d.homes.map(h => <CheckRow key={h.id} c={{ id: h.id, label: h.name, ok: h.covered, tone: h.covered ? 'good' : 'bad', detail: h.how }} />)}
-      {exposed.length > 0 && <Note tone="bad">{exposed.length} home{exposed.length > 1 ? 's are' : ' is'} exposed: close the property line (and bar the creek) or wall a ring round {exposed.length > 1 ? 'them' : 'it'}.</Note>}
+      {exposed.length > 0 && <Note tone="bad">{exposed.length} home{exposed.length > 1 ? 's are' : ' is'} exposed: close the property line (and bar the creek) or wall a ring around {exposed.length > 1 ? 'them' : 'it'}.</Note>}
     </Group>
     </Page>
     <Page id="ground">

@@ -57,7 +57,7 @@ export interface SiteItem { id: string; kind: string; rect: Rect }
 export interface SiteReport {
   /** The first sample of the footprint that lies off the family's land, or null. */
   off: [number, number] | null;
-  /** For each of `ring` evenly spaced points round the footprint (from +z toward +x): is it on the family's land? */
+  /** For each of `ring` evenly spaced points around the footprint (from +z toward +x): is it on the family's land? */
   ringOwned: boolean[];
   /** Buildings the wall would cut through, and the ones wholly under the shell. */
   straddles: string[];
@@ -66,7 +66,7 @@ export interface SiteReport {
   cleared: Array<[number, number]>;
 }
 
-/** The footprint circle against the land, the buildings and the trees. `owned` is the parcel test; `treePad` is the clearing margin round the footprint (world units). Exact for rectangles, sampled for the land. */
+/** The footprint circle against the land, the buildings and the trees. `owned` is the parcel test; `treePad` is the clearing margin around the footprint (world units). Exact for rectangles, sampled for the land. */
 export function domeSiteReport(c: Circle, owned: (x: number, z: number) => boolean, items: readonly SiteItem[], trees: ReadonlyArray<readonly [number, number]>, treePad = 0.6, ring = 72): SiteReport {
   const ringOwned = Array.from({ length: ring }, (_, i) => { const a = i * 2 * Math.PI / ring; return owned(c.x + Math.sin(a) * c.r, c.z + Math.cos(a) * c.r); });
   const straddles: string[] = [], inside: string[] = [];

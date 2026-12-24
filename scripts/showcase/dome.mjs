@@ -184,6 +184,22 @@ try {
   // links
   const walk = links.find(l => l.kind === 'walkway'), tun = links.find(l => l.kind === 'tunnel');
   if (walk && want('11')) { const m = [(walk.a[0] + walk.b[0]) / 2, (walk.a[1] + walk.b[1]) / 2]; await pose([m[0] + 0.5, 6.5, m[1] + 9], [m[0], 0.4, m[1]], 52); await shot('11-walkway-aerial'); await person(m[0] - 1.2, m[1] + 1.6); await pose([m[0] - 3.2, 0.34, m[1] + 3.2], [m[0], 0.3, m[1]], 62); await shot('12-walkway-eye-person'); }
+  // 11e: each end of each link up close (the corridor must meet the shell's airlock): aerial and eye level, day and night, with a person for scale
+  if (want('11e')) {
+    const L = await page.evaluate(async () => { const m = await import('/src/sim/dome/links.ts'), g = window.__cb.game.getState().game; return m.linksOf(g).map(l => ({ kind: l.kind, ends: l.ends.map(e => ({ x: e.x, z: e.z, angle: e.angle ?? null, type: e.type })), pts: l.pts ?? null })); });
+    lap('link ends ' + JSON.stringify(L));
+    let n = 0;
+    for (const l of L) for (const [i, e] of l.ends.entries()) {
+      if (e.type !== 'dome') continue; const a = e.angle, u = dir(a), nn = [u[1], -u[0]], tag = `${l.kind}-${i}`;
+      await person(e.x + u[0] * 1.4 + nn[0] * 0.3, e.z + u[1] * 1.4 + nn[1] * 0.3);
+      for (const [t, setT] of [['day', day], ['night', night]]) {
+        await setT();
+        await pose([e.x + u[0] * 2.2 + nn[0] * 2.6, 3.2, e.z + u[1] * 2.2 + nn[1] * 2.6], [e.x, 0.1, e.z], 55); await shot(`11e-${tag}-aerial-${t}`);
+        await pose([e.x + u[0] * 3.2 + nn[0] * 1.4, 0.32, e.z + u[1] * 3.2 + nn[1] * 1.4], [e.x, 0.25, e.z], 62); await shot(`11e-${tag}-eye-${t}`);
+      }
+      await day(); n++;
+    }
+  }
   if (tun && want('13')) { const m = [(tun.a[0] + tun.b[0]) / 2, (tun.a[1] + tun.b[1]) / 2]; await pose([m[0] + 0.5, 6.5, m[1] + 9], [m[0], 0, m[1]], 52); await shot('13-tunnel-run-aerial'); }
   if (want('14')) { // inside a link airlock: the end of a link with the most clear floor in front of it (a camera inside a house wall is a defect, not a shot)
     const cands = dm.airlocks.filter(a => a.role === 'link');

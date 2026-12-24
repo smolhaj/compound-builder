@@ -263,7 +263,7 @@ import { exposureParts } from './opsec';
 import { highBonus, highGroundAt, setGroundProbe, stampHighGround, HIGH_FULL } from './towers';
 describe('high ground', () => {
   const hill = (cx: number, cz: number, h: number) => (x: number, z: number) => h * Math.max(0, 1 - Math.hypot(x - cx, z - cz) / 9);
-  it('is how far the site stands above the land round it, never negative, and flat ground gives none', () => {
+  it('is how far the site stands above the land around it, never negative, and flat ground gives none', () => {
     setGroundProbe(() => 3);
     expect(highGroundAt(10, 10)).toBe(0);
     setGroundProbe(hill(10, 10, 0.8));

@@ -20,7 +20,7 @@ export const YARD_SITE = {
   gap: 0.3,
   /** The nearest the fence may come to the road's edge. */
   edge: 0.18,
-  /** The nearest the yard's graded pad (the box round it, `pad` margin included) and its skirt may come to the road's edge: the road is not re-graded under its own bed. */
+  /** The nearest the yard's graded pad (the box around it, `pad` margin included) and its skirt may come to the road's edge: the road is not re-graded under its own bed. */
   skirt: 0.2, pad: 0.05, padClear: 0.25,
   /** A cursor within this many units of the drive snaps the yard beside it. */
   snapR: 4,
@@ -41,7 +41,7 @@ export interface YardSite {
 }
 
 /**
- * Half size of the square pad graded under a yard at a fractional turn: the box round the turned yard (a pad is an axis-aligned rectangle; anything smaller leaves
+ * Half size of the square pad graded under a yard at a fractional turn: the box around the turned yard (a pad is an axis-aligned rectangle; anything smaller leaves
  * the corners of the turned lot on the hill, buried). A whole turn is the yard's own half size.
  */
 export function yardPadHalf(rot: number, half: number): number {
@@ -71,7 +71,7 @@ export function yardBesideDrive(drive: readonly Pt[] | undefined, at: Pt, half: 
   for (let i = 0; i < 8; i++) {
     const cs = yardCorners(x, z, rot, half), pts: Pt[] = [...cs, ...cs.map((p, k) => [(p[0] + cs[(k + 1) % 4][0]) / 2, (p[1] + cs[(k + 1) % 4][1]) / 2] as Pt)];
     const m = Math.min(...pts.map(p => distToPolyline(drive, p)));
-    // the pad is the box round the (turned) yard, not the yard: on a diagonal drive its corners reach toward the road
+    // the pad is the box around the (turned) yard, not the yard: on a diagonal drive its corners reach toward the road
     const hp = yardPadHalf(rot, half) + YARD_SITE.pad, bx0 = x - hp, bx1 = x + hp, bz0 = z - hp, bz1 = z + hp;
     const bp: Pt[] = []; for (let k = 0; k <= 6; k++) { const u = k / 6; bp.push([bx0 + (bx1 - bx0) * u, bz0], [bx0 + (bx1 - bx0) * u, bz1], [bx0, bz0 + (bz1 - bz0) * u], [bx1, bz0 + (bz1 - bz0) * u]); }
     const mp = Math.min(...bp.map(p => distToPolyline(drive, p)));
@@ -104,13 +104,13 @@ export function spurProfileOk(pad: number, roadY: number, heights: ReadonlyArray
   return true;
 }
 
-/** The gravel spur as the yard builder lays it (vehicleYardGen): half width at the gate, half width where it meets the road (it flares 20 %), and how far the draped height reaches round a point. */
+/** The gravel spur as the yard builder lays it (vehicleYardGen): half width at the gate, half width where it meets the road (it flares 20 %), and how far the draped height reaches around a point. */
 export const SPUR = { halfStart: 0.4, halfEnd: 0.48, drapeReach: 0.4 };
 
 export const NO_LEVEL_SITE = 'No level site beside the drive here: the ground between the yard and the road is a bank or a ledge, or the road ends. Try another stretch of the drive.';
 
 /**
- * The height the spur is laid at over a world point: the highest ground within a terrain cell round it (what vehicleYardGen drapes the gravel on).
+ * The height the spur is laid at over a world point: the highest ground within a terrain cell around it (what vehicleYardGen drapes the gravel on).
  */
 export function spurDraped(ground: (x: number, z: number) => number, x: number, z: number): number {
   const r = SPUR.drapeReach;
@@ -134,7 +134,7 @@ export function spurMeetsRoad(drive: readonly Pt[] | undefined, x: number, z: nu
 
 /**
  * Does the gravel spur from a yard's gate really reach the road's edge as one plain slope? A spur that stops at a ledge (a cut shoulder, a bench edge, past the end
- * of the road) is never a site. Checked on the surface the gravel is laid on (`ground` is the world's height; the draped height round each point is taken as the builder
+ * of the road) is never a site. Checked on the surface the gravel is laid on (`ground` is the world's height; the draped height around each point is taken as the builder
  * does): (1) the whole width of the spur's far end lies on the roadway (the drive exists there, it is not beyond its end), (2) that end is level with the road (within
  * `endTol`), (3) every row between is within a tolerance of the straight line from the pad's level to the road's. Returns null when it is good, else the reason.
  */

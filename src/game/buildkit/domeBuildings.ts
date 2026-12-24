@@ -5,7 +5,7 @@
  * (`opts.ground`), and takes no pad: what the family builds under it keeps its own.
  *
  *  Earthen   20 ft: plastered earthbag courses, a sod crown, one low arched door.
- *  Geodesic  60 ft: a triangulated aluminum frame with twin-wall polycarbonate panes, a berm round its foot, two airlocks.
+ *  Geodesic  60 ft: a triangulated aluminum frame with twin-wall polycarbonate panes, a berm around its foot, two airlocks.
  *  Glass     150 ft: a steel gridshell (meridians and parallels) glazed in laminated glass, a ring beam, an oculus, three airlocks.
  *  Arcology  360 ft: a dark space frame holding clear armored panels, an armored skirt band with a light line, six airlock towers, a crown spire.
  */
@@ -34,7 +34,7 @@ import { airlockSigns } from '../fx/AirlockProps';
 import { buildLeaves, type LeafSpec } from '../fx/gateRig';
 import { SHELL_INSET, SURROUND_PAD, axisOf, chamberColliders, chamberRho, vestibuleOf, type Vestibule } from '../../sim/dome/vestibule';
 
-/** World units of berm banked round a dome's shell inside its footprint (the footprint is shell plus berm). */
+/** World units of berm banked around a dome's shell inside its footprint (the footprint is shell plus berm). */
 const bermU = (t: DomeTier): number => TIER[t].bermFt / (CELL_FT / CELL);
 
 type Pt3 = [number, number, number];
@@ -70,7 +70,7 @@ function ringWall(r0: number, r1: number, top: number, lo: (a: number) => number
   return g;
 }
 
-/** A turfed berm round the foot of a dome: a sloped ring from the stem wall out to the natural ground, draped on it. */
+/** A turfed berm around the foot of a dome: a sloped ring from the stem wall out to the natural ground, draped on it. */
 function berm(R: number, reach: number, rise: number, ground: (x: number, z: number) => number, base: number, n: number): THREE.BufferGeometry {
   const pos: number[] = [], rings = 4;
   const rr = (k: number): number => R + 0.02 + reach * k / rings;
@@ -99,7 +99,7 @@ function embankment(R: number, ground: (x: number, z: number) => number, top: nu
   // (the stem wall is itself `top` tall over level ground: an embankment is only for ground that falls away more than a stem's height below the base)
   for (let i = 0; i < n && !any; i++) { const a = i * TAU / n; if (ground(R * Math.sin(a), R * Math.cos(a)) < -0.12) any = true; }
   if (!any) return null;
-  // the reach is smoothed round the ring so the slope does not crease between neighbours
+  // the reach is smoothed around the ring so the slope does not crease between neighbours
   const raw = Array.from({ length: n }, (_, i) => Math.min(MAXR, drop(i * TAU / n) * 2.4));
   const reach = raw.map((_, i) => { let m = 0, c = 0; for (let k = -3; k <= 3; k++) { m += raw[(i + k + n) % n]; c++; } return m / c; });
   const P = (k: number, i: number): Pt3 => {
@@ -162,7 +162,7 @@ const strut = (a: Pt3, b: Pt3, r: number, seg: number): THREE.BufferGeometry => 
 
 /**
  * Where each airlock's doorway is cut in the shell. A shell is a lattice of panels, so a door cannot be cut along its own edge: every panel whose center falls in
- * the doorway window is left out and the hole's bounds grow to take in what was removed, then the airlock's surround plate (below) closes the gap round the
+ * the doorway window is left out and the hole's bounds grow to take in what was removed, then the airlock's surround plate (below) closes the gap around the
  * door. The struts along the removed edges go too. One `Doorways` per dome.
  */
 class Doorways {
@@ -245,7 +245,7 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
   const nz = 2;
   for (const s of [-1, 1]) { X('panel_light', 0.016, 0.012, len, s * v.cw * 0.28, y0 + v.h - 0.014, mid); for (let k = 0; k < nz; k++) X('panel_dark', 0.012, 0.014, 0.012, s * v.cw * 0.28, y0 + v.h - 0.026, inner + (k + 0.5) * len / nz); }
   for (const k of [-0.22, 0.22]) p.add('lamp', place(box(v.cw * 0.5, 0.008, 0.03, 0, y0 + v.h - 0.02, mid + len * k)), 'walls');      // (the lamp strips ride the walls' lamp mesh: one mesh fewer)
-  // ── the surround: steel plates in the shell's plane round the outer door, as wide as the hole the doorway took out of the lattice; a heavy bulkhead frame where it meets the skin ──
+  // ── the surround: steel plates in the shell's plane around the outer door, as wide as the hole the doorway took out of the lattice; a heavy bulkhead frame where it meets the skin ──
   p.layer = 'walls';
   const lam0 = hole.shareLo ? -v.w / 2 : Math.min(hole.lam0, -(v.cw / 2 + v.t + SURROUND_PAD)), lam1 = hole.shareHi ? v.w / 2 : Math.max(hole.lam1, v.cw / 2 + v.t + SURROUND_PAD), top = Math.max(hole.y1, y0 + v.h) + 0.02;
   const n = Math.max(2, Math.ceil((lam1 - lam0) / 0.11)), skin = tier === 'geodesic' ? 'panel_light' : 'panel_steel', glaze = tier === 'geodesic' ? 'dome_polycarb' : tier === 'glass' ? 'dome_glass' : 'arcology', capY = y0 + v.h + 0.02;
@@ -262,7 +262,7 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
   // ── the doors ──
   p.layer = 'openings';
   const ds = Math.max(0.01, 0.02 * big), yb = Math.min(y0, foot + 0.03), dhb = v.dh + (y0 - yb);   // (the doors stand on the chamber floor, not on the stem wall's sill)
-  /** The door frame: a recessed steel frame round the opening with a black gasket just inside it and bolt heads on its face. */
+  /** The door frame: a recessed steel frame around the opening with a black gasket just inside it and bolt heads on its face. */
   const frame = (rho: number, face: 1 | -1): void => {
     const z = rho + face * (v.t / 2 + 0.004);
     X('panel_dark', 0.026, dhb + 0.02, 0.02, -(v.dw / 2 + 0.013), yb, z); X('panel_dark', 0.026, dhb + 0.02, 0.02, v.dw / 2 + 0.013, yb, z); X('panel_dark', v.dw + 0.052, 0.026, 0.02, 0, yb + dhb - 0.006, z);
@@ -479,7 +479,7 @@ function triShell(def: KitPieceDef, tier: 'geodesic' | 'arcology', seed: number,
   p.add('concrete', ringWall(R - 0.05, R + 0.04, y0, a => Math.min(y0 - 0.03, rim(a) - 0.08), nWall, inWin));
   if (tier === 'geodesic') p.add('earth', berm(R, bermU(tier) - 0.04, 0.12, g, y0 - 0.005, nWall));
   else { const emb = embankment(R + 0.04, g, y0 - 0.005, nWall); if (emb) p.add('earth', emb); }
-  if (tier === 'arcology') {      // the anchor flange: a bolted steel ring round the foot, so a sealed air-filled shell reads as anchored to its footing, not floating (a look only; no flood rule)
+  if (tier === 'arcology') {      // the anchor flange: a bolted steel ring around the foot, so a sealed air-filled shell reads as anchored to its footing, not floating (a look only; no flood rule)
     p.add('concrete', ringWall(R + 0.045, R + 0.19, y0 - 0.02, a => Math.min(y0 - 0.06, rim(a) - 0.1), nWall, inWin));
     for (let k = 0; k < 48; k++) { const a = (k + 0.5) / 48 * TAU, [bx, , bz] = at(R + 0.12, a, 0); p.add('concrete', box(0.035, 0.03, 0.035, bx, y0 - 0.02, bz)); }
   }
@@ -488,7 +488,7 @@ function triShell(def: KitPieceDef, tier: 'geodesic' | 'arcology', seed: number,
   const phi = (k: number, j: number) => j * TAU / rings[k].length;
   const V = (k: number, j: number): Pt3 => dir(R - 0.02, th(k), phi(k, j), y0);
   const centre: Pt3 = [0, y0, 0];
-  // the armored skirt of the arcology: an opaque band round the foot, with a light line along its top
+  // the armored skirt of the arcology: an opaque band around the foot, with a light line along its top
   const band = tier === 'arcology' ? 0.8 : 0;
   p.layer = 'frame';
   const seen = new Set<string>(), seg = tier === 'arcology' ? 3 : 5;
@@ -507,7 +507,7 @@ function triShell(def: KitPieceDef, tier: 'geodesic' | 'arcology', seed: number,
       for (let q = 0; q <= 6; q++) { const t = q / 6, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t; let d = Math.atan2(x, z) - portalA; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < hwA * 1.2 && y < winTop + 0.04) return; }
     }
     // the lattice stops at the top of the armored band: its lowest struts used to run on down inside the opaque skin, and a strut 0.03 wide at a footing 0.02 inside the band's face pokes
-    // through it, a row of dark spikes round the foot that taper out where the strut leans in (a lower strut ends flat on the band's gasket ring instead)
+    // through it, a row of dark spikes around the foot that taper out where the strut leans in (a lower strut ends flat on the band's gasket ring instead)
     let a = V(...A), b = V(...B);
     if (band) {
       const top = y0 + band;

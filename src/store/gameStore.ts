@@ -367,7 +367,7 @@ export interface GameStore {
   trip: (pid: string, team: string[]) => string | null;
   askRansom: (pid: string) => string | null;
   giveUp: (pid: string) => string | null;
-  /** Wildfire: the world's count of trees round each building. */
+  /** Wildfire: the world's count of trees around each building. */
   setFuel: (fuel: Record<string, number>) => void;
   /** Buy a neighbor parcel. */
   buy: (parcelId: string) => string | null;

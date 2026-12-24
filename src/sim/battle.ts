@@ -409,7 +409,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const ax = Math.cos(ang), az = Math.sin(ang);       // unit vector from the house toward the raiders
   const lx = -az, lz = ax;                            // lateral
   const at = (d: number, lat: number) => ({ x: C.x + ax * d + lx * lat, z: C.z + az * d + lz * lat });
-  // the crew walks the lane's own path (round the cliffs, water and walls the terrain pass found), at the pace of the going (sim/laneWalk.ts)
+  // the crew walks the lane's own path (around the cliffs, water and walls the terrain pass found), at the pace of the going (sim/laneWalk.ts)
   const route = lane && lane.lane.path.length > 1 && !lane.via && !intel ? lane.lane.path : null;
   const pace = lane ? lanePace(lane.lane.hardness, lane.lane.cliff, lane.lane.fords) : 1;
   const onRoute = (rd: number, lat: number) => { const q = routeAt(route!, rd); return { x: q.x - q.dz * lat, z: q.z + q.dx * lat }; };
@@ -1737,7 +1737,7 @@ export function applyBattle(s: GameState, b: Battle): string[] {
       const paid: string[] = [];
       for (const k of ['canned', 'staples', 'frozen', 'fuel'] as const) { const t = Math.floor((s.stock[k] ?? 0) * TRIBUTE_SHARE); if (t > 0) { s.stock[k] -= t; paid.push(`${t} ${k}`); } }
       out.push(paid.length ? `Tribute paid: ${paid.join(', ')}.` : 'Tribute paid: there was little to give.');
-    } else if (pb.raid?.ending?.kind === 'passage') out.push('They went through without a shot. Word will go round that you let a crew pass.');
+    } else if (pb.raid?.ending?.kind === 'passage') out.push('They went through without a shot. Word will go around that you let a crew pass.');
     // the family gave up the wall or the yard and the crew held it for the night (sim/raidOrders.ts): what stood beyond that line was theirs
     if (pb.raid && pb.raid.reached !== 'wall' && pb.raid.stage !== 'wall' && !pb.rings?.fell) {
       const home = s.structures.find(st => isFinished(st) && isHome(st.kind)) ?? { x: 0, z: 0 };

@@ -108,7 +108,7 @@ export class CutscenePlayer {
   stop(): void {
     if (this.active && useBattleStore.getState().battle) useBattleStore.getState().endBattle();
     this.active = false; this._c = null;
-    this.d.battle.lightNight = null;
+    this.d.battle.lightNight = null; this.d.battle.quiet = false;
     liveBreach.clear(); this._setInside(false); setViewPeel(null);
     this._endLock(); this.d.gates?.end();
     useCutsceneView.getState().set(null);
@@ -236,6 +236,7 @@ export class CutscenePlayer {
       this._road = { x: rx / l, z: rz / l };
     }
     this._dir.night = lightLabel(hourAfter(plan, loc.game)) === 'Night'; this._dir.variant = loc.segment.scene; this._dir.sealed = !!b.sealed;
+    { const gs = this.d.gates?.stage() ?? null; this._dir.gate = gs?.kind === 'wall' ? gs : null; }
     let shot;
     if (battle.playing !== this._wasPlaying) { this._wasPlaying = battle.playing; this._dir.shot = null; this._lastKind = ''; }
     const inner = battle.playing ? (interiorShot(battle.battle?.invasion, battle.time, ground, this._boxes, this._focusOf(battle), this._doorBeats(battle), this._crewOf(battle), battle.actors().filter(a => !a.gone).map(a => ({ x: a.x, y: ground(a.x, a.z) + a.y + 0.14, z: a.z }))) ?? breachShot(battle.battle?.invasion, battle.time, ground, this._boxes)) : null;
@@ -255,6 +256,7 @@ export class CutscenePlayer {
       if (!this._dir.shot || this._lastKind !== `est${loc.segment.scene}`) { this._dir.establish(this._time, house, this._road, ground, undefined, 2 * loc.segment.scene); this._lastKind = `est${loc.segment.scene}`; }
       shot = this._dir.shot!;
     }
+    battle.quiet = this._dir.quiet;
     this._publish(false);
     return poseAt(shot, this._time);
   }

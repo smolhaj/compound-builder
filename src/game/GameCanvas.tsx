@@ -425,7 +425,7 @@ export function GameCanvas() {
       useGameStore.subscribe(s => `${s.game.structures.length}|${s.game.forestry.cleared.length}|${s.game.forestry.jobs.length}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? 'p' : 'f') + Math.round((r.brush ?? 0) * 4)).join()}`, () => { if (useWorldStore.getState().weakView) showWeak(); }),
       useWorldStore.subscribe(s => s.blueprint, showBlueprint),
       useGameStore.subscribe(s => `${s.game.structures.map(x => x.id + x.stage + x.kind).join()}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? 'p' : 'f') + r.gates.length).join()}`, refreshBlueprint),
-      // wildfire weather: measure the fuel round every building (what cleared ground there is decides what burns)
+      // wildfire weather: measure the fuel around every building (what cleared ground there is decides what burns)
       useGameStore.subscribe(s => s.game.disaster.phase, ph => { const g = useGameStore.getState().game; if (g.disaster.kind === 'wildfire' && ph === 'warning' && !g.disaster.fuel) useGameStore.getState().setFuel(world.fuelNear(g.structures)); }),
       useGameStore.subscribe(s => s.game.land, () => { world.setOwnedLand(ownedRects(useGameStore.getState().game)); rebuildBoundary(); }),
       useWorldStore.subscribe(s => s.showBoundary, showBoundary),
@@ -498,8 +498,8 @@ export function GameCanvas() {
       if (!run) return 0;
       let best = 0, bd = Infinity;
       for (let i = 1; i < run.pts.length; i++) {
-        const [ax, az] = run.pts[i - 1], [bx, bz] = run.pts[i], dd = Math.hypot((ax + bx) / 2 - d.x, (az + bz) / 2 - d.z);
-        if (dd < bd) { bd = dd; best = -Math.atan2(bz - az, bx - ax); }
+        const [ax, az] = run.pts[i - 1], [bx, bz] = run.pts[i], ex = bx - ax, ez = bz - az, u = Math.max(0, Math.min(1, ((d.x - ax) * ex + (d.z - az) * ez) / (ex * ex + ez * ez || 1))), dd = Math.hypot(ax + ex * u - d.x, az + ez * u - d.z);   // (the stretch it is ON, not the one whose middle is nearest: near a corner that was the next wall round, and the stumps stood across the line)
+        if (dd < bd) { bd = dd; best = -Math.atan2(ez, ex); }
       }
       return best;
     });
@@ -511,6 +511,7 @@ export function GameCanvas() {
       const domes = domesOf(g);
       damageView.setLive(open.flatMap(x => { const d = domes.find(q => q.id === x.runId.slice(5)); if (!d) return []; const p = shellPointAt(d, x.at); if (d.airlocks.some(a => Math.hypot(a.x - p.x, a.z - p.z) < 0.4)) return []; return [{ id: `live:${x.runId}:${x.at.toFixed(2)}`, kind: 'panel' as const, x: p.x, z: p.z, structure: d.id, day: 0, hours: 1, done: 0, supplied: true, bill: {} }]; }));
     };
+    damageView.solid = (x, z, r) => world.walkBlocked(x, z, r) || [0, 1, 2, 3, 4, 5, 6, 7].some(i => world.walkBlocked(x + Math.cos(i * Math.PI / 4) * r * 0.6, z + Math.sin(i * Math.PI / 4) * r * 0.6, 0.02));
     const syncDamage = () => damageView.sync(useGameStore.getState().game.raidDamage, glassHomes());
     syncDamage();
     const portals = new DomePortals(ws.scene, world.groundAt);
@@ -916,7 +917,7 @@ export function GameCanvas() {
           if (q.x !== p.x || q.z !== p.z) { p.x = q.x; p.z = q.z; ws.camera.lookAt(cam.target.x, cam.target.y, cam.target.z); }
         }
         // looking down, fit the shadows to the ground actually on screen (the far edge of the view
-        // lies well beyond the target); low views keep the tight fit round the target for sharp shadows
+        // lies well beyond the target); low views keep the tight fit around the target for sharp shadows
         const foot = cam.pitch > 0.75 ? viewFootprint(ws.camera, cam.target.y, cam.radius * 3) : null;
         if (foot) ws.setShadowFocus(foot.x, foot.z, foot.r / 1.1);
         else ws.setShadowFocus(cam.target.x, cam.target.z, cam.radius);

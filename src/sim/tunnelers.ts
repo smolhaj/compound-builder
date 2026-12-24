@@ -108,7 +108,7 @@ export interface DigDefense {
   ditch: boolean;
 }
 
-/** Length of wall the family has round the yards and the line, in metres. */
+/** Length of wall the family has around the yards and the line, in metres. */
 export function wallMetres(s: GameState): number {
   let m = 0;
   for (const r of s.perimeter) if (runFinished(r) && PERIMETER[r.kind].blocks.people >= 0.5 && PERIMETER[r.kind].height > 0 && !PERIMETER[r.kind].walkway) m += wallLength(r) * 6;
@@ -315,7 +315,7 @@ export function digDay(s: GameState): string[] {
   if (!run || (!dome && !runFinished(run as PerimeterRun))) { ds.active = null; return lines; }   // the wall they meant to go under is gone
   const age = day - d.startDay;
   const def = digDefense(s, run, d.at);
-  // the skirt of a dome (owner decision 7): they reach it about halfway; how many turn round is the skirt's depth against how deep they can dig
+  // the skirt of a dome (owner decision 7): they reach it about halfway; how many turn around is the skirt's depth against how deep they can dig
   if (dome && !d.skirtChecked && age >= Math.floor(d.days * 0.4)) {
     d.skirtChecked = true;
     if (r() < digStops(skirtDepthFt(s, dome.structure), adaptNow(s))) {
@@ -331,7 +331,7 @@ export function digDay(s: GameState): string[] {
     }
     d.days = Math.round(d.days * 1.3);   // under the footing at last, slower than they thought
   }
-  // the skirt: they reach it about halfway and most turn round
+  // the skirt: they reach it about halfway and most turn around
   if (!dome && !d.skirtChecked && age >= Math.floor(d.days * 0.4)) {
     d.skirtChecked = true;
     if (def.skirt) {

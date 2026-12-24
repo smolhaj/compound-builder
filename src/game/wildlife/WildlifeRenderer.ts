@@ -170,7 +170,7 @@ export class WildlifeRenderer {
     this._budget = 3;
     const ctx: StepCtx = {
       threats: c.threats, allowed: this._allowed(c), rnd: this._rnd, speedK,
-      // round a wall, a cliff or a building the way a person goes (the same search), never over it
+      // around a wall, a cliff or a building the way a person goes (the same search), never over it
       route: c.hard ? (b, tx, tz) => {
         const h = (x: number, z: number) => c.hard!(x, z, b.sp);
         if (b.sp === 'waterfowl' || !crossesHard(h, [b.x, b.z], [tx, tz], 0.05, 0.25)) return [];
