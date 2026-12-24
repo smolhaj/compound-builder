@@ -72,7 +72,7 @@ export async function play(A) {
     await click(/^Defend/); await click(/^Watch$/); let playing = 0; const t = Date.now();
     for (let i = 0; i < 70; i++) {
       const c = await st(); if (!c.cutscene && !c.pending && !c.aftermath && !c.card) break;
-      if (c.cutscene === 'playing') { playing++; await page.waitForTimeout(1500); if (playing <= nFrames) { await shot(`${tag}-${playing}`); await scanText(tag); await lint(tag + ' playing'); } else if (!(await click(/^Skip scene$/))) await click(/^Skip( all)?$/); continue; }
+      if (c.cutscene === 'playing') { playing++; await page.waitForTimeout(1500); if (playing <= nFrames) { await shot(`${tag}-${playing}`); await scanText(tag); await lint(tag + ' playing'); if (playing % 4 === 0) await click(/^Skip scene$/); } else if (!(await click(/^Skip scene$/))) await click(/^Skip( all)?$/); continue; }
       if (c.cutscene === 'aftermath') { await lint(tag + ' report'); await shot(tag + '-report'); await scanText(tag + ' report'); await click(/Pick up the pieces|See to the drive|Check the drive|Continue/); await page.waitForTimeout(800); continue; }
       if (c.pending) { await click(/^Defend/); await click(/^Watch$/); } else if (!(await click(/Carry on|^Continue$/))) await click(/^(Treat|Bury|Leave|Question|Let them go|Turn)/);
       await page.waitForTimeout(400);
@@ -109,12 +109,12 @@ export async function play(A) {
   }
   // ── the years ──
   if (PHASE !== 'hour' && PHASE !== 'load') {
-  const day0 = (await st()).day; let yr = Math.floor(day0 / 365), warned = false, hit = false, impact = false, placed = Math.floor(day0 / 61); const raids = [[200, 4], [800, 7]].filter(x => x[0] >= day0); const start = 0; const T0 = Date.now();
+  const day0 = (await st()).day; let yr = Math.floor(day0 / 365), warned = false, hit = false, impact = false, placed = Math.floor(day0 / 61); const raids = [[200, 4], [800, 7]].filter(x => x[0] >= day0), raided = new Set(); const start = 0; const T0 = Date.now();
   for (let it = 0; it < 900; it++) {
     const s = await st(); if (s.day >= (PHASE === 'y1' ? 366 : 365 * YEARS) || s.setup || (s.ending && !s.continued)) break;
     if (it % 4 === 0) { const prim = page.locator('[data-testid=todo-primary]'); if (await prim.count() && await prim.first().isEnabled().catch(() => false)) { const t = (await prim.first().innerText().catch(() => '')).replace(/\n/g, ' '); await prim.first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(250); if (it % 24 === 0) note(`d${s.day} PRIMARY ${t}`); await click(/^Place all$/); await click(/Do it anyway/); await page.keyboard.press('Escape'); await page.evaluate(() => window.__cb.tool.setKind(null)); await esc(); } }
     if (s.day >= start + 60 + placed * 60 && placed < 6 && s.money > 60000) { const k = [['barn', 'root_cellar'], ['greenhouse', 'workshop'], ['field', 'orchard'], ['log_house', 'outhouse'], ['schoolroom', 'grain_mill'], ['modular_home', 'trade_post']][placed]; note(`d${s.day} grow ${(await stake(k.map((x, j) => [x, Math.round(Math.cos(placed * 1.7 + j * 3) * 18), Math.round(Math.sin(placed * 1.7 + j * 3) * 18), 0]))).join(', ')} order ${await orderPlans()} hire ${await hireAll()}`); placed++; await esc(); }
-    for (const [d, n] of raids) if (s.day >= start + d && !raids[d]) { raids[d] = 1; await raid('raid' + d, n, 12); }
+    for (const [d, n] of raids) if (s.day >= start + d && !raided.has(d)) { raided.add(d); await raid('raid' + d, n, 12); }
     if (s.warn != null && s.day >= s.warn && !warned && s.kind) { warned = true; note(`WARNING ${s.kind} day ${s.day}, hits ${s.hit}`); await frameCamp(); await lint('warning'); await shot('disaster-warning'); }
     if (warned && s.day >= s.hit && !hit) { hit = true; note(`HIT ${s.kind} day ${s.day} phase ${s.dphase}`); await scanText('hit'); await lint('hit'); await look('camp', 34, 0.7); await shot('disaster-hit', true); await sweep('hit', ['utilities', 'board']); }
     if (hit && s.day >= s.hit + 30 && !impact) { impact = true; await eye(); await shot('disaster-month', true); await hour(0.93); await look('camp', 30, 0.8); await shot('disaster-night', true); }
