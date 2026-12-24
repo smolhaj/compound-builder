@@ -5,6 +5,7 @@
  * A player action leaves the clock where it was; a tick moves it. So an action is a change with the same clock, and the
  * milestones are read on both.
  */
+import { weatherDelay } from './upkeep';
 import { MILESTONE_NAME, MILESTONE_POINTS } from './lineage';
 import { MATERIALS, qtyText, type MaterialId } from './materials';
 import { KIT } from '../game/buildkit/kit';
@@ -68,7 +69,8 @@ export function diffAction(prev: GameState, next: GameState): FeedbackEvent[] {
   if (fresh.length) {
     const lines = fresh.flatMap(o => o.lines.map(l => ({ material: l.material, qty: l.qty, food: l.food, n: l.n })));
     const due = Math.max(...fresh.map(o => o.dueAt)) - next.clock.t;
-    out.push({ kind: 'order', title: `Ordered ${linesText(lines)}`, cost: fresh.reduce((a, o) => a + o.cost, 0), note: due >= 1 ? `Arrives in about ${plural(Math.round(due), 'day')}.` : 'Arrives today.', flash: ['tab:supplies'] });
+    const late = weatherDelay(prev, lines.map(l => l.material));   // (a month's wait without its reason read as a fault)
+    out.push({ kind: 'order', title: `Ordered ${linesText(lines)}`, cost: fresh.reduce((a, o) => a + o.cost, 0), note: due >= 1 ? `Arrives in about ${plural(Math.round(due), 'day')}${late.days >= 5 && late.why ? ` (${late.why})` : ''}.` : 'Arrives today.', flash: ['tab:supplies'] });
   }
   // staked buildings and fence runs
   const seenSt = new Set(prev.structures.map(x => x.id));

@@ -90,16 +90,16 @@ export async function play(A) {
   if (!process.env.SAVE) {
     for (let i = 0; i < 4; i++) { const nx = page.locator('[data-testid=welcome-next], [data-testid=welcome-skip]'); if (!(await nx.count())) break; await nx.first().click().catch(() => {}); await page.waitForTimeout(300); }
     await click(/^Start( the clock)?$/); await page.evaluate(() => window.__cb.game.getState().setSpeed(0));
-    const prim = page.locator('[data-testid=todo-primary]'); if (await prim.count()) { note('PRIMARY ' + (await prim.first().innerText()).replace(/\n/g, ' ')); await prim.first().click().catch(() => {}); await page.waitForTimeout(900); await lint('proposal'); await shot('proposal'); }
+    const prim = page.locator('[data-testid=todo-primary]'); if (await prim.count()) { note('PRIMARY ' + (await prim.first().innerText()).replace(/\n/g, ' ')); await prim.first().click().catch(() => {}); await page.getByRole('button', { name: /^Place all$/ }).waitFor({ timeout: 8000 }).catch(() => {}); await lint('proposal'); await shot('proposal'); }
     await click(/^Place all$/); await page.waitForTimeout(500); await page.keyboard.press('Escape');
     note('stake ' + (await stake([['timber_cabin', 0, 5], ['garden', -6, 7], ['well_drilled', 5, -6], ['chicken_coop', 8, -4], ['solar_array', -9, -5]])).join(', '));
-    note('order ' + await orderPlans() + ' hire ' + await hireAll()); await esc(); await page.keyboard.press('Escape');
+    note('order ' + await orderPlans() + ' guard ' + await click(/Do it anyway/) + ' hire ' + await hireAll()); await esc(); await page.keyboard.press('Escape');
   }
   // the first hour, in real ticks with frames drawn: people, truck, road life
   if (HOUR || PHASE === 'load') {
   await frameCamp(); let trucks = 0, last = null, still = 0;
-  for (let d = 0; d < 60; d++) {
-    const r0 = await A.realTime(1.5, d % 3 + 1); for (let k = 0; k < 3; k++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(60); }
+  for (let d = 0; d < 36; d++) {
+    const r0 = await A.realTime(2.5, d % 3 + 1); for (let k = 0; k < 3; k++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(60); }
     const s = await st(); if (s.pending || s.card || s.cutscene) await run({ until: () => true, policy, step: 0.1, maxIter: 1 });
     else if (r0.stoppedBy === 'NOTHING') note(`clock stopped by itself on day ${s.day}: ` + (await page.evaluate(() => (document.querySelector('[role=dialog],[role=alertdialog]')?.innerText ?? 'no dialog').slice(0, 200).replace(/\n/g, ' | '))));
     const m = await movers('first hour'); if (m.truck) { trucks++; still = last && m.truck.join() === last.join() ? still + 1 : 0; last = m.truck; if (trucks === 1 || trucks === 4 || trucks === 9) { await page.evaluate(p => { const cb = window.__cb; cb.cam.target.set(p[0], cb.world.groundAt(p[0], p[1]), p[1]); cb.cam.radius = 9; cb.cam.pitch = 0.55; }, m.truck); await shot('truck-' + trucks, trucks !== 4); note('truck at ' + m.truck); await frameCamp(); } }

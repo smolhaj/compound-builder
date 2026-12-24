@@ -5,6 +5,7 @@
  * Real emergencies (hunger already hurting, a raid) are never snoozable. Pure; the only saved state is `GameState.nagSnooze`
  * (nag id -> the game day it wakes again; optional, save v129).
  */
+import { pluralize } from './words';
 import { isHome } from './blueprints';
 import { isFinished } from './construction';
 import { onOrder } from './economy';
@@ -74,7 +75,7 @@ export function foodNagDay(s: GameState): void {
   const m = { since: was?.since ?? now, seen: now };
   (s.stalls ??= {})[FOOD_NAG_KEY] = m;   // (not `said`: the store toasts a disaster line whenever a `said` flag appears)
   if (was && (was.seen ?? was.since) - m.since < FOOD_FOLD_DAYS && now - m.since >= FOOD_FOLD_DAYS && s.disaster.phase === 'peace') {
-    log(s, `The shelf is still thin (${Math.max(0, Math.floor(foodDaysAhead(s)))} days of food put by). The card stops asking; the Board and Supplies keep the count, and the shop has a month of staples whenever you want it.`);
+    log(s, `The shelf is still thin (${pluralize(Math.max(0, Math.floor(foodDaysAhead(s))), 'day')} of food put by). The card stops asking; the Board and Supplies keep the count, and the shop has a month of staples whenever you want it.`);
   }
 }
 
