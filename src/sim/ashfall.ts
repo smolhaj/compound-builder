@@ -41,7 +41,6 @@ export const ROOF_CAP: Record<string, number> = {
 /** Rough roof area (sq ft) for the shoveling hours. */
 export const ROOF_SQFT: Record<string, number> = { lodge: 3000, lodge_plinth: 3000, lodge_solar: 3000, barn: 3200, sheep_barn: 2400, workshop: 1600, metal_garage: 900, chicken_coop: 200, greenhouse: 600, greenhouse_heated: 600, polytunnel: 1400, high_tunnel: 1400 };
 export const roofSqft = (kind: string): number => ROOF_SQFT[kind] ?? 1300;
-export const hasRoofLoad = (kind: string): boolean => kind in ROOF_CAP;
 
 /** Pounds per sq ft per inch. */
 export const density = (wet: boolean): number => (wet ? 5 : 2.5);

@@ -131,7 +131,7 @@ Checked `COMPOUND_BUILDER_GDS.md` against the code at origin/main (save v78). Ea
 | UE-quality Three.js toolkit (sky, shadows, bloom, SSAO, grading, god rays) | done | `engine/world/*` |
 | Weather, seasons, snow, water, trees with wind | done | `engine/world/weather`, `season`, `water`, `trees` |
 | Instanced people, night windows, living world | done | `engine/world/people`, `game/atmosphere/nightLife.ts` |
-| Overlays toggles: defense, visibility, fire, sun, flow | partial | defense, visibility, sun (slope) done; fire built here; flow missing |
+| Overlays toggles: defense, visibility, fire, sun | done | defense, visibility, sun (slope) and fire built; flow dropped by decision (DECISIONS 2026-11-04) |
 | UI stays out of the way | done | HUD declutter PRs #159, #165 |
 
 ## §7 MVP and §8 Tech
