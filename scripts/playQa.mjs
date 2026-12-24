@@ -160,7 +160,7 @@ async function handleGate(s, policy) {
       if (await click(/^(Continue|Stay the course)/)) continue;
       await page.waitForTimeout(500); continue;
     }
-    if (c.cutscene === 'aftermath') { if (stage < 3) { if (policy.shotGate && policy.shotGate(raids)) await shot(tag + '-report'); await scanText(tag + ' report'); stage = 3; } await click(/Pick up the pieces|See to the drive/); await page.waitForTimeout(300); continue; }
+    if (c.cutscene === 'aftermath') { if (stage < 3) { if (policy.shotGate && policy.shotGate(raids)) await shot(tag + '-report'); await scanText(tag + ' report'); stage = 3; } await click(/Pick up the pieces|See to the drive|Check the drive/); await page.waitForTimeout(300); continue; }
     if (c.aftermath) { await click(/Treat|Bury|Leave/) || await click(/./, { filter: { hasText: /treat|bury|leave/i } }); await page.waitForTimeout(300); continue; }
     if (c.card) { await scanText(tag + ' card'); await click(/Carry on|^Continue$/); await page.waitForTimeout(200); continue; }
     await page.waitForTimeout(300);

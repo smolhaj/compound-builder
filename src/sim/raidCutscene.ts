@@ -10,7 +10,7 @@
  *  raidReport  what the aftermath card says: who was hurt, killed or taken, what
  *              was lost, how many raiders are left on the drive.
  */
-import { raidBreakdown, type RaidBreakdown } from './raidBreakdown';
+import { raidBreakdown, raidHeadline, type RaidBreakdown } from './raidBreakdown';
 import { withKnownWalls } from './perimeter';
 import type { Battle, RaidFacts } from './battleTypes';
 import type { RaidOrder } from './raidOrders';
@@ -243,6 +243,14 @@ export function retitle(title: string, bd: RaidBreakdown | null): string {
   return title.replace(/^The fence held/, bd.wall ? `The ${bd.wall} held` : 'The line held');
 }
 
+/** The breakdown with its family deaths read as the wounds they became (the outcome spared them): same layers, true words. */
+function softenBreakdown(bd: RaidBreakdown, killedNow: number, softened: number, wounded: number, linePassed: boolean): RaidBreakdown {
+  const lines = bd.lines.map(l => l.layer === 'family' && /in the family (died without stopping a raider|were killed)\.$/.test(l.text)
+    ? { ...l, text: `${pluralize(softened, 'person', 'people')} in the family went down badly wounded${bd.kills.family > 0 ? '' : ' without stopping a raider'}.` } : l);
+  const headline = raidHeadline({ result: bd.result, linePassed, wallHeld: !!bd.lines.find(l => l.layer === 'wall' && l.held), familyKilled: killedNow, guardsKilled: bd.guardsKilled, wounded });
+  return { ...bd, lines, familyKilled: killedNow, headline: bd.result === 'repelled' || bd.result === 'fled' ? headline : bd.headline };
+}
+
 /** What changed for the family and the stores between `before` and `after`, in the card's words. */
 export function raidReport(before: GameState, after: GameState, outcome: Outcome, extraRounds = 0): RaidReport {
   const killed: string[] = [], wounded: string[] = [], taken: string[] = [];
@@ -256,11 +264,16 @@ export function raidReport(before: GameState, after: GameState, outcome: Outcome
   for (const k of STOCK_LOSSES) { const d = Math.floor((before.stock[k] ?? 0) - (after.stock[k] ?? 0)); if (d > 0) lost.push([LOSS_WORDS[k][d === 1 ? 0 : 1], d]); }
   const am = after.gate.aftermath;
   const b = after.gate.battle;
-  const bd = b ? raidBreakdown(after, b, lost) : null;
+  const bd0 = b ? raidBreakdown(after, b, lost) : null;
+  // the fight's timeline shows a defender going down; Cozy, a small family's last adult and a mercy turn that death into a wound when the outcome is applied (play 138: "People: 2 killed"
+  // and "2 people in the family died" beside "Killed: no one" and "Hurt: Ruth, Hank, Ada"). The words follow what happened to the people.
+  const softened = Math.max(0, (b?.raid?.loss.people.killed ?? 0) - killed.length);
+  const bd = bd0 && softened > 0 ? softenBreakdown(bd0, killed.length, softened, (b?.raid?.loss.people.wounded ?? 0) + softened, !!b?.raid?.linePassed) : bd0;
+  const said = softened > 0 ? outcome.text.replace(/\b\d+ killed\b/, `${softened} badly wounded`) : outcome.text;
   const held = (b?.surrendered?.defenders ?? []).map(id => after.people.find(p => p.id === b!.units.find(u => u.id === id)?.personId)?.first).filter((n): n is string => !!n && !killed.includes(n) && !taken.includes(n));
   const rounds = (b ? b.events.filter(e => e.kind === 'shot' && e.from.startsWith('h_')).length : 0) + extraRounds;
   return {
-    title: retitle(outcome.title, bd), text: outcome.text, tone: outcome.tone, killed, wounded, taken, lost,
+    title: retitle(outcome.title, bd), text: said, tone: outcome.tone, killed, wounded, taken, lost,
     ...(b?.raid ? { facts: b.raid } : {}), ...(bd ? { breakdown: bd } : {}), damage: newDamage(before, after), raidersWounded: am?.wounded ?? 0, raidersDead: am?.dead ?? 0, raidersSurrendered: am?.surrendered ?? 0, held, rounds, lines: outcome.lines, aftermath: !!am,
   };
 }
