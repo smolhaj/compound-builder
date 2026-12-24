@@ -5,7 +5,7 @@
  *
  *  - 6.5 °C per km (1.17 °F per 100 m) colder with height; the frost-free season 6 days shorter per 100 m (3 off each end);
  *  - heating demand 6 % more per 100 m (Denver 6,000 degree-days, Leadville 14,000), snowfall 4 % more per 100 m;
- *  - a cold-air pocket (the pad stands 4+ m below the land round it) loses 10 more frost-free days and 4 °F on the winter
+ *  - a cold-air pocket (the pad stands 4+ m below the land around it) loses 10 more frost-free days and 4 °F on the winter
  *    lows; a thermal belt (6+ m above it) gains 4 days but takes the wind (heating +5 %);
  *  - a south-facing pad gains 4 days and burns 6 % less wood; a north-facing one loses 4 and burns 6 % more;
  *  - a lake keeps the frost off a few days at each end.

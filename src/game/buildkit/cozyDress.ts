@@ -23,7 +23,7 @@ export interface CozyPlan {
   hearth?: At & { fwd: number; w: number; d: number };
   /** The kettle: on the stove top, `topM` metres above the floor. */
   kettle?: At & { topM: number };
-  /** Table and bedside lamps: a pool of light on the floor round them. */
+  /** Table and bedside lamps: a pool of light on the floor around them. */
   lamps?: Array<{ x: number; z: number; r?: number }>;
   /** Herbs drying on a wall rod: the wall point (back on the wall, turned into the room), the rod's height and length (metres). */
   herbs?: At & { yM: number; lenM: number };

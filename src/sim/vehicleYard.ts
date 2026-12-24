@@ -33,7 +33,7 @@ export const YARD_RULES = {
 
 export const vehicleYards = (s: GameState): Structure[] => s.structures.filter(st => st.kind === VEHICLE_YARD && isFinished(st) && !st.unplaced);
 
-/** Is the lot outside every closed wall ring round the compound (and so not behind a wall)? */
+/** Is the lot outside every closed wall ring around the compound (and so not behind a wall)? */
 export function yardOutside(s: GameState, st: Pick<Structure, 'x' | 'z'>): boolean {
   return !yardRings(s).some(r => insideRing(r.pts, st.x, st.z));
 }

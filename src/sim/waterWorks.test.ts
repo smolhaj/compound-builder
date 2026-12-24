@@ -105,7 +105,7 @@ describe('the covered bridge', () => {
     const night = moatFx(g, [30, 30], Math.PI / 2, true)!;
     expect(night.holdS).toBeGreaterThan(dry.holdS);      // locked at night
     expect(wet.hazard).not.toBeNull();
-    // a bridge on the far side costs the crew a walk round
+    // a bridge on the far side costs the crew a walk around
     const g2 = g0(); fin(g2, 'moat', ring()); fin(g2, 'covered_bridge', [[16, 30], [10, 30]].map(([x, z]) => [x, z] as Pt));
     const far = moatFx(g2, [30, 30], Math.PI / 2, false)!;
     expect(far.holdS).toBeGreaterThan(dry.holdS);

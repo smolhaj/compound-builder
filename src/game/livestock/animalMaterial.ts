@@ -228,7 +228,7 @@ vec3 coatColor(out float fur, out float freq) {
       mask = smoothstep(0.42, 0.5, s) * (1.0 - smoothstep(0.5, 0.58, s));
       mask = smoothstep(0.1, 0.3, mask) * c1.w;
       mask = mix(mask, c1.w * 0.42, smoothstep(0.25, 0.6, length(fwidth(vRest)) * c0.w));   // bars thinner than a pixel average out
-    } else if (style < 3.5) {               // belt: a band round the shoulders
+    } else if (style < 3.5) {               // belt: a band around the shoulders
       float d = abs(vRest.z - c6.y);
       mask = 1.0 - smoothstep(c6.z * 0.8, c6.z, d + (an(p * 25.0) - 0.5) * 0.02);
     } else if (style < 4.5) {               // spots
@@ -266,7 +266,7 @@ vec3 coatColor(out float fur, out float freq) {
   if (c7.w > 0.01 && (region < 0.5 || (region > 2.5 && region < 3.5))) {
     // feathers: rows of rounded scales (every second row shifted half a scale), soft at the edges, a touch darker where they overlap
     // (rows slant back and down with the body's curve, each feather is a pointed teardrop with a shaft and its own small tilt and tone: no square grid)
-    // (feathers lie tip-back along z and are laid round the body by angle and arc length, so they cover flank, back and breast alike; the rows ripple a little)
+    // (feathers lie tip-back along z and are laid around the body by angle and arc length, so they cover flank, back and breast alike; the rows ripple a little)
     vec2 rad = vec2(vRest.x, vRest.y - 0.28);
     float arc = atan(rad.x, rad.y) * max(length(rad), 0.045);
     float uc0 = -vRest.z * 21.0 + 0.5 * sin(arc * 11.0 + vRest.z * 7.0);

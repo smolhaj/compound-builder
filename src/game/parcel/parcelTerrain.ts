@@ -141,7 +141,7 @@ export interface Pad {
   x0: number; z0: number; x1: number; z1: number;
   y: number;
   skirt: number;
-  /** Optional embankment grade (rise over run): the natural ground is held inside a cone of this grade round the pad's level, so the bank is never steeper than it (the smoothstep blend's steepest part is 1.5 times its mean). */
+  /** Optional embankment grade (rise over run): the natural ground is held inside a cone of this grade around the pad's level, so the bank is never steeper than it (the smoothstep blend's steepest part is 1.5 times its mean). */
   slope?: number;
   /** A pad on the drive (the gate garage, the motor court): it is graded after the road's bench, so the lane under it is the pad's level and the bench eases into it over the skirt. */
   lane?: boolean;
@@ -363,9 +363,9 @@ export class ParcelTerrain {
    * nothing at the region's tree line (by altitude), open meadow on level
    * benches, denser on the north-facing and sheltered ground.
    */
-  /** Where the camp is (set by `pickCamp`): the dense woods of a green-region lot leave a clearing round it. */
+  /** Where the camp is (set by `pickCamp`): the dense woods of a green-region lot leave a clearing around it. */
   campClear: [number, number] | null = null;
-  /** While true the lot's cover ignores the dense woods (pickCamp chooses the camp on the same open ground it always did, then the woods are cleared round it). */
+  /** While true the lot's cover ignores the dense woods (pickCamp chooses the camp on the same open ground it always did, then the woods are cleared around it). */
   sparseCover = false;
   private _lotCover(x: number, z: number): number {
     const f = this.lot!, n = this._noise;
@@ -377,9 +377,9 @@ export class ParcelTerrain {
     // the lot's own cover: sparse conifer in the mountain west, the region's dense woods elsewhere (the hollows, the cedar and fir, the spruce and birch)
     const dense = this.sparseCover ? 0.42 : LOT_WOODS[this.regionId] ?? 0.42;
     let c = dense * (1 - sstep(line - 250, line, elev)) * (1 - 0.9 * sstep(0.3, 0.7, rock)) * (1 - sstep(0.55, 0.95, g));
-    // a clearing round the camp's pad (about 150 m across, softly edged) so the camp always has open ground in dense woods
+    // a clearing around the camp's pad (about 150 m across, softly edged) so the camp always has open ground in dense woods
     if (dense > 0.6 && this.campClear) c *= sstep(12, 22, Math.hypot(x - this.campClear[0], z - this.campClear[1]));
-    // a forest clearing: the glade is open, the ring round it is the densest woods there are
+    // a forest clearing: the glade is open, the ring around it is the densest woods there are
     if (f.open) {
       c = Math.max(c, 0.9 * (1 - 0.9 * sstep(0.3, 0.7, rock)) * (1 - sstep(0.55, 0.95, g))) * (1 - sstep(0.12, 0.8, f.open(x, z)));
       return c * (0.85 + 0.3 * sstep(-0.5, 0.5, n(x * 0.22 + 3, z * 0.22 - 8)));
@@ -513,7 +513,7 @@ export class ParcelTerrain {
       timber = Math.min(1, side * upper * patch * w * this._timber);
     } else {
       // the region's cover, thinned or thickened by the listing's timber
-      // the region's cover, thinned or thickened by the listing's timber; the land round the place
+      // the region's cover, thinned or thickened by the listing's timber; the land around the place
       // carries the same woods (at the region's usual timber), out to where the regional field takes over
       const near = 1 - sstep(60, 240, out);
       // where the listing's own timber hands over to the region's woods the line is ragged and wide, not the parcel's ruler edge:
@@ -590,7 +590,7 @@ export class ParcelTerrain {
       if (d >= p.skirt) continue;
       let k: number;
       if (p.slope) {
-        // an embankment: the natural ground held inside a cone round the pad's level that opens at this grade from its edge (so the bank is never steeper than `slope`, and ground already gentler keeps its own shape), faded out over the last fifth of the skirt
+        // an embankment: the natural ground held inside a cone around the pad's level that opens at this grade from its edge (so the bank is never steeper than `slope`, and ground already gentler keeps its own shape), faded out over the last fifth of the skirt
         const lim = p.slope * d, soft = 0.12, h0 = s.h;
         const eased = -softMax(-softMax(h0, p.y - lim, soft), -(p.y + lim), soft);
         const fade = 1 - sstep(p.skirt * 0.8, p.skirt, d);

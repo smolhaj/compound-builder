@@ -85,7 +85,7 @@ export function scorchPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeome
   return out;
 }
 
-/** Bullet holes in a wall (local as above): a spray of dark pits with pale chips round them, a few long gouges, and splinters on the ground below. */
+/** Bullet holes in a wall (local as above): a spray of dark pits with pale chips around them, a few long gouges, and splinters on the ground below. */
 function pocksPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
   const r = mulberry32(hashOf(d.id) + 9), out: THREE.BufferGeometry[] = [], span = Math.max(0.3, Math.min(0.7, (d.w ?? 1.2) / 2 - 0.1));
   const ax = (r() - 0.5) * 0.4;

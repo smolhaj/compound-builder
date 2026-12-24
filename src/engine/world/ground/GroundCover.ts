@@ -114,7 +114,7 @@ gcG = mix(gcG, vec3(0.22, 0.19, 0.115) * gcKk * (0.93 + 0.14 * aRand), gcDor * 0
 vec3 gcT = gcG;
 vGcFlag = 0.0; vGcFlower = aCol;
 if (gcIs(2.0)) gcT = vec3(0.34, 0.27, 0.13) * (0.75 + 0.5 * aRand) * mix(1.0, 0.8, uGcTerrDry * 0.0);
-else if (gcIs(3.0)) gcT = mix(vec3(0.065, 0.17, 0.047) * (0.8 + 0.4 * aRand), vec3(0.30, 0.14, 0.045), gcFall * (1.0 - uGcEver));   // (gfx116: was 0.05 / 0.14 / 0.035, a fixed dark green that printed 2 to 3 times darker than the lawn round it: black specks over every meadow at dusk, with the bramble below)
+else if (gcIs(3.0)) gcT = mix(vec3(0.065, 0.17, 0.047) * (0.8 + 0.4 * aRand), vec3(0.30, 0.14, 0.045), gcFall * (1.0 - uGcEver));   // (gfx116: was 0.05 / 0.14 / 0.035, a fixed dark green that printed 2 to 3 times darker than the lawn around it: black specks over every meadow at dusk, with the bramble below)
 else if (gcIs(4.0) || gcIs(5.0)) { gcT = gcG * 0.8; vGcFlag = 1.0; }
 else if (gcIs(6.0)) gcT = mix(vec3(0.13, 0.17, 0.095), uGcGrass * 0.55, 0.25) * (0.8 + 0.4 * aRand) * (1.0 - 0.12 * gcDor);
 else if (gcIs(7.0)) { gcT = vec3(0.075, 0.2, 0.075) * (0.85 + 0.3 * aRand); vGcFlag = 1.0; vGcFlower = aCol; }
@@ -309,7 +309,7 @@ export class GroundCover {
     const stMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0, flatShading: true });
     stMat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this._u, SEASON_UNIFORMS);
-      // lying snow buries the loose stones: they sink to small white-capped knuckles (bare gray stones on white ground were a dotted ring of speckle round the camp from the air)
+      // lying snow buries the loose stones: they sink to small white-capped knuckles (bare gray stones on white ground were a dotted ring of speckle around the camp from the air)
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nuniform vec2 uGcCenter;\nuniform vec2 uGcFade;\nuniform vec4 uSeaB;\nuniform vec4 uWx;')
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n{ vec4 gb = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= (1.0 - smoothstep(uGcFade.x, uGcFade.y, length(gb.xz - uGcCenter))) * (1.0 - 0.97 * clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95)); }')

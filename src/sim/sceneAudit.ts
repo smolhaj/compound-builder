@@ -177,7 +177,7 @@ const wetOpen = (sc: Scene, x: number, z: number): boolean => sc.parcel.isCreek(
 const bedDeltaAt = (sc: Scene, x: number, z: number): number => { const n = sc.parcel.natural(x, z).h, b = sc.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; };
 
 /**
- * Defenses of a grown place on this ground (Place 106): the fortress (stone wall, towers, gate garage, motor court, a second ring with a sally port) and a moat round the core, then the road gates the
+ * Defenses of a grown place on this ground (Place 106): the fortress (stone wall, towers, gate garage, motor court, a second ring with a sally port) and a moat around the core, then the road gates the
  * game cuts where the drive meets them (a gate in the wall, a bridge or causeway over the moat). Each piece goes through the same planner and route rule the player's tool uses; what the rule
  * refuses is not laid. Returns the number of runs and structures laid.
  */
@@ -217,7 +217,7 @@ export function layDefenses(sc: Scene, opts: { moat?: boolean } = {}): number {
   return n;
 }
 
-/** Pieces a growing homestead adds round the house, tried in this order at the nearest legal spot (hamlet scale). */
+/** Pieces a growing homestead adds around the house, tried in this order at the nearest legal spot (hamlet scale). */
 export const HAMLET_KINDS: readonly string[] = ['barn', 'workshop', 'guest_house', 'chicken_coop', 'greenhouse', 'orchard', 'cistern', 'water_tower', 'solar_array', 'generator_shed', 'sheep_barn', 'cottage', 'metal_garage', 'forge', 'root_cellar', 'field', 'garden', 'timber_cabin', 'moms_house', 'apiary', 'wood_oven', 'barnyard', 'greenhouse_heated', 'battery_shed'];
 
 /** Add hamlet-scale pieces: each at the nearest spot the placement rules (and the graded-pad clash rule) allow, as a hand placement would find. */

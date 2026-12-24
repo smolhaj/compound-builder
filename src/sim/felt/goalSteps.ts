@@ -245,10 +245,10 @@ export const PRIMS: Record<PrimId, Prim> = {
     reward: { title: 'Growing under cover', line: 'A greenhouse or tunnel stands: crops can ripen in a short season.' },
   },
   firebreak: {
-    short: 'Firebreak', title: 'Cut a firebreak', line: s => (s.perimeter.some(r => runFinished(r) && (r.kind === 'ditch' || r.kind === 'earth_berm')) ? 'A ditch or berm runs round the place' : 'Nothing bare between the woods and the house'),
-    why: 'Fire runs on fuel. A bare ditch or berm round the buildings gives crews and hoses something to stand behind.',
+    short: 'Firebreak', title: 'Cut a firebreak', line: s => (s.perimeter.some(r => runFinished(r) && (r.kind === 'ditch' || r.kind === 'earth_berm')) ? 'A ditch or berm runs around the place' : 'Nothing bare between the woods and the house'),
+    why: 'Fire runs on fuel. A bare ditch or berm around the buildings gives crews and hoses something to stand behind.',
     done: s => s.perimeter.some(r => runFinished(r) && (r.kind === 'ditch' || r.kind === 'earth_berm')), act: () => ({ label: 'Dig a ditch', act: { type: 'tool', tool: 'fence:ditch' } }),
-    reward: { title: 'A bare line round the place', line: 'A finished ditch or berm: a fire coming through the grass has something to stop it.' },
+    reward: { title: 'A bare line around the place', line: 'A finished ditch or berm: a fire coming through the grass has something to stop it.' },
   },
   tents: {
     short: 'Room for guests', title: 'Make room for the people coming', line: s => have(n(s, 'tent'), 2, 'tents'),

@@ -12,7 +12,7 @@ export const felt: FeltSpec = {
         text: 'Somebody has a cough that will not clear. Do you wall off a room, or hope it is only a cold?',
         options: [
           { id: 'kit', label: 'Buy masks, gloves and a thermometer for the sick room', hint: 'A proper isolation kit. Small cost, good protection.', cost: s => ({ money: r25(120 + N(s) * 40) }), now: [{ k: 'stock', id: 'hygiene', n: 2 }, { k: 'stock', id: 'ors', n: 2 }], risk: { p: 0.12, good: 'The sick room is tight.', bad: 'A mask slipped on the night nurse.', lose: [{ k: 'fever' }] }, line: 'You kitted out a sick room.' },
-          { id: 'room', label: 'Close off a room, one nurse only, boil everything', hint: 'Free in cash. A week of hard nights.', cost: () => ({ hours: 10 }), now: [{ k: 'morale', n: -2 }], risk: { p: 0.35, good: 'It stayed in the one room.', bad: 'The cough went round anyway.', lose: [{ k: 'fever' }] }, line: 'You closed off a sick room.' },
+          { id: 'room', label: 'Close off a room, one nurse only, boil everything', hint: 'Free in cash. A week of hard nights.', cost: () => ({ hours: 10 }), now: [{ k: 'morale', n: -2 }], risk: { p: 0.35, good: 'It stayed in the one room.', bad: 'The cough went around anyway.', lose: [{ k: 'fever' }] }, line: 'You closed off a sick room.' },
           { id: 'watch', label: 'Do not isolate; watch and wash', hint: 'Life stays normal. If it spreads, it spreads.', now: [{ k: 'morale', n: 3 }], risk: { p: 0.5, good: 'It was only a cold.', bad: 'It was not a cold.', lose: [{ k: 'fever' }, { k: 'fever' }] }, line: 'You watched and washed.' },
         ] },
       { id: 'clinic', phase: 'month', title: 'The clinic is overrun', fallback: 'home',

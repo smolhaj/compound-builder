@@ -292,7 +292,7 @@ export class RoadTraffic {
       this._incoming.fade = Number.isFinite(d) ? 1 : 0;
       this._incoming.t += w;
     } else { this._incoming = null; this._incomingId = ''; }
-    // the day's real passers-by: each crosses the stretch of road the world shows round the hour it is abreast of the gate
+    // the day's real passers-by: each crosses the stretch of road the world shows around the hour it is abreast of the gate
     const road = game.road;
     if (road) {
       const seen = new Set<string>();
@@ -421,7 +421,7 @@ export class RoadTraffic {
   }
   private _lastUsed = new Map<Kind, number>();
 
-  /** A moving car goes round a dead one in its lane. */
+  /** A moving car goes around a dead one in its lane. */
   private _swerve(z: number, lat: number): number {
     if (Math.abs(lat) > 0.3) return 0;
     for (const c of this._stalled) {

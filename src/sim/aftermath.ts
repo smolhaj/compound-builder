@@ -34,7 +34,7 @@ import { afterExecution, afterLeaving, afterMercy } from './mind';
 
 export type AftermathChoice = 'treat_release' | 'hold' | 'leave' | 'finish';
 export interface Aftermath { day: number; wounded: number; dead: number; /** Raiders who gave up and are held at the gate (save v86; absent in an older save). */ surrendered?: number }
-export interface Prisoner { id: string; name: string; since: number; /** Wound severity (0 healed). */ sev: number; talked: boolean; /** 0–100: how far he's come round. */ trust: number; /** The questions already put to him (sim/interrogation.ts; save v89). */ asked?: Array<'next_crew' | 'who_sent' | 'stash'>; /** Hurt too badly to tell you anything you could believe. */ hurtTwice?: boolean }
+export interface Prisoner { id: string; name: string; since: number; /** Wound severity (0 healed). */ sev: number; talked: boolean; /** 0–100: how far he's come around. */ trust: number; /** The questions already put to him (sim/interrogation.ts; save v89). */ asked?: Array<'next_crew' | 'who_sent' | 'stash'>; /** Hurt too badly to tell you anything you could believe. */ hurtTwice?: boolean }
 
 export const AFTERMATH_TEXT: Record<AftermathChoice, [string, string]> = {
   treat_release: ['Patch them up and let them go', 'Dressings and antibiotics, then they walk. The decent thing; some come back with their friends.'],
@@ -93,7 +93,7 @@ export function resolveAftermath(s: GameState, choice: AftermathChoice): string[
     } else if (choice === 'hold') {
       g.prisoners ??= [];
       for (let i = 0; i < n; i++) {
-        // the ones who gave up are not hurt (much), and they came round before they were taken
+        // the ones who gave up are not hurt (much), and they came around before they were taken
         const gaveUp = i >= a.wounded;
         const sev = gaveUp ? Math.round(r() * 15) : 30 + Math.round(r() * 40);
         if (!gaveUp && s.stock.meds >= 1) s.stock.meds -= 1;
@@ -156,7 +156,7 @@ export function prisonersDay(s: GameState): string[] {
         out.push('The prisoner told you where his crew camps and how they come in. You\'ll see them coming earlier.');
       }
     }
-    // slipping away: likelier with fewer people to watch, less once he's healed and come round
+    // slipping away: likelier with fewer people to watch, less once he's healed and come around
     if (r() < (guards <= 1 ? 0.03 : 0.012) * (p.trust > 60 ? 0.3 : 1)) {
       ps.splice(ps.indexOf(p), 1);
       if (r() < 0.5) { s.stock.fuel = Math.max(0, s.stock.fuel - 1); out.push('A prisoner slipped his ties in the night and took a can of fuel with him.'); }
@@ -178,7 +178,7 @@ export function releasePrisoner(s: GameState, id: string): string | null {
   return null;
 }
 
-/** A prisoner who has come round (trust 70+, a month held) can join the family. */
+/** A prisoner who has come around (trust 70+, a month held) can join the family. */
 export const canJoin = (s: GameState, p: Prisoner) => p.trust >= 70 && Math.floor(s.clock.t) - p.since >= 30 && p.sev < 30;
 
 /** He's earned it: cut the ties, he's one of you (a fair shot, not much else). */

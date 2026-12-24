@@ -191,7 +191,7 @@ export const CHUNK = 4;
 
 /**
  * How much of the nominal density is kept at distance `d` from the focus (1 near, 0.22 at the fade end): the cover is thick
- * round the feet and thins outward, so the triangles go where the eye is. The same hash thins on the CPU (what is drawn) and in
+ * around the feet and thins outward, so the triangles go where the eye is. The same hash thins on the CPU (what is drawn) and in
  * the vertex shader (the smooth edge as the focus moves).
  */
 export function thinKeep(d: number, fadeEnd: number): number {

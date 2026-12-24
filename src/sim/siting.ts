@@ -80,7 +80,7 @@ const AZ = 16;
 const rays = Array.from({ length: AZ }, (_, i) => { const a = i / AZ * Math.PI * 2; return [Math.cos(a), Math.sin(a)] as const; });
 
 export interface Readout {
-  /** Grade across the 3 u round the point. */
+  /** Grade across the 3 u around the point. */
   slope: number;
   /** Share (0-1) of the 16 compass rays blocked by rising ground within 15 u (300 ft): 10 degrees above the eaves. Of those to the north, to the south. */
   shelter: number; northBlocked: number; southBlocked: number;
@@ -96,7 +96,7 @@ export interface Readout {
   stand: number;
   /** The share of the 16 rays whose ground 12 u out is 0.5 u higher or more: 1 is a closed basin. */
   basin: number;
-  /** 0 (north-facing) .. 1 (south-facing): which way the ground falls round the point. */
+  /** 0 (north-facing) .. 1 (south-facing): which way the ground falls around the point. */
   southness: number;
   /** The rise to the cliff base rock-fall zone: the tallest face within 12 u and its nearest foot distance. */
   faceU: number; footU: number;
@@ -241,11 +241,11 @@ function underCliff(def: KitPieceDef, x: number, z: number, rot: number, q: Site
 const SUN_KINDS = new Set(['solar_array', 'garage_solar', 'lodge_solar']);
 
 /**
- * A pad that is graded flat with no retaining wall (the rise round it stays under the wall threshold at the sides' middles) can still leave a corner
+ * A pad that is graded flat with no retaining wall (the rise around it stays under the wall threshold at the sides' middles) can still leave a corner
  * with ground over the floor: a wall buried more than 3 ft (the terrain-sense gate's `EDGE_BURY`). Refused here so the piece moves to gentler ground.
  */
 function buriedPad(q: SiteQuery, fp: Rect): boolean {
-  // (cheap first: the ground round the footprint against its mean level; the pad plan, a costly sample, only when something rises)
+  // (cheap first: the ground around the footprint against its mean level; the pad plan, a costly sample, only when something rises)
   let sum = 0, n = 0;
   for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) { sum += q.height(fp.x0 + (fp.x1 - fp.x0) * a / 2, fp.z0 + (fp.z1 - fp.z0) * b / 2); n++; }
   const y = sum / n, m = 0.06, k = 6, lim = 0.1;   // (a little under the gate's 0.15: the search keeps clear of the margin)

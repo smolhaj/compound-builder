@@ -57,7 +57,7 @@ export function startFunds(people: readonly Person[], life: Lifestyle, seed: num
     if (luck[4] < 0.35) add('Sale of a small business', 120_000 + 380_000 * luck[5]);
     passive = k(22_000 + 40_000 * luck[6] + pay * 0.1);
   }
-  if (elders.length) add(elders.length > 1 ? 'Grandparents’ savings and house' : 'Grandparent’s savings and house', elders.length * (50_000 + 140_000 * luck[7]));
+  if (elders.length) add(elders.length > 1 ? 'Grandparents\' savings and house' : 'Grandparent\'s savings and house', elders.length * (50_000 + 140_000 * luck[7]));
   // relatives who came along (sim/kin.ts): each brings their own savings, the house sale, a sibling's little nest egg
   for (const p of kin) add(`${p.first}\u2019s savings${p.elder ? ' and house sale' : ''} (${ROLE_NAME[p.rel!.role]})`, kinSavings(p, seed));
   if (luck[8] < 0.17) add('Inheritance', 45_000 + 190_000 * luck[9]);

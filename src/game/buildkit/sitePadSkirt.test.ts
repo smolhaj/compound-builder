@@ -1,6 +1,6 @@
 /**
  * A dome that no retaining wall may surround (a drive reaches it) is cut into the hill with a plain skirt. That skirt used to be a fixed 0.9 u whatever the cut: on a slope the
- * bank was a 35 degree face (10 ft in 18 ft) that the terrain shader painted as dark rock, a square outline round the pad. The skirt now widens with the drop.
+ * bank was a 35 degree face (10 ft in 18 ft) that the terrain shader painted as dark rock, a square outline around the pad. The skirt now widens with the drop.
  */
 import { describe, expect, it } from 'vitest';
 import { ParcelTerrain } from '../parcel/parcelTerrain';

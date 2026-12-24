@@ -130,7 +130,7 @@ describe('the fortress ring in each shape keeps the whole system', () => {
   });
 });
 
-describe('a wall that goes round what is already built (avoidRects)', () => {
+describe('a wall that goes around what is already built (avoidRects)', () => {
   const sq = (): Pt[] => [[0, 0], [20, 0], [20, 20], [0, 20]];
   const inside = (poly: readonly Pt[], b: { x0: number; z0: number; x1: number; z1: number }) => [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]].every(([x, z]) => pointInPolygon(poly, x, z));
   const clear = (poly: readonly Pt[], b: { x0: number; z0: number; x1: number; z1: number }) => [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1], [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]].every(([x, z]) => !pointInPolygon(poly, x, z));
@@ -144,7 +144,7 @@ describe('a wall that goes round what is already built (avoidRects)', () => {
     expect(avoidRects(sq(), [])).toEqual(sq());
   });
 
-  it('a building straddling the line, mostly inside, is enclosed: the wall bulges out round it', () => {
+  it('a building straddling the line, mostly inside, is enclosed: the wall bulges out around it', () => {
     const b = { x0: 8, z0: -1, x1: 12, z1: 3 };
     const out = avoidRects(sq(), [b]);
     expect(cuts(out, b)).toBe(false);
@@ -153,7 +153,7 @@ describe('a wall that goes round what is already built (avoidRects)', () => {
     expect(polygonArea(out)).toBeGreaterThan(polygonArea(sq()));
   });
 
-  it('a building straddling the line, mostly outside, is left out: the wall bends in round it', () => {
+  it('a building straddling the line, mostly outside, is left out: the wall bends in around it', () => {
     const b = { x0: 8, z0: -3, x1: 12, z1: 1 };
     const out = avoidRects(sq(), [b]);
     expect(cuts(out, b)).toBe(false);
@@ -170,7 +170,7 @@ describe('a wall that goes round what is already built (avoidRects)', () => {
     expect(selfIntersects(out)).toBe(false);
   });
 
-  it('keeps a pad of room round the building', () => {
+  it('keeps a pad of room around the building', () => {
     const b = { x0: 8, z0: -1, x1: 12, z1: 3 };
     const out = avoidRects(sq(), [b], 1);
     expect(cuts(out, { x0: b.x0 - 1, z0: b.z0 - 1, x1: b.x1 + 1, z1: b.z1 + 1 })).toBe(false);

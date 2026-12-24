@@ -141,7 +141,7 @@ export function buildTunnel(samples: readonly PathSample[], ground: (x: number, 
     addW('lower', 'whitewash', at(new THREE.BoxGeometry(t, H + t, 2 * hw + 2 * t).translate(hw + t / 2, e.floor + (H + t) / 2, 0)));       // far wall
     for (const sz of [-1, 1]) addW('lower', 'whitewash', at(new THREE.BoxGeometry(2 * hw, H + t, t).translate(0, e.floor + (H + t) / 2, sz * (hw + t / 2))));
     addW('lower', 'wet_concrete', at(new THREE.BoxGeometry(2 * hw, 0.006, 2 * hw).translate(0, e.floor - 0.003, 0)));
-    // ceiling slab round the shaft opening
+    // ceiling slab around the shaft opening
     for (const [w, d, x, z] of [[2 * hw, hw - sh, 0, (hw + sh) / 2], [2 * hw, hw - sh, 0, -(hw + sh) / 2], [hw - sh, 2 * sh, (hw + sh) / 2, 0], [hw - sh, 2 * sh, -(hw + sh) / 2, 0]] as const) {
       addW('upper', 'whitewash', at(new THREE.BoxGeometry(w, t, d).translate(x, e.floor + H + t / 2, z)));
     }

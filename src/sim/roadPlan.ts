@@ -726,7 +726,7 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
       if (style.guardrail !== 'none' && y[i] - out > BED.railAt) flagRail[side].push(i);
     }
   }
-  // a guardrail round the outside of each hairpin, drop or no drop, where the region builds one
+  // a guardrail around the outside of each hairpin, drop or no drop, where the region builds one
   if (style.guardrail !== 'none') for (const h of hairpins) for (let i = 0; i < n; i++) if (Math.abs(s[i] - h.s) < 3.5 && !flagRail[h.out].includes(i)) flagRail[h.out].push(i);
   for (const side of ['L', 'R'] as const) flagRail[side].sort((a, b) => a - b);
   const spans = (idx: number[], minLen: number): Array<[number, number]> => {

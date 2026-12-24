@@ -59,7 +59,7 @@ export class RegionalWaterRenderer {
     const tex = new THREE.DataTexture(data, NT, NT);
     tex.magFilter = tex.minFilter = THREE.LinearFilter;
     tex.needsUpdate = true;
-    // Near field round the town: finer depth (true shoreline / lapping edge)
+    // Near field around the town: finer depth (true shoreline / lapping edge)
     // + the river flow field
     const NN = q === 'low' ? 160 : q === 'medium' ? 280 : 340, nh = 560;
     const tx0 = cx - nh, tz0 = cz - nh, tex1 = (nh * 2) / NN;

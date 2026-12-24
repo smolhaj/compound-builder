@@ -140,7 +140,7 @@ export class AftermathProps {
       this._group.add(group);
       this._lantern = { group, x: e.x, z: e.z, age: 0, harsh: !!e.harsh };
     } else if (e.kind === 'rope') {
-      // the cord round a bound man's wrists: one wrap, a knot and two loose ends, a single merged mesh (no shadow, one material)
+      // the cord around a bound man's wrists: one wrap, a knot and two loose ends, a single merged mesh (no shadow, one material)
       if (this._rope) return;
       const wrap = part(new THREE.BoxGeometry(0.044, 0.007, 0.012), ROPE), knot = part(new THREE.BoxGeometry(0.008, 0.008, 0.008), ROPE_DK), tail = part(new THREE.BoxGeometry(0.003, 0.02, 0.003), ROPE), tail2 = part(new THREE.BoxGeometry(0.003, 0.014, 0.003), ROPE_DK);
       knot.translate(0.008, 0, 0.007); tail.translate(0.011, -0.012, 0.009); tail2.translate(0.004, -0.009, 0.01);

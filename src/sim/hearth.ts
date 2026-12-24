@@ -116,7 +116,7 @@ function warnKnowledge(s: GameState, day: number, out: string[]): void {
     if (day - (H.warned[r.skill] ?? -999) < HEARTH.warnEvery) continue;
     H.warned[r.skill] = day;
     const who = r.hands[0].p;
-    out.push(`Only ${who.first} here really knows ${NOUN[r.skill]}, and ${who.first} is ${who.age >= HEARTH.oldAge ? 'getting on' : 'laid up'}. Put someone beside them on the Mentor duty before it matters.`);
+    out.push(`Only ${who.first} here really knows ${NOUN[r.skill]}, and ${who.first} is ${who.age >= HEARTH.oldAge ? 'getting on' : 'laid up'}. Put someone beside ${who.first} on the Mentor duty before it matters.`);
   }
 }
 
