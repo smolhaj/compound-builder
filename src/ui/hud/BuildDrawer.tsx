@@ -158,6 +158,13 @@ export function BuildDrawer() {
     return () => window.removeEventListener('keydown', f, true);
   }, []);
 
+  // a click anywhere but the search box (the scene, a card) lets go of it, so T, P, S ... are panel keys again and do not type into it
+  useEffect(() => {
+    const f = (ev: PointerEvent) => { const el = searchRef.current; if (el && document.activeElement === el && !el.contains(ev.target as Node)) el.blur(); };
+    document.addEventListener('pointerdown', f, true);
+    return () => document.removeEventListener('pointerdown', f, true);
+  }, []);
+
   const focusIdx = (i: number) => { const el = listRef.current?.querySelector<HTMLElement>(`[data-idx="${i}"]`); if (el) { el.focus(); el.scrollIntoView({ block: 'nearest' }); } };
   const onListKey = (ev: ReactKey) => {
     const k = ev.key;
@@ -170,7 +177,7 @@ export function BuildDrawer() {
   const onSearchKey = (ev: ReactKey<HTMLInputElement>) => {
     if (ev.key === 'ArrowDown') { ev.preventDefault(); focusIdx(0); }
     else if (ev.key === 'Enter' && flat.length === 1 && states.get(flat[0].key)!.kind !== 'off') { ev.preventDefault(); onArm(flat[0]); }
-    else if (ev.key === 'Escape') { ev.stopPropagation(); if (searchEsc(query) === 'clear') setQuery(''); else { searchRef.current?.blur(); useDrawerStore.getState().close(); } }
+    else if (ev.key === 'Escape') { ev.stopPropagation(); if (searchEsc(query) === 'clear') { setQuery(''); searchRef.current?.blur(); } else { searchRef.current?.blur(); useDrawerStore.getState().close(); } }   // (Esc always lets go of the box, so panel keys work again)
   };
 
   // a dome's bill is for the diameter the player has picked (the placing card's slider, + and -): the sized kind prices through the same blueprint

@@ -20,7 +20,7 @@ const SHEET_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['H', 'Hide or show the panels'],
   ['Arrow keys', 'Pan the view'],
   ['R, S', 'While placing: rotate, drop'],
-  ['/', 'Search the Build panel'],
+  ['/', 'Search Build; Esc or a click lets go'],
   ['I or F1', 'The Field Guide'],
   ['?', 'This sheet'],
 ];
