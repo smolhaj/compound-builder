@@ -120,7 +120,7 @@ gcG = mix(gcG, vec3(0.22, 0.19, 0.115) * gcKk * (0.93 + 0.14 * aRand), gcDor * 0
 vec3 gcT = gcG;
 vGcFlag = 0.0; vGcFlower = aCol;
 if (gcIs(2.0)) gcT = vec3(0.34, 0.27, 0.13) * (0.75 + 0.5 * aRand) * mix(1.0, 0.8, uGcTerrDry * 0.0);
-else if (gcIs(3.0)) gcT = mix(vec3(0.065, 0.17, 0.047) * (0.8 + 0.4 * aRand), vec3(0.30, 0.14, 0.045), gcFall * (1.0 - uGcEver));   // (gfx116: was 0.05 / 0.14 / 0.035, a fixed dark green that printed 2 to 3 times darker than the lawn around it: black specks over every meadow at dusk, with the bramble below)
+else if (gcIs(3.0)) gcT = mix(vec3(0.065, 0.17, 0.047) * (0.8 + 0.4 * aRand), vec3(0.215, 0.125, 0.045), gcFall * (1.0 - uGcEver));   // (gfx116: was 0.05 / 0.14 / 0.035, a fixed dark green that printed 2 to 3 times darker than the lawn around it: black specks over every meadow at dusk, with the bramble below)
 else if (gcIs(4.0) || gcIs(5.0)) { gcT = gcG * 0.8; vGcFlag = 1.0; }
 else if (gcIs(6.0)) gcT = mix(vec3(0.13, 0.17, 0.095), uGcGrass * 0.55, 0.25) * (0.8 + 0.4 * aRand) * (1.0 - 0.12 * gcDor);
 else if (gcIs(7.0)) { gcT = vec3(0.075, 0.2, 0.075) * (0.85 + 0.3 * aRand); vGcFlag = 1.0; vGcFlower = aCol; }

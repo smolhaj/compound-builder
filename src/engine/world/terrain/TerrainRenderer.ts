@@ -338,7 +338,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float camF = length(vRPos - cameraPosition);
           float rowsK = 1.0 - smoothstep(150.0, 520.0, camF);
           vec3 crop; float border; float rowC = 0.0; float hsh; float scrubK = 0.0; float eg = 30.0; float pivR = -1.0;
-          vec3 bcol = mix(vec3(0.12, 0.2, 0.08), vec3(0.42, 0.41, 0.38), uStoneWalls);
+          vec3 bcol = mix(vec3(0.12, 0.2, 0.08), vec3(0.22, 0.212, 0.19), uStoneWalls);
           if (uFieldMode < 0.5) {
             vec2 p = xz - uFieldOrigin;
             vec2 qi = floor(p / 135.0);

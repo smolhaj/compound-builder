@@ -19,20 +19,20 @@ export interface MeadowTones {
   straw: MeadowRgb; fallK: number; dormK: number;
 }
 
-const BASE: MeadowTones = { flush: [0.105, 0.2, 0.036], flushK: 0.4, straw: [0.205, 0.158, 0.056], fallK: 0.62, dormK: 0.8 };
+const BASE: MeadowTones = { flush: [0.11, 0.165, 0.045], flushK: 0.45, straw: [0.205, 0.158, 0.056], fallK: 0.62, dormK: 0.8 };
 
 /** Tones per region: tallgrass goes russet, the cool wet west side stays green through the fall rains, the desert barely moves. */
 export function meadowTones(kind: RegionKind): MeadowTones {
   switch (kind) {
-    case 'drumlin': return { ...BASE, fallK: 0.58 };
+    case 'drumlin': return { ...BASE, fallK: 0.7 };
     case 'upper_midwest': return { ...BASE, flushK: 0.55, fallK: 0.72 };
     case 'rust_belt': return { ...BASE, flushK: 0.6, straw: [0.2, 0.15, 0.058], fallK: 0.62 };
-    case 'ozarks': return { ...BASE, fallK: 0.58 };
+    case 'ozarks': return { ...BASE, fallK: 0.7 };
     case 'appalachia': return { ...BASE, flushK: 0.5, straw: [0.195, 0.15, 0.056], fallK: 0.66 };
     case 'north_woods': return { ...BASE, flushK: 0.45, straw: [0.2, 0.148, 0.06], fallK: 0.72 };
-    case 'plains': case 'city': return { ...BASE, flush: [0.12, 0.19, 0.04], flushK: 0.72, straw: [0.235, 0.148, 0.054], fallK: 0.66, dormK: 0.7 };   // (bluestem cures russet)
+    case 'plains': case 'city': return { ...BASE, flush: [0.125, 0.165, 0.048], flushK: 0.62, straw: [0.235, 0.148, 0.054], fallK: 0.66, dormK: 0.7 };   // (bluestem cures russet)
     case 'mountain': return { ...BASE, flushK: 0.3, straw: [0.24, 0.178, 0.072], fallK: 0.4, dormK: 0.6 };
-    case 'hill_country': return { ...BASE, flush: [0.125, 0.19, 0.045], flushK: 0.68, straw: [0.25, 0.195, 0.095], fallK: 0.35, dormK: 0.75 };
+    case 'hill_country': return { ...BASE, flush: [0.13, 0.17, 0.052], flushK: 0.62, straw: [0.25, 0.195, 0.095], fallK: 0.35, dormK: 0.75 };
     case 'sound': return { ...BASE, flushK: 0.35, fallK: 0.16, dormK: 0.5 };
     case 'desert': return { ...BASE, flush: [0.2, 0.2, 0.08], flushK: 0.22, straw: [0.33, 0.235, 0.12], fallK: 0.15, dormK: 0.2 };
     default: return { ...BASE, fallK: 0.4 };

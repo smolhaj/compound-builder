@@ -456,7 +456,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     float seRn = seaNoise( seP.xz * 0.085 + 21.0 ) * 0.34 + seaNoise( seP.xz * 0.37 + 4.0 ) * 0.3
       + mix( 0.5, seaNoise( seP.xz * 1.4 + 8.0 ), seRf1 ) * 0.21 + mix( 0.5, seaNoise( seP.xz * 5.0 + 1.0 ), seRf2 ) * 0.15;
     float seRb = seLD.w * seUp * smoothstep( 0.3, 0.6, roughnessFactor ) * ( 0.7 + 0.3 * seGreen );
-    float seRm = seRb * ( 0.34 + 0.95 * smoothstep( 0.6 - seLD.w * 0.18, 0.7 - seLD.w * 0.18, seRn ) );
+    float seRm = seRb * ( 0.24 + 1.05 * smoothstep( 0.6 - seLD.w * 0.18, 0.7 - seLD.w * 0.18, seRn ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.58, 0.61, 0.64 ) * ( 0.9 + 0.16 * seN1 ), clamp( seRm * 0.8, 0.0, 0.72 ) );
     roughnessFactor = max( roughnessFactor, mix( roughnessFactor, 0.85, seRm ) );
   }
