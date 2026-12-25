@@ -29,7 +29,7 @@ export function settleInGoals(): string {
 /** The third tier and the dynasty tiers. */
 export function peaceProjects(): string {
   const m = peaceGoals(baseline());
-  const rows = m.goals.map(g => { const d = PROJECTS.find(x => x.id === g.id)!; return [g.title, g.why, `+${d.points} points; ${d.perk.line}`]; });
+  const rows = m.goals.map(g => { const d = PROJECTS.find(x => x.id === g.id)!; return [g.id === 'pp_ring2' ? 'A second ring of wall' : g.title, g.why, `+${d.points} points; ${d.perk.line}`]; });
   return `When "${MID_HEADING}" is finished, a year or more in and in peacetime, the card moves on to **${PEACE_HEADING}**: long jobs for the quiet years. Nothing is required. Each project gives dynasty points and a one-time perk the first time it is finished.\n\n${table(['Project', 'Why it matters', 'Reward'], rows)}\n\n**Dynasty tiers.** The dynasty score (Family tab) names three targets. Each pays out once, the day it is reached. A rich start has no score and no tiers.\n\n${table(['Tier', 'Score', 'Boon'], DYNASTY_TIERS.map(t => [t.name, t.points.toLocaleString('en-US'), t.perk]))}`;
 }
 

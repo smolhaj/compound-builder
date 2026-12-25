@@ -247,7 +247,7 @@ When "Settle in" is finished, a year or more in and in peacetime, the card moves
 
 | Project | Why it matters | Reward |
 | --- | --- | --- |
-| Close the first ring of wall | A breach of the outer wall then costs the raiders a second fight, and the family a second chance to fall back. The Defense tab plans the inner ring. | +40 points; The neighbors have seen a place that holds: every household at home thinks better of you. |
+| A second ring of wall | A breach of the outer wall then costs the raiders a second fight, and the family a second chance to fall back. The Defense tab plans the inner ring. | +40 points; The neighbors have seen a place that holds: every household at home thinks better of you. |
 | 3 years of firewood | Seasoned wood is the one fuel nobody can cut off. Three winters in the shed ride out a lost harvest, a sick year or a siege. | +30 points; Surplus cordwood sold up the road comes back as five cans of fuel. |
 | 2 years of food put by | Past one year the pantry buys nothing but time, and time is what a long collapse takes. Two years outlasts most droughts. | +30 points; A neighbor trades a season of heirloom seed for a look at your pantry. |
 | A schoolroom for the children | Children who learn at a table become the hands a long game needs. A grown-up good at teaching also lifts what the others learn. | +30 points; Neighbors pay in goods to send their children to the schoolroom: $1,500. |

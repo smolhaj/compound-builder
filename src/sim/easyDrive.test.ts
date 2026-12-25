@@ -17,7 +17,8 @@ describe('the drive on the survey grid (regress160: four square corners round a 
       if (l.lot) continue;
       expect(l.layout?.drive, l.id).toBe('easy');
       const p = roadPlanFor(l, seed), s = shape(p), pond = parcelFor(l, seed).pond;
-      expect(s.turn, `${seed}/${i} ${l.name}`).toBeLessThan(45); expect(s.ratio, `${seed}/${i} ${l.name}`).toBeLessThan(1.35);
+      expect(s.turn, `${seed}/${i} ${l.name}`).toBeLessThan(45);
+      if (!l.creek) expect(s.ratio, `${seed}/${i} ${l.name}`).toBeLessThan(1.25);   // (a drive over a creek goes round to the good crossing)
       if (pond) for (const q of p.pts) expect(Math.hypot(q.x - pond.x, q.z - pond.z)).toBeGreaterThan(pond.r);
     }
   });
