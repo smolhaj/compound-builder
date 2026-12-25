@@ -246,7 +246,7 @@ export function retitle(title: string, bd: RaidBreakdown | null): string {
 /** The breakdown with its family deaths read as the wounds they became (the outcome spared them): same layers, true words. */
 function softenBreakdown(bd: RaidBreakdown, killedNow: number, softened: number, wounded: number, linePassed: boolean): RaidBreakdown {
   const lines = bd.lines.map(l => l.layer === 'family' && /in the family (died without stopping a raider|were killed)\.$/.test(l.text)
-    ? { ...l, text: `${pluralize(softened, 'person', 'people')} in the family went down badly wounded${bd.kills.family > 0 ? '' : ' without stopping a raider'}.` } : l);
+    ? { ...l, text: `${killedNow > 0 ? `${killedNow} in the family died and ${softened} went` : `${pluralize(softened, 'person', 'people')} in the family went`} down badly wounded${bd.kills.family > 0 ? '' : ' without stopping a raider'}.` } : l);
   const headline = raidHeadline({ result: bd.result, linePassed, wallHeld: !!bd.lines.find(l => l.layer === 'wall' && l.held), familyKilled: killedNow, guardsKilled: bd.guardsKilled, wounded });
   return { ...bd, lines, familyKilled: killedNow, headline: bd.result === 'repelled' || bd.result === 'fled' ? headline : bd.headline };
 }
@@ -269,7 +269,7 @@ export function raidReport(before: GameState, after: GameState, outcome: Outcome
   // and "2 people in the family died" beside "Killed: no one" and "Hurt: Ruth, Hank, Ada"). The words follow what happened to the people.
   const softened = Math.max(0, (b?.raid?.loss.people.killed ?? 0) - killed.length);
   const bd = bd0 && softened > 0 ? softenBreakdown(bd0, killed.length, softened, (b?.raid?.loss.people.wounded ?? 0) + softened, !!b?.raid?.linePassed) : bd0;
-  const said = softened > 0 ? outcome.text.replace(/\b\d+ killed\b/, `${softened} badly wounded`) : outcome.text;
+  const said = softened > 0 ? outcome.text.replace(/\b\d+ killed\b/, `${killed.length ? `${killed.length} killed, ` : ''}${softened} badly wounded`) : outcome.text;
   const held = (b?.surrendered?.defenders ?? []).map(id => after.people.find(p => p.id === b!.units.find(u => u.id === id)?.personId)?.first).filter((n): n is string => !!n && !killed.includes(n) && !taken.includes(n));
   const rounds = (b ? b.events.filter(e => e.kind === 'shot' && e.from.startsWith('h_')).length : 0) + extraRounds;
   return {
