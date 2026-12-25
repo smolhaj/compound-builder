@@ -230,12 +230,9 @@ export function SetupScreen() {
                 const sel = life === id && !rich;
                 return <button key={id} title={L.blurb} style={tile(sel, !L.ready)} onClick={() => L.ready && (setLife(id), setRich(null), setLotId(null))}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ fontWeight: 700 }}>{L.name}</span></div>
-                  <div style={{ fontSize: 12, color: C.dim, margin: '3px 0 6px', lineHeight: 1.35, ...(sel ? {} : clamp2) }}>{L.blurb}</div>
+                  <div style={{ fontSize: 12, color: C.dim, margin: '3px 0 6px', lineHeight: 1.35, ...(sel && id !== 'weekend' ? {} : clamp2) }}>{L.blurb}</div>
                   <div style={{ fontSize: 12.5 }}>{usdK(FUNDS_RANGE[id][0])} to {usdK(FUNDS_RANGE[id][1])} to spend{L.passive ? ' · investment income' : L.jobs ? ' · two wages' : ''}</div>
                   {life === id && !rich && <div style={{ fontSize: 12, color: C.gold, marginTop: 2 }}>This family: {usd(budget)}</div>}
-                  {life === id && id === 'weekend' && <div style={{ fontSize: 12, color: C.dim, marginTop: 3, lineHeight: 1.35 }}>{plan === 'rent'
-                    ? `Sells the town house before day one (about ${usd(equityNet(town))} after the agent and the mortgage goes into the budget) and rents in town. Building goes at weekend pace, and the place needs a caretaker.`
-                    : `Keeps a town house worth about ${usd(town.value)} (${usd(town.mortgage)} owed): not part of the budget. Building goes at weekend pace, and the place needs a caretaker.`}</div>}
                 </button>;
               })}
             </div>
@@ -249,6 +246,8 @@ export function SetupScreen() {
               <div style={{ fontSize: 12, color: C.gold, marginTop: 3 }}>This family: {usd(budget)}</div>
             </div>}
             {life === 'weekend' && !rich && <div style={{ ...tile(false), cursor: 'default', padding: '10px 14px', marginBottom: 6 }}>
+              {/* (the long story of the weekend life is told across the wide box, once: in the narrow card it pushed the listings off the screen) */}
+              <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.4, marginBottom: 6 }}>{LIFESTYLE.weekend.blurb} Building goes at weekend pace, and the place needs a caretaker.</div>
               <Chips label="Town home" value={townPlan} set={v => { setTownPlan(v); setLotId(null); }} opts={[['own', 'Keep the house'], ['rent', 'Sell it and rent']]} />
               <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.4 }}>
                 {townPlan === 'own'

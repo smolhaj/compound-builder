@@ -64,7 +64,7 @@ export interface WorldSite {
  */
 installHeightFogPatch();
 
-/** Sky fill a fire front on the hills adds from dusk on (hemisphere intensity at full glow). */
+/** Sky fill a fire front on the hills adds under its smoke, most at dusk (hemisphere intensity at full glow). */
 const FIRE_FILL = 0.9;
 
 /** Far plane: the regional landscape (mountain ranges) reaches ~2 km out. */
@@ -595,9 +595,9 @@ export class WorldScene {
       this._hemiLight.color.lerp(tmp, Math.min(0.6, tintAmt * 0.5));
     }
 
-    // a fire front lights its own smoke, and the smoke lights the ground: from dusk on the sky's fill comes up, warm but not red, so the
+    // a fire front lights its own smoke, and the smoke lights the ground: under the smoke by day and most at dusk the sky's fill comes up, warm but not red, so the
     // houses, the drive and the people read against a dark red scene in which only the flames could be seen
-    const burn = Math.min(1, col.burn) * (1 - wd);
+    const burn = Math.min(1, col.burn) * (0.75 * wd + wg + 0.35 * wn);
     if (burn > 0.001) {
       this._hemiLight.intensity += FIRE_FILL * burn;
       this._hemiLight.color.lerp(tmp.setRGB(1, 0.74, 0.52), 0.55 * burn);

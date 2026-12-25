@@ -902,7 +902,8 @@ export class BattleRenderer {
         if (c) { u.x = c.x + Math.sin(c.rot) * 0.04; u.z = c.z + Math.cos(c.rot) * 0.04; u.rot = c.rot + Math.PI / 2; u.tx = u.x; u.tz = u.z; }
       } else if (!u.dead && u.layAt == null) {
         const dx = u.tx - u.x, dz = u.tz - u.z, d = Math.hypot(dx, dz);
-        if (d > 0.02) {
+        // (the lead-in holds the first frame: whoever has just been sent somewhere waits in his own pose, not in mid stride)
+        if (this.hold && dt === 0) { /* held */ } else if (d > 0.02) {
           const step = Math.min(d, u.speed * (u.wound > 0.5 ? 0.6 : 1) * (u.crawl ? 0.4 : u.limp ? 0.8 : 1) * dt);
           u.x += dx / d * step; u.z += dz / d * step; moving = true;
           let dr = Math.atan2(dx, dz) - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
