@@ -338,7 +338,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float camF = length(vRPos - cameraPosition);
           float rowsK = 1.0 - smoothstep(150.0, 520.0, camF);
           vec3 crop; float border; float rowC = 0.0; float hsh; float scrubK = 0.0; float eg = 30.0; float pivR = -1.0;
-          vec3 bcol = mix(vec3(0.12, 0.2, 0.08), vec3(0.22, 0.212, 0.19), uStoneWalls);
+          vec3 bcol = mix(vec3(0.12, 0.2, 0.08), vec3(0.23, 0.225, 0.2), uStoneWalls);
           if (uFieldMode < 0.5) {
             vec2 p = xz - uFieldOrigin;
             vec2 qi = floor(p / 135.0);
@@ -396,6 +396,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               // of scrub / saplings, not a 10 m pale band (it read as a ghost
               // road across the fields)
               border = 1.0 - smoothstep(0.05, 0.2, e);
+              // (regress 142: a smooth pale line read as chalk on a sports field from the road; weathered stone is darker, lumpy, and tumbled into the grass here and there)
+              border *= (0.45 + 0.55 * smoothstep(0.25, 0.6, rNoise(xz * 5.0))) * smoothstep(0.12, 0.4, rNoise(xz * 0.35 + 9.0));
               scrubK = 1.0 - smoothstep(0.2, 0.75, e);
             }
             float ang = hsh * 6.2832;

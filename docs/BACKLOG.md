@@ -694,6 +694,15 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (raids135) A burned wreck on uneven ground still shows a dark sliver at one edge where its soot disc spans a dip (`marks` day-burn): cut the ground discs into a finer grid before `drape`.
 - [S] (raids135) The low sage near the lens at eye level shows its smooth inner ball (`dry_old/day-groundsun`: a green sphere under the leaves) and dithered leaf edges: thicken the skirt or drop the core on the near tier.
 
+## Regress 142 (2026-12-24): main after 18 merges (frames in `/tmp/claude-0/regress142/`)
+- [M, OWNER QUESTION] (regress142, Great Plains Standard, first day) Orders with heavy goods placed in mud season wait until about May 17 in the cold regions (`upkeep.weatherDelay`), and the game starts on April 12: the starter compound's first order arrives in 37 days and one permit-free garden waits with it. The toast now says why, but the first month of a Plains or Mountain West start has little to do. Split the light goods off such an order, or let the first order through?
+- [S] (regress142, `mw-y3` Oct 12) A joiner who loses practice writes one Log line a skill the same day ("Opal is getting rusty at wiring", then at animals, the kitchen, the radio ... nine in a row): fold them into one line a person.
+- [S] (regress142, `mw-y3` Nov 13) "The pantry is thinning: you are eating from the back of the shelf" was offered with 111 days of food on hand (Cozy, 11 people): test the shelf, not only the stores being shut.
+- [S] (regress142, `oz-y3`, `desert-y3` raid scene 1) "Two men at the edge of the field, crouched, looking at the line" shows one man lying flat and one standing upright with his rifle at port: give the second man a crouch, or change the caption.
+- [S] (regress142, `mw-y3/*-hit*`) From above, the wildfire front on the ridge is a row of blown-out white and yellow discs; the flame sprites need a cap on how far they stack when the camera looks down on them.
+- [S] (regress142, wizard) The land step's list and wish chips are fine at 1280x800, but the parcel cards start below the fold: a newcomer sees only filters and Next (the default lot is named in the footer).
+- [S] (regress142) New England's painted field walls (`TerrainRenderer` `uStoneWalls`) are darker and broken now, but from 200 ft up they are still soft pale lines: near the camera they want real stones (`region/lineFences` has the geometry), or a fade within about 150 ft.
+
 ## Verify 141 (2026-12-24): live-frame check of the week's merged visuals (frames in `/tmp/claude-0/verify141/`)
 - [S] (verify141) `scripts/cutSceneSet.mjs` without `--seek-ev` pumps the whole cutscene at about 1 s a frame (a 466 s raid is 90 minutes): always seek to the scene wanted.
 - [S] (verify141, weekender Saturday) With the family home on a Saturday the Family tab lists Hannah, 14, as "School" and the adults as "Building": check that kids' school and the adults' work rows follow the weekend.
@@ -711,3 +720,4 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (gfx144) Where a laid path crosses the unbuilt two-track, a sliver or two of the brown track shows through the gravel (lifts 0.012 and 0.016 u over bumpy ground): cut the track under a laid path or draw paths after it with a depth offset.
 - [S] (gfx144) Dome tunnel portal: the earth heaps are plain, faceted single-color lumps and a few ground-cover grass cards poke through them; give them the sod material and keep ground cover off their footprint (`fx/DomeLinks.ts` heap).
 - [S] (gfx144) Dome walkway at night: the ceiling is lit but the walls stay dark blue-gray a few feet from the bulbs; carry some bounce onto the wall faces.
+- [S] (regress142, `tarp-2`, mountain lot) A steep patch under a retaining pad's downhill wall gets the gray rock tint in two lobes with a strip of pale grass between, which from above reads as a hole at the wall's foot (the wall itself reaches the ground): blend the slope's rock tint, or carry it along the whole wall.

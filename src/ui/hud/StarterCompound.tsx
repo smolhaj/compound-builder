@@ -28,8 +28,9 @@ export function StarterCompound({ first, wanted, guided = false }: { first: bool
   const [one, setOne] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const game = g.game;
-  const ask = useFeelStore(f => f.starterAsk), seenAsk = useRef(ask);
-  useEffect(() => { if (ask !== seenAsk.current) { seenAsk.current = ask; setDone(null); setOpen(true); } }, [ask]);
+  const ask = useFeelStore(f => f.starterAsk);
+  // (the asks taken up are counted in the store, not since this panel mounted: with Projects in the left drawer the Build panel mounts because of the ask, and the button opened Build with no proposal)
+  useEffect(() => { if (useFeelStore.getState().takeStarterAsk()) { setDone(null); setOpen(true); } }, [ask]);
   const sig = `${game.seed}|${game.structures.length}|${game.perimeter.length}|${Math.round(game.money / 2000)}|${game.people.length}`;
   const plan = useMemo(() => (open && query && geo ? planStarter(game, { query, geo, skip, trees: wallTrees?.() }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps

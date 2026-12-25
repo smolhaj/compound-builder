@@ -26,7 +26,7 @@ function partsOf(p: Prop): Part[] {
     case 'tent': return [{ geo: new THREE.CylinderGeometry(0.28, 0.28, 0.62, 3).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), x: 0, y: 0.24, z: 0, color: c, rx: 0 }, box(0.56, 0.015, 0.7, 0, 0, 0, shade(c, 0.6))];
     case 'post': return [cyl(0.03, 0.03, 0.42, 5, 0, 0, 0, c)];
     case 'figure': return [box(0.08 * k, 0.15 * k, 0.05 * k, 0, 0.0, 0, c), box(0.036 * k, 0.1 * k, 0.04 * k, -0.02 * k, 0, 0, shade(c, 0.7)), box(0.036 * k, 0.1 * k, 0.04 * k, 0.02 * k, 0, 0, shade(c, 0.7)), box(0.06 * k, 0.065 * k, 0.06 * k, 0, 0.17 * k, 0, 0xc9a284)].map((q, i) => (i === 0 ? { ...q, y: q.y + 0.1 * k } : i === 3 ? { ...q, y: q.y + 0.1 * k } : q));
-    case 'tarp': return [box(0.9 * k, 0.012, 0.7 * k, 0, 0, 0, c, 0, 0.12)];
+    case 'tarp': return p.sheet ? [box(p.sheet.w, 0.01, p.sheet.l, 0, 0, 0, c, p.sheet.pitch)] : [];
     case 'tag': return [box(0.07, 0.09, 0.012, 0, 0, 0, c), box(0.045, 0.01, 0.014, 0, 0.04, 0, 0xf2e6c8)];
     case 'plank': return [box(0.5 * k, 0.015, 0.06, 0, 0.005, 0, c)];
     case 'cone': return [cyl(0.06, 0.012, 0.12 * k, 6, 0, 0, 0, c)];
@@ -54,7 +54,7 @@ export class RoadsideProps {
     if (!props.length) { this.mesh.geometry = new THREE.BufferGeometry(); this.mesh.visible = false; return; }
     const geos: THREE.BufferGeometry[] = [];
     for (const p of props) {
-      const zk = p.type === 'figure' ? Math.min(zoom, 3) : zoom;   // people grow less (a giant on the diorama reads as a cartoon)
+      const zk = p.type === 'figure' ? Math.min(zoom, 3) : p.type === 'tarp' ? 1 : zoom;   // people grow less (a giant on the diorama reads as a cartoon); a tarp is the size of its roof
       for (const part of partsOf(p)) {
         const g = part.geo;
         tmpE.set(part.rx ?? 0, 0, part.rz ?? 0);

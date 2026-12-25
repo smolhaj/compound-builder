@@ -7,6 +7,7 @@ import { useWorldStore } from '../../store/worldStore';
 import { useDrawerStore } from '../../store/drawerStore';
 import { newGame } from '../../sim/state';
 import { RoadAlert } from '../RoadPanel';
+import { buildAsk, weeklyOf } from '../../sim/weekAsk';
 
 Object.defineProperty(globalThis, 'location', { value: { search: '' }, configurable: true });   // the Hud reads ?clean
 const setup = (layout: 'a' | 'classic', open: 'family' | 'build' | null = null) => {
@@ -31,6 +32,14 @@ describe('Hud under layout A (server-rendered)', () => {
     expect((html.match(/data-drawer="/g) ?? []).length).toBe(3);   // left, right and the Board
     expect(html.match(/data-drawer="[a-z]+" style="[^"]*display:none/g)?.length).toBe(3);
     expect((html.match(/data-testid="view-toggle"/g) ?? []).length).toBe(1);
+  });
+  it('Supplies with a weekly ask waiting opens on the Season page with the page drawn, not on an empty drawer', () => {
+    const g = newGame(11); weeklyOf(g).ask = buildAsk(g, 'supper', 1);
+    Object.assign(useGameStore.getInitialState(), { game: g, tool: null, selected: null, hudFocus: null });
+    Object.assign(useWorldStore.getInitialState(), { layout: 'a', hudHidden: false, uiScale: 1, viewOpen: false });
+    Object.assign(useDrawerStore.getInitialState(), { open: 'supplies', pages: {} });
+    const html = renderToStaticMarkup(<Hud />);
+    expect(html).toMatch(/<div data-page="season">/); expect(html).toContain('The year');
   });
   it('A with People open shows the Family body in one visible drawer with a header and close button', () => {
     const html = setup('a', 'family');
