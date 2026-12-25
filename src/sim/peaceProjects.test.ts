@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { DYNASTY_TIERS, PROJECTS, nextTier, peaceDay, peaceGoals, peaceOpen, tierOfScore } from './peaceProjects';
 import { midGoals } from './midGoals';
+import { layCloseRing } from './closeRing';
 import { whatToDo } from './whatToDo';
 import { emptyStock } from './materials';
 
@@ -20,6 +21,15 @@ describe('peace-year projects', () => {
     const g = peace(); g.stock = { ...emptyStock(), canned: 900000 } as never;
     // force the gate open by faking Settle in: nothing awarded while closed
     const before = g.lineage.points; peaceDay(g); expect(g.lineage.projects ?? []).toEqual([]); expect(g.lineage.points).toBe(before);
+  });
+  it('with no ring holding the card is about the first ring, title and button both (regress160)', () => {
+    const p = () => peaceGoals(g).goals.find(x => x.id === 'pp_ring2')!, g = peace(); g.perimeter = [];
+    expect(p().title).toBe('Close the first ring of wall'); expect(p().act!.label).toMatch(/^Close /);
+    // the one-tap order comes out as one closed wall, and that counts
+    expect(p().act!.act.type).toBe('ringWall');
+    expect(layCloseRing(g)).toBeGreaterThan(0); expect(p().line).toMatch(/going up/);
+    for (const r of g.perimeter) { r.done = r.hours; r.finishedAt = g.clock.t; }
+    expect(p().title).toBe('A second ring of wall'); expect(p().line).toMatch(/^1 ring holding/);
   });
   it('a rich start scores nothing', () => { const g = peace(); g.lineage.unscored = true; g.lineage.points = 5000; expect(peaceDay(g)).toEqual([]); expect(g.lineage.tiers).toBeUndefined(); });
   it('card never throws in a fresh game', () => { expect(() => whatToDo(peace())).not.toThrow(); });

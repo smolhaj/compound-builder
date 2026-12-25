@@ -12,6 +12,8 @@ import type { FirstHour } from './firstHour';
 import { fin, goingUp, stake, tierOf, midGoals, type Spec } from './midGoals';
 import { award, chronicle } from './lineage';
 import { ringsHolding } from './rings';
+import { planCloseRing, ringUnderway } from './closeRing';
+import { once } from './readOnce';
 import { firewoodDays } from './heating';
 import { daysOfFood } from './needs';
 import { courses } from './medical';
@@ -19,7 +21,6 @@ import { levelFor } from './skills';
 import { ledgerOf, CREDIT_CAP } from './neighborLedger';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
-import { once } from './readOnce';
 
 /** Settle-in goals done (of 6) that open the peace-year projects: the card no longer waits on the last two (owner goals pass, 2026-12-01). */
 export const PEACE_OPENS_AT = 4;
@@ -54,7 +55,7 @@ export const PROJECTS: ProjectDef[] = [
 export const PROJECT_IDS = PROJECTS.map(p => p.id);
 
 function specs(s: GameState): Spec[] {
-  const rings = ringsHolding(s), fuel = firewoodDays(s, 365 * FUEL_YEARS);
+  const rings = ringsHolding(s), canClose = rings === 0 && !ringUnderway(s) && once(s, 'closeRingWhole', () => planCloseRing(s).runs.some(r => r.pts.length > 3 && Math.hypot(r.pts[0][0] - r.pts.at(-1)![0], r.pts[0][1] - r.pts.at(-1)![1]) < 0.6)), fuel = firewoodDays(s, 365 * FUEL_YEARS);
   const fuelDays = Math.round(fuel.endless ? 365 * FUEL_YEARS : fuel.days), food = Math.round(Math.min(daysOfFood(s), 9999));
   const kids = s.people.filter(p => p.kid && alive(s, p.id)).length;
   const adults = s.people.filter(p => !p.kid && alive(s, p.id));
@@ -64,10 +65,12 @@ function specs(s: GameState): Spec[] {
   const towers = fin(s, TOWERS), forge = fin(s, k => k === 'forge') > 0, shop = fin(s, k => k === 'workshop') > 0;
   const kit = courses(s), clin = hasClinicHouse(s), school = hasSchoolroom(s), mill = hasGrainMill(s), post = hasTradePost(s), need = friendsNeeded(s);
   return [
-    { id: 'pp_ring2', short: 'Second ring', title: 'A second ring of wall', done: rings >= 2,
-      line: rings >= 2 ? `${rings} rings hold` : rings === 0 ? 'No ring holds yet: close the first, then a second line behind it' : `${pluralize(rings, 'ring')} holding; a second line behind the first`,
+    // (with no ring holding yet the step is the first one: the card said "A second ring of wall" over "close the first", regress160. The one-tap order only where it comes out as one closed
+    // wall: cut up by an older fence it never counts as a ring)
+    { id: 'pp_ring2', short: rings ? 'Second ring' : 'First ring', title: rings ? 'A second ring of wall' : 'Close the first ring of wall', done: rings >= 2,
+      line: rings >= 2 ? `${rings} rings hold` : rings ? `${pluralize(rings, 'ring')} holding; a second line behind the first` : ringUnderway(s) ? 'The first ring is going up' : 'No wall closes round the homes yet; a second ring comes after it',
       why: 'A breach of the outer wall then costs the raiders a second fight, and the family a second chance to fall back. The Defense tab plans the inner ring.',
-      reward: { title: 'Defense in depth', line: 'The neighbors have seen a place that holds.' }, act: { label: 'Open Defense', act: { type: 'open', right: 'defense', page: 'walls' } } },
+      reward: { title: 'Defense in depth', line: 'The neighbors have seen a place that holds.' }, act: canClose ? { label: 'Close the ring', act: { type: 'ringWall' } } : { label: rings ? 'Open Defense' : 'Close it in Defense', act: { type: 'open', right: 'defense', page: 'walls' } } },
     { id: 'pp_fuel', short: 'Three winters of wood', title: `${FUEL_YEARS} years of firewood`, done: fuel.endless || fuel.days >= 365 * FUEL_YEARS,
       line: `${pluralize(fuelDays, 'day')} of firewood stacked, ${365 * FUEL_YEARS} wanted`,
       why: 'Seasoned wood is the one fuel nobody can cut off. Three winters in the shed ride out a lost harvest, a sick year or a siege.',

@@ -99,7 +99,7 @@ export function roadPlanFor(site: SiteKey, gameSeed: number, parcel?: ParcelTerr
     region: site.region, seed, ground: roadGroundOf(p),
     rect: { x0: h.x0, z0: h.z0, x1: fx, z1: h.z1 },
     frontage: chosen != null ? { x: fx, zMin: Math.max(zLo, zc - half), zMax: Math.min(zHi, zc + half), band: [zc - half, zc + half] } : { x: fx, zMin: zLo, zMax: zHi, band: [zc - half, zc + half] },
-    county: county.x, roadHalf: ROAD_W / 2, yard,
+    county: county.x, roadHalf: ROAD_W / 2, yard, ...(site.layout?.drive === 'easy' ? { easy: true } : {}),
   });
   if (plans.size > 24) plans.clear();
   plans.set(k, plan);

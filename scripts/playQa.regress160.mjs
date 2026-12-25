@@ -10,7 +10,8 @@
 import { copyFileSync } from 'node:fs';
 import { makeLint } from './qaLint.mjs';
 export async function play(A) {
-  const { page, st, shot, note, issue, wizard, stake, click, scanText, run, out } = A, E = process.env, LEG = E.LEG ?? 'start';
+  const { page, st, note, issue, wizard, stake, click, scanText, run, out } = A, E = process.env, LEG = E.LEG ?? 'start';
+  const FULL = !!E.FULL, shot = (n, full) => A.shot(n, FULL && !!full);   // (a full-quality frame takes half a minute on software GL: FULL=1 for those)
   page.setDefaultTimeout(90000);
   const lint = makeLint(page, note), wait = ms => page.waitForTimeout(ms), T0 = Date.now(), left = () => Number(E.BUDGET ?? 820) - (Date.now() - T0) / 1000;
   const policy = { stance: c => c.pendKind === 'trader' ? [/^Trade/] : c.pendKind === 'gang' ? [/^Defend/, /^Hold on/] : [/^Take them in/, /^Hold on/, /^Let them stay/, /^Open the house/, /^Parley/, /^Warn off/, /^Defend/], shotGate: n => n <= 2 };
@@ -69,6 +70,7 @@ export async function play(A) {
     await shot('welcome'); for (let i = 0; i < 5; i++) { const nx = page.locator('[data-testid=welcome-next], [data-testid=welcome-skip]'); if (!(await nx.count())) break; note('WELCOME ' + (await text('[role=dialog]')).slice(0, 400).replace(/\n+/g, ' | ')); await nx.first().click().catch(() => {}); await wait(300); }
     await click(/^Start( the clock)?$/); await speed(0);
     await look('camp', 70, 1.0); await frames(20); await shot('place-aerial', true); await look('gate', 22, 0.6, 1.2); await shot('gate', true); if (await page.evaluate(() => !!window.__cb.world.parcel?.pond)) { await look('pond', 20, 0.5); await shot('pond', true); }
+    if (E.PLACE_ONLY) { await hour(0.25); await look('camp', 60, 0.9); await frames(10); await shot('noon', true); await look('gate', 14, 0.5, 1.2); await shot('gate-noon', true); await eye(); await shot('eye-noon', true); return; }
     if (!E.NOSWEEP) await sweep('d0', 'all');
     // food and lumber in one basket, by the shop's own cards
     await page.keyboard.press('s'); await wait(400); note('SUPPLIES ' + (await dtext()).slice(0, 700).replace(/\n+/g, ' | '));
