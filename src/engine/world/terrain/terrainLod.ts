@@ -79,9 +79,10 @@ function setLeafTriangles(index: Uint32Array, q: number, a: number, b: number, c
  * Choose the diagonals again for the leaves touching grid nodes i0..i1 x j0..j1 (one node of margin) after their vertex heights changed (`hv`, the snapped
  * heights), writing into `m.index`. The rule picks the diagonal from the corner heights, so a regraded pad corner can flip it: without this the drawn
  * triangles keep the old diagonal while `leafSurface` reads the new one, and the height function disagrees with the mesh by up to half a cell's rise
- * (a retaining wall at a pad corner then stands in the air over the drawn ground). Returns whether any leaf changed.
+ * (a retaining wall at a pad corner then stands in the air over the drawn ground). Returns whether any leaf changed;
+ * `corners` (one byte a vertex) is set to 1 at the corners of those that did.
  */
-export function retriangulate(m: AdaptiveMesh, hv: ArrayLike<number>, i0: number, i1: number, j0: number, j1: number, NX: number): boolean {
+export function retriangulate(m: AdaptiveMesh, hv: ArrayLike<number>, i0: number, i1: number, j0: number, j1: number, NX: number, corners?: Uint8Array): boolean {
   let changed = false;
   const was = new Uint32Array(6);
   const lf = m.leaf;
@@ -91,9 +92,36 @@ export function retriangulate(m: AdaptiveMesh, hv: ArrayLike<number>, i0: number
     const a = m.vertexOf[lj0 * NX + li0], b = m.vertexOf[lj0 * NX + li1], c = m.vertexOf[lj1 * NX + li0], d = m.vertexOf[lj1 * NX + li1];
     for (let t = 0; t < 6; t++) was[t] = m.index[k * 6 + t];
     setLeafTriangles(m.index, k * 6, a, b, c, d, hv);
-    for (let t = 0; t < 6; t++) if (was[t] !== m.index[k * 6 + t]) changed = true;
+    let flip = false;
+    for (let t = 0; t < 6; t++) if (was[t] !== m.index[k * 6 + t]) flip = true;
+    if (flip) { changed = true; if (corners) corners[a] = corners[b] = corners[c] = corners[d] = 1; }
   }
   return changed;
+}
+
+/**
+ * The vertex normals after a part of the mesh moved: the same numbers `BufferGeometry.computeVertexNormals` gives for the whole mesh, worked out only where they can
+ * differ. `moved` marks the vertices whose height changed, `dirty` those whose triangles changed (`retriangulate`); it comes back marking every vertex rewritten.
+ */
+export function refreshNormals(index: ArrayLike<number>, pos: ArrayLike<number>, nor: Float32Array, moved: Uint8Array, dirty: Uint8Array): void {
+  const n = index.length;
+  for (let i = 0; i < n; i += 3) { const a = index[i], b = index[i + 1], c = index[i + 2]; if (moved[a] | moved[b] | moved[c]) dirty[a] = dirty[b] = dirty[c] = 1; }
+  for (let v = 0; v < dirty.length; v++) if (dirty[v]) nor[v * 3] = nor[v * 3 + 1] = nor[v * 3 + 2] = 0;
+  // (in the index's order and through the same single-precision sums as three.js, so a vertex rewritten here is bit for bit the one it would have had)
+  for (let i = 0; i < n; i += 3) {
+    const a = index[i], b = index[i + 1], c = index[i + 2];
+    if (!(dirty[a] | dirty[b] | dirty[c])) continue;
+    const A = a * 3, B = b * 3, C = c * 3, bx = pos[B], by = pos[B + 1], bz = pos[B + 2];
+    const ux = pos[C] - bx, uy = pos[C + 1] - by, uz = pos[C + 2] - bz, wx = pos[A] - bx, wy = pos[A + 1] - by, wz = pos[A + 2] - bz;
+    const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx;
+    if (dirty[a]) { nor[A] += x; nor[A + 1] += y; nor[A + 2] += z; }
+    if (dirty[b]) { nor[B] += x; nor[B + 1] += y; nor[B + 2] += z; }
+    if (dirty[c]) { nor[C] += x; nor[C + 1] += y; nor[C + 2] += z; }
+  }
+  for (let v = 0; v < dirty.length; v++) if (dirty[v]) {
+    const x = nor[v * 3], y = nor[v * 3 + 1], z = nor[v * 3 + 2], k = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    nor[v * 3] = x * k; nor[v * 3 + 1] = y * k; nor[v * 3 + 2] = z * k;
+  }
 }
 
 /** Build the vertex set, the snaps and the triangles for `leaves`; `h` receives the (snapped) vertex heights from `nodeH` (grid heights). */

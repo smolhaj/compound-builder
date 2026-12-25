@@ -80,7 +80,7 @@ export function planShrubSites(parcel: ParcelTerrain, rw: RegionWorld, rects: re
       const forestFade = 1 - s.forest / 0.25;
       if (roll / keep >= 0.3 * rw.sage * 2.9 * forestFade) continue;   // (the most any site can give: skip the slope and swale reads for the rest)
       const slope = slopeAt(px, pz);
-      const swale = smooth(-0.005, 0.05, (parcel.natural(px + 1.4, pz).h + parcel.natural(px - 1.4, pz).h + parcel.natural(px, pz + 1.4).h + parcel.natural(px, pz - 1.4).h) / 4 - s.h);
+      const swale = smooth(-0.005, 0.05, (parcel.naturalH(px + 1.4, pz) + parcel.naturalH(px - 1.4, pz) + parcel.naturalH(px, pz + 1.4) + parcel.naturalH(px, pz - 1.4)) / 4 - s.h);
       const site = { stand, slope, moist: Math.min(1, 0.65 * (1 - smooth(0, 18, dz - hw)) + 0.5 * swale) };
       if (roll / keep >= 0.3 * rw.sage * sageDensity(site) * forestFade) continue;
       const ss = sageScale(sR, site);

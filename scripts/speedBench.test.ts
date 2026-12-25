@@ -43,10 +43,12 @@ describe.skipIf(!process.env.SPEED)('speed bench', () => {
     if (parts.includes('replant')) for (const q of ['medium', 'low'] as const) for (const [label, site, seed] of WORLDS) {
       const a = buildAuditWorld(site, seed, 'built', 1, q), w = a.world, i = w as unknown as Inner;
       const inner: Record<string, number[]> = {};
-      for (const m of ['_plantForest', '_plantShrubs', '_buildFarms', '_lotFeatures'] as const) {
+      for (const m of ['_plantForest', '_plantShrubs', '_buildFarms', '_lotFeatures', '_syncUnderground', '_refoot', '_snapCamp', '_applyView'] as const) {
+        if (!(w as unknown as Record<string, unknown>)[m]) continue;
         const f = (w as unknown as Record<string, (...x: unknown[]) => unknown>)[m].bind(w);
         (w as unknown as Record<string, unknown>)[m] = (...x: unknown[]) => { let r: unknown; (inner[m] ??= []).push(cpu(() => { r = f(...x); })); return r; };
       }
+      { const T = w.terrain as unknown as Record<string, (...x: unknown[]) => unknown>, f = T.refresh.bind(T); T.refresh = (...x) => { let r: unknown; (inner.terrainRefresh ??= []).push(cpu(() => { r = f(...x); })); return r; }; }
       const t: number[] = [];
       for (let k = 0; k < Number(process.env.SPEED_N ?? 9); k++) t.push(cpu(() => i._plant(q)));
       const c = w.camp, one = cpu(() => w.addStructure({ id: 'bench_shed', kind: 'garden', x: Math.round(c.x) + 25, z: Math.round(c.z) + 20, rot: 0 }));

@@ -44,12 +44,12 @@ function buildOut(g0: GameState, rings: number, late: boolean, extra: ReadonlyAr
   const g = g0;
   const parcel = parcelFor(g.site, g.seed), plan = roadPlanFor(g.site, g.seed, parcel), access = accessFromPlan(plan), camp = pickCamp(parcel, g.site.home);
   const q: SiteQuery = {
-    height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z),
+    height: (x, z) => parcel.naturalH(x, z), owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z),
     blocked: (x, z) => Math.hypot(x - camp.x, z - camp.z) < 1.1 || distToLine(access.driveQ, x, z) < 0.375 || Math.hypot(x - access.yard.x, z - access.yard.z) < 0.9,
   };
-  const geo = { creekZ: (x: number) => parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(parcel.creek, x, z), creekHalf: parcel.creek.halfWidth, wet: (x: number, z: number) => parcel.isCreek(x, z), roadGate: [access.gate.x, access.gate.z] as Pt, drive: access.drive, center: [camp.x, camp.z] as Pt, ground: (x: number, z: number) => parcel.natural(x, z).h };
+  const geo = { creekZ: (x: number) => parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(parcel.creek, x, z), creekHalf: parcel.creek.halfWidth, wet: (x: number, z: number) => parcel.isCreek(x, z), roadGate: [access.gate.x, access.gate.z] as Pt, drive: access.drive, center: [camp.x, camp.z] as Pt, ground: (x: number, z: number) => parcel.naturalH(x, z) };
   const io: ShowcaseIO = {
-    game: () => g, ground: (x, z) => parcel.natural(x, z).h, camp: [camp.x, camp.z], fall: parcel.lot?.fall ?? 0,
+    game: () => g, ground: (x, z) => parcel.naturalH(x, z), camp: [camp.x, camp.z], fall: parcel.lot?.fall ?? 0,
     findSpot: (kind, x, z, rot, maxR) => {
       const def = KIT[kind];
       for (let r = 0; r <= maxR; r += 0.5) {

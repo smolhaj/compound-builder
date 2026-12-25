@@ -514,7 +514,7 @@ export class HomesteadWorld {
     this._suburban = (site.acres ?? 40) <= 5;
     this.parcel = new ParcelTerrain(seed, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home, layout: site.layout });
     attachCountyBed(this.parcel);   // the county road is graded into the ground (sim/countyBed.ts) before anything reads the ground
-    setGroundProbe((x, z) => this.parcel.natural(x, z).h);
+    setGroundProbe((x, z) => this.parcel.naturalH(x, z));
     setRoadSightProbe(() => this._roadSightK());
     this.regionWorld = this.parcel.world;
     this.climate = this.regionWorld.climate;
@@ -1080,7 +1080,7 @@ export class HomesteadWorld {
   /** Does the road (built or only planned) cut a bank or lay a fill over this ground? Nothing is staked there: the bench would bury or strand it. */
   onRoadBed(x: number, z: number): boolean {
     if (this._plannedBed?.plan !== this.plan) this._plannedBed = { plan: this.plan, bed: roadBedOf(this.plan) };
-    return bedMoves(this._plannedBed.bed, this.parcel.natural(x, z).h, x, z);
+    return bedMoves(this._plannedBed.bed, this.parcel.naturalH(x, z), x, z);
   }
 
   /** Does the access (county road, driveway, yard) come within `m` of this rectangle? */
@@ -1159,7 +1159,7 @@ export class HomesteadWorld {
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 3.2 }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : 3.2 }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -1410,7 +1410,7 @@ export class HomesteadWorld {
       // (the regions other than the Mountain West carry their own lie and woods out past the place: the far trees stand on it)
       kind, look: regionLookFor(kind),
       sample: (x, z) => this.parcel.relief === 'benches' ? this.parcel.region.sample(x, z) : this.parcel.natural(x, z),
-      height: (x, z) => this.parcel.relief === 'benches' ? this.parcel.region.height(x, z) : this.parcel.natural(x, z).h,
+      height: (x, z) => this.parcel.relief === 'benches' ? this.parcel.region.height(x, z) : this.parcel.naturalH(x, z),
       cx: this.center.x, cz: this.center.z, siteW: PARCEL_SIZE, siteH: PARCEL_SIZE, r0: margin + 2,
       waterY: wy, quality: q,
       blocked: (x, z) => inside(x, z) || onFarmstead(this.farms, x, z, 2.5) || this.onAccess(x, z, 1.2),
@@ -1564,7 +1564,7 @@ export class HomesteadWorld {
   private _cuts: PortalCut[] = [];
   private _cutsKey = '';
   private _syncCuttings(runs: readonly PerimeterRun[]): void {
-    const cuts = this.parcel.lot ? portalCuttings(runs, (x, z) => this.parcel.natural(x, z).h) : [];
+    const cuts = this.parcel.lot ? portalCuttings(runs, (x, z) => this.parcel.naturalH(x, z)) : [];
     const key = cuts.map(c => `${c.runId}:${c.end}:${c.x.toFixed(2)},${c.z.toFixed(2)},${c.len.toFixed(2)}`).join('|');
     if (key === this._cutsKey) return;
     const was = this._cuts;
@@ -1588,7 +1588,7 @@ export class HomesteadWorld {
   private _lotFeatures(rocks: RockSpec[], q: Quality, blocked: (x: number, z: number) => boolean, rockColor: number): void {
     const lot = this.parcel.lot!, h = this.home, pad = 4;
     const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
-    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.natural(x, z).h, rect, {}, lot.rock);
+    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock);
     const faces = this._faces;
     this._cliffLook = { color: rockColor, q };
     this._buildCliffs();
@@ -1906,7 +1906,7 @@ export class HomesteadWorld {
       const open = openGates(r), spans = r.gates.filter(g => !open.includes(g)).map(g => ({ at: g.at, w: g.w }));   // (the gates a bridge covers: the water runs level through them)
       const key = JSON.stringify(r.pts) + (spans.length ? JSON.stringify(spans) : ''), hit = this._channels.get(r.id);
       if (hit?.key === key) return hit.ch;
-      const ch = planMoatChannel(r.pts, (x, z) => this.parcel.natural(x, z).h, spans);
+      const ch = planMoatChannel(r.pts, (x, z) => this.parcel.naturalH(x, z), spans);
       this._channels.set(r.id, { key, ch });
       return ch;
     };
@@ -1922,7 +1922,7 @@ export class HomesteadWorld {
       const rg = r.kind === 'moat' ? { ...r, gates: openGates(r) } : r;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => (this._linkRunIds.has(r.id) ? this._linkInside(x, z) : this.onDome(x, z, 0.6)) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
+        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => (this._linkRunIds.has(r.id) ? this._linkInside(x, z) : this.onDome(x, z, 0.6)) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.naturalH(x, z), depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
@@ -2085,7 +2085,7 @@ export class HomesteadWorld {
     if (wy !== null) {
       // a lot with a lake (the bluff, the island) has its own shore: the water follows the lot's ground, not the region's
       this.lakes.build({
-        kind, height: lakeY !== null ? (x, z) => this.parcel.natural(x, z).h : (x, z) => this.parcel.region.height(x, z), waterY: wy,
+        kind, height: lakeY !== null ? (x, z) => this.parcel.naturalH(x, z) : (x, z) => this.parcel.region.height(x, z), waterY: wy,
         cx: this.center.x, cz: this.center.z, reedInner: PARCEL_SIZE, quality: q, season: seasonState.plants,
       });
     }
@@ -2694,7 +2694,7 @@ export class HomesteadWorld {
   private _coverGround = -1;
   /** Lights out (sim/blackout): the bunker lamps drop to a dim emergency glow. */
   private _blackout = false;
-  private readonly _naturalH = (x: number, z: number) => this.parcel.natural(x, z).h;
+  private readonly _naturalH = (x: number, z: number) => this.parcel.naturalH(x, z);
 
   /** A bunker room's doorways (its neighbors) and the ground above its surface point. */
   /** Hardening fitted per bunker room (from the sim), and its key. */
@@ -2898,7 +2898,7 @@ export class HomesteadWorld {
       const xs = [...this._tentPos.map(t => t.x), ...this._tentOld.map(t => t.x)], zs = [...this._tentPos.map(t => t.z), ...this._tentOld.map(t => t.z)];
       if (xs.length) this.terrain.refresh(this._terrainSource, Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1);
       this._tentOld = this._tentPos;
-      this._tentFlat = this._tentPos.map((t, i) => Math.abs(this.parcel.natural(t.x + 0.25, t.z).h - this.parcel.natural(t.x - 0.25, t.z).h) + Math.abs(this.parcel.natural(t.x, t.z + 0.25).h - this.parcel.natural(t.x, t.z - 0.25).h) > 0.03 ? this._tentPads[i].y : null);
+      this._tentFlat = this._tentPos.map((t, i) => Math.abs(this.parcel.naturalH(t.x + 0.25, t.z) - this.parcel.naturalH(t.x - 0.25, t.z)) + Math.abs(this.parcel.naturalH(t.x, t.z + 0.25) - this.parcel.naturalH(t.x, t.z - 0.25)) > 0.03 ? this._tentPads[i].y : null);
     }
     this.tents.sync(this._tentPos, this.groundAt, this._tentFlat);
   }

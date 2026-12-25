@@ -33,7 +33,7 @@ export function groundOf(s: GameState): GroundSource | null {
   if (!g) {
     const pt = new ParcelTerrain(pinSeed(s.site, s.seed), { creek: s.site.creek, timber: s.site.timber, region: s.site.region, lot: s.site.lot ?? null, home: s.site.home, layout: s.site.layout });
     attachCountyBed(pt);
-    g = { h: (x, z) => pt.natural(x, z).h, creek: pt.creek, south: southOf(s.site) };
+    g = { h: (x, z) => pt.naturalH(x, z), creek: pt.creek, south: southOf(s.site) };
     sources.set(k, g);
   }
   return g;

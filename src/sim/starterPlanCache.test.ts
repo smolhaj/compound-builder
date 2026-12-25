@@ -56,7 +56,7 @@ describe('what a remembered search is keyed on', () => {
     let ground = 0, bump = (_x: number, _z: number) => 0, shut = (_x: number, _z: number) => false, wet = (_x: number, _z: number) => false, off = (_x: number, _z: number) => false;
     const q: SiteQuery = { ...sc.query, height: (x, z) => sc.query.height(x, z) + bump(x, z), blocked: (x, z) => sc.query.blocked!(x, z) || shut(x, z), water: (x, z) => sc.query.water(x, z) || wet(x, z), owned: (x, z) => sc.query.owned(x, z) && !off(x, z) };
     const warm = (extra: Partial<StarterOpts> = {}) => planStarter(sc.g, { query: { ...q, rev: () => `pnw:${ground}` }, geo, ...extra });
-    const cold = (extra: Partial<StarterOpts> = {}) => planStarter(sc.g, { query: q, geo, ...extra });
+    const cold = (extra: Partial<StarterOpts> = {}) => planStarter(sc.g, { query: q, geo, exhaustive: true, ...extra });
     const first = warm(), home = first.pieces.find(p => p.key === 'home' && !p.later)!, well = first.pieces.find(p => p.key === 'well' && !p.later)!;
     expect(home && well).toBeTruthy();
     const near = (p: { x: number; z: number }, r: number) => (x: number, z: number) => Math.hypot(x - p.x, z - p.z) < r;
@@ -89,11 +89,18 @@ describe('what a remembered search is keyed on', () => {
     const st = planStructure(sc.g, 'barn', well.x, well.z, 0); check('a barn on the well');
     st.x += 3; check('the barn moved'); st.rot = 1; check('the barn turned', false);
     st.unplaced = true; check('the barn not placed yet');
-    // cash and dropped pieces do not move a spot: answered from memory, and still right
-    sc.g.structures = sc.g.structures.filter(x => x !== st); warm();
-    const run = spotStats.run;
-    sc.g.money = 60_000; expect(warm()).toEqual(cold()); sc.g.money = 600_000; expect(warm({ skip: ['garden'] })).toEqual(cold({ skip: ['garden'] }));
-    expect(spotStats.run - run, 'only the planner with no memory searched').toBeGreaterThan(0);
+    // cash and dropped pieces do not move a spot: answered from memory, and what a planner that searches again says (both keep the site chosen first)
+    sc.g.structures = sc.g.structures.filter(x => x !== st);
+    const again = (extra: Partial<StarterOpts> = {}) => planStarter(sc.g, { query: q, geo, ...extra });
+    warm(); again();
+    const states: Array<[number, string[]]> = [[60_000, []], [600_000, ['garden']], [250_000, ['yard', 'solar']]];
+    for (const [money, skip] of states) {
+      sc.g.money = money;
+      const run = spotStats.run, a = warm({ skip });
+      expect(spotStats.run, `${money} dollars: from memory`).toBe(run);
+      expect(a).toEqual(again({ skip }));
+      expect(spotStats.run).toBeGreaterThan(run);
+    }
     expect(changed).toBeGreaterThan(12);
   });
 

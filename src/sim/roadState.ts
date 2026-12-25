@@ -47,11 +47,11 @@ export function roadGroundOf(p: ParcelTerrain): RoadGround {
   const lot = p.lot;
   // a dry wash (desert) is crossed like a creek: a dip
   const creek = p.wash
-    ? { zAt: p.wash, waterY: (x: number) => p.natural(x, p.wash!(x)).h - 0.02, halfWidth: 1.0 }
+    ? { zAt: p.wash, waterY: (x: number) => p.naturalH(x, p.wash!(x)) - 0.02, halfWidth: 1.0 }
     : p.creek;
   return {
     // (the ground with the county road's bench in it: the way in meets the road at the road's own level)
-    h: (x, z) => p.county ? p.county.apply(x, z, p.natural(x, z).h).h : p.natural(x, z).h,
+    h: (x, z) => p.county ? p.county.apply(x, z, p.naturalH(x, z)).h : p.naturalH(x, z),
     sample: (x, z) => { const n = p.natural(x, z); return { h: p.county ? p.county.apply(x, z, n.h).h : n.h, forest: n.forest }; },
     creek,
     lakeY: p.lakeY,
@@ -118,7 +118,7 @@ export function clearRoadCaches(): void { parcels.clear(); plans.clear(); }
 /** Where the county road bridges a creek, a ravine or a gorge on this ground (the world and the headless audit read the same). */
 export function countyGapsFor(p: ParcelTerrain, county: { x(z: number): number; end?: RoadEnd | null }): CountyGap[] {
   const cz = p.hasStream ? p.creek : null, ly = p.lakeY;
-  const h = (z: number) => p.natural(county.x(z), z).h;
+  const h = (z: number) => p.naturalH(county.x(z), z);
   const wet = (z: number) => (!!cz && creekDist(cz, county.x(z), z) < cz.halfWidth + 0.5) || (ly !== null && h(z) < ly + 0.05);
   return findCountyGaps(h, wet, -250, PARCEL_SIZE + 250).filter(g => !pastRoadEnd(county, g.z0) && !pastRoadEnd(county, g.z1));
 }
@@ -137,7 +137,7 @@ export function countyDeckY(p: ParcelTerrain, county: { x(z: number): number }, 
  */
 export function attachCountyBed(p: ParcelTerrain): void {
   const county = countyRoad(p.regionId, p.seed, p.layout), gaps = countyGapsFor(p, county);
-  const profile = countyProfile(z => p.natural(county.x(z), z).h, z => { const g = onGap(gaps, z); return g ? countyDeckY(p, county, g, z) : null; }, COUNTY_Z0, COUNTY_Z1);
+  const profile = countyProfile(z => p.naturalH(county.x(z), z), z => { const g = onGap(gaps, z); return g ? countyDeckY(p, county, g, z) : null; }, COUNTY_Z0, COUNTY_Z1);
   // (a road that ends has no bench past its turnaround)
   const e = county.end, over = TURNAROUND_R + 0.5, none: CountyGap[] = e ? [{ z0: e.dir < 0 ? -1e6 : e.z + over, z1: e.dir < 0 ? e.z - over : 1e6 } as CountyGap] : [];
   p.setCountyBed(countyBedOf(profile, county.x, none.length ? [...gaps, ...none] : gaps, e?.kind === 'dead' ? z => (Math.abs(z - e.z) < TURNAROUND_R + 0.4 ? TURNAROUND_R + 0.35 : COUNTY_HALF) : undefined), profile);
@@ -145,7 +145,7 @@ export function attachCountyBed(p: ParcelTerrain): void {
   if (sd) {
     // the second road (a corner lot's, a T junction's) is graded the same way and meets the first at its own level
     const jx = e?.kind === 'tee' ? county.x(e.z) : sd.x0 > PARCEL_SIZE ? sd.x0 : sd.x1, join = p.countyProfileY(sd.z(jx)), z = (x: number) => sd.z(x);
-    const pr = countyProfile(x => p.natural(x, z(x)).h, x => (join !== null && Math.abs(x - jx) < 1.5 ? join : null), sd.x0, Math.floor(sd.x1));
+    const pr = countyProfile(x => p.naturalH(x, z(x)), x => (join !== null && Math.abs(x - jx) < 1.5 ? join : null), sd.x0, Math.floor(sd.x1));
     const pts = Array.from(pr.y, (y, i) => ({ x: pr.z0 + i * pr.step, z: z(pr.z0 + i * pr.step), y, half: COUNTY_HALF, reach: COUNTY_REACH }));
     p.setSideBed(new RoadBed(pts, pts.map(() => false)));
   }

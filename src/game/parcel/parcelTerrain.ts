@@ -330,7 +330,7 @@ export class ParcelTerrain {
       if (this.wash && Math.abs(z - this.wash(x)) < size + 4) continue;
       if (o && x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m) continue;
       let lo = Infinity, hi = -Infinity;
-      for (let i = 0; i < 12; i++) for (const q of [0.9, 1.2, 1.5]) { const a = i / 12 * 2 * Math.PI, y = this.natural(x + Math.cos(a) * size * q, z + Math.sin(a) * size * q).h; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      for (let i = 0; i < 12; i++) for (const q of [0.9, 1.2, 1.5]) { const a = i / 12 * 2 * Math.PI, y = this.naturalH(x + Math.cos(a) * size * q, z + Math.sin(a) * size * q); lo = Math.min(lo, y); hi = Math.max(hi, y); }
       if (hi - lo > 1.3) continue;
       const s = (hi - lo) * 4 + 0.05 * dc + 2.5 * roll;
       if (s < score) { score = s; best = { x, z, r: size, y: lo - 0.06, p1, p2 }; }
@@ -494,8 +494,9 @@ export class ParcelTerrain {
     // the stand's edge is warped by about 70 m of noise (a contour or a clearing line is never a ruler line), then dithered by a finer one so
     // the last trees straggle out into the field and saplings (planUnderstory) fill the fringe
     const wx = x + 11 * n(x * 0.045 + 9, z * 0.045), wz = z + 11 * n(x * 0.045 - 4, z * 0.045 + 13);
-    const g = this.lotSlope(x, z), rock = f.rock(x, z), elev = f.spec.elevM + f.h(wx, wz) * 6;   // (cliffs and ledges stay exact: only the tree line wanders)
-    const line = treeLineM(this.regionId);
+    const elev = f.spec.elevM + f.h(wx, wz) * 6, line = treeLineM(this.regionId);
+    if (!f.open && elev >= line) return 0;   // (above the tree line nothing grows, whatever the slope and the rock: the reads below are skipped)
+    const g = this.lotSlope(x, z), rock = f.rock(x, z);   // (cliffs and ledges stay exact: only the tree line wanders)
     // the lot's own cover: sparse conifer in the mountain west, the region's dense woods elsewhere (the hollows, the cedar and fir, the spruce and birch)
     const dense = this.sparseCover ? 0.42 : LOT_WOODS[this.regionId] ?? 0.42;
     let c = dense * (1 - sstep(line - 250, line, elev)) * (1 - 0.9 * sstep(0.3, 0.7, rock)) * (1 - sstep(0.55, 0.95, g));
@@ -603,13 +604,14 @@ export class ParcelTerrain {
     return TOWN_Y + this._benchAmp * 0.18 * t + 0.6 * Math.max(0, -x) / 60;
   }
 
-  /** Natural ground (no pads). */
-  natural(x: number, z: number): ParcelSample {
-    const r = this.region.sample(x, z);
+  /** Where the last `_lie` point stands: distance outside the parcel, the benches' hold, distance from the creek and place along it, how much of its valley is cut here (read by `natural` right after). */
+  private _at = { out: 0, w: 0, dz: 0, cu: 0, along: 0 };
+  /** The natural ground's height at (x, z) over the regional ground `rh`, before the farm pond: the relief, the wash, the creek's valley and channel. */
+  private _lie(x: number, z: number, rh: number): number {
     // the benches run on along the range front; the regional field takes over far out
     const out = this._outside(x, z);
     const w = 1 - sstep(4, 34, out);
-    let h = r.h + this._local(x, z) * (1 - sstep(80, 300, out));
+    let h = rh + this._local(x, z) * (1 - sstep(80, 300, out));
     // the desert's dry wash: a flat sandy bed a couple of meters down, cut banks
     if (this.wash) h -= 0.32 * (1 - sstep(1.2, 2.4, Math.abs(z - this.wash(x))));
     // Creek valley: floodplain flat, incised channel. Runs on past the parcel.
@@ -627,6 +629,24 @@ export class ParcelTerrain {
         h = h + (Math.min(h, bed) - h) * along;
       }
     }
+    const at = this._at; at.out = out; at.w = w; at.dz = dz; at.cu = cu; at.along = along;
+    return h;
+  }
+  /** The farm pond: a basin at its own level, the bank graded back to the ground round it (`pd`: `pondOff`, under 14). */
+  private _basin(h: number, pd: number): number { const y = this.pond!.y; return Math.min(h, pd < 0 ? y - POND_DEPTH * sstep(0, POND_SHELF, -pd) - 0.03 * Math.min(1, -pd * 4) : y + POND_BANK * pd); }
+  /** Height of the natural ground alone: exactly `natural(x, z).h`, without working out what grows there (that is over half of the cost). */
+  naturalH(x: number, z: number): number {
+    const h = this._lie(x, z, this.region.height(x, z));
+    if (!this.pond) return h;
+    const pd = this.pondOff(x, z);
+    return pd < 14 ? this._basin(h, pd) : h;
+  }
+
+  /** Natural ground (no pads). */
+  natural(x: number, z: number): ParcelSample {
+    const r = this.region.sample(x, z);
+    let h = this._lie(x, z, r.h);
+    const { out, w, dz, cu, along } = this._at;
     // Cover: timber on the upper bench on one side of the creek; cottonwoods on the banks
     // with the creek off the place, the timber runs in patches on the upper bench on either side
     let timber: number;
@@ -656,10 +676,9 @@ export class ParcelTerrain {
     }
     // under the lake nothing grows, and the shore is bare for a step
     if (this.lot?.lake && h < TOWN_Y + this.lot.lake.y + 0.12) forest = 0;
-    // the farm pond: a basin at its own level, the bank graded back to the ground round it
     if (this.pond) {
       const pd = this.pondOff(x, z);
-      if (pd < 14) { const y = this.pond.y; h = Math.min(h, pd < 0 ? y - POND_DEPTH * sstep(0, POND_SHELF, -pd) - 0.03 * Math.min(1, -pd * 4) : y + POND_BANK * pd); if (pd < 0.9) forest = 0; }
+      if (pd < 14) { h = this._basin(h, pd); if (pd < 0.9) forest = 0; }
     }
     return { h, forest, field: r.field * (1 - w) };
   }
@@ -801,7 +820,7 @@ export class ParcelTerrain {
   padHeight(x0: number, z0: number, x1: number, z1: number): number {
     let s = 0, n = 0;
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
-      s += this.natural(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * j / 4).h;
+      s += this.naturalH(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * j / 4);
       n++;
     }
     return s / n;
@@ -809,7 +828,7 @@ export class ParcelTerrain {
 
   /** Is (x, z) in the creek channel (below its water line)? */
   isCreek(x: number, z: number): boolean {
-    const h = this.natural(x, z).h;
+    const h = this.naturalH(x, z);
     if (this.lot?.lake && h < TOWN_Y + this.lot.lake.y + 0.02) return true;
     if (this.pond && this.pondOff(x, z) < 0) return true;
     return h < creekYNear(this.creek, x, z) - 0.01;

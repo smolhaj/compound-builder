@@ -270,7 +270,7 @@ export function planStarter(s: GameState, o0: StarterOpts): StarterPlan {
   // the site is decided once per place and household (the ground, the camp, the drive's end and the pieces already standing), then reused while the player drops pieces or the cash moves
   const key = `${s.seed}|${s.site.id}|${h.x0},${h.z0},${h.x1},${h.z1}|${s.people.length}|${s.structures.filter(st => !st.unplaced).map(st => `${st.kind}@${st.x},${st.z}`).join(';')}|${camp[0]},${camp[1]}|${yard0.x},${yard0.z}|${o.query.rev?.() ?? ''}`;
   const finish2 = (r: { plan: StarterPlan; site: StarterSiting | null }, moved: boolean) => { if (r.site) r.site.movedFromCamp = moved; return r.site ? { ...r.plan, siting: r.site } : r.plan; };
-  const hit = existingHome ? undefined : ANCHORS.get(key);
+  const hit = existingHome || o.exhaustive ? undefined : ANCHORS.get(key);
   if (hit !== undefined) { const plan = planAt(s, o, hit, G, lat, sound); return finish2({ plan, site: sitingOf(s, o, G, plan, camp) }, hit !== null); }
   const base = planAt(s, o, null, G, lat, sound);
   const baseSite = sitingOf(s, o, G, base, camp);
@@ -303,8 +303,10 @@ export function planStarter(s: GameState, o0: StarterOpts): StarterPlan {
     const r: Res = { plan, site: sitingOf(s, o, G, plan, camp) };
     if (rank(r) > rank(best) + 0.01) { best = r; bestAnchor = { x: c.x, z: c.z }; }
   }
-  if (ANCHORS.size > 64) ANCHORS.clear();
-  ANCHORS.set(key, bestAnchor);
+  if (!o.exhaustive) {
+    if (ANCHORS.size > 64) ANCHORS.clear();
+    ANCHORS.set(key, bestAnchor);
+  }
   return finish2(best, bestAnchor !== null);
 }
 
