@@ -5,13 +5,13 @@
  * here they get only their gate posts. Sizes follow scale.test.ts (1 m = 1/6).
  */
 import { creekDist, type CreekFrame } from '../../sim/creekLine';
-import { walkTube } from './walkTube';
+import { LINING_FLOOR_V, LINING_WALL_V, walkTube } from './walkTube';
 import { MOAT, breakHalf, waterBed, waterHalf, type MoatChannel } from './moatChannel';
 import { deckGrade } from './bridgeDeck';
 import * as THREE from 'three';
 import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { kitMaterial, LINING_FLOOR_V, LINING_WALL_V, type KitMaterialId } from '../buildkit/materials';
+import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { buildLeaves, type LeafSink, type LeafSpec } from '../fx/gateRig';
 import { worldUV } from '../buildkit/shell';
 import { DECK_W, walkwayAccess } from '../../sim/walkway';

@@ -10,6 +10,7 @@
  * this module is only the look. Weathering (age → bleaching, moss, rust) is a
  * later layer on top of these.
  */
+import { LINING_FLOOR_V, LINING_WALL_V } from '../perimeter/walkTube';
 import { applyNightDimmed } from './nightDim';
 import { addNightFill } from '../../engine/world/materials/nightFill';
 import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
@@ -989,8 +990,6 @@ export function nightFilled<T extends THREE.MeshStandardMaterial>(mat: T, scale 
 const LINK_CEILING_DAY = 0.3, LINK_CEILING_NIGHT = 0.24;
 /** The same for its walls and floor (`link_lining`): brightest beside each bulb, so by day it hardly shows and at night it is the light in there. */
 const LINK_LINING_DAY = 0.12, LINK_LINING_NIGHT = 0.5;
-/** The atlas of `link_lining`, one bay long: the floor in the lower share of v, the wall above it. */
-export const LINING_FLOOR_V = 0.34, LINING_WALL_V = 0.36;
 /**
  * How strongly the bulb over the middle of each bay lights a point of the bay's wall or floor (0..1 of the brightest wall point), with its neighbors two bays
  * either way. `s` 0..1 along the bay; `t` 0..1 up the wall, or across the floor. Distances are in bays (a bay is 3 m: walls 2.3 m apart, bulb 2.7 m up).
