@@ -68,7 +68,7 @@ describe('peace-year road visits (docs/depth/cozy_years.md)', () => {
   });
   it('no spell of peace longer than about 120 days without somebody at the gate, on any difficulty', () => {
     for (const diff of ['cozy', 'standard', 'hardcore'] as const) for (const seed of [1, 4, 9]) {
-      const days = peaceDays(seed, diff); let last = SEASONAL.PEACE_FROM, worst = 0;
+      const days = peaceDays(seed, diff); let last: number = SEASONAL.PEACE_FROM, worst = 0;
       for (const d of [...days, 1000]) { worst = Math.max(worst, d - last); last = d; }
       expect(worst, `${diff} seed ${seed}`).toBeLessThanOrEqual(120);
     }
