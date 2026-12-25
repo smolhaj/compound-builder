@@ -68,6 +68,11 @@ describe('clip audit', () => {
     expect(v.slice(0, 20).map(x => `${x.owner} ${x.kind} ${x.a} x ${x.b} ${x.depth.toFixed(3)}`)).toEqual([]);
   });
 
+  it('a bookcase at the foot of a ladder is reported, upstairs too', () => {
+    const s = { owner: 't', cx: 0, cz: 0, hx: 0.08, hz: 0.03, rot: 0, y0: 0, y1: 0.27, layer: 'loft' }, zone = { ...s, kind: 'clear' as const, item: 1, tag: 'ladder', hx: 0.033, hz: 0.045, y1: 0.3, solid: false };
+    expect(checkRecorded('t', [{ ...s, kind: 'item', item: 2, tag: 'shelfUnit', solid: false }, zone], []).map(v => v.kind)).toEqual(['door']);
+    expect(checkRecorded('t', [{ ...s, kind: 'item', item: 2, tag: 'shelfUnit', solid: false, cz: 0.09 }, zone], [])).toEqual([]);
+  });
   it('a hall stove and the chimney on its roof are one pipe', () => {
     for (const id of ['schoolroom', 'trade_post', 'meeting_hall', 'clinic']) {
       buildLayers(KIT[id], 1, {});

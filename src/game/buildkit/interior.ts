@@ -445,6 +445,7 @@ export const Furniture = {
 
   /** Ladder from the floor up `hm` (m) to a loft edge at -z (leans back 12°). */
   ladder(add: Add, hm = 2.7): void {
+    clipZone(0, 0.33 * M, 0.2 * M, 0.27 * M, 0, 1.8 * M);   // room to stand at its foot and climb
     const lean = 0.21, h = hm * M, len = h / Math.cos(lean);
     const g = (geo: THREE.BufferGeometry) => geo.rotateX(-lean);
     for (const sx of [-1, 1]) add('wood_mid', g(box(0.05 * M, len, 0.05 * M, sx * 0.22 * M, 0, 0)));

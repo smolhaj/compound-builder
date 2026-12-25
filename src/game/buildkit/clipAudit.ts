@@ -35,7 +35,7 @@ export function checkRecorded(owner: string, solids: readonly Solid[] = CLIP.sol
     for (const w of walls) if (near(a, w)) { const d = penetration(a, w); if (d > TOL) add('wall', a, w, d); }
     for (const w of roofs) if (a.y1 > w.y0 && a.y0 < w.y1 && near(a, w)) { const d = penetration(a, w); if (d > TOL) add('roof', a, w, d); }
     for (const r of rooms) if (a.y0 < r.y1 && a.y1 > r.y0 && a.cx > r.left && a.cx < r.right && a.cz > r.back && a.cz < r.front) { const d = outsideRoom(a, r); if (d > TOL) add('room', a, null, d); }
-    if (a.solid) for (const c of clears) if (c.item !== a.item && near(a, c)) { const d = penetration(a, c); if (d > TOL) add('door', a, c, d); }
+    if (a.solid || a.layer === 'loft') for (const c of clears) if (c.item !== a.item && near(a, c)) { const d = penetration(a, c); if (d > TOL) add('door', a, c, d); }
     for (let j = i + 1; j < items.length; j++) {
       const b = items[j];
       if (a.item === b.item || !near(a, b)) continue;

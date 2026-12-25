@@ -795,16 +795,20 @@ function furnishContainer(c: FurnishCtx, o: { f2: number; up: Rect }): void {
   c.C({ x: -0.3, z: 0.02, y: c.y0 + 0.004 + 0.36 * M, rot: Math.PI }, a => Clutter.cat(a), 0.5);
   c.C({ x: 0.0, z: front - 0.06, rot: 0.3 }, a => Clutter.boots(a), 0.9);
   c.C({ x: left + 0.002, z: -0.1, y: c.y0 + 1.4 * M, rot: Math.PI / 2 }, a => Clutter.picture(a, 0.9, 0.6, 'art_mountains'), 1);
-  // the upper container: a main bedroom with a desk, reached by the stair from the front deck? no, by the ladder-stair inside the right container
+  // the upper container: a main bedroom with a desk, reached by the ladder in the bunk room of the right container
   const up = o.up, cx = (up.x0 + up.x1) / 2, U = (p: { x: number; z: number; rot?: number }, fn: (a: Add) => void) => piece(parts.sink, 'loft', { ...p, y: f2y }, fn, false);
-  parts.add('deck', box(up.x1 - up.x0, 0.025, up.z1 - up.z0, cx, o.f2 - 0.025, (up.z0 + up.z1) / 2), 'loft');
+  // a hatch in the upper floor over the ladder from the bunk room, with a rail on two sides (the ladder used to stand upstairs and lead only to the ceiling)
+  const hatch = { x0: 0.024, x1: 0.18, z0: 0.355, z1: 0.485 };
+  addSlab(parts, up, o.f2, 0.025, [hatch]);
+  c.L({ x: 0.172, z: 0.42, y: c.y0 + 0.004, rot: Math.PI / 2 }, a => Furniture.ladder(a, (o.f2 - c.y0) / M + 0.6), true);
+  U({ x: (hatch.x0 + hatch.x1) / 2 + 0.005, z: hatch.z0 - 0.008 }, a => Furniture.rail(a, 0.14 / M));
+  U({ x: hatch.x1 + 0.008, z: (hatch.z0 + hatch.z1) / 2 + 0.006, rot: Math.PI / 2 }, a => Furniture.rail(a, 0.11 / M));
   U({ x: cx + 0.04, z: up.z0 + 0.22 }, a => Furniture.bed(a, true, 'quilt_blue'));
   U({ x: cx - 0.13, z: up.z0 + 0.09 }, a => Furniture.nightstand(a));
   U({ x: up.x1 - 0.1, z: 0.3, rot: -Math.PI / 2 }, a => Furniture.workbench(a, 1.4));
   U({ x: cx, z: 0.15 }, a => Furniture.chair(a));
   U({ x: cx, z: 0.7 }, a => Furniture.rug(a, 1.6, 1.4));
   U({ x: up.x0 + 0.08, z: 1.0, rot: Math.PI / 2 }, a => Furniture.shelfUnit(a, 1.0, 1.6, 'books'));
-  U({ x: cx - 0.1, z: 1.2 }, a => Furniture.ladder(a, 2.35));   // (under the ceiling: at 2.7 m its rails stood in the roof)
 }
 
 const SEATS_CONTAINER: Array<[number, number, number, number]> = [[-0.2, 0.46, -0.2, 0.62], [-0.2, 0.78, -0.2, 0.62], [-0.2, 0.18, -0.2, 0.0]];
