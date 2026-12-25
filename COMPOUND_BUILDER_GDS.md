@@ -438,6 +438,7 @@ You pick the lifestyle on the new-game screen and can change it later, but not c
   - Owner-built work saves the labor, which is about half the cost of hiring it out.
   - Hiring a crew is faster and dearer.
 - **Improvements:** some listings come with an old house or cabin, a barn, a working well, power at the line, or septic, priced in. An improved 40 with a house runs $350–600k. Others are raw land.
+- **Corner lots** (owner, 2026-12-25): a second county road runs along one side. It does nothing until the family opens a **second gate** on it: optional, bought and built like the first drive at the same prices, once the first drive is in, in peace and after, and it can be closed up again. Trucks and visitors take the nearer gate; passers-by come at about 1.5 times the normal rate; a raid may come by either road, the weaker or less watched gate more often.
 - **Hookups:**
   - grid power may be at the property line, or cost $15–50 a foot to bring in;
   - a long driveway costs gravel and grading;
