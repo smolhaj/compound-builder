@@ -3,8 +3,9 @@
  * way in is the drive the road planner laid (sim/roadPlan.ts): from the county road, through the gate on the line, up to the yard. Several
  * systems used to keep their own idea of it (a raid came up from +z, at right angles to the real gate). They all read this now:
  *
- *  - `approachesOf`  the ways a vehicle can come at the place, with weights. One today (the drive); a second gate adds a second entry.
- *  - `approachFor`   the one this fight uses (drawn by weight; no draw is spent while there is only one).
+ *  - `approachesOf`  the ways a vehicle can come at the place, with weights: the drive, and on a corner lot with a standing second gate the side road
+ *                    (sim/sideApproach.ts: the weaker, less watched gate draws more crews).
+ *  - `raidRoad`      the one a raid takes, drawn once from the raid itself, so the crew seen on the road, the talk at the gate, the odds and the fight agree.
  *  - `roadBearing`   which way the road side lies from a point: the bearing of the gate on the line.
  *  - `wayIn`         a crew's walk by an approach toward a house: where it meets the family's wall (so the gate on the drive is the gate
  *                    that gets hit), where it starts, and where it leaves the drive for the last stretch.
@@ -18,10 +19,13 @@ import { roadPlanOf } from './roadState';
 import { pinSeed } from './lotSeed';
 import { crossings } from './roadGate';
 import { routeAt, routeLength } from './laneWalk';
+import { mulberry32 } from './rng';
+import { approachWeights, frontRead, readGate, sideApproach } from './sideApproach';
+import { sidePlanOf, sideRoute } from './sideRoad';
 import { solidRun } from './breachMeans';
 
 export interface Approach {
-  id: string;
+  id: 'drive' | 'side';
   /** How likely a crew is to take it, against the others. */
   weight: number;
   /** Outside in: along the county road from the open end, in at the mouth, through the gate and up the drive to the yard. */
@@ -46,8 +50,29 @@ export const WAY = {
   SIDE: 2.5, SPREAD: 0.2,
 } as const;
 
-/** The ways a vehicle can come at this place, the likeliest first. */
-export function approachesOf(s: Pick<GameState, 'site' | 'seed'>): Approach[] {
+/** The ways a vehicle can come at this place: the drive first, then the second gate's road where one stands. */
+export function approachesOf(s: GameState): Approach[] {
+  const front = frontApproach(s), side = sideApproach(s), sp = side && sidePlanOf(s);
+  if (!side || !sp) return [front];
+  const road = side.way.slice(0, side.way.length - sp.plan.pts.length), drive = sideRoute(sp, roadPlanOf(s));
+  // (read all the way in: a yard wall past the junction stands in both ways, so it does not make the side road the open one)
+  const [wf, ws] = approachWeights([frontRead(s), readGate(s, drive, side.gate)]);
+  return [{ ...front, weight: wf }, { id: 'side', weight: ws, path: [...road, ...drive], gate: [side.gate.x, side.gate.z], gateRd: gateBack(drive, side.gate), mouthRd: routeLength(drive) }];
+}
+
+/** The share of 0 to 1 this raid draws its road with: the same for everything that shows or fights it. */
+export const raidDraw = (seed: number, id: string): number => { let h = 17; for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0; return mulberry32((seed * 7411 + h) | 0)(); };
+/** The road a raid (an encounter by its id) comes in by. */
+export const raidRoad = (s: GameState, id: string): Approach => { const l = approachesOf(s); return l.length > 1 ? pickApproach(l, raidDraw(s.seed, id)) : l[0]; };
+
+/** How far back along a drive (outside in) the gate is. */
+function gateBack(drive: readonly Pt[], gate: { x: number; z: number }): number {
+  let out = routeLength(drive), acc = 0, bd = Infinity;
+  for (let i = drive.length - 1; i > 0; i--) { const q = drive[i], d = Math.hypot(q[0] - gate.x, q[1] - gate.z); if (d < bd) { bd = d; out = acc; } acc += Math.hypot(q[0] - drive[i - 1][0], q[1] - drive[i - 1][1]); }
+  return out;
+}
+
+function frontApproach(s: Pick<GameState, 'site' | 'seed'>): Approach {
   const plan = roadPlanOf(s), seed = pinSeed(s.site, s.seed), county = countyRoad(s.site.region, seed, s.site.layout);
   const drive: Pt[] = plan.pts.map(p => [p.x, p.z]);
   const mouth = drive[0], h = s.site.home;
@@ -56,10 +81,7 @@ export function approachesOf(s: Pick<GameState, 'site' | 'seed'>): Approach[] {
   const out: Pt[] = [];
   for (let d = WAY.ROAD; d >= WAY.STEP; d -= WAY.STEP) { const z = mouth[1] + dir * d; if (!pastRoadEnd(county, z) || county.end?.kind === 'tee') out.push(roadAt(county, z)); }
   const path = [...out, ...drive], mouthRd = routeLength(drive);
-  // the gate's distance back from the inner end
-  let gateRd = mouthRd, acc = 0, bd = Infinity;
-  for (let i = drive.length - 1; i > 0; i--) { const q = drive[i], d = Math.hypot(q[0] - plan.gate.x, q[1] - plan.gate.z); if (d < bd) { bd = d; gateRd = acc; } acc += Math.hypot(q[0] - drive[i - 1][0], q[1] - drive[i - 1][1]); }
-  return [{ id: 'drive', weight: 1, path, gate: [plan.gate.x, plan.gate.z], gateRd, mouthRd }];
+  return { id: 'drive', weight: 1, path, gate: [plan.gate.x, plan.gate.z], gateRd: gateBack(drive, plan.gate), mouthRd };
 }
 
 /** The approach a crew takes, drawn by weight with `u` (0-1). */
@@ -72,7 +94,7 @@ export function pickApproach(list: readonly Approach[], u: number): Approach {
 /** The bearing of an approach's gate from a point (radians, 0 = +x, pi/2 = +z). */
 export const bearingTo = (from: Pt, a: Pick<Approach, 'gate'>): number => Math.atan2(a.gate[1] - from[1], a.gate[0] - from[0]);
 /** Which way the road side lies from a point: the main approach's gate. */
-export const roadBearing = (s: Pick<GameState, 'site' | 'seed'>, from: Pt): number => bearingTo(from, approachesOf(s)[0]);
+export const roadBearing = (s: Pick<GameState, 'site' | 'seed'>, from: Pt): number => bearingTo(from, frontApproach(s));
 
 export interface WayIn {
   approach: Approach;
@@ -130,7 +152,7 @@ export function onWay(w: Pick<WayIn, 'path'>, rd: number, lat = 0): { x: number;
 export const sideAngle = (w: WayIn, u: number): number => (u - 0.5) * 2 * Math.min(WAY.SPREAD, WAY.SIDE / Math.max(1, w.cross?.dist ?? 0));
 
 /** Where a crew that came by road left its pickup: on the road behind where it starts, pulled over a little, nose the way it was going. Null: it did not start on the road. */
-export function parkBehind(s: Pick<GameState, 'site' | 'seed'>, crew: ReadonlyArray<{ x: number; z: number }>): { x: number; z: number; rot: number } | null {
+export function parkBehind(s: GameState, crew: ReadonlyArray<{ x: number; z: number }>): { x: number; z: number; rot: number } | null {
   if (!crew.length) return null;
   const x = crew.reduce((a, u) => a + u.x, 0) / crew.length, z = crew.reduce((a, u) => a + u.z, 0) / crew.length;
   for (const a of approachesOf(s)) {

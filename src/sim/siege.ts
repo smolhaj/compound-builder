@@ -30,7 +30,7 @@ import { ORGANIZED, type Encounter, type EncounterKind, type Stance } from './en
 import { isExtraRaid } from './disasterFx';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
-import { approachesOf, onWay, pickApproach, sideAngle, startRd, wayIn } from './roadSide';
+import { onWay, raidRoad, sideAngle, startRd, wayIn } from './roadSide';
 import { mulberry32 } from './rng';
 import { crewStyle, sceneStyle, sceneTactic, styleCaption, type CrewStyle, type Tactic } from './raiderKinds';
 import { dayIndex, hourOf, type GameState } from './state';
@@ -504,11 +504,11 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
  * the last stretch it follows the drive and the county road.
  */
 const GATE_LINE = 5.2;   // (faces stand at 4.5, the envoy stops at 6.2: the gate is between them)
-function stage(s: GameState, seed: number) {
+function stage(s: GameState, seed: number, raid: string) {
   const r = mulberry32(seed * 2654435 + 977);
   const fin = s.structures.filter(isFinished);
   const home = fin.find(st => isHome(st.kind)) ?? fin[0] ?? { x: 0, z: 0 };
-  const C = { x: home.x, z: home.z }, w = wayIn(pickApproach(approachesOf(s), 0), C, s.perimeter), ang = w.ang + (w.cross ? 0 : sideAngle(w, r()));
+  const C = { x: home.x, z: home.z }, w = wayIn(raidRoad(s, raid), C, s.perimeter), ang = w.ang + (w.cross ? 0 : sideAngle(w, r()));
   const ax = Math.cos(ang), az = Math.sin(ang), lx = -az, lz = ax, out = w.cross ? Math.max(0, w.cross.dist - GATE_LINE) : 0;
   const raw = (d: number, lat: number) => ({ x: home.x + ax * d + lx * lat, z: home.z + az * d + lz * lat });
   const at = (d: number, lat: number): { x: number; z: number } => {
@@ -528,12 +528,12 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
  * blood taken out: hits become near misses, nobody is wounded or dies, and the rounds spent are
  * the only cost (applied by the caller from `spent`).
  */
-export function probeBattle(s: GameState, kind: SceneKind, size: number, seed: number): Battle & { spent: PlannedSpent } {
+export function probeBattle(s: GameState, kind: SceneKind, size: number, seed: number, raid?: string): Battle & { spent: PlannedSpent } {
   const n = kind === 'probe' ? 2 : kind === 'fires' ? 2 : Math.min(4, Math.max(2, Math.round(size / 3)));
   // the seed whose fight the family wins fastest with fewest rounds
   let best: ReturnType<typeof planBattle> | null = null;
   for (let i = 0; i < 6; i++) {
-    const b = planBattle(structuredClone(s), n, seed * 17 + i * 101, { armed: true, organized: false, grenades: 0, rockets: 0 });
+    const b = planBattle(structuredClone(s), n, seed * 17 + i * 101, { armed: true, organized: false, grenades: 0, rockets: 0, ...(raid !== undefined ? { raid } : {}) });
     if (!best || (b.result === 'repelled' || b.result === 'fled' ? b.duration : 1e9) < best.duration) best = b;
   }
   const b = best!;
@@ -564,7 +564,7 @@ export type PlannedSpent = Record<string, number>;
  */
 export function gateScene(s: GameState, e: Pick<Encounter, 'size' | 'kind' | 'id'>, stance: Stance, tone: 'good' | 'mixed' | 'bad', seed: number, bunker?: { fight: string }): Battle {
   const r = mulberry32(seed * 7717 + 3);
-  const { C, at, raw, out } = stage(s, seed);
+  const { C, at, raw, out } = stage(s, seed, e.id);
   const n = Math.max(2, Math.min(8, e.size));
   const night = isNight(hourOf(s.clock.t));
   const units: BattleUnit[] = [];
@@ -691,7 +691,7 @@ export function gateScene(s: GameState, e: Pick<Encounter, 'size' | 'kind' | 'id
  */
 export function breakInScene(s: GameState, e: Pick<Encounter, 'size'>, stance: Stance, tone: 'good' | 'mixed' | 'bad', seed: number): Battle {
   const r = mulberry32(seed * 6113 + 5);
-  const { C, at } = stage(s, seed);
+  const { C, at } = stage(s, seed, 'break_in');
   const n = Math.max(1, Math.min(3, e.size));
   const units: BattleUnit[] = [];
   const ev: BattleEvent[] = [];

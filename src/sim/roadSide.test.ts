@@ -9,7 +9,8 @@ import { pinSeed } from './lotSeed';
 import { planRun, type Pt } from './perimeter';
 import { autoRoadGates, crossings } from './roadGate';
 import { distToLine } from '../game/region/access';
-import { approachesOf, pickApproach, roadBearing, startRd, wayIn, type Approach } from './roadSide';
+import { secondGateOptions, suggestedSide, surveyRound } from './secondGate';
+import { approachesOf, pickApproach, raidRoad, roadBearing, startRd, wayIn, type Approach } from './roadSide';
 import { LONG_TEST_MS } from '../testTime';
 import type { RoadLay, SiteLayout } from './layout';
 import type { RegionId } from './regions';
@@ -105,8 +106,54 @@ describe('where the road side is', () => {
   });
 });
 
+describe('the second gate', () => {
+  /** The corner lot with a second gate of this age (0: standing). */
+  const corner = (road: RoadLay, seed: number, due: number | null | undefined): GameState => {
+    const g = lot({ facing: 'E', road }, seed, 'upper_midwest'); g.site.improvements.drive = true;
+    const o = secondGateOptions(g), k = suggestedSide(o);
+    if (k < 0) throw new Error('no second gate here');
+    if (due !== undefined) g.site.entrance2 = { x: o[k].x, avoid: surveyRound(g), due };
+    return g;
+  };
+  it('a place without a standing one is untouched: one way in, the same fight to the last event', { timeout: LONG_TEST_MS }, () => {
+    for (const road of ['cornerL', 'cornerR'] as RoadLay[]) {
+      const bare = corner(road, 7, undefined), going = corner(road, 7, 9999);
+      ring(bare, 11); ring(going, 11);
+      expect(approachesOf(bare)).toHaveLength(1); expect(approachesOf(going)).toEqual(approachesOf(bare));
+      for (let k = 0; k < 4; k++) {
+        const plain = JSON.stringify(planBattle(structuredClone(bare), 7, 40 + k, CREW));
+        expect(JSON.stringify(planBattle(structuredClone(bare), 7, 40 + k, { ...CREW, raid: 'e12' }))).toBe(plain);   // (no draw is spent, whoever asks)
+        expect(JSON.stringify(planBattle(structuredClone(going), 7, 40 + k, { ...CREW, raid: 'e12' }))).toBe(plain);
+      }
+    }
+  });
+  it('with one, crews come by both roads, more by the weaker gate, and the road, the talk and the fight agree', { timeout: LONG_TEST_MS }, () => {
+    for (const road of ['cornerL', 'cornerR'] as RoadLay[]) {
+      const g = corner(road, 7, null), h = houseOf(g), [front, side] = approachesOf(g), dir = road === 'cornerL' ? -1 : 1;
+      expect(front.id).toBe('drive'); expect(side.id).toBe('side'); expect(front.weight + side.weight).toBeCloseTo(1, 9);
+      expect(side.gate[1]).toBeCloseTo(dir < 0 ? g.site.home.z0 : g.site.home.z1, 0);
+      const seen = { drive: 0, side: 0 };
+      for (let k = 0; k < 40; k++) {
+        const id = `e${k}`, a = raidRoad(g, id); seen[a.id]++;
+        if (k > 9) continue;
+        const b = planBattle(g, 6, 70 + k, { ...CREW, terrain: false, raid: id }), m = meanStart(b);
+        expect(distToLine(a.path, m.x, m.z), `${road} ${id} by the ${a.id}`).toBeLessThan(1.6);
+        const talk = gateScene(g, { id, kind: 'gang', size: 4 }, 'flag_pay' as never, 'good', 3).units.filter(u => u.side === 'raider');
+        for (const u of talk) expect(distToLine(a.path, u.x, u.z), `${road} ${id} talk`).toBeLessThan(3.2);
+      }
+      expect(Math.min(seen.drive, seen.side)).toBeGreaterThan(4);
+      // a wall with a tower at the front gate sends more of them round to the side one
+      const wx = g.site.home.x1 - 1.5, run = planRun(g, 'concrete_wall', [[wx, g.site.home.z0], [wx, g.site.home.z1]], autoRoadGates('concrete_wall', [[wx, g.site.home.z0], [wx, g.site.home.z1]], [], driveOf(g)).gates);
+      run.done = run.hours; run.finishedAt = 0;
+      g.structures.push({ id: 'tw', kind: 'watchtower_wood', x: front.gate[0] - 3, z: front.gate[1] - 2, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 });
+      expect(approachesOf(g)[1].weight).toBeGreaterThan(side.weight + 0.1);
+      expect(h).toBeTruthy();
+    }
+  });
+});
+
 describe('the way in', () => {
-  const a: Approach = { id: 'a', weight: 1, path: [[30, 20], [30, 0], [2, 0]], gate: [26, 0], gateRd: 24, mouthRd: 28 };
+  const a: Approach = { id: 'drive', weight: 1, path: [[30, 20], [30, 0], [2, 0]], gate: [26, 0], gateRd: 24, mouthRd: 28 };
   it('takes the wall across the drive, else the last stretch near the house', () => {
     const open = wayIn(a, { x: 0, z: 0 }, []);
     expect(open.cross).toBeNull(); expect(open.ang).toBeCloseTo(0, 5); expect(open.leaveRd).toBeGreaterThan(4);
@@ -117,8 +164,8 @@ describe('the way in', () => {
     expect(crossings(r.pts, a.path)).toHaveLength(1);
   });
   it('draws an approach by weight, and reads the road side from the gate', () => {
-    const b = { ...a, id: 'b', weight: 3 };
-    expect(pickApproach([a, b], 0.1).id).toBe('a'); expect(pickApproach([a, b], 0.3).id).toBe('b'); expect(pickApproach([a, b], 1).id).toBe('b');
+    const b = { ...a, id: 'side' as const, weight: 3 };
+    expect(pickApproach([a, b], 0.1).id).toBe('drive'); expect(pickApproach([a, b], 0.3).id).toBe('side'); expect(pickApproach([a, b], 1).id).toBe('side');
     const g = lot({ facing: 'S' }), h = houseOf(g);
     expect(approachesOf(g)).toHaveLength(1);
     expect(deg(roadBearing(g, [h.x, h.z]))).toBeLessThan(60);   // the front, +x, whatever the compass says

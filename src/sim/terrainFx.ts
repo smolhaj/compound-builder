@@ -137,7 +137,7 @@ export function raidAngle(s: GameState, rnd: () => number): { ang: number; lane:
 export function crewWay(s: GameState): readonly Pt[] {
   const l = raidAngle(s, () => 0.999)?.lane;   // (a crew without boats)
   if (l && l.path.length > 1) return l.path;
-  const a = approachesOf(s)[0];
+  const a = approachesOf(s).reduce((x, y) => (y.weight > x.weight ? y : x));   // (with two gates: the one more crews take)
   return a.path.slice(Math.max(0, a.path.findIndex(p => Math.hypot(p[0] - a.gate[0], p[1] - a.gate[1]) < 14)));
 }
 

@@ -3,6 +3,8 @@
  *   RAID_BALANCE=40 [RAID_LAYERS=1] [RAID_DIFFS=standard] RAID_BALANCE_OUT=/path/out.json npx vitest run scripts/raidBalance.test.ts
  *   RAID_AT=camp puts the farmhouse at the place's own camp, on the real drive, with a gate in every wall where the drive crosses it (a different lot, facing and
  *   shape of road for each seed); without it the house stands on bare ground off the drive and the walls have no gate.
+ *   RAID_GATES=1|2 (with RAID_AT=camp): only corner lots, with one gate, or with the second gate standing on the side road and every wall gated where that drive crosses it.
+ *   RAID_HALF=26: half the side of the wall (15 by default).
  *   RAID_KIT (with RAID_AT=camp): nogate = the wall runs on across the drive; gatetower = the tower stands just inside the drive's gate; bollards = the gate has bollards.
  */
 import { describe, it } from 'vitest';
@@ -12,6 +14,8 @@ import { planRun, type PerimeterKind } from '../src/sim/perimeter';
 import { autoRoadGates, crossings } from '../src/sim/roadGate';
 import { parcelFor, roadPlanOf } from '../src/sim/roadState';
 import { pickCamp } from '../src/game/parcel/campSpot';
+import { secondGateOptions, suggestedSide, surveyRound } from '../src/sim/secondGate';
+import { sideDriveOf } from '../src/sim/sideRoad';
 import type { RegionId } from '../src/sim/regions';
 import type { RoadLay } from '../src/sim/layout';
 import { planBattle, type BattleOptions } from '../src/sim/battle';
@@ -29,7 +33,7 @@ let at: [number, number] = [0, 0];
 /** A square wall round the house; at the camp the drive has its gate in it. */
 const square = (g: GameState, kind: PerimeterKind, half: number) => {
   const pts = ([[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]] as Array<[number, number]>).map(([x, z]) => [x + at[0], z + at[1]] as [number, number]);
-  const r = planRun(g, kind, pts, process.env.RAID_AT === 'camp' && process.env.RAID_KIT !== 'nogate' ? autoRoadGates(kind, pts, [], roadPlanOf(g).pts.map(p => [p.x, p.z])).gates : []);
+  const r = planRun(g, kind, pts, process.env.RAID_AT === 'camp' && process.env.RAID_KIT !== 'nogate' ? autoRoadGates(kind, pts, autoRoadGates(kind, pts, [], roadPlanOf(g).pts.map(p => [p.x, p.z])).gates, sideDriveOf(g) ?? undefined).gates : []);
   r.done = r.hours; r.supplied = true; r.finishedAt = 0;
 };
 function afterHit(seed: number, diff: Difficulty): GameState {
@@ -38,12 +42,13 @@ function afterHit(seed: number, diff: Difficulty): GameState {
   g.clock.t = Math.floor(g.disaster.hitAt + 200) + 0.5;
   g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
   g.stock.canned = 20; g.stock.fuel = 10; g.stock.meds = 3;
-  if (process.env.RAID_AT === 'camp') { g.site.region = LANDS[seed % LANDS.length]; g.site.layout = { facing: (['E', 'S', 'W', 'N'] as const)[seed % 4], ...(ROADS[seed % ROADS.length] ? { road: ROADS[seed % ROADS.length] } : {}) }; const c = pickCamp(parcelFor(g.site, g.seed), g.site.home); at = [c.x, c.z]; } else at = [0, 0];
+  if (process.env.RAID_AT === 'camp') { g.site.region = LANDS[seed % LANDS.length]; g.site.layout = { facing: (['E', 'S', 'W', 'N'] as const)[seed % 4], ...(process.env.RAID_GATES ? { road: seed % 2 ? 'cornerL' : 'cornerR' } : ROADS[seed % ROADS.length] ? { road: ROADS[seed % ROADS.length] } : {}) }; const c = pickCamp(parcelFor(g.site, g.seed), g.site.home); at = [c.x, c.z]; } else at = [0, 0];
   g.structures.push({ id: 'house', kind: 'farmhouse', x: at[0], z: at[1], rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
+  if (process.env.RAID_GATES === '2') { const o = secondGateOptions(g), k = suggestedSide(o); if (k >= 0) g.site.entrance2 = { x: o[k].x, avoid: surveyRound(g), due: null }; }
   return g;
 }
 const arm = (g: GameState) => { for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 6; } g.armory.ammo['556'] = 2000; };
-const wall = (g: GameState, kind: 'container_wall' | 'chain_link') => square(g, kind, 15);
+const wall = (g: GameState, kind: 'container_wall' | 'chain_link') => square(g, kind, Number(process.env.RAID_HALF ?? 15));
 /** Just inside the gate the drive comes to first (`gatetower`), else to the side of the house. */
 const towerAt = (g: GameState): [number, number] => {
   const c = process.env.RAID_KIT === 'gatetower' ? crossings(g.perimeter[0].pts, roadPlanOf(g).pts.map(p => [p.x, p.z])).sort((a, b) => a.driveArc - b.driveArc)[0] : undefined;
@@ -86,7 +91,7 @@ describe.skipIf(!N)('raid balance', () => {
     for (const diff of (process.env.RAID_DIFFS?.split(',') ?? ['cozy', 'standard', 'hardcore']) as Difficulty[]) for (const [sn, site] of Object.entries(SITES).filter(([k]) => !process.env.RAID_SITES || process.env.RAID_SITES.split(',').includes(k))) for (const [cn, crew] of Object.entries(CREWS)) {
       const c: Record<string, number> = { repelled: 0, fled: 0, breached: 0, overrun: 0, homeDead: 0, homeWounded: 0 };
       for (let i = 0; i < N; i++) {
-        const g = afterHit(1 + (i % (process.env.RAID_AT === 'camp' ? 40 : 8)), diff); site(g);
+        const g = afterHit(1 + (i % (process.env.RAID_GATES ? 16 : process.env.RAID_AT === 'camp' ? 40 : 8)), diff); site(g);
         const heads = Math.round(crew.n * (diff === 'hardcore' ? 1.3 : diff === 'cozy' ? 0.7 : 1));
         // RAID_POLICY=competent: the careful player rehearses the fight (other seeds, as the order card does) and gives the order that held most often
         let pick: RaidOrderKind | undefined;
@@ -96,6 +101,7 @@ describe.skipIf(!N)('raid balance', () => {
         }
         const b = planBattle(g, heads, 100 + i, { ...crew.o, ...(pick && pick !== 'hold' ? { orders: [{ t: 0, order: pick }] } : {}), ...(process.env.RAID_OPENER ? { opener: { kind: process.env.RAID_OPENER as 'scouts' | 'diversion' | 'worker_ambush' | 'demand', ...(process.env.RAID_OPENER === 'diversion' ? { decoy: { share: 0.3, delay: 16, until: 30 } } : {}) } } : {}), ...(process.env.RAID_ORDER ? { orders: [{ t: 0, order: process.env.RAID_ORDER as 'hold' | 'fallback' | 'counter' }] } : {}) });
         c[b.result]++;
+        if (process.env.RAID_GATES) c.secondGate = (c.secondGate ?? 0) + (g.site.entrance2 ? 1 : 0);
         c.homeDead += b.events.filter(e => e.kind === 'death' && e.unit.startsWith('h_')).length;
         c.homeWounded += b.events.filter(e => e.kind === 'wound' && !e.stopped && e.unit.startsWith('h_')).length;
       }

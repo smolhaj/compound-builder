@@ -6,6 +6,7 @@
  * taillights one additive InstancedMesh (a second); both are hidden while nothing is on the road. Movement is in world seconds
  * (real seconds x the speed factor, capped at 4, like the delivery truck); nothing is saved: the parties are a function of the seed.
  */
+import { raidRoad } from '../sim/roadSide';
 import { pastRoadEnd, roadAt, roadStretch, type CountyRoad } from './region/countyRoad';
 import * as THREE from 'three';
 import { compactGeometry } from '../engine/world/geometry/compactGeometry';
@@ -311,8 +312,15 @@ export class RoadTraffic {
     }
   }
 
-  /** A crew keeps to the front road here (which way a raid comes is the raid planner's: sim/sideApproach.ts); a visitor takes the gate nearer the house. */
-  private _comesHere(kind: string): boolean { return RAID_LIKE.has(kind) ? !this._line : this._visitors; }
+  /** A crew is on the road it will come in by (sim/roadSide.ts `raidRoad`, the draw the fight uses); a visitor takes the gate nearer the house. */
+  private _comesHere(game: GameState, e: { id: string; kind: string }): boolean {
+    if (!RAID_LIKE.has(e.kind)) return this._visitors;
+    if (this._drawn.id !== e.id) this._drawn = { id: e.id, side: raidRoad(game, e.id).id === 'side' };   // (asked every frame: read once a crew)
+    return this._drawn.side === !!this._line;
+  }
+  private _drawn = { id: '', side: false };
+  /** A crew on the side road comes from its country end, not round the crossroads. */
+  private _fromCountry(p: RoadParty, kind: string): RoadParty { const e = this._line && RAID_LIKE.has(kind) ? this._county.end : null; return e && p.dir === -e.dir ? turned(p) : this._openWay(p); }
 
   /** The vehicles of this line that move in a lane, in the world: where each is, which way it heads, half its length, how fast it goes (the other line keeps off them). */
   private _bodies(): Array<{ x: number; z: number; hx: number; hz: number; half: number; speed: number }> {
@@ -371,8 +379,8 @@ export class RoadTraffic {
     const t = game.clock.t, g = game.gate;
     // a raid on its way: the crew is on the road, nearer the gate as its hour comes
     const inc = g.incoming;
-    if (inc && !g.pending && this._comesHere(inc.e.kind)) {
-      if (this._incomingId !== inc.e.id || !this._incoming) { this._incomingId = inc.e.id; this._incoming = { spec: this._openWay(partyForEncounter(inc.e, game.seed)), z: 0, speed: 0, t: 0, fixed: true, fade: 0 }; }
+    if (inc && !g.pending && this._comesHere(game, inc.e)) {
+      if (this._incomingId !== inc.e.id || !this._incoming) { this._incomingId = inc.e.id; this._incoming = { spec: this._fromCountry(partyForEncounter(inc.e, game.seed), inc.e.kind), z: 0, speed: 0, t: 0, fixed: true, fade: 0 }; }
       const d = approachDistance(t, inc.from ?? inc.e.day - 0.25, inc.at);
       const s = this._incoming.spec;
       this._incoming.z = this._gateZ - s.dir * Math.min(d, APPROACH);

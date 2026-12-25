@@ -51,7 +51,7 @@ import { doorTierOf, planBreach, type DoorPlan } from './doorBreach';
 import { sapperBreach } from './corridors';
 import { HEAVY_BLAST, SHELL_ODDS, SALLY_HOLD, isShellKind, tierOfShell, withDomeShell } from './dome/siege';
 import { roadStart } from './roadFx';
-import { WAY, approachesOf, onWay, pickApproach, sideAngle, startRd, wayIn } from './roadSide';
+import { WAY, approachesOf, onWay, pickApproach, raidDraw, sideAngle, startRd, wayIn } from './roadSide';
 import { bearingOf, cardinalWord } from './compass';
 import { WALK_CLIMB_FACTOR, WALK_POST, deckSpots, walkLength, walkRuns } from './walkway';
 import { TURRET_JAM, battleTowerPosts, highBonus, litTowerIds, isTower, mountReady, towerPosture, towerPosts, towerReach, turretsReady } from './towers';
@@ -161,6 +161,8 @@ const ROCKET_RANGE = 50;
 export interface BattleOptions {
   /** First-contact deterrence of the place, 0-0.9 (sim/deterrence.ts): raiders break after fewer losses and more of them quit the line. */
   deter?: number;
+  /** The encounter's id: which road it comes by where there are two gates (sim/roadSide.ts `raidRoad`). Absent: drawn with the fight's own seed. */
+  raid?: string;
   /** false: the raid always comes up the road side (the ground's lanes are ignored: sim/terrainFx.ts). */
   terrain?: boolean;
   /** Raiders armed with guns (false: clubs, the dead). Default true. */
@@ -396,7 +398,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // by road unless something sends them elsewhere: in from the county road by the drive, so the gate on it is the one they come to (sim/roadSide.ts);
   // a way in that is much easier than the road (terrain: sim/terrainFx.ts) draws them round to it
   const lane = opts.terrain === false ? null : raidAngle(s, r);
-  const aps = lane ? [] : approachesOf(s), way0 = lane ? null : wayIn(aps.length > 1 ? pickApproach(aps, r()) : aps[0], C, s.perimeter);
+  const aps = lane ? [] : approachesOf(s), way0 = lane ? null : wayIn(aps.length > 1 ? pickApproach(aps, opts.raid !== undefined ? raidDraw(s.seed, opts.raid) : r()) : aps[0], C, s.perimeter);
   const ang0 = way0 ? way0.ang + sideAngle(way0, r()) : lane!.ang;
   const wallMax = way0 ? WAY.WALL_MAX : undefined;   // (a property line across the drive can stand further out than a wall round the yard)
   // scouts the watch did not see: the crew knows how the place lies and comes at its weakest wall or its gate, not the near side
