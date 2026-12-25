@@ -1275,7 +1275,7 @@ export class HomesteadWorld {
       const sp = this._side!.plan, line = sp.pts.map(p => [p.x, p.z] as [number, number]), g2 = buildGate(DRIVE_W), h2 = headingAt(line, arcNear(line, [sp.gate.x, sp.gate.z]));
       this._roads.add(buildRoadWorks(sp, this.groundAt, { built: true, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: 0, joins: true }));
       // (where the two drives meet, a round of gravel a truck turns on: the ends of two straight ribbons met corner to corner there)
-      const je = sp.pts[sp.pts.length - 1], round = new THREE.Mesh(turnaroundGeometry(je.x, je.z, 0.42, (x, z) => this.groundAt(x, z) - 0.006), mat);
+      const je = sp.pts[sp.pts.length - 1], round = new THREE.Mesh(turnaroundGeometry(je.x, je.z, 0.34, (x, z) => this.groundAt(x, z) - 0.006), mat);
       round.name = 'drive_junction'; round.receiveShadow = true; this._roads.add(round);
       g2.position.set(sp.gate.x, this.groundAt(sp.gate.x, sp.gate.z), sp.gate.z);
       g2.rotation.y = Math.atan2(-h2[1], h2[0]);
@@ -2647,7 +2647,11 @@ export class HomesteadWorld {
     const gz = this.access.gate.z;
     const out = [{ x: this.county.x(gz) - ROAD_W / 2 - 0.5, z: gz, w: DRIVE_W + 0.6, d: 0.95, rot: Math.PI / 2 }];
     if (this._sideOn) { const a = this._side!.plan.pts[0], k = this._side!.side === 'L' ? 1 : -1; out.push({ x: a.x, z: a.z + k * 0.45, w: DRIVE_W + 0.32, d: 0.95, rot: 0 }); }   // (no wider than the bench: on a fill a wider one hung over the bank)
-    return out;
+    // (none where the mouth lies on a bank: the flare would hang over the fill or cut into the hill, and the drawn ground broke its edge into teeth)
+    return out.filter(a => {
+      const c = Math.cos(a.rot), s = Math.sin(a.rot), h = [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0]].map(([p, q]) => this.groundAt(a.x + p * a.w / 2 * c + q * a.d / 2 * s, a.z - p * a.w / 2 * s + q * a.d / 2 * c));
+      return Math.max(...h) - Math.min(...h) < 0.1;
+    });
   }
 
   /** The tint the tracks wear through: the region's grass, its bare earth. */
