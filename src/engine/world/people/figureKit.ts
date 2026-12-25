@@ -39,6 +39,7 @@ import {
   ELBOW_ZONE, KNEE_ZONE, SHOULDER_BLEND, HIP_BLEND, WRIST_BLEND, WRIST_Y,
 } from './figureDims';
 import { baseFigure } from './figureGeometry';
+import { RIFLE_ABOVE, RIFLE_AHEAD, RIFLE_BUTT, RIFLE_HOLD_GLSL, RIFLE_MUZZLE, RIFLE_TILT, AIM_TURN } from './rifleHold';
 
 export { FIG_SCALE, HIP_Y, SHOULDER_Y, SEAT_Y, SADDLE_Y } from './figureDims';
 export type { FigureLod } from './figureDims';
@@ -53,6 +54,7 @@ export const FIG_POSE = { STAND: 0, BENCH: 1, LAWN: 2, BIKE: 3, SCOOTER: 4, CARR
   /** Carrying a person (or a heavy sack) in both arms, leaning back against the load. */ CARRYP: 20,
   /** Down on one knee, a little hunched: the front foot flat, the back knee and toes on the ground, the rifle low across the chest in both hands (or the hands on the knee). */ CROUCH: 21,
   /** On one knee behind a shouldered rifle. */ CROUCH_AIM: 22,
+  /** Flat on the chest (the caller lays the figure down with its matrix): legs straight back, the head up, a rifle out along the ground or the hands ahead. */ PRONE: 23,
 } as const;
 
 /** Tool in hand (aAnim.z). */
@@ -249,7 +251,8 @@ export function injectFigureShader(mat: THREE.MeshStandardMaterial): void {
           float c = cos(a), s = sin(a);
           return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
         }
-${GRIP_GLSL}`)
+${GRIP_GLSL}
+${RIFLE_HOLD_GLSL}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         float agHc = floor(aPL / ${PL_HC.toFixed(1)});
         float aPLb = aPL - agHc * ${PL_HC.toFixed(1)};
@@ -276,6 +279,7 @@ ${GRIP_GLSL}`)
         float agDig = step(14.5, agPose) * step(agPose, 15.5);
         float agSleep = step(15.5, agPose) * step(agPose, 16.5);
         float agCrouch = step(20.5, agPose) * step(agPose, 22.5);
+        float agProne = step(22.5, agPose) * step(agPose, 23.5);
         float agAim = step(16.5, agPose) * step(agPose, 17.5) + step(21.5, agPose) * step(agPose, 22.5);
         float agCover = step(17.5, agPose) * step(agPose, 18.5);
         float agFall = step(18.5, agPose) * step(agPose, 19.5);
@@ -306,7 +310,10 @@ ${GEAR_DECODE}
         // gripped hands: one-handed tools in the +x hand; a rifle in both hands when aimed or at port arms
         float agTlN = floor(agTool + 0.5);
         float agOneH = step(abs(agTlN - 1.0), 0.5) + step(abs(agTlN - 2.0), 0.5) + step(abs(agTlN - 5.0), 0.5) + step(abs(agTlN - 6.0), 0.5) + step(abs(agTlN - 8.0), 0.5);
-        float agGripK = step(0.5, agHc) * min(1.0, agOneH * step(0.0, aLimb) + step(abs(agTlN - 3.0), 0.5) * max(agAim, agRifle));
+        float agGripK = step(0.5, agHc) * min(1.0, agOneH * step(0.0, aLimb) + step(abs(agTlN - 3.0), 0.5) * max(agAim, max(agRifle, agProne)));
+        // a rifle carried in both hands (rifleHold.ts): the rifle and the hands on it move as one
+        float agHold = step(abs(agTlN - 3.0), 0.5) * min(1.0, agRifle + agProne + agAim);
+        float agRig = agHold * max(agIsArm, step(abs(aPart - ${P_RIFLE.toFixed(1)}), 0.5));
         vec3 agGrp = vec3(0.0), agGrn = vec3(0.0, 0.0, 1.0);
         if (agGripK > 0.5) { vec3 gq = agGripPos(agHc); agGrp = vec3(agSide * gq.x, gq.y, gq.z); agGrn = vec3(agSide * agGN.x, agGN.y, agGN.z); }
         float agSwing = sin(aAnim.x) * aAnim.y;
@@ -321,7 +328,7 @@ ${GEAR_DECODE}
         // standing still: the hips a little forward over bent knees (a relaxed stance)
         agAng -= agIsLeg * (1.0 - agMv) * 0.09;
         // Idle (standing still): occasional hand gesture with the +x arm
-        float agStill = (1.0 - agMv) * (1.0 - agSit) * (1.0 - agBike - agScoot - agKneel - agSleep - agFall - agCover - max(agAim, agCrouch) - agDig);
+        float agStill = (1.0 - agMv) * (1.0 - agSit) * (1.0 - agBike - agScoot - agKneel - agSleep - agFall - agCover - max(agAim, agCrouch) - agDig - agProne);
         float agT = uTime + aWear.w * 7.0;
         float agHh = fract(aWear.w * 9.17 + 0.31);
         // standing about, not working: the free idle motions (weight shifts, fidgets) apply
@@ -400,6 +407,8 @@ ${GEAR_DECODE}
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? ${AIM_STANCE.backA.toFixed(3)} : ${AIM_STANCE.frontA.toFixed(3)}) + agIsArm * (-1.42 + 0.015 * sin(agT * 1.9)), agAim);
         // One knee: the front thigh level with an upright shin, the back thigh straight down to the knee (the hands rest on the front knee when there is no rifle)
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? ${CROUCH_LEGS.backA.toFixed(3)} : ${CROUCH_LEGS.frontA.toFixed(3)}) + agIsArm * mix(-0.75, agAng, min(1.0, agRifle + agAim)), agCrouch);
+        // Flat on the chest: legs straight back, one knee drawn a little; the arms out ahead (the rifle's hold replaces them below)
+        agAng = mix(agAng, agIsLeg * (agSide * (0.02 + 0.4 * agSwing) - 0.11) + agIsArm * (-2.45 - 0.3 * agSide * agSwing), agProne);
         // Under cover: hands over the head, knees down
         agAng = mix(agAng, agIsLeg * -0.8 + agIsArm * -0.55, agCover);
         // Falling (aAnim.x is the progress): arms flung up and out, a knee going
@@ -432,6 +441,7 @@ ${GEAR_DECODE}
         agKnee = mix(agKnee, 0.2 + 0.08 * sin(agT * 2.4), agDig);
         agKnee = mix(agKnee, agSide > 0.0 ? ${AIM_STANCE.backK.toFixed(3)} : ${AIM_STANCE.frontK.toFixed(3)}, agAim);
         agKnee = mix(agKnee, agSide > 0.0 ? ${CROUCH_LEGS.backK.toFixed(3)} : ${CROUCH_LEGS.frontK.toFixed(3)}, agCrouch);
+        agKnee = mix(agKnee, agSide > 0.0 ? 0.05 : 0.16, agProne);
         // standing: each person's own stance (one knee softer, feet apart by a different amount, elbows bent by a different amount, arms a little off the body)
         float agSv = fract(aWear.w * 17.3 + 0.11) - 0.5, agSw2 = fract(aWear.w * 31.7 + 0.53);
         agKnee += agStill * agIsLeg * 0.2 * max(0.0, agSide * agSv * 2.0);
@@ -485,14 +495,23 @@ ${GEAR_DECODE}
         // (idle glances: hold a direction, turn the head to a new one in about a third of a second, hold again; a little drift in between)
         // (toward the nearest person when the layer found one, back to the work in front of a working person)
         float agGlance = agGl(agT, agGP, agGsd, agHh, agHx, agHy) * (1.0 - 0.85 * (agStill - agFree));
-        float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * agGlance + agMv * aAnim.y * sin(aAnim.x) * 0.1 + aGear.z);
+        float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * agGlance + agMv * aAnim.y * sin(aAnim.x) * 0.1 + aGear.z + agAim * step(abs(agTlN - 3.0), 0.5) * ${f(AIM_TURN)});
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
-        float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot);
-        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCrouch * (0.26 - 0.16 * agAim) + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * (0.22 + 0.1 * cos(agT * 2.2 - 0.8)) + agKneel * 0.04 + agChop * (mix(-0.12 * smoothstep(0.0, 0.75, agCp), mix(-0.12, 0.0, agChU) + 0.4 * sin(agChU * 3.14159), step(0.75, agCp))) - agReach * 0.07 * cos(agT * 1.7) * step(0.5, agTool) + agStir * 0.04 * sin(agT * 3.4 + 0.5) + agSit * (0.045 * sin(agT * 0.55 + agHh * 6.0) + 0.02 * sin(agT * 1.3 + agHh * 2.0)) + agFall * aAnim.x * -0.3;
+        float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot - agProne);
+        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall - agProne) * 0.035 + agRunK * 0.2 + agElder * 0.17 * (1.0 - agProne) + agAim * 0.08 + agCrouch * (0.26 - 0.16 * agAim) + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * (0.22 + 0.1 * cos(agT * 2.2 - 0.8)) + agKneel * 0.04 + agChop * (mix(-0.12 * smoothstep(0.0, 0.75, agCp), mix(-0.12, 0.0, agChU) + 0.4 * sin(agChU * 3.14159), step(0.75, agCp))) - agReach * 0.07 * cos(agT * 1.7) * step(0.5, agTool) + agStir * 0.04 * sin(agT * 3.4 + 0.5) + agSit * (0.045 * sin(agT * 0.55 + agHh * 6.0) + 0.02 * sin(agT * 1.3 + agHh * 2.0)) + agFall * aAnim.x * -0.3;
         agLeanA += agSit * 0.26 * agSLn;
-        float agLeanW = smoothstep(0.2, 0.3, position.y);
+        // a rifle carried in both hands: where it is, and each arm's reach to its place on it (the carry is the person's own, by aWear.w)
+        vec3 agHg = vec3(0.0), agHD = vec3(0.0, 0.0, 1.0), agHU = vec3(0.0, 1.0, 0.0), agHf = vec3(0.0);
+        if (agHold > 0.5) {
+          agHoldAt(agCrouch * (1.0 - agAim), agProne, agAim, fract(aWear.w), agRunA, agLeanA, agHg, agHD, agHU, agHf);
+          if (agIsArm > 0.5) {
+            vec4 rh = agArmTo(agSide, agSide > 0.0 ? agHf : agHg, agHD, agLeanA);
+            agAng = rh.x; agElbow = rh.y; agAimYaw = rh.z; agWristA = rh.w;
+          }
+        }
+        float agLeanW = mix(smoothstep(0.2, 0.3, position.y), 1.0, agHold * agIsArm);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
-        float agFootRot = -(agAng + agKnee) * mix(0.4, 0.7, agMv) * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
+        float agFootRot = mix(-(agAng + agKnee) * mix(0.4, 0.7, agMv), 1.15, agProne) * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
         // skin weights: a vertex's share of each joint grows smoothly with its rest height across the joint's zone, so the elbow and knee bend as one continuous
         // surface (no ball): the lower bone's share of the elbow / knee angle, the arm's / leg's share of the shoulder / hip swing (0 at the top of the limb), the hand's of the wrist
         float agJw = mix(smoothstep(${f(KNEE_Y + KNEE_ZONE)}, ${f(KNEE_Y - KNEE_ZONE)}, position.y), smoothstep(${f(ELBOW_Y + ELBOW_ZONE)}, ${f(ELBOW_Y - ELBOW_ZONE)}, position.y), agIsArm);
@@ -507,7 +526,12 @@ ${GEAR_DECODE}
         objectNormal = agRot(agRot(agRot(objectNormal, agFootRot), agWr), agSub);
         objectNormal = agYaw(agYaw(agRot(objectNormal, agAngW), agAimYaw), agYawA);
         float agCy = -agSide * agCrossL * 0.4;
-        objectNormal = agYaw(agYaw(objectNormal, agCy), agTurn * smoothstep(${f(HIP_Y - 0.02)}, ${f(HIP_Y + 0.1)}, position.y));`)
+        // (a rifle carrier stands turned a little one way or the other from the hips, each in his own way)
+        agTurn += agHold * (1.0 - agCrouch) * (1.0 - agProne) * (1.0 - agMv) * mix((fract(aWear.w * 5.9 + 0.23) - 0.5) * 0.42, 0.0, agAim) + agHold * agAim * ${f(-AIM_TURN)};
+        float agTurnW = mix(smoothstep(${f(HIP_Y - 0.02)}, ${f(HIP_Y + 0.1)}, position.y), 1.0, agHold * agRig);
+        objectNormal = agYaw(agYaw(objectNormal, agCy), agTurn * agTurnW);
+        vec3 agRa0 = vec3(${f(-Math.sin(RIFLE_TILT))}, ${f(Math.cos(RIFLE_TILT))}, 0.0), agRb0 = vec3(${f(Math.cos(RIFLE_TILT))}, ${f(Math.sin(RIFLE_TILT))}, 0.0);
+        if (agHold > 0.5 && abs(aPart - ${P_RIFLE.toFixed(1)}) < 0.5) objectNormal = agYaw(cross(agHD, agHU) * dot(normal, agRb0) + agHD * dot(normal, agRa0) + agHU * normal.z, agTurn);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vAgY = position.y;
         transformed = mix(transformed, agGrp, agGripK);
@@ -566,7 +590,7 @@ ${GEAR_DECODE}
         transformed = agRot(transformed - vec3(0.0, agPivot, 0.0), agAngW) + vec3(0.0, agPivot, 0.0);
         { vec3 agHp0 = vec3(agSide * ${f(HIP_X)}, ${f(HIP_Y)}, 0.0); transformed = agHp0 + agYaw(transformed - agHp0, agCy); }
         // aiming: the hands come in to the rifle
-        if (agAim > 0.5 && agIsArm > 0.5) { float sx = agSide * ${f(SH_X)}; vec3 q = agYaw(vec3(transformed.x - sx, transformed.y, transformed.z), agAimYaw); transformed.x = sx + q.x; transformed.z = q.z; }
+        if (max(agAim, agHold) > 0.5 && agIsArm > 0.5) { float sx = agSide * ${f(SH_X)}; vec3 q = agYaw(vec3(transformed.x - sx, transformed.y, transformed.z), agAimYaw); transformed.x = sx + q.x; transformed.z = q.z; }
         // lean about the hips, weighted up the body
         transformed = agRot(transformed - vec3(0.0, ${f(HIP_Y)}, 0.0), agLeanA * agLeanW) + vec3(0.0, ${f(HIP_Y)}, 0.0);
         // build: broad / slender below the head
@@ -598,7 +622,7 @@ ${GEAR_DECODE}
           transformed.z *= agFl * (1.0 + 0.3 * agPelvF) * 0.98;
           // standing: each person carries the weight a little differently (one shoulder lower, the hips tilted the other way, the head cocked), so a group is not a row of copies
           float agTv = fract(aWear.w * 23.7 + 0.37) - 0.5, agTh = fract(aWear.w * 17.3 + 0.11) - 0.5;
-          float agTi = agStill * (1.0 - agChild * 0.4);
+          float agTi = agStill * (1.0 - agChild * 0.4) * (1.0 - agHold);
           float agUpW = smoothstep(0.3, 0.42, position.y) * (1.0 - agIsLeg) * (1.0 - agIsArm * 0.0);
           transformed.y += agTi * agTv * 0.3 * transformed.x * agUpW;
           transformed.y -= agTi * agTv * 0.16 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y);
@@ -611,7 +635,8 @@ ${GEAR_DECODE}
         }
         transformed = agYaw(transformed, agYawA);
         // the body turns toward the person it talks to (the feet stay planted: the twist grows from the hips up), a seated one turns the upper body now and then
-        transformed = agYaw(transformed, agTurn * smoothstep(${f(HIP_Y - 0.02)}, ${f(HIP_Y + 0.1)}, position.y));
+        transformed = agYaw(transformed, agTurn * agTurnW);
+        if (agProne > 0.5 && agIsLeg > 0.5) transformed.x += agSide * 0.036 * (1.0 - position.y / ${f(HIP_Y)});
         // Collapse optional parts when unused (flagged here, collapsed at the end so the whole part goes to one point)
         float agTl = floor(agTool + 0.5);
         if (abs(aPart - ${P_PACK.toFixed(1)}) < 0.5 && (agGHaspack < 0.5 || agGRuck > 0.5)) agGone = 1.0;
@@ -632,7 +657,15 @@ ${GEAR_DECODE}
         // the rifle: shouldered to aim, across the chest at port arms, or slung diagonally on the back
         if (abs(aPart - ${P_RIFLE.toFixed(1)}) < 0.5) {
           vec3 rc = vec3(0.0, ${f(SHOULDER_Y - 0.1)}, 0.1);
-          if (agTl == 3.0 && agAim > 0.5) { vec3 q = transformed - rc; float cz = cos(-0.95), sz = sin(-0.95); q = vec3(q.x * cz - q.y * sz, q.x * sz + q.y * cz, q.z); q = agRot(q, 1.5708); transformed = q + vec3(0.012, ${f(SHOULDER_Y - 0.035)}, 0.25); }
+          if (agHold > 0.5) {
+            // (built from the rest shape, slimmer: the metal runs from inside the stock to a thin barrel, the wood drops from the grip to the butt)
+            vec3 q = position - rc; float lx = dot(q, agRb0), ly = dot(q, agRa0), up = q.z;
+            if (agMetal > 0.5) { float mz = step(0.0, ly); ly = mix(-0.1, ${f(RIFLE_MUZZLE)}, mz); lx *= mix(0.8, 0.5, mz); up = up * mix(0.72, 0.36, mz) + 0.004; }
+            else { float bt = step(ly, -0.13); ly = mix(-0.055, ${f(-RIFLE_BUTT)}, bt); lx *= mix(0.86, 0.72, bt); up = up * mix(0.6, 0.86, bt) - 0.006 * bt; }
+            q = agHg + agHD * (${f(RIFLE_AHEAD)} + ly) + agHU * (${f(RIFLE_ABOVE)} + up) + cross(agHD, agHU) * lx;
+            q = vec3(0.0, ${f(SHOULDER_Y)}, 0.0) + q;
+            transformed = agYaw(vec3(q.x * (1.0 + agBroad * 0.14 - agElder * 0.05 + agSlender * 0.06), q.y, q.z * (1.0 + agBroad * 0.08)), agTurn);
+          }
           else if (agTl != 3.0) { if (agGSling > 0.5) transformed.z -= 0.185; else agGone = 1.0; }
         }
         if (abs(aPart - 1.0) < 0.5 && abs(agHairS - 4.0) < 0.5 && aWear.z < 0.5 && agHeadW < 0.5) agGone = 1.0;
@@ -659,12 +692,12 @@ ${GEAR_DECODE}
         // a carried load rides the arms; an unused wear flag on a sleeper or a faller is not drawn differently
         // Walking bob; seat drops; rider lifts
         // Foot planting: the pelvis drops as the legs spread so both feet stay on the ground, and the swinging foot lifts to clear it; runners bounce
-        float agMove = agMv * (1.0 - agSit - agBike - agScoot - agKneel - agCover - agSleep - agFall - agCross - agCrouch);
+        float agMove = agMv * (1.0 - agSit - agBike - agScoot - agKneel - agCover - agSleep - agFall - agCross - agCrouch - agProne);
         float agSw = abs(agSwing);
         transformed.y -= agMove * (1.0 - agRunK) * ${f(HIP_Y)} * (1.0 - cos(min(agSw, 1.0)));
         transformed.y += agMove * agRunK * abs(cos(aAnim.x)) * 0.045;
         // the shoulders counter-twist against the hips, and the pelvis sways over the planted foot
-        float agUp = smoothstep(0.28, 0.36, position.y) * (1.0 - agIsLeg);
+        float agUp = mix(smoothstep(0.28, 0.36, position.y) * (1.0 - agIsLeg), 1.0, agHold * agRig);
         transformed = agYaw(transformed, agMove * agSwing * (-0.12 * agUp + 0.07 * (1.0 - agUp) * (1.0 - agIsLeg)));
         transformed.x += agMove * 0.004 * sin(aAnim.x) * smoothstep(0.0, 0.3, position.y);
         // Feet on the slope: the legs follow the ground plane under the figure (rise per unit along the facing)
@@ -679,12 +712,13 @@ ${GEAR_DECODE}
           transformed.x *= 1.0 + 0.009 * agBr * agBrW * step(abs(aPart - 2.0), 0.5) * step(abs(aLimb), 0.5);
           transformed.y += agBr * agBrW * (0.0042 + 0.003 * agRunK) * smoothstep(0.24, 0.42, position.y) * (1.0 - agIsLeg);
           // cloth: a coat's hem lags the legs (and stirs in a breath of air standing), swinging out at each stride
-          float agCoatH = step(0.5, aWear.x) * step(aWear.x, 2.5) * (1.0 - agIsArm) * smoothstep(0.31, 0.2, position.y) * smoothstep(0.08, 0.17, position.y) * (1.0 - agSit);
+          float agCoatH = (1.0 - agRig) * step(0.5, aWear.x) * step(aWear.x, 2.5) * (1.0 - agIsArm) * smoothstep(0.31, 0.2, position.y) * smoothstep(0.08, 0.17, position.y) * (1.0 - agSit);
           transformed.z += agCoatH * (agMove * agSw * 0.03 * sin(aAnim.x * 2.0 - 1.1) + 0.003 * sin(agT * 1.3 + position.x * 40.0 + agHh * 9.0));
           transformed.x += agCoatH * agMove * agSw * 0.012 * sin(aAnim.x + 0.6) * sign(position.x + 0.0001);
           // the head nods a little with each step and keeps its eyes on the way ahead
           float agNod = agHead * (agMove * 0.03 * sin(2.0 * aAnim.x + 0.5) * (0.4 + 0.8 * agRunK) + agSpk * 0.05 * sin(agT * 5.5) + agKneel * 0.12 + agLis * 0.1 * pow(max(0.0, sin(agT * 1.3 + agHh * 6.0)), 4.0) + (agStill - agFree) * (agChop + agHoe + agStir + 0.75 * agDig + 0.7 * agReach * step(0.5, agTool) + 0.5 * agPail - 0.4 * agHang) * 0.2);
           vec3 agNp = vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0);
+          agNod -= agHead * agProne * 0.85;   // (flat on the chest, looking ahead)
           transformed = agRot(transformed - agNp, agNod) + agNp;
           // eyes: a blink every few seconds (closed for good when asleep), read by the face paint
           float agBP = fract(agT / (3.0 + 3.1 * agHh) + agHh * 5.0) * (3.0 + 3.1 * agHh);
@@ -907,7 +941,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v23';
+  mat.customProgramCacheKey = () => 'agent-figure-v24';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
@@ -1066,8 +1100,8 @@ export class FigureLayer {
     u.value.set(this._c.r * strength, this._c.g * strength, this._c.b * strength);
   }
 
-  /** Dress instance i. */
-  setWear(i: number, w: Wear): void {
+  /** Dress instance i. `seed` (0 to 1) is the person's own number (his stance, his idle habits, how he carries a rifle); by default it follows the slot, so a layer whose slots shift passes one. */
+  setWear(i: number, w: Wear, seed = (i * 0.6180339) % 1): void {
     const A = this._stage;
     this._col(A.aShirt, 3, i, w.shirt); this._col(A.aPants, 3, i, w.pants); this._col(A.aSkin, 3, i, w.skin);
     this._col(A.aHair, 3, i, w.hair); this._col(A.aPack, 3, i, w.pack);
@@ -1075,7 +1109,7 @@ export class FigureLayer {
     we[i * 4] = w.coat;
     we[i * 4 + 1] = w.shorts ? 1 : 0;
     we[i * 4 + 2] = w.hat === HAT_MORTARBOARD_HEX ? HAT_MORTARBOARD : w.hat >= 0 ? hatIndex(w.hat) + 1 : 0;
-    we[i * 4 + 3] = (i * 0.6180339) % 1;
+    we[i * 4 + 3] = seed;
     // the look: hair style, beard, headwear (bits 0-7), gear flags (from bit 8); the build
     this._gearBase[i] = (w.hairStyle ?? 0) + (w.beard ?? 0) * 8 + (w.headwear ?? 0) * 32;
     this._gearFlags[i] = w.gear ?? 0;
