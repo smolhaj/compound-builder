@@ -75,7 +75,7 @@ Since #861 the sim reads the card every fifth day. In the `rawFloats` workload (
 - The day's goals and the card are one reading now, so the card reuses `firstHour`, `defenseReport`, `operational`, the hookups and the later tiers. `suggestions` was built twice a card with two filters: once now.
 - `enclosure` with no line built answers at once. `terrainOf` spells its key once (the heating asks every quarter hour).
 
-`npx vitest run src/sim/rawFloats.test.ts`, time in the test: before #861 73 s, main with it 92 s, this branch 70 and 72 s (load 8 to 10; the first two are one run each). Every region ends its three years in the same state on main and on this branch (hash of the whole game, 11 of 11).
+`npx vitest run src/sim/rawFloats.test.ts`, time in the test: main at #864 61.9 and 62.3 s, this branch merged with it 48.9 and 48.6 s (alternated, load 4 to 5). In the earlier round, on a busier box, before #861 73 s, main with it 92 s, this branch 70 and 72 s (load 8 to 10; the first two are one run each). Every region ends its three years in the same state on main and on this branch (hash of the whole game, 11 of 11).
 
 ## The battle camera
 
