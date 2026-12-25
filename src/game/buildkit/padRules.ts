@@ -125,6 +125,14 @@ export function gentlePadClash(def: KitPieceDef, x: number, z: number, rot: numb
 }
 
 const PAD_MEMO = new WeakMap<Natural, Map<string, ReturnType<typeof padOf>>>();
+/** A small number for each list of footprints met so far (a list is the one before it plus a rect), so a pad's key can name the whole list without spelling it out. Starts again when it grows past a session's worth. */
+let NEAR_IDS = new Map<string, number>(), nearNext = 1;
+const nearId = (prev: number, r: Rect): number => {
+  const k = `${prev}|${r.x0},${r.z0},${r.x1},${r.z1}`;
+  let id = NEAR_IDS.get(k);
+  if (id === undefined) { if (NEAR_IDS.size > 20_000) NEAR_IDS = new Map(); id = nearNext++; NEAR_IDS.set(k, id); }   // (numbers are never used twice, so an old key cannot come to mean another list)
+  return id;
+};
 
 /** The graded pad of a piece we are about to stake against the pads of those already standing, or null when they leave each other alone. */
 export function padClash(def: KitPieceDef, x: number, z: number, rot: number, h: Natural, placed: readonly Placed[], blocked?: (x: number, z: number) => boolean, lot = true): PadClash | null {
@@ -137,14 +145,15 @@ export function padClash(def: KitPieceDef, x: number, z: number, rot: number, h:
   let worst: PadClash | null = null;
   // (the world plans each pad's wall with the buildings standing before it in view, so the apron stops short of them: the same list order here)
   const before: Rect[] = [];
+  let beforeId = 0;
   for (const p of placed) {
     const od = KIT[p.kind];
     if (!od) continue;
-    const near = before.slice();
-    if (!isUnderground(od)) before.push(footprint(od, p.x, p.z, p.rot));
-    // (a placed piece's pad is asked again for every candidate spot: remembered per ground function, piece and position in the list; the ground and the site's keep-clear never change under one function)
+    const near = before.slice(), standing = beforeId;
+    if (!isUnderground(od)) { const r = footprint(od, p.x, p.z, p.rot); before.push(r); beforeId = nearId(beforeId, r); }
+    // (a placed piece's pad is asked again for every candidate spot: remembered per ground function, piece and the footprints standing before it, which its apron stops short of; the ground and the site's keep-clear never change under one function)
     let memo = PAD_MEMO.get(h); if (!memo) { memo = new Map(); PAD_MEMO.set(h, memo); }
-    const key = `${p.id}|${p.kind}|${p.x}|${p.z}|${p.rot}|${lot ? 1 : 0}|${near.length}`;
+    const key = `${p.id}|${p.kind}|${p.x}|${p.z}|${p.rot}|${lot ? 1 : 0}|${standing}`;
     let theirs = memo.get(key);
     if (theirs === undefined) { theirs = padOf(od, p.x, p.z, p.rot, h, lot, near, blocked); memo.set(key, theirs); }
     if (!theirs) continue;

@@ -1,11 +1,11 @@
-import { creekDist, creekOff, creekY, creekYNear, creekU, creekXZ, creekNear, creekSide } from '../sim/creekLine';
+import { creekDist, creekOff, creekY, creekU, creekXZ, creekNear, creekSide } from '../sim/creekLine';
 import { setGroundProbe } from '../sim/towers';
 import { setRoadSightProbe } from '../sim/roadWarn';
 import { RetainWallLayer } from './terrain/RetainWalls';
 import { type PadPlan } from '../sim/retainPlan';
 import * as THREE from 'three';
 import { mulberry32 } from '../sim/rng';
-import { ShrubField, SAGE, WILLOW, type ShrubSpec } from '../engine/world/trees/ShrubField';
+import { ShrubField, SAGE, WILLOW } from '../engine/world/trees/ShrubField';
 import type { Quality, WorldScene } from '../engine/world/WorldScene';
 import { R_MAX, TerrainRenderer } from '../engine/world/terrain/TerrainRenderer';
 import { DistantRidges } from '../engine/world/terrain/DistantRidges';
@@ -183,7 +183,7 @@ import { addNightFill, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT } from '../engine/worl
 import { VEG_NIGHT } from '../engine/world/trees/treeGeometry';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
-import { sageDensity, sageSatellites, sageScale } from './parcel/shrubScatter';
+import { placeShrubs, planShrubSites, type ShrubSites } from './parcel/shrubPlan';
 import { vnoise, type CoverSample, type CoverSampler } from '../engine/world/ground/groundCoverPlan';
 import { regionFor } from '../sim/climate';
 import type { RegionId } from '../sim/regions';
@@ -365,7 +365,6 @@ function vergeMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMater
   return m;
 }
 
-function smoothstepJs(a: number, b: number, x: number): number { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
@@ -405,6 +404,11 @@ export class HomesteadWorld {
   readonly farms: Farmstead[];
   /** The family's camp (until a home stands; it stays as the work yard). */
   readonly camp: { x: number; z: number; rot: number };
+  private static _nextId = 1;
+  private readonly _id = HomesteadWorld._nextId++;
+  private _roadRev = 0;
+  /** Names the ground as the placement rules see it (`SiteQuery.rev`, less the land owned): it changes when the road is re-planned or the water is redrawn. The natural ground, the camp and the county road never change under a world. */
+  get groundRev(): string { return `w${this._id}:${this._roadRev}:${this.stream.version}`; }
   private readonly _campGroup: THREE.Group;
   /** The camp's own ground level (before a dome's level pad took the ground under it). */
   private _campY0 = 0;
@@ -748,7 +752,7 @@ export class HomesteadWorld {
     if (plan === this.plan) return;
     this._drawn = drawn ?? null;
     const was = roadBedOf(this.plan).bbox;
-    this.plan = plan;
+    this.plan = plan; this._roadRev++;
     this.access = accessFromPlan(plan);
     const bed = this._drive ? roadBedOf(plan) : null, nb = roadBedOf(plan).bbox;
     this.parcel.setRoadBed(bed);
@@ -1019,7 +1023,7 @@ export class HomesteadWorld {
     this._baseRef = plan;
     this._portKey = '';
     this._drawn = null;
-    this.plan = plan;
+    this.plan = plan; this._roadRev++;
     this.access = accessFromPlan(plan);
     this.parcel.setRoadBed(this._drive ? roadBedOf(plan) : null);
     this._buildRoads();
@@ -1342,15 +1346,9 @@ export class HomesteadWorld {
     const margin = TREE_MARGIN;
     const inHome = (x: number, z: number) => x > -margin && x < PARCEL_SIZE + margin && z > -margin && z < PARCEL_SIZE + margin;
     const blocked = (x: number, z: number) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5) || this.onFrontage(x, z, 0.3) || this.onPerimeterLine(x, z, 0.25) || this._inPit(x, z, 0.4) || this._inKillZone(x, z);
-    // the home square, then each bought neighbor parcel (its own id range; the home square's ids never change)
-    const plantAll = (density: number, block: (x: number, z: number) => boolean) => [
-      ...planParcelTrees(this.parcel, { margin, density, blocked: block }),
-      ...planUnderstory(this.parcel, { margin, density, blocked: block }),
-      ...this._ownedLand.flatMap((r, k) => {
-        const o = { margin, density, rect: r, idBase: 1_000_000 * (k + 1), blocked: (x: number, z: number) => inHome(x, z) || block(x, z) };
-        return [...planParcelTrees(this.parcel, o), ...planUnderstory(this.parcel, o)];
-      }),
-    ];
+    // the home square, then each bought neighbor parcel (its own id range; the home square's ids never change). What the land itself grows is planned once for a density and the
+    // land owned (`_treePlan`); each replant only asks which of those trees something stands in the way of (docs/perf/speed146.md)
+    const plantAll = (density: number, block: (x: number, z: number) => boolean) => this._treePlan(density, inHome).filter(t => !block(t.x, t.z));
     // (a lot with relief carries about twice the classic parcel's trees: Low plants a third of them, Medium most)
     // (a trunk is kept 0.6 u off a building; a big crown reaches 1 to 1.5 u, so a tree whose crown would cover much of a roof is not planted: it stands further off)
     const crownClear = (t: ParcelTree) => { const r = crownRadius(t); return r < 0.5 || !this.onBuilding(t.x, t.z, CROWN_OVER * r, true, true); };
@@ -1379,6 +1377,29 @@ export class HomesteadWorld {
       this._buildFarTrees(q, wy, kind, farExtra, inside);
     }
     this.cover.invalidate();
+  }
+
+  /** What the natural ground's cover depends on besides the parcel itself (the terrain is fixed when the world is made): the land owned and the camp's clearing. */
+  private _landKey(): string { return `${JSON.stringify(this._ownedLand)}|${this.parcel.campClear?.join(',') ?? ''}|${this.parcel.sparseCover ? 1 : 0}`; }
+  private _shrubSites: { key: string; sites: ShrubSites } | null = null;
+  private _treePlans: { land: string; q: Quality | null; by: Map<number, ParcelTree[]> } = { land: '', q: null, by: new Map() };
+  /** Every tree the land grows at a density, before anything built is in the way. Kept until the land owned, the camp clearing or the tier changes. */
+  private _treePlan(density: number, inHome: (x: number, z: number) => boolean): readonly ParcelTree[] {
+    const land = this._landKey(), P = this._treePlans;
+    if (P.land !== land || P.q !== this._quality) { P.land = land; P.q = this._quality; P.by.clear(); }
+    let l = P.by.get(density);
+    if (!l) {
+      const margin = TREE_MARGIN;
+      l = [
+        ...planParcelTrees(this.parcel, { margin, density }), ...planUnderstory(this.parcel, { margin, density }),
+        ...this._ownedLand.flatMap((r, k) => {
+          const o = { margin, density, rect: r, idBase: 1_000_000 * (k + 1), blocked: inHome };
+          return [...planParcelTrees(this.parcel, o), ...planUnderstory(this.parcel, o)];
+        }),
+      ];
+      P.by.set(density, l);
+    }
+    return l;
   }
 
   private _farBuilt: { key: string; access: unknown } | null = null;
@@ -1517,61 +1538,15 @@ export class HomesteadWorld {
     this._plantShrubs(this._shrubCtx.q, this._shrubCtx.inHome, this._shrubCtx.blocked);
   }
   private _plantShrubs(q: Quality, inHome: (x: number, z: number) => boolean, blocked: (x: number, z: number) => boolean): void {
-    const sage: ShrubSpec[] = [], willow: ShrubSpec[] = [];
-    const rects = [{ x0: -TREE_MARGIN, z0: -TREE_MARGIN, x1: PARCEL_SIZE + TREE_MARGIN, z1: PARCEL_SIZE + TREE_MARGIN }, ...this._ownedLand];
-    const keep = q === 'low' ? 0.35 : q === 'medium' ? 0.7 : 1;
-    const creek = this.parcel.creek, rw = this.regionWorld;
-    const rocks: RockSpec[] = [];
-    const trunkClear = trunkIndex(this.treeSpecs), underCrown = crownIndex(this.treeSpecs);   // (collide-18: no clump or sage stands inside a trunk)
-    rects.forEach((r, k) => {
-      const rnd = mulberry32(this.parcel.seed * 7703 + k * 97 + 5);
-      const C = 0.75;
-      for (let z = r.z0; z < r.z1; z += C) for (let x = r.x0; x < r.x1; x += C) {
-        const px = x + rnd() * C, pz = z + rnd() * C, roll = rnd(), sR = rnd(), rot = rnd() * 6.283, tone = rnd();
-        if (k > 0 && inHome(px, pz)) continue;
-        if (roll > keep) continue;
-        const s = this.parcel.natural(px, pz), dz = creekDist(creek, px, pz), hw = creek.halfWidth;
-        if (s.h < creekYNear(creek, px, pz) + 0.05 || (this.parcel.lot?.lake && this.parcel.isCreek(px, pz)) || (this.parcel.pond && this.parcel.pondOff(px, pz) < 0.8)) continue;
-        // willow on the banks: a dense band just above the water
-        if (dz > hw + 0.25 && dz < hw + 2.6) {
-          // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
-          const ws = 0.8 + sR * 0.6;
-          // (in thickets with open bank between them, as beaver, stock and floods leave it: an even hedge of clumps hid the water from eye level all along the creek)
-          const thicket = smoothstepJs(0.46, 0.6, vnoise(px * 0.085, pz * 0.085, 61));
-          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow * thicket && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !underCrown(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
-          continue;
-        }
-        // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
-        if (rw.rocks.count > 0 && !this._inKillZone(px, pz) && (tone * 997) % 1 < rw.rocks.count / 4000 * (0.35 + 1.5 * smoothstepJs(0.35, 0.65, vnoise(px * 0.05, pz * 0.05, 47))) * (1 + 3 * Math.min(1, (this.parcel.lot ? this.parcel.lotSlope(px, pz) : this.parcel.region.slope(px, pz)) * 4 + s.forest * 0.5) + (this.parcel.lot ? 14 * this.parcel.lot.rock(px, pz) : 0)) && dz > hw + 1.5 && !blocked(px, pz)) {
-          const [r0, r1] = rw.rocks.size;
-          rocks.push({ x: px, y: this.groundAt(px, pz), z: pz, s: r0 + (r1 - r0) * sR * sR, flat: (tone * 31.7) % 1 < rw.rocks.flat ? 1 : 0, rot, tone: (tone * 13.3) % 1 });
-        }
-        // understory under the timber (laurel / fern / huckleberry, by region): in the sage field's instances
-        if (rw.understory && s.forest > 0.45 && dz > hw + 1.2 && roll / keep < 0.045 * rw.understory * Math.min(1, s.forest + 0.2) && !blocked(px, pz)) {
-          if (!trunkClear(px, pz, 0.9 + sR * 0.9) || underCrown(px, pz)) continue;
-          sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
-          continue;
-        }
-        // sage on the open benches, thinning into the timber's edge, in stands with bare gaps (broad noise), thicker in swales and along the drainage, thinner on steep ground,
-        // a heavy tail of big old shrubs among many small ones, and young plants crowded round an old one (scatter54: one size on a flat roll read as polka dots)
-        if (s.forest > 0.25 || dz < hw + 5) continue;
-        const stand = smoothstepJs(0.36, 0.64, vnoise(px * 0.06, pz * 0.06, 41) * 0.65 + vnoise(px * 0.23, pz * 0.23, 43) * 0.35);
-        const forestFade = 1 - s.forest / 0.25;
-        if (roll / keep >= 0.3 * rw.sage * 2.9 * forestFade) continue;   // (the most any site can give: skip the slope and swale reads for the rest)
-        const slope = this.parcel.lot ? this.parcel.lotSlope(px, pz) : this.parcel.region.slope(px, pz);
-        const swale = smoothstepJs(-0.005, 0.05, (this.parcel.natural(px + 1.4, pz).h + this.parcel.natural(px - 1.4, pz).h + this.parcel.natural(px, pz + 1.4).h + this.parcel.natural(px, pz - 1.4).h) / 4 - s.h);
-        const site = { stand, slope, moist: Math.min(1, 0.65 * (1 - smoothstepJs(0, 18, dz - hw)) + 0.5 * swale) };
-        if (roll / keep >= 0.3 * rw.sage * sageDensity(site) * forestFade) continue;
-        const ss = sageScale(sR, site);
-        if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || this.onPerimeterLine(px, pz, 0.5) || this.terrain.coverAt(px, pz).field > 0.3) continue;   // (no sage in a sown field)
-        sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: ss, rot, tone });
-        const sr = mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
-        for (const t of sageSatellites(ss, sr)) {
-          const qx = px + t.dx, qz = pz + t.dz, qh = this.parcel.natural(qx, qz);
-          if (qh.forest > 0.25 || qh.h < creekYNear(creek, qx, qz) + 0.05 || creekDist(creek, qx, qz) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5) || this.terrain.coverAt(qx, qz).field > 0.3) continue;
-          sage.push({ x: qx, y: this.groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
-        }
-      }
+    const rw = this.regionWorld, key = `${q}|${this._landKey()}`;
+    if (this._shrubSites?.key !== key) {
+      const rects = [{ x0: -TREE_MARGIN, z0: -TREE_MARGIN, x1: PARCEL_SIZE + TREE_MARGIN, z1: PARCEL_SIZE + TREE_MARGIN }, ...this._ownedLand];
+      this._shrubSites = { key, sites: planShrubSites(this.parcel, rw, rects, inHome, q === 'low' ? 0.35 : q === 'medium' ? 0.7 : 1) };
+    }
+    const { sage, willow, rocks } = placeShrubs(this._shrubSites.sites, {
+      blocked, inKillZone: (x, z) => this._inKillZone(x, z), onPerimeterLine: (x, z, pad) => this.onPerimeterLine(x, z, pad),
+      trunkClear: trunkIndex(this.treeSpecs), underCrown: crownIndex(this.treeSpecs),   // (collide-18: no clump or sage stands inside a trunk)
+      sown: (x, z) => this.terrain.coverAt(x, z).field > 0.3, groundAt: this.groundAt,
     });
     this.sage.build(sage, q);
     this.willow.build(willow, q);

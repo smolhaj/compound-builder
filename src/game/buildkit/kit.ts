@@ -761,6 +761,11 @@ export interface SiteQuery {
   lat?: number;
   /** Unit vector toward the south on this place (sim/compass.ts); absent: +z. */
   south?: readonly [number, number];
+  /**
+   * Names the ground: two calls that return the same text promise the same answer to every question above, at every point, from any query. A search may then
+   * remember where it ended (sim/starterCompound.ts). Leave it out unless every input is in it (land owned, roads, water): without it nothing is remembered.
+   */
+  rev?(): string;
 }
 
 export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'on_road' | 'pad_clash' | 'pad_over_road' | 'pad_over_fence' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'near_water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;

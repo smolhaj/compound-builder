@@ -7,7 +7,7 @@
  * and the existing "wall my property" planner for the fence. Pieces the cash cannot cover are listed as "later", never blocking.
  * Deterministic: the same game, lot and query give the same layout. Pure; the HUD shows it as a ghost preview and the store lays it.
  */
-import { CELL, KIT, footprint, snapCenter, type SiteQuery } from '../game/buildkit/kit';
+import { CELL, KIT, footprint, snapCenter, type KitPieceDef, type SiteQuery } from '../game/buildkit/kit';
 import { siteProblem } from '../game/buildkit/underground';
 import { padClash, padOf, padOnBlocked } from '../game/buildkit/padRules';
 import { BLUEPRINTS, HOME_BEDS, isHome, totalBill } from './blueprints';
@@ -83,6 +83,8 @@ export interface StarterOpts {
   trees?: ReadonlyArray<{ kind: 'conifer' | 'oval' | 'broad' | 'juniper' | 'mesquite' | 'paloverde'; scale: number }>;
   /** QA and tests: the old rule (the home goes beside the camp; no physical siting rules) for before/after comparison. */
   legacy?: boolean;
+  /** Tests: judge every spot with every rule and remember nothing between searches (the plain search the quick one must agree with). */
+  exhaustive?: boolean;
 }
 
 /** Where the compound stands and how it reads (set on every plan with a home). */
@@ -228,30 +230,53 @@ function sitingOf(s: GameState, o: StarterOpts, G: Ground, plan: StarterPlan, ca
   return { x: hp.x, z: hp.z, score: siteScore(r, sp.lenU, sp.maxGrade), fromCampU: Math.hypot(hp.x - campPt[0], hp.z - campPt[1]), movedFromCamp: false, problem };
 }
 
-/** The ground questions remembered by point: the placement rules ask the same spots over and over (a plan is several searches, each over a grid). */
+/**
+ * The ground questions remembered by point: the placement rules ask the same spots over and over (a plan is several searches, each over a grid). Keys are the exact
+ * coordinates, so an answer never depends on which nearby point was asked first: the search may test its candidates in any order (speed146).
+ */
 function memoQuery(q: SiteQuery): SiteQuery {
-  const key = (x: number, z: number) => Math.round(x * 1000) * 1e7 + Math.round(z * 1000);
-  const hm = new Map<number, number>(), wm = new Map<number, boolean>(), om = new Map<number, boolean>(), bm = new Map<number, boolean>();
-  const memo = <T,>(m: Map<number, T>, f: (x: number, z: number) => T) => (x: number, z: number): T => { const k = key(x, z); let v = m.get(k); if (v === undefined) { v = f(x, z); m.set(k, v); } return v; };
-  return { ...q, height: memo(hm, q.height), water: memo(wm, q.water), owned: memo(om, q.owned), ...(q.blocked ? { blocked: memo(bm, q.blocked) } : {}) };
+  const memo = <T,>(f: (x: number, z: number) => T): ((x: number, z: number) => T) => {
+    const rows = new Map<number, Map<number, T>>();
+    return (x, z) => {
+      let row = rows.get(x); if (!row) { row = new Map(); rows.set(x, row); }
+      let v = row.get(z); if (v === undefined) { v = f(x, z); row.set(z, v); }
+      return v;
+    };
+  };
+  return { ...q, height: memo(q.height), water: memo(q.water), owned: memo(q.owned), ...(q.blocked ? { blocked: memo(q.blocked) } : {}) };
 }
+
+type Spot = { x: number; z: number; rot: number };
+/**
+ * Where a search ended (null: no spot), by everything it reads: the ground's `rev`, the piece and its ring, the lot, the seed, what is standing and what the
+ * extra test looks at. Only for a query that names its ground (`SiteQuery.rev`). Cash, stock and dropped pieces are not in it: they do not move a spot, so the
+ * card answers at once while the player drops pieces, and a place where nothing fits is not searched again every day.
+ */
+const SPOTS = new Map<string, Spot | null>();
+const SPOTS_MAX = 512;
+/** Tests: the searches run and answered from memory since the start. */
+export const spotStats = { run: 0, hit: 0 };
+/** Tests: forget every remembered search and site. */
+export function forgetStarterPlans(): void { SPOTS.clear(); ANCHORS.clear(); }
 
 export function planStarter(s: GameState, o0: StarterOpts): StarterPlan {
   const o: StarterOpts = { ...o0, query: memoQuery(o0.query) };
   const camp = o.geo.center ?? [(s.site.home.x0 + s.site.home.x1) / 2, (s.site.home.z0 + s.site.home.z1) / 2] as const;
-  if (o.legacy) return planAt(s, o, null, null);
+  const sound = new Map<string, boolean>();
+  if (o.legacy) return planAt(s, o, null, null, 40, sound);
   const G = new Ground(o.query), lat = REGION_LAT[s.site.region] ?? 40, h = s.site.home;
   const existingHome = s.structures.some(st => !st.unplaced && KIT[st.kind] && isHome(st.kind));
-  // the site is decided once per place and household (the ground and the pieces already standing), then reused while the player drops pieces or the cash moves
-  const key = `${s.seed}|${s.site.id}|${h.x0},${h.z0},${h.x1},${h.z1}|${s.people.length}|${s.structures.filter(st => !st.unplaced).map(st => `${st.kind}@${st.x},${st.z}`).join(';')}`;
+  const yard0 = yardOf(o, camp);
+  // the site is decided once per place and household (the ground, the camp, the drive's end and the pieces already standing), then reused while the player drops pieces or the cash moves
+  const key = `${s.seed}|${s.site.id}|${h.x0},${h.z0},${h.x1},${h.z1}|${s.people.length}|${s.structures.filter(st => !st.unplaced).map(st => `${st.kind}@${st.x},${st.z}`).join(';')}|${camp[0]},${camp[1]}|${yard0.x},${yard0.z}|${o.query.rev?.() ?? ''}`;
   const finish2 = (r: { plan: StarterPlan; site: StarterSiting | null }, moved: boolean) => { if (r.site) r.site.movedFromCamp = moved; return r.site ? { ...r.plan, siting: r.site } : r.plan; };
   const hit = existingHome ? undefined : ANCHORS.get(key);
-  if (hit !== undefined) { const plan = planAt(s, o, hit, G, lat); return finish2({ plan, site: sitingOf(s, o, G, plan, camp) }, hit !== null); }
-  const base = planAt(s, o, null, G, lat);
+  if (hit !== undefined) { const plan = planAt(s, o, hit, G, lat, sound); return finish2({ plan, site: sitingOf(s, o, G, plan, camp) }, hit !== null); }
+  const base = planAt(s, o, null, G, lat, sound);
   const baseSite = sitingOf(s, o, G, base, camp);
   if (existingHome) return finish2({ plan: base, site: baseSite }, false);
   // candidate anchors: sound ground within a short walk of the camp, best-scoring first, spread apart
-  const y = yardOf(o, camp), standing = s.structures.filter(st => !st.unplaced && KIT[st.kind] && KIT[st.kind].level !== 'underground');
+  const y = yard0, standing = s.structures.filter(st => !st.unplaced && KIT[st.kind] && KIT[st.kind].level !== 'underground');
   const cands: Array<{ x: number; z: number; sc: number }> = [];
   const cx = Math.round(camp[0]), cz = Math.round(camp[1]);
   // (only a site that beats the camp's own by a margin is worth a whole layout run)
@@ -274,7 +299,7 @@ export function planStarter(s: GameState, o0: StarterOpts): StarterPlan {
   const rank = (r: Res) => (r.plan.problem ? -1e6 : 0) + r.plan.pieces.filter(p => !p.later).length * 1000 + (r.site && !r.site.problem ? r.site.score : -500);
   let best: Res = { plan: base, site: baseSite }, bestAnchor: { x: number; z: number } | null = null;
   for (const c of picks) {
-    const plan = planAt(s, o, { x: c.x, z: c.z }, G, lat);
+    const plan = planAt(s, o, { x: c.x, z: c.z }, G, lat, sound);
     const r: Res = { plan, site: sitingOf(s, o, G, plan, camp) };
     if (rank(r) > rank(best) + 0.01) { best = r; bestAnchor = { x: c.x, z: c.z }; }
   }
@@ -286,7 +311,11 @@ export function planStarter(s: GameState, o0: StarterOpts): StarterPlan {
 /** The anchor the scoring chose for a place and household (null: beside the camp), so the card does not search again. */
 const ANCHORS = new Map<string, { x: number; z: number } | null>();
 
-function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } | null, G: Ground | null, lat = 40): StarterPlan {
+/** A piece's own wishes for a spot: `cost` is added to the score (null: not here), `gate` only allows it or not and is asked last; `key` names everything the two read besides the ground and the point. */
+interface Extra { key: string; cost?: (x: number, z: number) => number | null; gate?: (x: number, z: number) => boolean }
+
+/** `sound`: spots already judged by themselves on this ground (`soundAlone`), shared by every layout run of one plan. */
+function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } | null, G: Ground | null, lat: number, sound: Map<string, boolean>): StarterPlan {
   const { query: site, geo } = o, skip = new Set(o.skip ?? []);
   const rnd = mulberry32(s.seed * 7919 + 17);
   const phase = rnd() * Math.PI * 2, rotBias = Math.floor(rnd() * 2);
@@ -301,10 +330,33 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
   const camp = geo.center ?? [(h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2];
   if (existingHome) spots.set('home', { x: existingHome.x, z: existingHome.z });
 
-  /** The best clear spot for a kind around a center (null: none). Lower score wins; the seeded jitter breaks ties the same way every time. */
-  const findPass = (relaxed: boolean, kind: string, c: { x: number; z: number }, r: readonly [number, number], ideal: number, slopeW: number, extra?: (x: number, z: number) => number | null, maxD = Infinity, from: { x: number; z: number } = c): { x: number; z: number; rot: number } | null => {
+  const rev = site.rev?.();
+  const placedKey = () => placed.map(p => `${p.id},${p.kind},${p.x},${p.z},${p.rot}`).join(';');
+  /** Is a spot sound by itself (every placement rule that does not look at the pieces standing)? Remembered for the whole plan: both passes and every anchor ask about the same spots. */
+  const soundAlone = (def: KitPieceDef, x: number, z: number, rot: number): boolean => {
+    const k = `${def.id}|${x}|${z}|${rot}`;
+    let v = sound.get(k);
+    if (v === undefined) {
+      v = siteProblem(def, x, z, rot, site, []) === null
+        // the graded pad reaches past the footprint: it must not be cut into the road's bank or the drive either
+        && !(site.blocked && padOnBlocked(padOf(def, x, z, rot, site.height, site.lot)?.rect ?? footprint(def, x, z, rot), site.blocked));
+      sound.set(k, v);
+    }
+    return v;
+  };
+
+  /**
+   * The best clear spot for a kind around a center (null: none). Lower score wins; the seeded jitter breaks ties the same way every time.
+   * Every spot on the grid is scored first (a few height reads), then the costly rules are asked from the best score down until one passes: the same spot as testing them all.
+   */
+  const findPass = (relaxed: boolean, kind: string, c: { x: number; z: number }, r: readonly [number, number], ideal: number, slopeW: number, extra?: Extra, maxD = Infinity, from: { x: number; z: number } = c): Spot | null => {
     const def = KIT[kind];
-    let best: { x: number; z: number; rot: number; sc: number } | null = null;
+    const key = rev === undefined || o.exhaustive ? null : [rev, relaxed ? 1 : 0, kind, c.x, c.z, r[0], r[1], ideal, slopeW, extra?.key ?? '', maxD, from.x, from.z, h.x0, h.z0, h.x1, h.z1, s.seed, placedKey()].join('|');
+    if (key !== null) { const hit = SPOTS.get(key); if (hit !== undefined) { spotStats.hit++; return hit && { ...hit }; } }
+    spotStats.run++;
+    const cands: Array<Spot & { sc: number }> = [];
+    const surface = def.level !== 'underground';
+    const others = placed.filter(p => KIT[p.kind] && KIT[p.kind].level !== 'underground').map(p => footprint(KIT[p.kind], p.x, p.z, p.rot));
     // (a crowded lot, a farmstead with its barn and yard: the second pass looks a little farther, within what the utilities still reach, and keeps 3 m of air instead of 4.5)
     const R = relaxed ? Math.max(r[1], Math.min(maxD, STARTER_REACH + 1)) : r[1], step = CELL * 2, gap = relaxed ? GAP_TIGHT : GAP, edge = relaxed ? 0.5 : 1;
     for (let dx = -R; dx <= R; dx += step) for (let dz = -R; dz <= R; dz += step) {
@@ -316,18 +368,36 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
         const fp = footprint(def, x, z, rot);
         if (fp.x0 < h.x0 + edge || fp.z0 < h.z0 + edge || fp.x1 > h.x1 - edge || fp.z1 > h.z1 - edge) continue;
         // clear air around every other footprint (the new piece's whole footprint, front included)
-        if (placed.some(p => KIT[p.kind] && KIT[p.kind].level !== 'underground' && rectOverlap(footprint(def, x, z, rot), footprint(KIT[p.kind], p.x, p.z, p.rot), gap))) continue;
-        if (def.level !== 'underground' && def.maxSlope !== undefined && Math.max(Math.abs(site.height(fp.x1, fp.z0) - site.height(fp.x0, fp.z0)), Math.abs(site.height(fp.x1, fp.z1) - site.height(fp.x0, fp.z1))) / Math.max(1e-6, fp.x1 - fp.x0) > def.maxSlope + 1e-9 && !parseDomeKind(kind) && kind !== 'bunker_floorhatch') continue;   // (cheap: too steep on an edge; the kit's full test follows)
-        if (siteProblem(def, x, z, rot, site, placed as never) !== null) continue;
-        if (padClash(def, x, z, rot, site.height, placed as never, undefined, site.lot)) continue;
-        // the graded pad reaches past the footprint: it must not be cut into the road's bank or the drive either
-        if (site.blocked) { if (def.level !== 'underground' && padOnBlocked(padOf(def, x, z, rot, site.height, site.lot)?.rect ?? footprint(def, x, z, rot), site.blocked)) continue; }
-        const ex = extra ? extra(x, z) : 0;
+        if (others.some(o2 => rectOverlap(fp, o2, gap))) continue;
+        if (surface && !o.exhaustive && sound.get(`${def.id}|${x}|${z}|${rot}`) === false) continue;
+        if (surface && def.maxSlope !== undefined && Math.max(Math.abs(site.height(fp.x1, fp.z0) - site.height(fp.x0, fp.z0)), Math.abs(site.height(fp.x1, fp.z1) - site.height(fp.x0, fp.z1))) / Math.max(1e-6, fp.x1 - fp.x0) > def.maxSlope + 1e-9 && !parseDomeKind(kind) && kind !== 'bunker_floorhatch') continue;   // (cheap: too steep on an edge; the kit's full test follows)
+        const ex = extra?.cost ? extra.cost(x, z) : 0;
         if (ex === null) continue;
-        const sc = Math.abs(Math.hypot(x - c.x, z - c.z) - ideal) + gradeOver(site.height, fp) * slopeW + ex + Math.sin((x * 12.9898 + z * 78.233) + phase) * 0.15;
-        if (!best || sc < best.sc) best = { x, z, rot, sc };
+        cands.push({ x, z, rot, sc: Math.abs(Math.hypot(x - c.x, z - c.z) - ideal) + gradeOver(site.height, fp) * slopeW + ex + Math.sin((x * 12.9898 + z * 78.233) + phase) * 0.15 });
       }
     }
+    if (o.exhaustive) {
+      let top: (Spot & { sc: number }) | null = null;
+      for (const p of cands) {
+        if (siteProblem(def, p.x, p.z, p.rot, site, placed as never) !== null || padClash(def, p.x, p.z, p.rot, site.height, placed as never, undefined, site.lot)) continue;
+        if (site.blocked && surface && padOnBlocked(padOf(def, p.x, p.z, p.rot, site.height, site.lot)?.rect ?? footprint(def, p.x, p.z, p.rot), site.blocked)) continue;
+        if (extra?.gate && !extra.gate(p.x, p.z)) continue;
+        if (!top || p.sc < top.sc) top = p;
+      }
+      return top && { x: top.x, z: top.z, rot: top.rot };
+    }
+    cands.sort((a, b) => a.sc - b.sc);   // (stable: among equals the first on the grid, as ever)
+    let best: Spot | null = null;
+    for (const { x, z, rot } of cands) {
+      // (a piece below ground may join a bunker, so what stands can also make a spot good: it is asked whole)
+      if (surface && !soundAlone(def, x, z, rot)) continue;
+      if (extra?.gate && !extra.gate(x, z)) continue;
+      if ((!surface || placed.length > 0) && siteProblem(def, x, z, rot, site, placed as never) !== null) continue;
+      if (padClash(def, x, z, rot, site.height, placed as never, undefined, site.lot)) continue;
+      best = { x, z, rot };
+      break;
+    }
+    if (key !== null) { if (SPOTS.size >= SPOTS_MAX) SPOTS.clear(); SPOTS.set(key, best && { ...best }); }
     return best;
   };
   const find = (...a: Parameters<typeof findPass> extends [boolean, ...infer A] ? A : never) => findPass(false, ...a) ?? findPass(true, ...a);
@@ -355,7 +425,7 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
     // a first home goes beside the anchor (the camp, or the better site the scoring found); it is flat ground first, then near the drive
     const first = i === 0 && !existingHome;
     const yard = { x: (geo.drive?.at(-1)?.[0]) ?? camp[0], z: (geo.drive?.at(-1)?.[1]) ?? camp[1] };
-    const homeOk = G && first ? (x: number, z: number) => (homeProblem(G, h, x, z, yard) ? null : 0) : undefined;
+    const homeOk: Extra | undefined = G && first ? { key: `home:${yard.x},${yard.z}`, gate: (x, z) => !homeProblem(G, h, x, z, yard) } : undefined;
     const spot = find(kind, c, first ? (anchor ? [0, 3] : [0, 8]) : [2, 8], first ? 2 : 4, 18, homeOk, Infinity);
     add(key, kind, 'shelter', `${pluralize(HOME_BEDS[kind], 'bed')} for the family of ${people}`, spot);
     if (i === 0 && spot && !existingHome) spots.set('home', spot);
@@ -366,21 +436,21 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
   }
 
   const near = (key: string) => spots.get(key) ?? home;
-  const put = (spec: Spec, kind: string, wanted: boolean, extra?: (x: number, z: number) => number | null) => {
+  const put = (spec: Spec, kind: string, wanted: boolean, extra?: Extra) => {
     if (!wanted) return;
     const c = near(spec.around);
     add(spec.key, kind, spec.role, spec.why, find(kind, c, spec.r, spec.ideal, spec.slopeW, extra, STARTER_REACH, home));
   };
 
-  const sunOk = G ? (x: number, z: number) => (sunProblem(G, lat, x, z) ? null : 0) : undefined;
+  const sunOk: Extra | undefined = G ? { key: `sun:${lat}`, gate: (x, z) => !sunProblem(G, lat, x, z) } : undefined;
   // 2. water: a drilled well where the water is deep, a hand-dug one where it is near
   const deep = s.site.gwDepth > 9;
   put({ ...SPECS.well, kind: deep ? 'well_drilled' : 'well_hand', why: deep ? `water is ${lengthText(s.site.gwDepth)} down: drilled and cased` : 'water is near: dug by hand, with a pump' }, deep ? 'well_drilled' : 'well_hand', !has(WATER),
-    (x, z) => (site.height(x, z) - site.height(home.x, home.z)) * -0.5);
+    { key: `well:${home.x},${home.z}`, cost: (x, z) => (site.height(x, z) - site.height(home.x, home.z)) * -0.5 });
   // 3. the privy, uphill-of-nothing: downhill of the well and 30 m from it
   const wells = () => [...standing.filter(st => st.kind.startsWith('well_')).map(st => ({ x: st.x, z: st.z })), ...(['well'].map(k => spots.get(k)).filter(Boolean) as Array<{ x: number; z: number }>)];
   put({ ...SPECS.privy, kind: 'outhouse', why: 'a privy, well away from the well' }, 'outhouse', !has(['outhouse', 'septic']),
-    (x, z) => (wells().some(w => Math.hypot(w.x - x, w.z - z) < SAFE_M / 6 + 0.3 || (G && site.height(x, z) > site.height(w.x, w.z) + 0.4)) ? null : Math.max(0, site.height(x, z) - Math.min(...wells().map(w => site.height(w.x, w.z)), 9e9)) * 2));
+    { key: `privy:${G ? 1 : 0}:${wells().map(w => `${w.x},${w.z}`).join(';')}`, cost: (x, z) => (wells().some(w => Math.hypot(w.x - x, w.z - z) < SAFE_M / 6 + 0.3 || (G && site.height(x, z) > site.height(w.x, w.z) + 0.4)) ? null : Math.max(0, site.height(x, z) - Math.min(...wells().map(w => site.height(w.x, w.z)), 9e9)) * 2) });
   // 4. power: solar with a battery beside it
   if (!has(POWER)) {
     const grid = !!s.site.improvements?.power;
