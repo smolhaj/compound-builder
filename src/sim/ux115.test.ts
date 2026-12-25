@@ -3,7 +3,7 @@ import { newGame } from './state';
 import { whatToDo } from './whatToDo';
 import { placeAll } from './fuzz/passiveBot';
 import { suggestions } from './guidance';
-import { fixBasicsLabel, fixBasicsPlan } from './fixBasics';
+import { fixBasicsLabel, fixBasicsPlan, fixBasicsReason } from './fixBasics';
 import { staplesToDays } from './spendGuard';
 import { foodDaysAhead } from './foodAhead';
 
@@ -24,5 +24,14 @@ describe('UX 115', () => {
     const m = staplesToDays(g, 90, foodDaysAhead(g));
     expect(m && m.cost).toBeGreaterThan(0);
     expect(staplesToDays(g, 90, 95)).toBeNull();
+  });
+});
+
+describe('polish 152', () => {
+  it('the basics button says why it is there, whatever it buys', () => {
+    const one = (id: 'food' | 'motel' | 'crew') => ({ id, label: '', usd: 1 }), plan = fixBasicsPlan(newGame(3));
+    expect(fixBasicsReason({ ...plan, steps: [one('crew')] })).toBe('A crew of four would finish the house sooner than the family alone');
+    expect(fixBasicsReason({ ...plan, steps: [one('food'), one('motel')] })).toBe('Under two weeks of food is put by, and not everyone has a roof tonight');
+    expect(fixBasicsReason({ ...plan, steps: [] })).toBe('');
   });
 });

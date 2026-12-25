@@ -35,6 +35,7 @@ const tile = (on: boolean, off = false): CSSProperties => ({
   background: on ? 'rgba(216,201,160,0.12)' : C.card, color: '#eee', cursor: off ? 'not-allowed' : 'pointer', opacity: off ? 0.45 : 1,
 });
 const chip = (on: boolean): CSSProperties => ({ padding: '5px 11px', borderRadius: 999, border: `1px solid ${on ? C.gold : C.line}`, background: on ? 'rgba(216,201,160,0.18)' : 'transparent', color: '#eee', cursor: 'pointer', fontSize: 12.5 });
+const clamp2: CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' };
 const moreBtn: CSSProperties = { background: 'transparent', border: 0, padding: 0, color: C.gold, cursor: 'pointer', fontSize: 12 };
 const H = ({ children }: { children: ReactNode }) => <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim, margin: '14px 0 8px' }}>{children}</div>;
 
@@ -221,13 +222,15 @@ export function SetupScreen() {
 
           {step === 1 && <>
             <H>How the family will live</H>
-            <div data-testid="setup-hint-2" style={{ fontSize: 12.5, color: C.dim, marginBottom: 8 }}>Step 2 of 3. Pick how the family lives (it sets your savings), then scroll down to choose a parcel from the listings. The land and the house on it come out of those savings.</div>
+            <div data-testid="setup-hint-2" style={{ fontSize: 12.5, color: C.dim, marginBottom: 8 }}>Step 2 of 3. Pick how the family lives (it sets your savings), then a parcel below: it is paid for out of those savings.</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, marginBottom: 6, alignItems: 'start' }}>
               {(['fulltime', 'independent', 'weekend'] as Lifestyle[]).map(id => {
                 const L = LIFESTYLE[id];
-                return <button key={id} style={tile(life === id && !rich, !L.ready)} onClick={() => L.ready && (setLife(id), setRich(null), setLotId(null))}>
+                // (two lines of the blurb until it is the one picked: the long ones pushed the listings off the first screen)
+                const sel = life === id && !rich;
+                return <button key={id} title={L.blurb} style={tile(sel, !L.ready)} onClick={() => L.ready && (setLife(id), setRich(null), setLotId(null))}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ fontWeight: 700 }}>{L.name}</span></div>
-                  <div style={{ fontSize: 12, color: C.dim, margin: '3px 0 6px', lineHeight: 1.35 }}>{L.blurb}</div>
+                  <div style={{ fontSize: 12, color: C.dim, margin: '3px 0 6px', lineHeight: 1.35, ...(sel ? {} : clamp2) }}>{L.blurb}</div>
                   <div style={{ fontSize: 12.5 }}>{usdK(FUNDS_RANGE[id][0])} to {usdK(FUNDS_RANGE[id][1])} to spend{L.passive ? ' · investment income' : L.jobs ? ' · two wages' : ''}</div>
                   {life === id && !rich && <div style={{ fontSize: 12, color: C.gold, marginTop: 2 }}>This family: {usd(budget)}</div>}
                   {life === id && id === 'weekend' && <div style={{ fontSize: 12, color: C.dim, marginTop: 3, lineHeight: 1.35 }}>{plan === 'rent'
@@ -236,19 +239,15 @@ export function SetupScreen() {
                 </button>;
               })}
             </div>
-            <H>Or start rich (optional, for fun: not scored)</H>
-            <div data-testid="rich-starts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 8, marginBottom: 6, alignItems: 'start' }}>
-              {RICH_STARTS.map(id => {
-                const R2 = RICH_START[id], on = rich === id;
-                return <button key={id} data-testid={`rich-start-${id}`} aria-pressed={on} style={tile(on)} onClick={() => { setRich(on ? null : id); setLotId(null); }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ fontWeight: 700 }}>{R2.name}</span><span style={{ fontSize: 12, color: C.gold }}>RICH START</span></div>
-                  <div style={{ fontSize: 12.5, margin: '3px 0 4px' }}>about {compactUsd(R2.budget)} to spend</div>
-                  <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.35 }}>{R2.blurb}</div>
-                  <div style={{ fontSize: 12, marginTop: 5 }}>{richPriceLines(id).map(t => <div key={t}>{t[0].toUpperCase() + t.slice(1)}.</div>)}</div>
-                  {on && <div style={{ fontSize: 12, color: C.gold, marginTop: 3 }}>This family: {usd(budget)}</div>}
-                </button>;
-              })}
+            <div data-testid="rich-starts" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', margin: '8px 0 6px' }}>
+              <span style={{ color: C.dim, fontSize: 12.5 }}>Or start rich (for fun, not scored)</span>
+              {RICH_STARTS.map(id => <button key={id} data-testid={`rich-start-${id}`} aria-pressed={rich === id} title={RICH_START[id].blurb} style={chip(rich === id)} onClick={() => { setRich(rich === id ? null : id); setLotId(null); }}>{RICH_START[id].name} · about {compactUsd(RICH_START[id].budget)}</button>)}
             </div>
+            {rich && <div style={{ ...tile(true), cursor: 'default', marginBottom: 6 }}>
+              <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.35 }}>{RICH_START[rich].blurb}</div>
+              <div style={{ fontSize: 12, marginTop: 5 }}>{richPriceLines(rich).map(t => <div key={t}>{t[0].toUpperCase() + t.slice(1)}.</div>)}</div>
+              <div style={{ fontSize: 12, color: C.gold, marginTop: 3 }}>This family: {usd(budget)}</div>
+            </div>}
             {life === 'weekend' && !rich && <div style={{ ...tile(false), cursor: 'default', padding: '10px 14px', marginBottom: 6 }}>
               <Chips label="Town home" value={townPlan} set={v => { setTownPlan(v); setLotId(null); }} opts={[['own', 'Keep the house'], ['rent', 'Sell it and rent']]} />
               <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.4 }}>
@@ -258,12 +257,15 @@ export function SetupScreen() {
               </div>
             </div>}
             <H>What you're looking for in {R.name}</H>
-            <Chips label="Size" value={wish.acres} set={v => setW({ acres: v as Acres | 'any' })} opts={[['any', 'Any'], [5, '5 acres'], [20, '20'], [40, '40'], [80, '80']]} />
-            <Chips label="Water" value={wish.water} set={v => setW({ water: v })} opts={[['any', 'Any'], ['creek', 'Creek'], ['spring', 'Spring'], ['dry', 'Dry (cheaper)']]} />
-            <Chips label="Timber" value={wish.timber} set={v => setW({ timber: v })} opts={[['any', 'Any'], ['open', 'Open'], ['some', 'Some'], ['heavy', 'Heavy']]} />
-            <Chips label="Town" value={wish.town} set={v => setW({ town: v })} opts={[['any', 'Any'], ['near', 'Close in'], ['far', 'Way out']]} />
-            <Chips label="Built" value={wish.built ?? 'any'} set={v => setW({ built: v })} opts={[['any', 'Any'], ['raw', 'Raw land'], ['house', 'With a house']]} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '14px 0 8px' }}>
+            {/* (two to a row: five full rows left the listings under the fold at 1280x800) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', columnGap: 12 }}>
+              <Chips label="Size" value={wish.acres} set={v => setW({ acres: v as Acres | 'any' })} opts={[['any', 'Any'], [5, '5 acres'], [20, '20'], [40, '40'], [80, '80']]} />
+              <Chips label="Water" value={wish.water} set={v => setW({ water: v })} opts={[['any', 'Any'], ['creek', 'Creek'], ['spring', 'Spring'], ['dry', 'Dry (cheaper)']]} />
+              <Chips label="Timber" value={wish.timber} set={v => setW({ timber: v })} opts={[['any', 'Any'], ['open', 'Open'], ['some', 'Some'], ['heavy', 'Heavy']]} />
+              <Chips label="Town" value={wish.town} set={v => setW({ town: v })} opts={[['any', 'Any'], ['near', 'Close in'], ['far', 'Way out']]} />
+              <Chips label="Built" value={wish.built ?? 'any'} set={v => setW({ built: v })} opts={[['any', 'Any'], ['raw', 'Raw land'], ['house', 'With a house']]} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '6px 0 8px' }}>
               <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim }}>Listings · {usd(budget)} to spend <span style={{ textTransform: 'none', letterSpacing: 0 }}>(from this family’s savings; see step 3)</span></span>
               <button style={chip(false)} onClick={() => { setBatch(batch + 1); setLotId(null); }}>More listings</button>
             </div>
