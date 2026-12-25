@@ -12,11 +12,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Quality } from '../../engine/world/WorldScene';
 import { PATH_WIDTH, type PathSurface } from '../../sim/paths';
 import type { PathNetwork, Trail } from './pathNet';
+import type { Pt } from '../../sim/pathRoute';
 import { stairRuns, stairWanted } from './walkRoute';
 import { addNightFill } from '../../engine/world/materials/nightFill';
 import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
 import { registerNightDim } from '../buildkit/nightDim';
-import { boardGeometry, h2, laidRibbon, patchGeometry, skirtGeometry, stairGeometry, stoneGeometry, wornRibbons, type SkirtRect } from './pathGeometry';
+import { boardGeometry, h2, laidRibbon, leadInRibbon, patchGeometry, skirtGeometry, stairGeometry, stoneGeometry, wornRibbons, type SkirtRect } from './pathGeometry';
 
 type Ground = (x: number, z: number) => number;
 
@@ -135,19 +136,32 @@ export function trailStairs(t: Trail, seed: number, ground: Ground, wallStair?: 
   return out;
 }
 
+/** How far the trodden earth runs out from a flight's last tread, and in under it (world units: 12 ft and 3 ft). */
+export const LEAD_OUT = 0.6, LEAD_IN = 0.15;
 /**
- * Bare-earth lead-ins (OLD 124): where a stair flight starts and ends on open grass the treads sat straight on turf. One trodden patch just
- * outside each end of every drawn run seats it (the world's `wallStair` runs are drawn with the wall and get none).
+ * Bare-earth lead-ins (OLD 124): where a stair flight starts and ends on open grass the treads sat straight on turf. Returns one line per end of every drawn
+ * run, from just under its last tread out along the trail, for `leadInRibbon` to tread bare (the world's `wallStair` runs are drawn with the wall and get none).
+ * (gfx144: this was one round patch 0.24 across the end, narrower than the flight once its edge had faded, and under the laid ribbon: nobody could see it.)
  */
-export function stairLeadIns(t: Trail, ground: Ground, wallStair?: (x: number, z: number) => boolean): Array<[number, number]> {
-  const out: Array<[number, number]> = [];
+export function stairLeadIns(t: Trail, ground: Ground, wallStair?: (x: number, z: number) => boolean): Pt[][] {
+  const out: Pt[][] = [];
   if (!stairWanted(t)) return out;
+  const n = t.pts.length;
   for (const r of stairRuns(t.pts, ground)) {
     if (wallStair && t.pts.slice(r.a, r.b + 1).some(p => wallStair(p[0], p[1]))) continue;
-    const ends: Array<[number, number]> = [[r.a, r.a + 1], [r.b, r.b - 1]];
-    for (const [i, j] of ends) {
-      const p = t.pts[i], q = t.pts[Math.min(t.pts.length - 1, Math.max(0, j))], d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
-      out.push([p[0] + (p[0] - q[0]) / d * 0.16, p[1] + (p[1] - q[1]) / d * 0.16]);
+    for (const [i, dir] of [[r.a, -1], [r.b, 1]] as const) {
+      const p = t.pts[i], q = t.pts[Math.min(n - 1, Math.max(0, i - dir))], d0 = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
+      let ux = (p[0] - q[0]) / d0, uz = (p[1] - q[1]) / d0;
+      const line: Pt[] = [[p[0] - ux * LEAD_IN, p[1] - uz * LEAD_IN], [p[0] - ux * LEAD_IN / 2, p[1] - uz * LEAD_IN / 2], [p[0], p[1]]];
+      // out along the trail; past the trail's own end only a short step more (a door or a building stands there)
+      let x = p[0], z = p[1], k = i + dir, left = LEAD_OUT;
+      while (left > 1e-6) {
+        const nx = t.pts[k];
+        if (nx) { const l = Math.hypot(nx[0] - x, nx[1] - z); if (l < 1e-6) { k += dir; continue; } ux = (nx[0] - x) / l; uz = (nx[1] - z) / l; const s = Math.min(l, left, 0.12); x += ux * s; z += uz * s; left -= s; if (l - s < 1e-6) k += dir; }
+        else { const s = Math.min(left, 0.12); if (line.length > 3 && left <= LEAD_OUT - 0.2) break; x += ux * s; z += uz * s; left -= s; }
+        line.push([x, z]);
+      }
+      out.push(line);
     }
   }
   return out;
@@ -216,13 +230,10 @@ export class PathRenderer {
     net.trails.forEach((t, i) => {
       const seed = 17 + i * 31;
       stairs.push(...trailStairs(t, seed, ground, wallStair));
-      for (const [x, z] of stairLeadIns(t, ground, wallStair)) {
-        const c = colors.grass.clone().lerp(colors.soil, 0.9);
-        patch.push(patchGeometry(x, z, 0.24, ground, 0.01, [c.r, c.g, c.b], hashId(`${t.id}${x.toFixed(1)}`), 0.85, h2(x, z) * 3));
-      }
+      for (const l of stairLeadIns(t, ground, wallStair)) push('dirt', leadInRibbon(l, ground, colors.soil, seed));
       // a worn track shows where nothing is laid
       if (!t.laid) for (const g of wornRibbons(t.pts, trailWear(t, ground), ground, colors, seed)) push('dirt', g);
-      else if (t.laid === 'gravel') push('gravel', laidRibbon(t.pts, ground, PATH_WIDTH.gravel, 0.016, [0.8, 0.78, 0.74]));
+      else if (t.laid === 'gravel') push('gravel', laidRibbon(t.pts, ground, PATH_WIDTH.gravel, 0.016, [0.62, 0.59, 0.53]));
       else if (t.laid === 'paved') push('paved', laidRibbon(t.pts, ground, PATH_WIDTH.paved, 0.02, [0.68, 0.68, 0.66]));
       else if (t.laid === 'boards') {
         // a bare earth bed under the planks

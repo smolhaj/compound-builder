@@ -21,7 +21,7 @@ export interface LinkFixtures { group: THREE.Group; key: string; setUnder(on: bo
 
 export const linksKey = (ins: readonly LinkFixtureInput[]): string => ins.map(i => `${i.link.id}:${i.state}:${i.link.kind}:${i.link.depthFt ?? 0}`).join('|');
 
-const STEEL = 0x8a929a, DARK = 0x2a2e33, FRAME = 0x4a5058, GLASS = 0x9fc7d4, CONC = 0x9a968c, LAMP_OK = 0x3fe08a, LAMP_WARN = 0xe0b030, LAMP_BAD = 0xe0503a, TRAY = 0x5a5f66, PIPE = 0x2f7fb5, CABLE = 0xd9822b;
+const STEEL = 0x8a929a, DARK = 0x2a2e33, FRAME = 0x4a5058, GLASS = 0x9fc7d4, CONC = 0x9a968c, LAMP_OK = 0x3fe08a, LAMP_WARN = 0xe0b030, LAMP_BAD = 0xe0503a, TRAY = 0x5a5f66, LINING = 0xf2e9d8, PIPE = 0x2f7fb5, CABLE = 0xd9822b;
 
 function box(w: number, h: number, d: number, cx: number, cy: number, cz: number, yaw: number, color: number): THREE.BufferGeometry {
   let g: THREE.BufferGeometry = new THREE.BoxGeometry(w, h, d);
@@ -52,11 +52,12 @@ const TURF = 0x4f5a34, EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
 /**
  * The earth-set mouth of a tunnel (docs/BACKLOG.md dome link portal): a concrete headwall across the far end of the cutting with a dark opening, and a long
  * spoil mound heaped over the buried run beyond it, so the line reads from a high angle as a place where the tunnel goes into the hill and not only as the
- * small airlock sleeve. Pure dimensions (world units, 1 u about 20 ft): the mound is as long as two airlock sleeves, two thirds of a person's height high
- * at the crown (a person 0.28 tall), wider than the cutting by a berm on each side.
+ * small airlock sleeve. The mouth is a doorway a person walks through (gfx144: it was 3 ft high, and on the far face, so the airlock looked out on a blank
+ * wall). Pure dimensions (world units, 1 u about 20 ft): the mound is as long as two airlock sleeves, about a person's height high
+ * at the crown (a person 0.28 tall, the doorway 0.32), wider than the cutting by a berm on each side.
  */
 export function portalMound(w: number): { headW: number; headH: number; headT: number; openW: number; openH: number; mx: number; mLen: number; mHalfW: number; mH: number } {
-  return { headW: w + 0.16, headH: PORTAL_H + 0.04, headT: 0.05, openW: w * 0.62, openH: PORTAL_H * 0.78, mx: PORTAL_LEN + 0.04 + 0.6, mLen: 0.6, mHalfW: w / 2 + 0.3, mH: 0.19 };
+  return { headW: w + 0.16, headH: 0.37, headT: 0.05, openW: w * 0.62, openH: 0.32, mx: PORTAL_LEN + 0.04 + 0.6, mLen: 0.6, mHalfW: w / 2 + 0.3, mH: 0.25 };
 }
 /** A tunnel portal from the airlock's outer face (x, z) outward along `angle`: wing walls, a ramp floor, earth berms outside the wings. Exported for tests. */
 export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle: number, w: number, ground: (x: number, z: number) => number): void {
@@ -79,8 +80,8 @@ export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle:
   // the headwall across the cutting's far end (a dark opening in its face) and the spoil mound over the run beyond it
   const m = portalMound(w), [hx, hz] = at(0, PORTAL_LEN + 0.025);
   out.push(box(m.headW, m.headH, m.headT, hx, lo + m.headH / 2 - 0.01, hz, angle, CONC));
-  const [ox, oz] = at(0, PORTAL_LEN + 0.025 + m.headT / 2 + 0.004);
-  out.push(box(m.openW, m.openH, 0.012, ox, lo + m.openH / 2, oz, angle, DARK));
+  const [ox, oz] = at(0, PORTAL_LEN - 0.004);   // (on the cutting's side: the way in from the airlock)
+  out.push(box(m.openW, m.openH, 0.012, ox, lo + m.openH / 2, oz, angle, 0x0c0d0f));
   const [ex, ez] = at(0, m.mx + 0.05);
   let mg: THREE.BufferGeometry = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const mlo = Math.min(...[-1, -0.5, 0, 0.5, 1].flatMap(f => [-1, -0.5, 0, 0.5, 1].map(g => ground(...at(f * m.mHalfW * 0.9, m.mx + 0.05 + g * m.mLen * 0.9)))));   // (sunk below the lowest ground under it: on a slope it stays seated)
@@ -118,6 +119,7 @@ export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: n
       const side = (dx: number): [number, number] => [mx + c * dx, mz - s * dx];
       for (const sg of [-1, 1]) { const [sx, sz] = side(sg * (w / 2 - 0.01)); surface.push(box(0.02, h, len, sx, y(h / 2), sz, e.angle, look ? look.wall : STEEL)); const [wx, wz] = side(sg * (w / 2 + 0.002)); surface.push(box(0.008, 0.1, 0.16, wx, y(h * 0.62), wz, e.angle, GLASS)); }
       surface.push(box(w, 0.02, len, mx, y(h + 0.01), mz, e.angle, look ? look.roof : FRAME));
+      surface.push(box(w - 0.05, 0.006, len - 0.02, mx, y(h - 0.004), mz, e.angle, LINING));   // a painted ceiling (the bare steel cap's underside printed black)
       surface.push(box(w - 0.05, 0.01, len, mx, y(0.012), mz, e.angle, DARK));
       if (tube) {
         // a footing under and round the module, a rib at each end and mid-length (the tube's bays), and a gasket ring where the module meets the shell and where the run meets it

@@ -1311,7 +1311,7 @@ export class HomesteadWorld {
     });
     this.ridges.build({ kind: this.regionWorld.kind, look: regionLookFor(this.regionWorld.kind), cx: this.center.x, cz: this.center.z, half: R_MAX, height: (x, z) => this.parcel.sample(x, z).h, quality: q });
     const gc = this.terrain.groundColors();
-    if (gc) this.cover.configure({ kind: this.regionWorld.kind, sampler: this._coverSampler, grass: gc.grass, dryGrass: gc.dryGrass, terrainDry: gc.dry });
+    if (gc) this.cover.configure({ kind: this.regionWorld.kind, sampler: this._coverSampler, grass: gc.grass, dryGrass: gc.dryGrass, flush: gc.flush, straw: gc.straw, terrainDry: gc.dry });
     this.cover.setQuality(q);
     this._plant(q);
     this._water(q);

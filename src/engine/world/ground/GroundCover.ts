@@ -30,6 +30,9 @@ export interface GroundCoverConfig {
   /** The terrain's live grass colors (the cover tints from the same objects). */
   grass: THREE.Color;
   dryGrass: THREE.Color;
+  /** The terrain's live meadow season (rgb + share): spring flush and cured straw (season/meadowSeason.ts). */
+  flush: THREE.Vector4;
+  straw: THREE.Vector4;
   /** The terrain look's dry share 0..1. */
   terrainDry: number;
 }
@@ -57,6 +60,8 @@ uniform float uGcEver;
 uniform float uGcTerrDry;
 uniform vec3 uGcGrass;
 uniform vec3 uGcDry;
+uniform vec4 uGcFlush;
+uniform vec4 uGcStraw;
 uniform vec3 uGcStone;
 uniform float uGcGrid;
 varying vec2 vGcUv;
@@ -109,7 +114,8 @@ vec3 gcG = uGcGrass * (0.82 + 0.4 * aRand);
 gcG = mix(gcG, uGcDry * (0.85 + 0.25 * aRand), clamp(uGcTerrDry * 0.55 * (0.3 + aRand), 0.0, 0.9));
 gcG = mix(gcG, gcG * vec3(0.92, 1.16, 0.6), uSeaA.z * 0.6);
 gcG = mix(gcG, vec3(0.30, 0.22, 0.095) * gcKk * (0.85 + 0.3 * aRand), uSeaB.z * (0.4 + 0.6 * aRand) * 0.9);
-gcG = mix(gcG, vec3(0.30, 0.23, 0.10) * gcKk, gcFall * 0.5);
+gcG = mix(gcG, uGcFlush.rgb * (0.85 + 0.3 * aRand), uGcFlush.w * ( 1.0 - seDk ));
+gcG = mix(gcG, uGcStraw.rgb * (0.95 + 0.45 * aRand), uGcStraw.w * ( 1.0 - seDk ));   // (the blades cure with the meadow they stand on)
 gcG = mix(gcG, vec3(0.22, 0.19, 0.115) * gcKk * (0.93 + 0.14 * aRand), gcDor * 0.9);
 vec3 gcT = gcG;
 vGcFlag = 0.0; vGcFlower = aCol;
@@ -225,6 +231,8 @@ export class GroundCover {
       uGcTerrDry: { value: 0 },
       uGcGrass: { value: new THREE.Color(0x557a3a) },
       uGcDry: { value: new THREE.Color(0x8c8152) },
+      uGcFlush: { value: new THREE.Vector4() },
+      uGcStraw: { value: new THREE.Vector4() },
       uGcStone: { value: new THREE.Color(0x7a7468) },
       uGcGrid: { value: ATLAS_GRID },
     };
@@ -249,6 +257,8 @@ export class GroundCover {
     // the colors are read live from the terrain's own uniforms
     (this._u.uGcGrass as { value: THREE.Color }).value = cfg.grass;
     (this._u.uGcDry as { value: THREE.Color }).value = cfg.dryGrass;
+    this._u.uGcFlush.value = cfg.flush;
+    this._u.uGcStraw.value = cfg.straw;
     this._u.uGcTerrDry.value = cfg.terrainDry;
     this._u.uGcEver.value = this._profile.evergreenFern ? 1 : 0;
     (this._u.uGcStone.value as THREE.Color).setRGB(...hexLinear(this._profile.stoneColor));

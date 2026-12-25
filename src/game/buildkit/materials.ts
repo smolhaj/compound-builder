@@ -58,6 +58,8 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'rust'
   // housing styles (sim/housingStyles.ts): painted standing-seam roofs, rammed earth, lime plaster
   | 'metal_roof_green' | 'metal_roof_grey' | 'adobe' | 'plaster'
+  // the plastered ceiling of a lit dome walkway: it carries the bulbs' own bounce light, since nothing else in the scene lights a downward face
+  | 'link_ceiling'
   // kit variants (buildkit/variants.ts): painted lap siding, brick, a red metal roof, trim and door colors
   | 'lap_sage' | 'lap_blue' | 'lap_butter' | 'lap_red' | 'lap_grey' | 'brick' | 'metal_roof_red' | 'trim_dark' | 'trim_green' | 'trim_red' | 'trim_blue' | 'door_blue'
   // a house's shipping container, painted (less metal sheen than the perimeter's)
@@ -72,7 +74,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
 
 /** World units covered by one texture repeat. Fieldstone: 0.25 u (1.5 m) a repeat, so a stone reads 9-21 cm (0.14 gave pebbles on a cottage). */
 const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
-  timber_lap: 0.5, fieldstone: 0.25, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
+  timber_lap: 0.5, fieldstone: 0.25, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, link_ceiling: 0.5, deck: 0.5, door: 0.2,
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
   lap_white: 0.5, lap_sage: 0.5, lap_blue: 0.5, lap_butter: 0.5, lap_red: 0.5, lap_grey: 0.5, brick: 0.3, metal_roof_red: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
@@ -970,6 +972,9 @@ function texMat(id: KitMaterialId, paint: () => HTMLCanvasElement, strength: num
 /** A material made outside the kit that takes the same albedo-weighted moon-fill floor (0 by day). `scale` multiplies the floor. */
 export function nightFilled<T extends THREE.MeshStandardMaterial>(mat: T, scale = 1.6): T { addNightFill(mat, VEG_NIGHT, scale); return mat; }
 
+/** Self-light of a lit walkway's ceiling (the bulbs' bounce) by day and at night, when the eye is open wider. */
+const LINK_CEILING_DAY = 0.3, LINK_CEILING_NIGHT = 0.13;
+
 /** Shared kit material (cached; never dispose these per building). */
 export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
   let m = _cache.get(id);
@@ -982,6 +987,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'metal_roof_grey': m = texMat(id, () => paintMetalRoof([104, 110, 116]), 2.0, 0.5, 0.45, 0.9); break;
     case 'adobe': m = texMat(id, paintAdobe, 1.2, 0.97, 0, 0.8); break;
     case 'plaster': m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); break;
+    case 'link_ceiling': { m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); m.emissive.set(0xffe0b4); m.emissiveMap = m.map; m.emissiveIntensity = LINK_CEILING_DAY; break; }
     case 'deck': m = texMat(id, paintDeck, 1.6, 0.85); break;
     case 'door': m = texMat(id, paintDoor, 1.5, 0.75); break;
     case 'trim': m = new THREE.MeshStandardMaterial({ color: 0xcdc5b0, roughness: 0.78 }); break;   // (was 0xe9e2cf: cream trim against dark walls in moonlight read as a bright outline around every roof and corner at night; a static albedo trim-down, a night dim like VEG_NIGHT would be the full fix)
@@ -1278,6 +1284,7 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
   { const ea = _cache.get('earth') as THREE.MeshStandardMaterial | undefined; if (ea) ea.emissiveIntensity = 0.7 * Math.max(0, Math.min(1, k)); }
   { const so = _cache.get('soil') as THREE.MeshStandardMaterial | undefined; if (so) so.emissiveIntensity = 1.0 * Math.max(0, Math.min(1, k)); }
   { const cr = _cache.get('crop') as THREE.MeshStandardMaterial | undefined; if (cr) { cr.emissive.set(0x142a3a); cr.emissiveIntensity = 0.8 * Math.max(0, Math.min(1, k)); } }
+  { const lc = _cache.get('link_ceiling'); if (lc) lc.emissiveIntensity = LINK_CEILING_DAY + (LINK_CEILING_NIGHT - LINK_CEILING_DAY) * Math.max(0, Math.min(1, k)); }
   const ar = _cache.get('arcology');
   if (ar) ar.emissiveIntensity = 0.12 + 0.3 * kk;
   // an oil lamp's flame breathes; electric light holds steady; a blackout curtain lets a glimmer around its edges

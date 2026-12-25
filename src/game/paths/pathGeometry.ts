@@ -100,6 +100,17 @@ export function wornRibbons(line: readonly Pt[], wear: readonly number[], ground
   return out;
 }
 
+/**
+ * The trodden earth at one end of a stair flight (`stairLeadIns` gives the line, from under the last tread outward): wider than the flight at its foot, where
+ * feet bunch up and turn, narrowing and thinning out into the track it leads to. Bare soil all the way, a shade lighter than the wet ground of a track.
+ */
+export function leadInRibbon(line: readonly Pt[], ground: Ground, soil: THREE.Color, seed: number): THREE.BufferGeometry | null {
+  const n = line.length;
+  const half = line.map((p, k) => (0.29 - 0.13 * smooth(0.25, 1, k / (n - 1))) * (0.9 + 0.2 * h2(p[0] * 7, p[1] * 7, seed)));
+  const color = line.map((p, k) => { const j = 1.05 + 0.2 * h2(p[0] * 5, p[1] * 5, seed + 1); return [soil.r * j, soil.g * j, soil.b * j, 1 - smooth(0.55, 1, k / (n - 1))] as const; });
+  return ribbon(line, ground, { half, color, lift: 0.012 });
+}
+
 /** A laid walk: constant width, full color (the texture shapes the edge). */
 export function laidRibbon(line: readonly Pt[], ground: Ground, width: number, lift: number, tint: readonly [number, number, number] = [1, 1, 1]): THREE.BufferGeometry | null {
   const half = line.map(() => width / 2), color = line.map(() => [tint[0], tint[1], tint[2], 1] as const);
