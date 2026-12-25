@@ -60,7 +60,7 @@ export function GoalsCard({ fh, run, ticks, children, felt, count }: { fh: First
         <span style={H}>Get operational</span>
         <span style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
           <span style={{ color: fh.complete ? TONE.good : DIM, fontWeight: 600 }}>{fh.complete ? 'Operational' : `${shown.done} of ${shown.total}`}</span>
-          {closed === 'dismissed' && !fh.complete && <button style={link} onClick={() => setClosed(null)}>Show goals</button>}
+          {closed !== null && !fh.complete && <button style={link} onClick={() => setClosed(null)}>Show goals</button>}
           <button style={link} aria-expanded={details} onClick={() => setDetails(!details)}>{details ? 'Hide list' : 'List'}</button>
         </span>
       </div>
