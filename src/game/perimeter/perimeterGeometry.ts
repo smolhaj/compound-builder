@@ -419,7 +419,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
               if (tier === 'glass') bar(sg, H * 0.25, 0.04 * M, 0.05 * M);
               sheet('link_frame', sg, 0.045 * M + e, [[0, 0], [pw, 0], [pw, H], [0, H]]);                 // the post stands half in this bay, half in the one before
               sheet('link_frame', sg, 0.045 * M + e, [[1 - pw, 0], [1, 0], [1, H], [1 - pw, H]]);
-              for (const k of [pw + e / len, 1 - pw - e / len]) flat4([[sg * (hw2 - 0.048 * M), 0, k], [sg * hw2, 0, k], [sg * hw2, H, k], [sg * (hw2 - 0.048 * M), H, k]], (sg > 0) === (k < 0.5));   // the post's own two faces, seen along the tube
+              for (const k of [pw + e / len, 1 - pw - e / len]) flat4([[sg * (hw2 - 0.048 * M), 0, k], [sg * hw2, 0, k], [sg * hw2, H, k], [sg * (hw2 - 0.048 * M), H, k]], (sg > 0) !== (k < 0.5));   // the post's own two faces, seen along the tube
               if (tier === 'geodesic') { const t = 0.0175 * M, y0 = 0.1 * M, y1 = H - 0.1 * M; sheet('link_frame', sg, t + e, sg > 0 ? [[0, y0 - t], [1, y1 - t], [1, y1 + t], [0, y0 + t]] : [[0, y1 - t], [1, y0 - t], [1, y0 + t], [0, y1 + t]]); }
               if (!big) sheet('link_haze', sg, 0.02 * M, [[0, sill], [1, sill], [1, H - 0.09 * M], [0, H - 0.09 * M]]);
             }

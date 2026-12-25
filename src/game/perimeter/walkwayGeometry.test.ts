@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 // materials paint canvases (no DOM in tests): plain materials stand in
-vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
+vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_' + id }), setWindowGlow: () => {} }));
 
 import type { PerimeterKind, PerimeterRun, Pt } from '../../sim/perimeter';
 // The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
