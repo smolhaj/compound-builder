@@ -384,7 +384,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           const quad = (u0: number, y0: number, u1: number, y1: number, v0: number, v1: number): void => {
             const A0 = side(u0, a), B0 = side(u0, b), A1 = side(u1, a), B1 = side(u1, b);
             const p = [[A0.x, ya + y0, A0.z, 0, v0], [B0.x, yb + y0, B0.z, 1, v0], [B1.x, yb + y1, B1.z, 1, v1], [A1.x, ya + y1, A1.z, 0, v1]];
-            const g = new THREE.BufferGeometry(), tri = (u0 > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(q => p[q]);
+            const g = new THREE.BufferGeometry(), tri = ((u0 > 0) !== (u0 === u1) ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(q => p[q]);
             g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(0, 3)), 3));
             g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
             add('link_lining', g);

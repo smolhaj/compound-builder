@@ -786,6 +786,7 @@ export class HomesteadWorld {
 
   private _links: LinkFixtures | null = null;
   private _linkGround = -1;
+  private _linkGame: GameState | null = null;
   /** The dome shells and which run joins which two domes, for the walk between linked domes (people take the covered way: `_viaDomeLink`). */
   private _linkShells: Array<{ id: string; x: number; z: number; r: number }> = [];
   private _linkEnds = new Map<string, [string, string]>();
@@ -821,6 +822,7 @@ export class HomesteadWorld {
   }
   /** The link airlocks, vent stacks and buried sleeves of the dome links (game/fx/DomeLinks), redrawn when a link is built or changes state. */
   private _syncLinks(game: GameState): void {
+    this._linkGame = game;
     const ls = linksOf(game);
     this._linkRunIds = new Set(ls.map(l => l.runId));
     this._linkInside = linkRunInside(standingDomes(game));
@@ -4566,7 +4568,7 @@ export class HomesteadWorld {
     ForestRenderer.setWindTime(this._clock);
     ForestRenderer.setGust(this.air.wind);
     this.cover.setWind(this.air.wind);
-    if (this._coverGround !== this.terrain.version) { this._coverGround = this.terrain.version; this.cover.invalidate(); if (this._links) this._syncLinks(useGameStore.getState().game); }   // (the ground was re-graded: the cards, litter and stones planned on it are planned again)
+    if (this._coverGround !== this.terrain.version) { this._coverGround = this.terrain.version; this.cover.invalidate(); if (this._links && this._linkGame) this._syncLinks(this._linkGame); }   // (the ground was re-graded: the cards, litter and stones planned on it are planned again)
     this.cover.update(dt, this._ws.camera);
     this._syncWaterPiles();
     updateWaterGlobals(this._ws.scene, this._clock);
