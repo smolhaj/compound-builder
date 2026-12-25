@@ -15,6 +15,7 @@ import type { LotSpec } from './lots';
 import { GW_FACTOR, lotDriveFt, lotPriceFactor, rollLot } from './lotListing';
 import { driveQuote, HOUSE_NAME, improvementValue, powerQuote, type Condition, type HouseKind, type Improvements } from './improvements';
 import { lengthText } from './units';
+import { entrance2Range, type SecondGate } from './sideRoad';
 import { facingsFor, layText, lotLay, rollLayout, type SiteLayout } from './layout';
 import type { Facing } from './compass';
 
@@ -65,6 +66,8 @@ export interface Site {
   listed?: boolean;
   /** Where the family chose the entrance on the east property line (z); absent: the habitual one (sim/roadEntrance.ts). Chosen before the drive is ordered. */
   entrance?: number | null;
+  /** A corner lot's second gate, on the side road (sim/secondGate.ts, save v163); absent or null: there is none and the side road only runs past. */
+  entrance2?: SecondGate | null;
   price: number;
 }
 
@@ -239,6 +242,7 @@ export interface Fact { label: string; value: string; tone?: 'good' | 'bad' }
 export function siteFacts(s: Site): Fact[] {
   return [
     { label: 'Lay', value: layText(s.layout, s.creek, !!s.lot) },
+    ...(entrance2Range(s) ? [{ label: 'Second road', value: 'Room for a second gate: nearer for trucks and visitors, but half again as many people pass and a raid has two ways in' }] : []),
     { label: 'Water', value: !s.creek && !s.spring && s.lot && (s.lot.kind === 'ridge' || s.lot.kind === 'mesa' || s.lot.kind === 'saddle') ? `Dry heights: the well is ${lengthText(s.gwDepth)} down, haul or catch the rest` : s.creek ? 'Creek runs through' : s.spring ? 'Spring, no creek' : s.region === 'desert' ? 'Dry: a wash runs only after storms' : 'Dry (creek on the neighbor\'s)', tone: s.creek || s.spring ? 'good' : 'bad' },
     { label: 'Well', value: `${lengthText(s.gwDepth)}${s.gwDepth <= 9 ? ' (hand-dug OK)' : ''}`, tone: s.gwDepth <= 20 ? 'good' : s.gwDepth > 90 ? 'bad' : undefined },
     { label: 'Groundwater', value: GW_SHORT[s.gwQuality], tone: s.gwQuality === 'good' ? 'good' : s.gwQuality === 'arsenic' ? 'bad' : undefined },

@@ -102,7 +102,7 @@ export class DeliveryTruck {
 
   private readonly _ground: (x: number, z: number) => number;
 
-  constructor(scene: THREE.Scene, drive: readonly Pt[], ground: (x: number, z: number) => number, roadX: (z: number) => number, roadY: (x: number, z: number) => number | null = () => null, way: { at?: (z: number) => Pt; /** The side the road is a dead end on: the truck comes and goes by the other. */ dead?: -1 | 1 | 0 } = {}) {
+  constructor(scene: THREE.Scene, drive: readonly Pt[], ground: (x: number, z: number) => number, roadX: (z: number) => number, roadY: (x: number, z: number) => number | null = () => null, way: { at?: (z: number) => Pt; /** Where along `at` the drive leaves the road (absent: the drive's own z). */ from?: number; /** The side the road is a dead end on: the truck comes and goes by the other. */ dead?: -1 | 1 | 0 } = {}) {
     this._scene = scene;
     this._roadX = roadX;
     this._ground = (x, z) => roadY(x, z) ?? ground(x, z);   // (over a bridge deck the truck rides the deck, not the creek bed)
@@ -110,7 +110,7 @@ export class DeliveryTruck {
     this._truck.visible = false;
     scene.add(this._truck);
     // in: up the county road from the south, then the driveway (and on through a tunnel when the yard is beyond one); out: back to the road and on north
-    const gz = drive[0][1];
+    const gz = way.from ?? drive[0][1];
     const south: Pt[] = [];
     // (`at` follows the way round a T junction where the road ends at one; the lane is taken square to it; it keeps right both ways: -x of the center line heading +z)
     const at = way.at ?? ((z: number): Pt => [roadX(z), z]);

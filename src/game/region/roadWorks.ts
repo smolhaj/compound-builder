@@ -316,7 +316,13 @@ export interface RoadWorksOpts {
   natural: Ground;
   /** A dead-end drive: the last this-many units narrow to about an eighth of the width (not for a road that ends under a sally port's apron). */
   endTaper?: number;
+  /** This drive ends in another one (a corner lot's second drive): its surface lies a hair under the other's where they meet. */
+  joins?: boolean;
+  /** Another drive joins this one here (units along it): no wall, rail or post stands across its mouth. */
+  mouthAt?: number;
 }
+/** Half the opening kept where another drive joins (units: 40 ft of it in all, a truck's turn). */
+const MOUTH = 1;
 
 /** Everything the plan draws on the ground, in one group. */
 export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts): THREE.Group {
@@ -337,10 +343,11 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     if (j - i >= 1) runs.push([i, j]);
     i = j + 1;
   }
+  const shut = (i: number): boolean => o.mouthAt !== undefined && Math.abs(plan.pts[Math.min(n - 1, Math.max(0, i))].s - o.mouthAt) < MOUTH;
   const w = o.built ? o.driveW : o.driveW * 0.55;
   for (const [a, b] of runs) {
     const line = fr.slice(a, b + 1).map(f => [f.x, f.z] as [number, number]);
-    const m = new THREE.Mesh(buildRibbon(line, w, ground, o.built ? 0.024 : 0.012, 4, o.built && b === n - 1 ? (o.endTaper ?? 0) : 0), o.built ? o.surface : o.track);
+    const m = new THREE.Mesh(buildRibbon(line, w, ground, o.built ? (o.joins ? 0.019 : 0.024) : 0.012, 4, o.built && b === n - 1 ? (o.endTaper ?? 0) : 0), o.built ? o.surface : o.track);
     m.receiveShadow = true; group.add(m);
   }
   if (!o.built) return group;
@@ -366,6 +373,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     group.add(mesh);
     // (a parapet of one unbroken course, lower toward each end: the curb does not stop square)
     if (wl.kind === 'fill') for (let i = i0; i < i1; i += 2) {
+      if (shut(i)) continue;
       const f = fr[i], ox = f.x + f.nx * sg * (BED.halfW + 0.02), oz = f.z + f.nz * sg * (BED.halfW + 0.02);
       const ramp = Math.min(1, (i - i0 + 2) / 6, (i1 - i + 2) / 6), hgt = (0.06 + 0.01 * ((i * 7) % 3)) * (0.35 + 0.65 * ramp);
       stone.box('fieldstone', ox, ground(ox, oz) + hgt / 2, oz, 0.07, hgt, 1.04, f.rot);
@@ -381,6 +389,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     let prev: V3 | null = null;
     for (let i = i0; i <= i1; i += 3) {
       const f = fr[i], x = f.x + f.nx * sg * (BED.halfW - 0.02), z = f.z + f.nz * sg * (BED.halfW - 0.02), y = ground(x, z);
+      if (shut(i)) { prev = null; continue; }
       if (rail === 'steel') {
         parts.box('steel', x, y + 0.05, z, 0.02, 0.1, 0.02, f.rot);
         const top: V3 = [x, y + 0.095, z];
@@ -419,6 +428,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     parts.add('paint_yellow', sign);
     // delineator posts around the apex
     for (let k = stationAt(h.s - 2.5); k < n && plan.pts[k].s < h.s + 2.5; k += 5) {
+      if (shut(k)) continue;
       const q = fr[k], px = q.x + q.nx * outSide * (BED.halfW + 0.03), pz = q.z + q.nz * outSide * (BED.halfW + 0.03);
       parts.box('white', px, ground(px, pz) + 0.035, pz, 0.014, 0.07, 0.014, q.rot);
     }
@@ -448,7 +458,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
   if (style.laneWall) {
     const gate = plan.gateAt;
     for (const sg of [1, -1]) for (let i = gate + 6; i < n - 8; i += 2) {
-      if (cover[i]) continue;
+      if (cover[i] || shut(i)) continue;
       const f = fr[i], x = f.x + f.nx * sg * (BED.halfW + 0.14), z = f.z + f.nz * sg * (BED.halfW + 0.14), y = ground(x, z);
       if (Math.abs(y - f.y) > 0.14 || fr[Math.max(0, i - 2)] === undefined) continue;
       // gaps: a gate gap now and then and where the road bends hard

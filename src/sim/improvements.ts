@@ -28,6 +28,9 @@ import { listingSeed, roadPlanFor } from './roadState';
 import { planWords, type RoadPlan } from './roadPlan';
 import { roadBridgeDay } from './roadFx';
 import { corridorDay } from './corridors';
+import { secondGateDay } from './secondGate';
+import { cutRoadGates } from './roadGate';
+import { sideDriveOf } from './sideRoad';
 import { pluralize } from './words';
 
 export type HouseKind = 'farmhouse' | 'trailer' | 'timber_cabin' | 'log_house';
@@ -124,6 +127,7 @@ export function orderHookup(s: GameState, what: 'power' | 'drive'): string | nul
 export function siteJobsDay(s: GameState): void {
   roadBridgeDay(s);
   corridorDay(s);
+  if (secondGateDay(s) && sideDriveOf(s)) cutRoadGates(s, roadPlanFor(s.site, s.seed).pts.map(p => [p.x, p.z]));   // (the walls across the new drive get their gates the day it opens)
   const t = s.disaster.tracks;
   for (const what of ['power', 'drive'] as const) {
     const due = s.siteJobs[what];

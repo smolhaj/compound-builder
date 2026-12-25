@@ -43,6 +43,9 @@ interface Live { spec: RoadParty; z: number; speed: number; t: number; fixed?: b
 const turned = (p: RoadParty): RoadParty => ({ ...p, dir: -p.dir as 1 | -1, members: p.members.map(m => ({ ...m, lat: -m.lat })) });
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(0, 0, 0, 'YXZ'), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3(1, 1, 1), tmpC = new THREE.Color();
 
+/** The same day's traffic, thinner: a share of every class. */
+const thinned = (l: TrafficLevel, k: number): TrafficLevel => ({ ...l, motor: l.motor * k, bus: l.bus * k, farm: l.farm * k, cycle: l.cycle * k, convoy: l.convoy * k, wanderers: l.wanderers * k, raiders: l.raiders * k });
+
 function beamTexture(): THREE.CanvasTexture {
   const w = 48, h = 96, c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -73,6 +76,7 @@ export class RoadTraffic {
   private _seed = -1;
   private _acc = 0;
   private _slot = 0;
+  private readonly _slot0: number;
   private _time = 0;
   private readonly _live: Live[] = [];
   private _level: TrafficLevel | null = null;
@@ -94,12 +98,21 @@ export class RoadTraffic {
   /** Animals on the road now (along it): the traffic stops for them (game/wildlife/roadCrossing). */
   private _crossers: ReadonlyArray<{ z: number }> = [];
   private _qaFreeze = false;
+  /** This line's frame when it is a corner lot's side road (region/crossroads.ts), how much of the usual traffic it carries, and where its seeded slots start. */
+  private readonly _line: { world: (u: number, v: number) => [number, number]; turn: number; share: number; slots: number } | null;
+  /** The other line of the crossroads: they keep off each other where they share the road. */
+  private _other: RoadTraffic | null = null;
+  meet(o: RoadTraffic | null): void { this._other = o; }
+  /** Real visitors stop at this line's gate (a second gate may be the nearer one). */
+  private _visitors = true;
+  setVisitors(on: boolean): void { this._visitors = on; }
   /** QA / tests: draw this much darkness (0-1) instead of the world's. */
   qaDark: number | null = null;
   /** Counts for tests and the census (parties on the road, instances drawn this frame). */
   stats = { parties: 0, drawn: 0, lit: 0, stalled: 0 };
 
-  constructor(scene: THREE.Scene, county: Pick<CountyRoad, 'x' | 'end' | 'side'>, roadY: (x: number, z: number) => number) {
+  constructor(scene: THREE.Scene, county: Pick<CountyRoad, 'x' | 'end' | 'side'>, roadY: (x: number, z: number) => number, line: { world: (u: number, v: number) => [number, number]; turn: number; share: number; slots: number } | null = null) {
+    this._line = line; this._slot0 = line?.slots ?? 0;
     this._scene = scene; this._county = county; this._roadY = roadY;
     const geos = buildTrafficGeometries();
     const kinds = Object.keys(POOL) as Kind[];
@@ -159,6 +172,11 @@ export class RoadTraffic {
     // (the way round a T junction is a turn of the same line: region/countyRoad `roadAt`)
     const [ax, az] = roadAt(this._county, z - 0.5), [bx, bz] = roadAt(this._county, z + 0.5), [mx, mz] = roadAt(this._county, z), len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len;
     const x = mx + lat * tz, zz = mz - lat * tx;
+    if (this._line) {
+      // (planned in the turned frame of the side road, drawn in the world)
+      const w = this._line.world, [px, pz] = w(x, zz), [ax2, az2] = w(mx + 0.3 * tx, mz + 0.3 * tz), [bx2, bz2] = w(mx - 0.3 * tx, mz - 0.3 * tz);
+      return { x: px, z: pz, y: this._roadY(px, pz), yaw: Math.atan2(tx, tz) + this._line.turn, pitch: -Math.atan2(this._roadY(ax2, az2) - this._roadY(bx2, bz2), 0.6) };
+    }
     return { x, z: zz, y: this._roadY(x, zz), yaw: Math.atan2(tx, tz), pitch: -Math.atan2(this._roadY(mx + 0.3 * tx, mz + 0.3 * tz) - this._roadY(mx - 0.3 * tx, mz - 0.3 * tz), 0.6) };
   }
 
@@ -184,7 +202,7 @@ export class RoadTraffic {
         this._acc -= SLOT; this._slot++;
         if (this._live.filter(l => !l.fixed || !l.spec.encounter).length >= cap.parties) continue;
         const ctx = this._ctx(game, hour);
-        const spec = spawnFor(ctx, this._slot, level);
+        const spec = spawnFor(ctx, this._slot0 + this._slot, this._line ? thinned(level, this._line.share) : level);
         // once the world has ended the busy classes are real events, scheduled by the sim (they come through `_encounters`)
         if (spec && simHandles(ctx) && REAL_CLASSES.has(spec.cls)) continue;
         if (spec) this._live.push({ spec, z: spec.dir > 0 ? zLo - 4 : zHi + 4, speed: spec.speed, t: 0, fade: 1 });
@@ -194,7 +212,7 @@ export class RoadTraffic {
     // the real encounters
     this._encounters(game, w, night);
     // stalled
-    const stalledN = Math.min(level.stalled, this._quality === 'low' ? 3 : 7);
+    const stalledN = this._line ? 0 : Math.min(level.stalled, this._quality === 'low' ? 3 : 7);
     const sk = `${game.seed}|${stalledN}|${Math.round(this._gateZ)}`;
     if (sk !== this._stalledKey) { this._stalledKey = sk; this._stalled = stalledCars(game.seed, stalledN, zLo, zHi, this._gateZ); }
     this._draw(cap, cam, night, level.lightsOk);
@@ -246,6 +264,7 @@ export class RoadTraffic {
   private _follow(w: number): void {
     this.held = 0;
     const lanes = this._live.filter(l => !l.fixed && Math.abs(l.spec.members[0].lat) < 0.3);
+    const rivals = this._other ? this._other._bodies() : [];
     for (const a of this._live) {
       if (a.fixed) continue;
       let v = a.spec.speed;
@@ -277,6 +296,7 @@ export class RoadTraffic {
           if (y < v) { v = y; if (y === 0) this.held++; }
         }
       }
+      if (rivals.length && Math.abs(a.spec.members[0].lat) < 0.3) v = this._yield(a, v, w, rivals);
       a.speed = v;
       a.z += a.spec.dir * v * w / roadStretch(this._county, a.z);   // (along the road: on a bend that is less along z)
       a.t += w;
@@ -287,6 +307,41 @@ export class RoadTraffic {
       const out = (l.z - this._gateZ) * l.spec.dir;
       if (out > WINDOW + 8 + this._extent(l.spec) || (l.spec.dir === this._deadEnd.end?.dir && pastRoadEnd(this._deadEnd, l.z - l.spec.dir * this._extent(l.spec)))) this._live.splice(i, 1);
     }
+  }
+
+  /** A crew keeps to the front road here (which way a raid comes is the raid planner's: sim/sideApproach.ts); a visitor takes the gate nearer the house. */
+  private _comesHere(kind: string): boolean { return RAID_LIKE.has(kind) ? !this._line : this._visitors; }
+
+  /** The vehicles of this line that move in a lane, in the world: where each is, which way it heads, half its length, how fast it goes (the other line keeps off them). */
+  private _bodies(): Array<{ x: number; z: number; hx: number; hz: number; half: number; speed: number }> {
+    const out: Array<{ x: number; z: number; hx: number; hz: number; half: number; speed: number }> = [];
+    for (const l of this._live) if (!l.fixed) for (const m of l.spec.members) {
+      if (Math.abs(m.lat) > 0.3) continue;
+      const a = this._at(l.z - l.spec.dir * m.gap / roadStretch(this._county, l.z), m.lat), k = l.spec.dir;
+      out.push({ x: a.x, z: a.z, hx: Math.sin(a.yaw) * k, hz: Math.cos(a.yaw) * k, half: LENGTH[m.kind] / 2, speed: l.speed });
+    }
+    return out;
+  }
+  /**
+   * The crossroads with the other line, for a party whose nose is about to go on at speed `v`: behind another line's vehicle in the same lane it keeps its
+   * distance; the county road gives way only to a vehicle already in the corner, and the side road waits short of it until nothing on the county road is near.
+   */
+  private _yield(a: Live, v: number, w: number, rivals: ReturnType<RoadTraffic['_bodies']>): number {
+    const m = a.spec.members[0], p = this._at(a.z, m.lat), k = a.spec.dir, hx = Math.sin(p.yaw) * k, hz = Math.cos(p.yaw) * k, half = LENGTH[m.kind] / 2;
+    const side = this._line ? this : this._other!, T = side._county.end!, C = side._line!.world(side._county.x(T.z), T.z);
+    for (const o of rivals) {
+      const dx = o.x - p.x, dz = o.z - p.z, ahead = dx * hx + dz * hz, off = Math.abs(dx * hz - dz * hx);
+      if (ahead > 0 && off < 0.3 && o.hx * hx + o.hz * hz > 0.6) { const rear = ahead - o.half - half; v = Math.min(v, o.speed * (rear < 0.3 ? 0.3 : 0.95) + Math.max(0, rear - 0.6) / Math.max(w, 1e-3)); }
+    }
+    if (this._line) {
+      const nose = (T.z - a.z) * k;   // (to the corner; negative past it)
+      if (nose >= 3 && nose <= 3.6 + a.spec.speed * w && rivals.some(o => { const cx = C[0] - o.x, cz = C[1] - o.z, d = Math.hypot(cx, cz), to = cx * o.hx + cz * o.hz; return d < 4 + o.half || (to > 0 && to < 4 + o.half + o.speed * 3.5); })) return 0;
+    } else {
+      const cx = C[0] - p.x, cz = C[1] - p.z, to = cx * hx + cz * hz;
+      // (only for one that crosses its way: one going the same way is followed, above)
+      if (to - half > 1.6 && to - half < 2.4 + a.spec.speed * w && rivals.some(o => Math.hypot(C[0] - o.x, C[1] - o.z) < 1.8 + o.half && Math.abs(o.hx * hx + o.hz * hz) < 0.95)) return 0;
+    }
+    return v;
   }
 
   /** QA and tests: every vehicle, walker and rider drawn this frame, where it stands and which way it points (0 = +z, clockwise as `rotation.y`). */
@@ -314,7 +369,7 @@ export class RoadTraffic {
     const t = game.clock.t, g = game.gate;
     // a raid on its way: the crew is on the road, nearer the gate as its hour comes
     const inc = g.incoming;
-    if (inc && !g.pending) {
+    if (inc && !g.pending && this._comesHere(inc.e.kind)) {
       if (this._incomingId !== inc.e.id || !this._incoming) { this._incomingId = inc.e.id; this._incoming = { spec: this._openWay(partyForEncounter(inc.e, game.seed)), z: 0, speed: 0, t: 0, fixed: true, fade: 0 }; }
       const d = approachDistance(t, inc.from ?? inc.e.day - 0.25, inc.at);
       const s = this._incoming.spec;
@@ -327,6 +382,7 @@ export class RoadTraffic {
     if (road) {
       const seen = new Set<string>();
       for (const p of road.passes) {
+        if (!!p.side !== !!this._line) continue;
         const away = (t - p.at) / LEAD;
         // one that turned up the drive or stopped for a swap is not drawn going on past
         const back = p.fate === 'turned' || p.fate === 'blocked';
@@ -341,13 +397,13 @@ export class RoadTraffic {
       }
       for (const id of [...this._passes.keys()]) if (!seen.has(id)) this._passes.delete(id);
       const h = road.hail;
-      if (h) { if (!this._hail || this._hail.spec.id !== h.party.id) this._hail = { spec: h.party, z: this._gateZ, speed: 0, t: 0, fixed: true, fade: 1 }; this._hail.t += w; }
+      if (h && h.pass.endsWith('s') === !!this._line) { if (!this._hail || this._hail.spec.id !== h.party.id) this._hail = { spec: h.party, z: this._gateZ, speed: 0, t: 0, fixed: true, fade: 1 }; this._hail.t += w; }
       else this._hail = null;
     } else { this._passes.clear(); this._hail = null; }
-    this._syncBlock(game.road?.block ?? null);
+    this._syncBlock(this._line ? null : game.road?.block ?? null);
     // someone at the gate now (anything but a raid, which the cutscene plays): the party stands on the road outside it
     const pe = g.pending;
-    if (pe && !hasCutscene(pe) && !RAID_LIKE.has(pe.kind)) {
+    if (pe && !hasCutscene(pe) && !RAID_LIKE.has(pe.kind) && this._visitors) {
       if (this._tableauId !== pe.id || !this._tableau) { this._tableauId = pe.id; this._tableau = { spec: this._openWay(partyForEncounter(pe, game.seed)), z: this._gateZ, speed: 0, t: 0, fixed: true, fade: 1 }; }
       this._tableau.t += w;
     } else if (this._tableau) {
