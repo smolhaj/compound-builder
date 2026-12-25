@@ -1,6 +1,7 @@
 /** Player-facing number and place formatters (pure). Never put a raw float in a UI string. */
 import type { Rect } from './site';
 import { gallonsText } from './units';
+import { turnWords } from './compass';
 
 /** "3 gal", "0.2 gal": a volume held in liters, shown in U.S. gallons. */
 export function litersText(l: number): string {
@@ -8,7 +9,8 @@ export function litersText(l: number): string {
 }
 
 /** A spot on the property as a compass word relative to the home place: "north edge", "south-east corner", "middle". */
-export function spotText(x: number, z: number, home: Rect): string {
+export function spotText(x: number, z: number, home: Rect, site?: Parameters<typeof turnWords>[1]): string {
+  if (site) return turnWords(spotText(x, z, home), site);
   const cx = (home.x0 + home.x1) / 2, cz = (home.z0 + home.z1) / 2;
   const fx = (x - cx) / Math.max(1, (home.x1 - home.x0) / 2), fz = (z - cz) / Math.max(1, (home.z1 - home.z0) / 2);
   const ew = fx > 0.35 ? 'east' : fx < -0.35 ? 'west' : '';
@@ -19,9 +21,9 @@ export function spotText(x: number, z: number, home: Rect): string {
 }
 
 /** "north edge, east edge, south-east corner": the distinct places, in order, capped. */
-export function spotsText(pts: ReadonlyArray<readonly [number, number]>, home: Rect, max = 3): string {
+export function spotsText(pts: ReadonlyArray<readonly [number, number]>, home: Rect, max = 3, site?: Parameters<typeof turnWords>[1]): string {
   const seen: string[] = [];
-  for (const [x, z] of pts) { const t = spotText(x, z, home); if (!seen.includes(t)) seen.push(t); if (seen.length >= max) break; }
+  for (const [x, z] of pts) { const t = spotText(x, z, home, site); if (!seen.includes(t)) seen.push(t); if (seen.length >= max) break; }
   return seen.join(', ');
 }
 

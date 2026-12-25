@@ -7,6 +7,7 @@
  * timber, a sickness that comes in with strangers, neighbors who are simply
  * gone. Pure.
  */
+import { sentenceName } from './kindName';
 import { domeImmune } from './domeShelter';
 import { heatWellYield } from './slowClimate';
 import { waterWarYield } from './waterWar';
@@ -100,7 +101,7 @@ export function effectsDay(s: GameState): string[] {
   const out: string[] = [];
   const once = (key: string) => { if (d.done?.includes(key)) return false; (d.done ??= []).push(key); return true; };
   // (ash on the roofs is a daily load clock now: sim/disasters/ashShared.ts structureDamage, sim/ashfall.ts)
-  // the fire front: buildings burn by the fuel round them (trees close in, measured by the world); bunkers and stone don't
+  // the fire front: buildings burn by the fuel around them (trees close in, measured by the world); bunkers and stone don't
   if (d.kind === 'wildfire' && frontDue(s, day) && once('fire_front')) {
     const fuel = d.fuel ?? {};
     const deep = fireDepthOn(s), stance = stanceOf(s) ?? 'go', adults = adultsOf(s).length;   // (Standard: what burns follows the stand taken, sim/fireResponse.ts)
@@ -115,7 +116,7 @@ export function effectsDay(s: GameState): string[] {
       if (home) homeBurned = true;
       burnedNow.push(st);
       out.push(st.kind === 'well_drilled' ? 'The pump house over the drilled well burned. The bore and the pump down it came through; the pump house, pressure tank and controls have to be redone.'
-        : st.kind === 'well_hand' ? 'The well house burned. The stoned shaft and the hand pump came through; it needs a new roof.' : `The ${st.kind.replace('_', ' ')} burned: embers in the timber${near > 8 ? ' right up against it' : ''}.`);
+        : st.kind === 'well_hand' ? 'The well house burned. The stoned shaft and the hand pump came through; it needs a new roof.' : `The ${sentenceName(st.kind)} burned: embers in the timber${near > 8 ? ' right up against it' : ''}.`);
       const paid = deep ? null : insuranceClaim(s, st, st.kind.startsWith('well_') ? 0.2 : 1);   // (Standard: the claim is a decision chain, sim/fireAftermath.ts)
       if (paid) out.push(paid);
     }
@@ -124,7 +125,7 @@ export function effectsDay(s: GameState): string[] {
       const a = adultsOf(s);
       if (a.length) { const v = a[Math.floor(r() * a.length)]; v.ps.needs.hurt.push({ what: 'burns fighting the fire', sev: 30 }); out.push(`${v.p.first} was burned fighting for the house, and it burned anyway.`); }
     }
-    if (!out.length) out.push(deep && stance !== 'go' ? 'The fire went round: every building is standing. Wet roofs and a held line saved it.' : 'The fire went round: every building is standing. The cleared ground saved it.');
+    if (!out.length) out.push(deep && stance !== 'go' ? 'The fire went around: every building is standing. Wet roofs and a held line saved it.' : 'The fire went around: every building is standing. The cleared ground saved it.');
   }
   // the unknown: half the neighbors are simply gone
   if (d.kind === 'unknown' && once('vanished')) {

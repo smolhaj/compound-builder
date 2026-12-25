@@ -8,7 +8,7 @@
  *  2 Children are not lost in a raid while an adult of the household is still on their feet, or there is a finished bunker to carry them to (Hardcore:
  *    only the bunker).
  *  3 "Take cover and send for help" (`cover`): the family goes to the house (the bunker or safe room if there is one), the phone or radio goes out, and the crew
- *    gets the yard. Nobody is killed and no shot is fired by the family, but the crew takes a share of the wants and word gets round that the place is soft.
+ *    gets the yard. Nobody is killed and no shot is fired by the family, but the crew takes a share of the wants and word gets around that the place is soft.
  *
  * The cap leaves late waves lethal for large places: five able adults or more, or a collapse past year four, and none of it applies.
  */

@@ -31,7 +31,7 @@ export interface Grade {
   /** The pad level (world units, the mean natural height) and how far the highest and lowest natural ground stand off it (ft). */
   level: number; hiFt: number; loFt: number;
   cutCy: number; fillCy: number;
-  /** Face of retaining wall needed round the pad, square feet. */
+  /** Face of retaining wall needed around the pad, square feet. */
   wallSf: number;
   areaSf: number;
 }

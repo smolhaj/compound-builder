@@ -3,7 +3,7 @@
  * role on the rules that already exist: where people sleep (sim/housing.ts), who is seen and who sees (sim/towers.ts, sim/opsec.ts,
  * sim/encounters.ts postureOf), what a flood takes (sim/terrainFx.ts), and who gets to a hospital (sim/medical.ts).
  *
- *  Cabin village  six sleeping cabins in a ring round a green and a fire circle (24 m across): twelve bunks, so a household can take in
+ *  Cabin village  six sleeping cabins in a ring around a green and a fire circle (24 m across): twelve bunks, so a household can take in
  *                 kin, workers and the people at the gate without anyone in the main house's living room. The cabins face inward and
  *                 their blank backs face out, so the ring is also a wall: the people sleeping in the outer cabins hear what comes up
  *                 the drive (+8 warning once there are people to sleep in them, +4 for a sleeper in only a few of them). Twelve beds' worth of

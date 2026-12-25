@@ -42,7 +42,7 @@ export const PAGES: Partial<Record<DrawerId, readonly PageDef[]>> = {
   ],
   defense: [
     { id: 'score', label: 'Score', blurb: 'How hard the place is to take, and how early you would know' },
-    { id: 'staff', label: 'Staff & reputation', blurb: 'Guards, armed response, the road’s read of you, light discipline' },
+    { id: 'staff', label: 'Staff & reputation', blurb: 'Guards, armed response, the road\'s read of you, light discipline' },
     { id: 'walls', label: 'Walls & towers', blurb: 'The property line, upgrades, wall tops, gates, towers, floodlights' },
     { id: 'ground', label: 'Ground', blurb: 'Terrain, tunnels, digging, the way in, linked yards' },
     { id: 'houses', label: 'Houses', blurb: 'Hardening and cover for each house' },
@@ -63,7 +63,7 @@ export const PAGES: Partial<Record<DrawerId, readonly PageDef[]>> = {
   ],
   board: [
     { id: 'status', label: 'Status', blurb: 'The vitals, days with no resupply, the wave, threats, what waits on you' },
-    { id: 'feed', label: 'What’s different', blurb: 'Today’s true changes since the hit' },
+    { id: 'feed', label: 'What\'s different', blurb: 'Today\'s true changes since the hit' },
     { id: 'radio', label: 'Radio', blurb: 'What you heard, whether it checked out, who can go and see' },
     { id: 'log', label: 'Log', blurb: 'The latest events on the place' },
   ],

@@ -92,7 +92,7 @@ function rumorsDay(s: GameState): string[] {
     const quiet = GOSSIP.filter(x => !d.shocks.some(y => y.good === x && y.until > t));   // idle talk is about a good nothing is moving
     r = { id: `f${day}`, nid: n.id, good: quiet[Math.floor(hash01(`rum:${day}:g`, s.seed) * quiet.length)], claim: 'dear', said: day, check: t + 12 };
   } else d.nextRumor = day + 4;   // a source with nothing true to say stays quiet
-  if (r) { d.rumors.push(r); out.push(`${word(n)} says ${GOOD_WORD[r.good]} will go ${r.claim} soon.`); }
+  if (r) { d.rumors.push(r); out.push(`${word(n)} say ${GOOD_WORD[r.good]} will go ${r.claim} soon.`); }
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { parseLayout } from './sim/layout';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { webglAvailable } from './engine/perf/webgl';
 import { ContextLost, NoWebGL, SaveFailBanner } from './ui/safety/safety';
@@ -39,7 +40,7 @@ import { startAutosave, useSaveStatus } from './store/saveStatus';
 import { newGame } from './sim/state';
 import { makeLotSite } from './sim/lotListing';
 import type { LotKind } from './sim/lots';
-import { CLASSIC, listings, ANY_WISH, type Acres } from './sim/site';
+import { CLASSIC, HOME_RECT, listings, ANY_WISH, type Acres } from './sim/site';
 import type { RegionId } from './sim/regions';
 
 /**
@@ -60,11 +61,12 @@ export default function App() {
       if (rec) useSaveStatus.getState().setLoadedAt(rec.savedAt);
       // QA: ?lot=gorge&relief=9&acres=40&region=mountain_west&seed=3 starts a place on that lot archetype
       const lotKind = q.get('lot') as LotKind | null;
-      const lotSite = lotKind ? makeLotSite({ kind: lotKind, relief: Number(q.get('relief') ?? 8), acres: Number(q.get('acres') ?? 40) as Acres, region: (q.get('region') ?? 'mountain_west') as RegionId, seed: Number(q.get('lotseed') ?? 3), outlier: q.has('outlier'), creek: q.has('lotcreek'), cutbank: q.has('lotcut'), flip: q.get('flip') === '-1' ? -1 : 1, elevM: Number(q.get('elev') ?? 2000) }) : null;
+      const lotSite = lotKind ? makeLotSite({ kind: lotKind, relief: Number(q.get('relief') ?? 8), acres: Number(q.get('acres') ?? 40) as Acres, region: (q.get('region') ?? 'mountain_west') as RegionId, seed: Number(q.get('lotseed') ?? 3), outlier: q.has('outlier'), creek: q.has('lotcreek'), cutbank: q.has('lotcut'), flip: q.get('flip') === '-1' ? -1 : 1, elevM: Number(q.get('elev') ?? 2000), layout: parseLayout(q.get('lay')) }) : null;
       // QA: ?region=plains (no lot) is the classic forty in that region; &drive puts the gravel drive in (the road works are drawn only once it is built)
       // QA: ?seed=2&listing=mountain_west.4 starts on that real listing of the market (region.index, the seed is the game seed): the scene the audit (sim/sceneAudit) walked
       const lst = q.get('listing')?.split('.'), listed = lst && !lotSite ? listings(Number(q.get('seed') ?? 1), lst[0] as RegionId, ANY_WISH, 6, 5_000_000)[Number(lst[1] ?? 0)] : null;
-      const regionSite = !lotSite && !listed && q.has('region') ? { ...CLASSIC, region: q.get('region') as RegionId, creek: !q.has('nocreek') } : null;
+      const regionSite = !lotSite && !listed && q.has('region') ? { ...CLASSIC, region: q.get('region') as RegionId, creek: !q.has('nocreek'), acres: Number(q.get('acres') ?? 40) as Acres, home: HOME_RECT[Number(q.get('acres') ?? 40) as Acres], timber: Number(q.get('timber') ?? 1), layout: parseLayout(q.get('lay')) } : null;
+      // QA: &lay=facing:N,creek:front,road:cornerL,woods:belt,camp:back lays the place another way (sim/layout.ts)
       const qaSite = lotSite ?? listed ?? regionSite;
       if (qaSite && q.has('drive')) qaSite.improvements = { ...qaSite.improvements, drive: true };
       const game = saved ?? (qaSite ? newGame(useWorldStore.getState().seed, undefined, undefined, { site: qaSite }) : newGame(useWorldStore.getState().seed));
@@ -103,7 +105,7 @@ export default function App() {
   const darkDay = phase === 'warning' || phase === 'impact' || phase === 'survival';   // (the sky is already smoke-dimmed: the card's backdrop dims less)
   const dim = A && !raid && (plan.feltCard || plan.hitMoment || plan.gate);
   // a new place (another seed or listing) is a new world
-  const worldKey = useGameStore(s => `${s.game.seed}:${s.game.site.id}:${s.game.site.creek}:${s.game.site.lot?.kind ?? ''}${s.game.site.lot?.seed ?? ''}`);
+  const worldKey = useGameStore(s => `${s.game.seed}:${s.game.site.id}:${s.game.site.creek}:${s.game.site.lot?.kind ?? ''}${s.game.site.lot?.seed ?? ''}${JSON.stringify(s.game.site.layout ?? '')}`);
   const clean = new URLSearchParams(location.search).has('clean');
   if (!gl) return <NoWebGL />;
   if (!ready) return null;

@@ -15,7 +15,7 @@ import { SetupBackdrop } from './setupBackdrop';
 import { RICH_START, RICH_STARTS, richFunds, type RichStart } from '../sim/richStart';
 import { compactUsd, richPriceLines } from '../sim/richStartCard';
 import { affordable, ANY_WISH, builtFacts, LIFESTYLE, landPriceRange, listings, siteFacts, type Acres, type LandWish, type Lifestyle, type Site } from '../sim/site';
-import { LotTerrain } from './LotTerrain';
+import { LotPlan, LotTerrain } from './LotTerrain';
 import { PLAYABLE, REGION_IDS, REGIONS, type RegionDef, type RegionId, type StormKind } from '../sim/regions';
 import { pluralize } from '../sim/words';
 import { DIFFS, DIFF_MORE, MODES, PEACE } from '../sim/startModes';
@@ -48,7 +48,7 @@ function Chips<T extends string | number>({ label, value, opts, set }: { label: 
   );
 }
 
-function ListingCard({ l, on, pick, budget }: { l: Site; on: boolean; pick: () => void; budget: number }) {
+function ListingCard({ l, on, pick, budget, seed }: { l: Site; seed: number; on: boolean; pick: () => void; budget: number }) {
   const ok = affordable(l, budget);
   return (
     <button style={{ ...tile(on, !ok), display: 'flex', flexDirection: 'column', gap: 8 }} onClick={() => ok && pick()} title={ok ? undefined : 'Over budget'}>
@@ -57,6 +57,7 @@ function ListingCard({ l, on, pick, budget }: { l: Site; on: boolean; pick: () =
         <span style={{ fontSize: 16, fontWeight: 700, color: ok ? C.gold : C.bad }}>{usd(l.price)}</span>
       </div>
       <div style={{ fontSize: 12, color: C.dim, marginTop: -6 }}>{l.name} · {usd(Math.round(l.price / l.acres))}/acre</div>
+      <LotPlan site={l} seed={seed} />
       <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 3, fontSize: 12.5 }}>
         {siteFacts(l).map(f => [
           <span key={f.label + 'l'} style={{ color: C.dim }}>{f.label}</span>,
@@ -267,7 +268,7 @@ export function SetupScreen() {
               <button style={chip(false)} onClick={() => { setBatch(batch + 1); setLotId(null); }}>More listings</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 10 }}>
-              {lots.map(l => <ListingCard key={l.id} l={l} budget={budget} on={lot?.id === l.id} pick={() => setLotId(l.id)} />)}
+              {lots.map(l => <ListingCard seed={seed} key={l.id} l={l} budget={budget} on={lot?.id === l.id} pick={() => setLotId(l.id)} />)}
             </div>
             {!lot && <div style={{ color: C.bad, marginTop: 8 }}>{picked ? 'That place is over this family\u2019s budget now: pick another.' : 'Nothing here fits the budget: widen the search or look at more listings.'}</div>}
           </>}

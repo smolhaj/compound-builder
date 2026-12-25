@@ -317,7 +317,7 @@ function subStep(s: GameState): void {
     for (const line of successionDay(s)) log(s, line);   // the head of the family died: favors and debts halve (sim/neighborGrudge.ts)
     for (const line of ledgerDay(s)) log(s, line);   // who owes whom fades, cools and is talked about (sim/neighborLedger.ts)    for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
     for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
-    // the world round the place: the neighbors' lives, the market, scavenging runs coming home
+    // the world around the place: the neighbors' lives, the market, scavenging runs coming home
     for (const line of neighborLifeDay(s)) log(s, line);
     // monthly, thirty days a step: the look costs a posture pass (sim/reputation.ts)
     if (dayIndex(s.clock.t) % 30 === 0) for (const line of reputationDay(s, () => (s.perimeter.length ? postureOf(s) : { fortress: 0 }), 30)   /* no wall laid: no fortress look, and no posture pass to learn it */) log(s, line);

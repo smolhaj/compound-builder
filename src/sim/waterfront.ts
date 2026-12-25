@@ -17,6 +17,7 @@
  *  Escape      a boat at the dock carries its seats off the place by water (sim/bugout.ts reads `boatSeats`).
  * Pure (tested).
  */
+import { creekY } from './creekLine';
 import { calendarOf, type GameState, type Structure } from './state';
 import { isFinished } from './construction';
 import { siteLot } from './lotListing';
@@ -50,11 +51,11 @@ export function waterBody(s: GameState): WaterBody {
 }
 
 /** The water level (world y) at a point: the lake plane, or the creek's surface. Null: none. */
-export function waterLevelAt(s: GameState, x: number): number | null {
+export function waterLevelAt(s: GameState, x: number, z = 0): number | null {
   const lot = siteLot(s.site);
   if (lot?.field.lake) return TOWN_Y + lot.field.lake.y;
   const g = groundOf(s);
-  return g?.creek ? g.creek.waterY(x) : null;
+  return g?.creek ? creekY(g.creek, x, z) : null;
 }
 
 export type Ice = 'open' | 'skim' | 'ice';

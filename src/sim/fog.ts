@@ -51,11 +51,11 @@ export function fogSeason(doy: number): 0 | 1 | 2 | 3 {
   return 3;
 }
 
-/** The place's own shape: the camp's height over the valley floor (the lowest ground the land shows: the lot's, or the water and lowland round it) and under the ridges (m), and whether it is mountain country at all. */
+/** The place's own shape: the camp's height over the valley floor (the lowest ground the land shows: the lot's, or the water and lowland around it) and under the ridges (m), and whether it is mountain country at all. */
 export interface FogPlace {
   /** Meters the camp stands above the lowest ground of the land. */
   campAboveFloorM: number;
-  /** Meters the ridges round the camp stand above it. */
+  /** Meters the ridges around the camp stand above it. */
   ridgeAboveCampM: number;
   /** Mountain country: the valleys hold fog banks. Flat country fogs in a ground layer instead. */
   mountain: boolean;
@@ -252,7 +252,7 @@ export function fogForecast(seed: number, doy: number, region: RegionId, place: 
   if (d.valley >= 0.4) {
     const where = dawn.inFog ? `the camp will be in it (sight ${lengthText(Math.round(dawn.sightM / 10) * 10)} at first light)` : `down to ${lengthText(Math.max(0, Math.round(dawn.belowCampM)))} below the camp`;
     return d.inversion
-      ? `Forecast: a winter inversion sets in tonight. Valley fog ${where}; it will not burn off tomorrow.`
+      ? `Forecast: a winter inversion sets in tonight. Valley fog by dawn, ${where}; it will not burn off tomorrow.`
       : `Forecast: valley fog by dawn, ${where}; it should lift about ${lift}:00.`;
   }
   return d.drizzle >= 0.5 ? 'Forecast: low cloud and drizzle tomorrow; the ridges will be in cloud.' : 'Forecast: a gray, overcast day tomorrow; solar will be poor.';

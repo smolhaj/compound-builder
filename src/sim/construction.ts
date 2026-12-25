@@ -64,7 +64,7 @@ export function planStructure(s: GameState, kind: string, x: number, z: number, 
   stampStyle(s, st);
   stampPort(s, st);
   s.structures.push(st);
-  log(s, `Staked out a ${kind.replace('_', ' ')}.`);
+  log(s, `Staked out the ${sentenceName(kind)}.`);
   return st;
 }
 
@@ -163,11 +163,11 @@ export function addWork(s: GameState, st: Structure, personHours: number, own = 
       delete st.kept;
       if (isFinished(st)) {
         st.finishedAt = s.clock.t; delete st.roofLost; delete st.roofLostAt;
-        log(s, `The ${st.kind.replace('_', ' ')} is finished!`);
+        log(s, `The ${sentenceName(st.kind)} is finished.`);
         if (st.replaces) completeUpgrade(s, st);
         else if (st.lost) chronicleUpkeep(s, `The ${sentenceName(st.kind)} was rebuilt.`);
         delete st.lost;
-      } else log(s, `${stage.name} done — on to: ${bp.stages[st.stage].name.toLowerCase()}.`);
+      } else log(s, `${stage.name}: done. Next: ${bp.stages[st.stage].name.toLowerCase()}.`);
     }
   }
   return personHours - left;

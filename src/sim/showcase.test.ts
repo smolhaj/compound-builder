@@ -1,3 +1,4 @@
+import { creekOff } from './creekLine';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { makeLotSite } from './lotListing';
@@ -31,7 +32,7 @@ function headless(): { io: ShowcaseIO; g: () => GameState; drive: Pt[]; camp: Pt
     water: (x, z) => parcel.isCreek(x, z),
     blocked: (x, z) => Math.hypot(x - camp.x, z - camp.z) < 1.1 || distToLine(access.driveQ, x, z) < 0.375 || Math.hypot(x - access.yard.x, z - access.yard.z) < 0.9,
   };
-  const geo = { creekZ: (x: number) => parcel.creek.zAt(x), creekHalf: parcel.creek.halfWidth, roadGate: [access.gate.x, access.gate.z] as Pt, drive: access.drive, center: [camp.x, camp.z] as Pt, ground: (x: number, z: number) => parcel.natural(x, z).h };
+  const geo = { creekZ: (x: number) => parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(parcel.creek, x, z), creekHalf: parcel.creek.halfWidth, roadGate: [access.gate.x, access.gate.z] as Pt, drive: access.drive, center: [camp.x, camp.z] as Pt, ground: (x: number, z: number) => parcel.natural(x, z).h };
   const io: ShowcaseIO = {
     game: () => g,
     ground: (x, z) => parcel.natural(x, z).h,

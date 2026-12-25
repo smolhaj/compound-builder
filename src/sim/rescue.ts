@@ -22,7 +22,7 @@
  *            (they keep the goods, or come to the gate shooting), likelier
  *            with a savage crew.
  *  Rescue    armed adults go to the camp by night and hit it before dawn: the
- *            fight at the compound turned round (the same hit, armor, skill and
+ *            fight at the compound turned around (the same hit, armor, skill and
  *            wound rules as battle.ts). Numbers, guns, armor, skill, those who
  *            served, night vision, surprise (dogs at the camp spoil it) and the
  *            crew's size and temper decide it. While they're gone the place is

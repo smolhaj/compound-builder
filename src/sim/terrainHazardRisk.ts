@@ -3,6 +3,8 @@
  * It imports no game state (only siting, lots and regions), so the listing card can read it without a module cycle. The days, the works and the
  * insurance rider are in sim/terrainHazards.ts, which re-exports all of this.
  */
+import { creekDist } from './creekLine';
+import { sentenceName } from './kindName';
 import { Ground, readout, ROCKFALL_MIN, ROCKFALL_PER_U } from './siting';
 import { lotField, LAKE_Y, type LotField } from './lots';
 import type { RegionId } from './regions';
@@ -61,7 +63,7 @@ export interface WorkDef { kind: HazardKind; name: string; usd: number; cut: num
 export const WORKS: Record<HazardKind, WorkDef> = {
   slump: { kind: 'slump', name: 'Shore the slope', usd: 9000, cut: 0.25, blurb: 'Soldier piles and lagging above the pad, weep holes through them.' },
   rockfall: { kind: 'rockfall', name: 'Catch ditch and rock fence', usd: 6500, cut: 0.2, blurb: 'A ditch at the foot of the face and a cable fence to stop what rolls.' },
-  avalanche: { kind: 'avalanche', name: 'Avalanche splitting wedge', usd: 12000, cut: 0.25, blurb: 'A stone and timber wedge uphill that splits a slide round the building.' },
+  avalanche: { kind: 'avalanche', name: 'Avalanche splitting wedge', usd: 12000, cut: 0.25, blurb: 'A stone and timber wedge uphill that splits a slide around the building.' },
   ice_jam: { kind: 'ice_jam', name: 'Bank riprap', usd: 5000, cut: 0.25, blurb: 'Quarry stone along the bank so the ice and the current cannot cut it.' },
   canyon_flood: { kind: 'canyon_flood', name: 'Check dam and culvert', usd: 7500, cut: 0.3, blurb: 'A stone check dam above and a culvert that carries a flash flood past.' },
   quake: { kind: 'quake', name: 'Bolt the foundation and brace it', usd: 4500, cut: 0.4, blurb: 'Anchor bolts, shear panels and strapping; a tall retaining wall behind it is tied back too.' },
@@ -89,7 +91,7 @@ function groundOf(f: LotField): Ground {
   if (!g) {
     g = new Ground({
       height: (x, z) => f.h(x, z), owned: () => true,
-      water: (x, z) => (f.creek ? Math.abs(z - f.creek.zAt(x)) <= f.creek.halfWidth && f.h(x, z) < f.creek.bedY(x) + 0.5 : false) || (f.lake ? f.h(x, z) < f.lake.y : false),
+      water: (x, z) => (f.creek ? creekDist(f.creek, x, z) <= f.creek.halfWidth && f.h(x, z) < f.creek.bedY(x) + 0.5 : false) || (f.lake ? f.h(x, z) < f.lake.y : false),
     });
     grounds.set(f, g);
   }
@@ -166,7 +168,7 @@ function exposure(g: HazardGround, G: Ground | null, kind: HazardKind, x: number
     if (OPEN.test(building) && !LOW_KINDS.has(building)) return none;
     let ground = 1, why = `a ${building.replace(/_/g, ' ')} ${fragility(building) >= 0.8 ? 'cracks and racks easily' : fragility(building) >= 0.5 ? 'shifts on its footing' : 'rides it out better than most'}`;
     if (G && f) {
-      const soft = f.creek ? Math.abs(z - f.creek.zAt(x)) < 5 && G.h(x, z) - f.creek.bedY(x) < 1.2 : false;
+      const soft = f.creek ? creekDist(f.creek, x, z) < 5 && G.h(x, z) - f.creek.bedY(x) < 1.2 : false;
       const steep = G.slope(x, z) > 0.3;
       const rocky = f.rock(x, z) > 0.55;
       ground = 1 + (soft ? 0.5 : 0) + (steep ? 0.4 : 0) - (rocky ? 0.35 : 0) + (graded ? 0.15 : 0);
@@ -226,7 +228,7 @@ function exposure(g: HazardGround, G: Ground | null, kind: HazardKind, x: number
   // the creek hazards
   const cr = f.creek;
   if (!cr) return none;
-  const dc = Math.abs(z - cr.zAt(x)), above = h0 - cr.bedY(x);
+  const dc = creekDist(cr, x, z), above = h0 - cr.bedY(x);
   if (kind === 'ice_jam') {
     const e = clamp(1 - dc / 7, 0, 1) * (above < 2 ? 1 : 0.5);
     return { e, why: `${lengthText(Math.round(dc * 60) / 10)} from the creek and ${lengthText(Math.max(0, Math.round(above * 60) / 10))} above it: breakup ice piles at the bend and the water backs up and cuts the bank`, fix: 'riprap the bank, or set it farther back' };
@@ -260,7 +262,7 @@ export function risksAt(g: HazardGround, x: number, z: number, building: string,
   return out;
 }
 
-const LABEL = (k: string) => k.replace(/_/g, ' ');
+const LABEL = (kind: string): string => sentenceName(kind);   // (called, never copied: src/importOrder.test.ts)
 
 /** One plain line for a risk. */
 export function riskLine(r: HazardRisk, building?: string): string {

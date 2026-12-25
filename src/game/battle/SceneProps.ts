@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ladderGone, newLadder, stepLadder, tipOf, type LadderLife } from './ladderLife';
+import { bodySeg, ladderFall, LADDER_R, BODY_R, segGap, type P2, type Seg, type Solid } from './lieClear';
 import type { BattleEvent } from '../../sim/battleTypes';
 import { AftermathProps } from './AftermathProps';
 
@@ -18,7 +19,7 @@ export interface PropHooks {
   glow?: (i: number, p: THREE.Vector3, k: number, color: number) => void;
   shake: (v: number) => void;
 }
-export interface UnitAt { x: number; y: number; z: number; rot: number; dead: boolean; gone: boolean }
+export interface UnitAt { x: number; y: number; z: number; rot: number; dead: boolean; gone: boolean; down?: boolean }
 
 const MAX_PACKS = 12, MAX_FIRES = 4, MAX_LADDERS = 10, MAX_FLARES = 2;
 const FLAMES = 22, EMBERS = 10;
@@ -41,7 +42,7 @@ export class SceneProps {
   private _dog: { mesh: THREE.Group; head: THREE.Mesh; x: number; z: number; age: number } | null = null;
   private _flagMesh: THREE.InstancedMesh | null = null;
   private _flares: Array<{ x: number; z: number; age: number; secs: number; acc: number }> = [];
-  private _ladders: { x: number; z: number; h: number; fx: number; fz: number; life: LadderLife }[] = [];
+  private _ladders: { x: number; z: number; h: number; fx: number; fz: number; life: LadderLife; /** Where it is laid (null: no room, it is taken away). */ lie?: { foot: P2; dir: P2 } | null }[] = [];
   private _ladderMesh: THREE.InstancedMesh | null = null;
   private _tFlag = 0;
   /** How high the roof of the building at (x, z) stands above the ground (set by the cutscene player from the obstacle boxes; 0 = open ground). Flames and smoke start there. */
@@ -202,12 +203,16 @@ export class SceneProps {
     const top = new THREE.Vector3(l.x, h.ground(l.x, l.z) + l.h, l.z), foot = new THREE.Vector3(l.fx, h.ground(l.fx, l.fz), l.fz);
     const d = top.clone().sub(foot), L = d.length();
     const hz = new THREE.Vector3(d.x, 0, d.z).normalize(), x = new THREE.Vector3(-hz.z, 0, hz.x);
-    // tipping over sideways: the top swings from the wall to the side (the foot stays); the ladder ends lying along the wall's line, flat on its side
+    // tipping over: the top swings from the wall to where there is room for it (`ladderFall`: along the wall, or out into the yard), the foot sliding if someone lies on it
+    const side = l.lie ? new THREE.Vector3(l.lie.dir.x, 0, l.lie.dir.z) : x.clone();
+    if (l.lie) { foot.x += (l.lie.foot.x - foot.x) * tip; foot.z += (l.lie.foot.z - foot.z) * tip; foot.y = h.ground(foot.x, foot.z); }
     const up = new THREE.Vector3(0, 1, 0), y0 = d.clone().normalize();
     // (lying, it follows the slope: the far end rests on the ground there and does not hang in the air)
-    const slope = h.ground(foot.x + x.x * L, foot.z + x.z * L) - foot.y, flat = x.clone().multiplyScalar(L).addScaledVector(up, slope).normalize();
+    const slope = h.ground(foot.x + side.x * L, foot.z + side.z * L) - foot.y, flat = side.clone().multiplyScalar(L).addScaledVector(up, slope).normalize();
     const y = y0.clone().lerp(flat, tip).normalize();
-    const xw = x.clone().lerp(hz, tip);
+    // (flat on its rails: the rungs end up level, square to the way it lies; near-opposite ends of the turn go through the same half)
+    const across = new THREE.Vector3(-side.z, 0, side.x); if (across.dot(x) < 0) across.negate();
+    const xw = x.clone().lerp(across, tip); if (xw.lengthSq() < 1e-4) xw.copy(across);
     xw.addScaledVector(y, -xw.dot(y)).normalize();
     const z = new THREE.Vector3().crossVectors(xw, y).normalize();
     foot.addScaledVector(up, tip * 0.012);
@@ -217,16 +222,27 @@ export class SceneProps {
     m.instanceMatrix.needsUpdate = true;
   }
 
-  /** Ladders whose climber is done with them tip over, lie a while and are picked up. */
-  private _stepLadders(dt: number, at: (id: string) => UnitAt | null): void {
+  /** Ladders whose climber is done with them tip over where there is room, lie a while and are picked up; one that somebody goes down under or on is taken away. */
+  private _stepLadders(dt: number, at: (id: string) => UnitAt | null, bodies: readonly Seg[], solid: Solid): void {
     for (let i = 0; i < this._ladders.length; i++) {
       const l = this._ladders[i];
       if (ladderGone(l.life)) continue;
-      const before = tipOf(l.life);
-      l.life = stepLadder(l.life, dt, l.life.owner ? at(l.life.owner) : null, { x: l.fx, z: l.fz });
+      const before = tipOf(l.life), foot = { x: l.fx, z: l.fz };
+      l.life = stepLadder(l.life, dt, l.life.owner ? at(l.life.owner) : null, foot);
       if (l.life.fell === null) continue;
+      const len = Math.hypot(l.x - l.fx, l.z - l.fz, l.h);
+      if (l.lie === undefined) { const n = Math.hypot(l.fx - l.x, l.fz - l.z) || 1; l.lie = ladderFall(foot, { x: (l.fx - l.x) / n, z: (l.fz - l.z) / n }, len, bodies, solid); }
+      const lie = l.lie, seg = lie && { a: lie.foot, b: { x: lie.foot.x + lie.dir.x * len, z: lie.foot.z + lie.dir.z * len } };
+      if (!seg || bodies.some(b => segGap(seg, b) < BODY_R + LADDER_R)) l.life = { ...l.life, fell: 1e6 };
       if (tipOf(l.life) !== before || ladderGone(l.life)) this._setLadder(i, tipOf(l.life), ladderGone(l.life));
     }
+  }
+  /** QA and the leak test: where the ladders are (standing, tipping or lying): foot, the ground point under the other end, and the tip (0 to 1). */
+  ladderSegs(): Array<Seg & { tip: number }> {
+    return this._ladders.filter(l => !ladderGone(l.life)).map(l => {
+      const t = tipOf(l.life), len = Math.hypot(l.x - l.fx, l.z - l.fz, l.h);
+      return t < 1 || !l.lie ? { a: { x: l.fx, z: l.fz }, b: { x: l.x, z: l.z }, tip: t } : { a: l.lie.foot, b: { x: l.lie.foot.x + l.lie.dir.x * len, z: l.lie.foot.z + l.lie.dir.z * len }, tip: t };
+    });
   }
 
   /** A white cloth on a stick, held up by one man (the envoy of a parley): one instanced mesh, two at most. */
@@ -325,10 +341,10 @@ export class SceneProps {
     }
   }
 
-  update(dt: number, at: (id: string) => UnitAt | null): void {
+  update(dt: number, at: (id: string) => UnitAt | null, lying: readonly UnitAt[] = [], solid: Solid = () => false): void {
     const h = this._h;
     this._after.update(dt, at);
-    this._stepLadders(dt, at);
+    this._stepLadders(dt, at, this._ladders.length ? lying.map(u => bodySeg(u.x, u.z, u.rot)) : [], solid);
     const d = this._door;
     if (d) {
       d.open += Math.sign(d.target - d.open) * Math.min(Math.abs(d.target - d.open), d.speed * dt);

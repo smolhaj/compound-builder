@@ -15,6 +15,7 @@ import { type Encounter, type Outcome, type Stance } from '../encounters';
 import { AIRLOCK_DOOR, AIRLOCK_CYCLE_S } from './siege';
 import { FT_PER_UNIT, domesOf } from './standing';
 import { sideOfDome } from './crossing';
+import { turnWords } from '../compass';
 import { LINK, collapseLink, takeDown, tunnelReach, linksOf, linkOpen, type DomeLink } from './links';
 import { ambushParty, ambushShape, chosenParty, insideEncounter, newDigs, type Dig } from '../tunnelers';
 import { dayIndex, type GameState } from '../state';
@@ -44,7 +45,7 @@ export const diggable = (s: GameState, adapt: number): DomeLink[] => linksOf(s).
 export function spotWords(s: GameState, l: DomeLink, at: [number, number]): string {
   const ends = l.ends.map(e => ({ e, d: Math.hypot(at[0] - e.x, at[1] - e.z) })).sort((x, y) => x.d - y.d), near = ends[0];
   const ft = Math.round(near.d * FT_PER_UNIT / 10) * 10, dome = near.e.type === 'dome' ? domesOf(s).find(x => x.id === near.e.id) : null;
-  return dome ? `${ft.toLocaleString('en-US')} ft out along the tunnel from the ${sideOfDome(dome, near.e.x, near.e.z)} airlock sleeve` : `${ft.toLocaleString('en-US')} ft along the tunnel from its near end`;
+  return dome ? `${ft.toLocaleString('en-US')} ft out along the tunnel from the ${turnWords(sideOfDome(dome, near.e.x, near.e.z), s.site)} airlock sleeve` : `${ft.toLocaleString('en-US')} ft along the tunnel from its near end`;
 }
 
 // ── what the defenders have: a plain, monotone readout ──

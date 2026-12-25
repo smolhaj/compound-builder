@@ -87,7 +87,7 @@ export const PERIMETER: Record<PerimeterKind, PerimeterDef> = {
   water_pipe: { id: 'water_pipe', name: 'Water line (buried)', blurb: 'PEX pipe in a trench below the frost line (4 ft) so it never freezes. Joins wells, cisterns and towers to the houses.', hours: 5, materials: { pipe: 0.2 }, height: 0, blocks: { people: 0, animals: 0, vehicles: 0 }, sight: 0, growYears: 0 },
   power_cable: { id: 'power_cable', name: 'Power cable (buried)', blurb: 'Direct-burial cable in conduit, 24 in down. Joins the solar, batteries and generator to the buildings.', hours: 3, materials: { cable: 0.2 }, height: 0, blocks: { people: 0, animals: 0, vehicles: 0 }, sight: 0, growYears: 0 },
   escape_tunnel: { id: 'escape_tunnel', name: 'Escape tunnel', blurb: 'A long poured-concrete vault you walk upright in (200 ft to half a mile and more, on under the neighbors\' land if need be) from a bunker room to a hidden hatch far out in the woods, away from any fighting. A way out for the family, never a way in: a blast door barred from the bunker side, and an exit lid with no handle outside, its hinges and drop-bolts on the underside, buried under soil, leaves and fallen branches.', hours: 36, materials: { culvert: 1, excavator: 0.3 }, height: 0, blocks: { people: 0, animals: 0, vehicles: 0 }, sight: 0, growYears: 0, egressOnly: true },
-  creek_bars: { id: 'creek_bars', name: 'Creek bars (steel)', blurb: 'Vertical steel bars set in the bed and banks right across the creek, 6 in apart: water, ice-free flow, fish and driftwood pass; a person can\'t swim, wade or climb through. Without one at each place the creek crosses your line, the creek is the way in round any wall or gate.', hours: 14, materials: { rebar: 0.7, hardware: 0.1 }, height: 0.3, blocks: { people: 0.92, animals: 0.6, vehicles: 1 }, sight: 0, growYears: 0 },
+  creek_bars: { id: 'creek_bars', name: 'Creek bars (steel)', blurb: 'Vertical steel bars set in the bed and banks right across the creek, 6 in apart: water, ice-free flow, fish and driftwood pass; a person can\'t swim, wade or climb through. Without one at each place the creek crosses your line, the creek is the way in around any wall or gate.', hours: 14, materials: { rebar: 0.7, hardware: 0.1 }, height: 0.3, blocks: { people: 0.92, animals: 0.6, vehicles: 1 }, sight: 0, growYears: 0 },
   chain_link: { id: 'chain_link', name: 'Chain-link fence', blurb: '6 ft galvanized chain-link on steel posts. A real fence: climbable and cuttable, but it turns most people round. First step up from woven wire.', hours: 5, materials: { wire: 0.25, hardware: 0.2 }, height: 0.3, blocks: { people: 0.55, animals: 0.97, vehicles: 0.35 }, sight: 0.05, growYears: 0 },
   wrought_iron: { id: 'wrought_iron', name: 'Wrought-iron fence', blurb: 'Forged pickets with spear points set in a low stone footing, 6.5 ft tall. Hard to climb, impossible to cut with hand tools, and it lets you see out.', hours: 14, materials: { rebar: 0.8, hardware: 0.3, concrete: 0.4 }, height: 0.34, blocks: { people: 0.68, animals: 0.98, vehicles: 0.5 }, sight: 0.1, growYears: 0, deepFooting: true },
   iron_barbed: { id: 'iron_barbed', name: 'Wrought iron with barbed wire', blurb: 'The iron fence with three strands of barbed wire on outward-leaning arms. Going over it costs skin.', hours: 17, materials: { rebar: 0.8, hardware: 0.3, concrete: 0.4, wire: 0.12 }, height: 0.38, blocks: { people: 0.78, animals: 0.98, vehicles: 0.55 }, sight: 0.1, growYears: 0, deepFooting: true },
@@ -252,7 +252,7 @@ export function peopleBlock(s: GameState, r: Pick<PerimeterRun, 'kind'>): number
 
 /**
  * How much punishment a wall takes before a crew is through (hit points, a rough relative scale: a split-rail fence is 10, poured concrete 250).
- * `blocks.people` says whether a stretch turns a person round at all; this says how long it holds against a crew that means it (ladders, bolt
+ * `blocks.people` says whether a stretch turns a person around at all; this says how long it holds against a crew that means it (ladders, bolt
  * cutters, a pry bar, a vehicle). Balance pass "wall quality matters": a log palisade used to score within noise of a concrete wall because both
  * "stop" 85-97 % of people and the ring saturated; now the posture's barrier, the climb rate in the battle sim and the give-up time all read this.
  */
@@ -536,4 +536,9 @@ export const WEAKEST_WALL: PerimeterKind = 'split_rail';
 export function withKnownWalls<T extends { perimeter: PerimeterRun[] }>(s: T): T {
   if (!Array.isArray(s.perimeter) || s.perimeter.every(r => r && r.kind in PERIMETER && Array.isArray(r.pts) && Array.isArray(r.gates))) return s;
   return { ...s, perimeter: s.perimeter.filter(r => !!r).map(r => ({ ...r, kind: r.kind in PERIMETER ? r.kind : WEAKEST_WALL, pts: Array.isArray(r.pts) ? r.pts : [], gates: Array.isArray(r.gates) ? r.gates : [] })) };
+}
+
+/** True when a fence or wall that stops people stands on the place (a ditch-only or empty place has none): raid captions only say "the fence" when it is true. */
+export function hasFence(s: { perimeter: PerimeterRun[] }): boolean {
+  return s.perimeter.some(r => { const d = PERIMETER[r.kind]; return !!d && d.height > 0 && d.blocks.people > 0 && !d.egressOnly && r.done > 0; });
 }

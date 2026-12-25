@@ -79,6 +79,6 @@ describe('the new regions', () => {
     expect(regionWorld('new_england').fence).toBe('stone');
     // a dry desert listing has a wash, not a creek on the neighbor's
     const dry = listings(5, 'desert').find(l => !l.creek && !l.spring)!;
-    expect(siteFacts(dry)[0].value).toMatch(/wash/);
+    expect(siteFacts(dry).find(f => f.label === 'Water')!.value).toMatch(/wash/);
   });
 });

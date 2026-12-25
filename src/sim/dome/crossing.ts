@@ -9,6 +9,7 @@
  *             has learned a defended place digs deeper (`DIG_DEEPER`), so a shallow skirt is only partial cover and a deep one stays total.
  *  turned     a crew that hits the skirt works along it toward the nearest airlock or gate (`turnedTo`), because that is the only way left.
  */
+import { turnWords } from '../compass';
 import { DIG_DEPTH_FT, SKIRT_MARGIN_FT } from './siting';
 import { TIER, type DomeTier } from './tiers';
 import { FT_PER_UNIT, domesOf, type Airlock, type Dome } from './standing';
@@ -127,7 +128,7 @@ type Land = Pick<GameState, 'structures'> & Partial<Pick<GameState, 'raidDamage'
 /** Why this corridor cannot be laid across the domes on the place (null: it can). Staked domes count too: the footing is poured first. */
 export function domeRouteProblem(s: Land, kind: string, pts: readonly Pt[]): string | null {
   if (!CROSSING_KINDS.includes(kind)) return null;
-  for (const d of domesOf(s, true)) { const why = crossingProblem(d, kind, pts); if (why) return why; }
+  for (const d of domesOf(s, true)) { const why = crossingProblem(d, kind, pts); if (why) return turnWords(why, 'site' in s ? (s as { site?: Parameters<typeof turnWords>[1] }).site : null); }
   return null;
 }
 

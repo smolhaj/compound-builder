@@ -20,7 +20,7 @@
  *                            and fuel, and the thaw spoils fresh and frozen
  *                            stores (no scaling: a flat tax on everyone).
  *
- * WHY (the text the player reads): "word gets round about a place that holds;
+ * WHY (the text the player reads): "word gets around about a place that holds;
  * the crews that are left are the ones that learn." The log and the gate card
  * say so, so it reads as an adaptive world and not as arbitrary numbers.
  */
@@ -158,8 +158,8 @@ export const followDays = (roll: number): number => ADAPT.PROBE_FOLLOW_MIN + Mat
 /** The line the dossier carries so the player knows why (null while nothing has adapted). */
 export function whyBigger(a: number): string | null {
   if (a <= 0) return null;
-  if (a < 0.34) return 'Word has gone round that this place is held. They came in a few more than they used to.';
-  if (a < 0.67) return 'Word has gone round that this place is held, and the crews that are left have learned from the ones who failed: more of them, better armed.';
+  if (a < 0.34) return 'Word has gone around that this place is held. They came in a few more than they used to.';
+  if (a < 0.67) return 'Word has gone around that this place is held, and the crews that are left have learned from the ones who failed: more of them, better armed.';
   return 'Everybody in the county knows this place is held. The crews that still turn up come ready: many hands, plate, and what it takes to get through.';
 }
 

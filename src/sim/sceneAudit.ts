@@ -6,6 +6,8 @@
  * the creek with no crossing, props and livestock inside buildings. Pure and Node-only (no rendering). Used by sceneAudit.test.ts (CI) and by
  * scripts/sceneDump.test.ts-style ad hoc runs (SCENE_DUMP=1).
  */
+import { creekOff, creekY, creekXZ, creekNear } from './creekLine';
+import { southOf } from './compass';
 import { REGION_LAT } from './shade';
 import { newGame, type GameState } from './state';
 import { listings, ANY_WISH, type Site } from './site';
@@ -18,7 +20,7 @@ import { roadPlanFor, attachCountyBed } from './roadState';
 import { roadBedOf } from './roadPlan';
 import { bedMoves, type RoadBed } from './roadBed';
 import { accessFromPlan, distToLine, DRIVE_W, type Access } from '../game/region/access';
-import { countyRoad, ROAD_W, type CountyRoad } from '../game/region/countyRoad';
+import { countyRoad, onCountyRoad, ROAD_W, type CountyRoad } from '../game/region/countyRoad';
 import { ownsAt } from './land';
 import { CELL, KIT, footprint, rotQ, snapCenter, type Placed, type SiteQuery } from '../game/buildkit/kit';
 import { siteProblem, isUnderground } from '../game/buildkit/underground';
@@ -85,21 +87,21 @@ export function pointMemo(q: SiteQuery): SiteQuery {
 export function makeScene(site: Site, seed: number, label: string): Scene {
   const g = newGame(seed, undefined, undefined, { site });
   const ps = pinSeed(site, seed);
-  const parcel = new ParcelTerrain(ps, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home });
+  const parcel = new ParcelTerrain(ps, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home, layout: site.layout });
   attachCountyBed(parcel);
   const plan = roadPlanFor(site, seed, parcel);
   const access = accessFromPlan(plan), camp = pickCamp(parcel, site.home);
   const bed = roadBedOf(plan);
   parcel.setRoadBed(bed);
-  const county = countyRoad(site.region, ps);
+  const county = countyRoad(site.region, ps, site.layout);
   const onCamp = (x: number, z: number, pad = 0) => Math.hypot(x - camp.x, z - camp.z) < 1.1 + pad;
   const onAccess = (x: number, z: number, pad = 0): boolean => {
-    if (Math.abs(x - county.x(z)) < ROAD_W / 2 + pad) return true;
+    if (onCountyRoad(county, x, z, pad)) return true;
     const b = access.box, m = DRIVE_W / 2 + pad;
     if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && distToLine(access.driveQ, x, z) < m) return true;
     return Math.hypot(x - access.yard.x, z - access.yard.z) < 0.8 + pad;
   };
-  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region] };
+  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region], south: southOf(g.site) };
   const sc: Scene = { label, g, site, parcel, access, county, camp, query, bed, pads: new Map() };
   // (the standing solid runs of this scene's game, as the placement tool's `fenced` sees them)
   query.fenced = (x, z) => fencedAt(g, x, z);
@@ -108,7 +110,7 @@ export function makeScene(site: Site, seed: number, label: string): Scene {
 }
 
 const onAccessOf = (sc: Scene) => (x: number, z: number, pad = 0): boolean => {
-  if (Math.abs(x - sc.county.x(z)) < ROAD_W / 2 + pad) return true;
+  if (onCountyRoad(sc.county, x, z, pad)) return true;
   const b = sc.access.box, m = DRIVE_W / 2 + pad;
   if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && distToLine(sc.access.driveQ, x, z) < m) return true;
   return Math.hypot(x - sc.access.yard.x, z - sc.access.yard.z) < 0.8 + pad;
@@ -130,7 +132,7 @@ export function gradeAll(sc: Scene): void {
       natural: (x, z) => parcel.natural(x, z).h, seen: parcel.height, padHeight: (a, b, c, d) => parcel.padHeight(a, b, c, d),
       isLot: !!parcel.lot,
       touchesAccess: (r, m) => { for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) if (onAccess(r.x0 + (r.x1 - r.x0) * i / 8, r.z0 + (r.z1 - r.z0) * j / 8, m)) return true; return false; },
-      waterLevel: x => parcel.lakeY ?? parcel.creek.waterY(x),
+      waterLevel: (x, z) => parcel.waterLevel(x, z),
       near: built.filter(b => !b.under).map(b => b.rect),
       garage: built.find(b => b.p.kind === 'gate_garage')?.p ?? null,
     });
@@ -152,7 +154,7 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
     for (const st of lost) { const p = spots[st.id]; if (p) { st.x = p.x; st.z = p.z; st.rot = p.rot; st.unplaced = false; } }
     g.structures = g.structures.filter(x => !x.unplaced);
   }
-  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
+  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
   const plan = planStarter(g, { query: sc.query, geo });
   let n = 0;
   if (plan.problem) return 0;
@@ -171,20 +173,20 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
 export const defenseNotes: string[] = [];
 
 /** Open water at a point: the lake, or the creek's channel (not a dry low pocket). */
-const wetOpen = (sc: Scene, x: number, z: number): boolean => sc.parcel.isCreek(x, z) && (!!sc.parcel.lakeY || Math.abs(z - sc.parcel.creek.zAt(x)) < sc.parcel.creek.halfWidth + 0.6);
+const wetOpen = (sc: Scene, x: number, z: number): boolean => sc.parcel.openWater(x, z);
 
 /** How far the drive's and the county road's bench move the ground at a point (natural minus bed; positive: cut). */
 const bedDeltaAt = (sc: Scene, x: number, z: number): number => { const n = sc.parcel.natural(x, z).h, b = sc.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; };
 
 /**
- * Defenses of a grown place on this ground (Place 106): the fortress (stone wall, towers, gate garage, motor court, a second ring with a sally port) and a moat round the core, then the road gates the
+ * Defenses of a grown place on this ground (Place 106): the fortress (stone wall, towers, gate garage, motor court, a second ring with a sally port) and a moat around the core, then the road gates the
  * game cuts where the drive meets them (a gate in the wall, a bridge or causeway over the moat). Each piece goes through the same planner and route rule the player's tool uses; what the rule
  * refuses is not laid. Returns the number of runs and structures laid.
  */
 export function layDefenses(sc: Scene, opts: { moat?: boolean } = {}): number {
   const { g } = sc;
   g.money += 2_000_000;
-  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h, water: (x: number, z: number) => wetOpen(sc, x, z), bedDelta: (x: number, z: number) => bedDeltaAt(sc, x, z), site: sc.query };
+  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h, water: (x: number, z: number) => wetOpen(sc, x, z), bedDelta: (x: number, z: number) => bedDeltaAt(sc, x, z), site: sc.query };
   let n = 0;
   try {
     const plan = planFortress(g, geo, { scope: 'core', towers: 4, towerKind: 'watchtower_wood', passage: false, rings: 2, ringWall: 'stone_wall', ringSally: true, motorCourt: true, wall: 'stone_wall' });
@@ -197,7 +199,7 @@ export function layDefenses(sc: Scene, opts: { moat?: boolean } = {}): number {
     if (rects.length) {
       // the moat rings every building 5 u out; where that would run along or across the county road (the road is not the player's to dig) it hugs closer, or is not dug
       const cx0 = Math.min(...rects.map(r => r.x0)), cx1 = Math.max(...rects.map(r => r.x1)), cz0 = Math.min(...rects.map(r => r.z0)), cz1 = Math.max(...rects.map(r => r.z1));
-      const onCounty = (x: number, z: number): boolean => Math.abs(x - sc.county.x(z)) < ROAD_W / 2 + 0.7;
+      const onCounty = (x: number, z: number): boolean => onCountyRoad(sc.county, x, z, 0.7);
       for (const m of [5, 3.5, 2.5, 1.5]) {
         const x0 = cx0 - m, x1 = cx1 + m, z0 = cz0 - m, z1 = cz1 + m;
         const pts: Pt[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
@@ -217,7 +219,7 @@ export function layDefenses(sc: Scene, opts: { moat?: boolean } = {}): number {
   return n;
 }
 
-/** Pieces a growing homestead adds round the house, tried in this order at the nearest legal spot (hamlet scale). */
+/** Pieces a growing homestead adds around the house, tried in this order at the nearest legal spot (hamlet scale). */
 export const HAMLET_KINDS: readonly string[] = ['barn', 'workshop', 'guest_house', 'chicken_coop', 'greenhouse', 'orchard', 'cistern', 'water_tower', 'solar_array', 'generator_shed', 'sheep_barn', 'cottage', 'metal_garage', 'forge', 'root_cellar', 'field', 'garden', 'timber_cabin', 'moms_house', 'apiary', 'wood_oven', 'barnyard', 'greenhouse_heated', 'battery_shed'];
 
 /** Add hamlet-scale pieces: each at the nearest spot the placement rules (and the graded-pad clash rule) allow, as a hand placement would find. */
@@ -437,7 +439,7 @@ function crossCreek(sc: Scene, r: PerimeterRun, add: (w: string, d: string) => v
   const bars = sc.g.perimeter.filter(q => q.kind === 'creek_bars').map(q => q.pts);
   const { parcel } = sc;
   // open water: the lake, or the channel itself (a low pocket of a hillside lot below the creek's level is a dip in the ground, not water)
-  const water = (x: number, z: number) => parcel.isCreek(x, z) && (!!parcel.lakeY || Math.abs(z - parcel.creek.zAt(x)) < parcel.creek.halfWidth + 0.6);
+  const water = (x: number, z: number) => parcel.openWater(x, z);
   for (const [a, b] of solidSegments(r)) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.15));
     for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (water(x, z) && !bars.some(pts => distToLine(pts, x, z) < 0.6)) { wet++; at ??= [x, z]; } }
@@ -493,12 +495,12 @@ export const STEEP_LOTS: ReadonlyArray<{ region: RegionId; kind: Parameters<type
 
 /** The ground the felt layer places on, built from a scene with no THREE (the same questions HomesteadWorld.feltHost answers). */
 export function feltHostOf(sc: Scene): PlaceHost {
-  const onAccess = onAccessOf(sc), farms = planNeighbors(sc.parcel, 3, sc.county.x);
+  const onAccess = onAccessOf(sc), farms = planNeighbors(sc.parcel, 3, sc.county.x, sc.county.side);
   const surface = () => sc.g.structures.filter(st => !st.unplaced && KIT[st.kind]);
   return {
     size: PARCEL_SIZE, camp: sc.camp, groundAt: sc.parcel.height,
     roadX: z => sc.county.x(z), roadHalf: ROAD_W / 2, gateZ: sc.access.drive[0]?.[1] ?? PARCEL_SIZE / 2,
-    creekZ: x => sc.parcel.creek.zAt(x), creekWaterY: x => sc.parcel.creek.waterY(x),
+    creekPt: (u, lat = 0) => creekXZ(sc.parcel.creek, u, sc.parcel.creek.zAt(u) + lat), creekNear: (x, z) => creekNear(sc.parcel.creek, x, z), creekWaterY: (x, z) => creekY(sc.parcel.creek, x, z),
     farms,
     boxOf: id => { const st = sc.g.structures.find(s => s.id === id); if (!st || !KIT[st.kind]) return undefined; const r = rectOf(st, false); return { cx: (r.x0 + r.x1) / 2, cz: (r.z0 + r.z1) / 2, w: r.x1 - r.x0, d: r.z1 - r.z0, y0: sc.parcel.height((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2), h: 0.6 }; },
     blocked: (x, z) => onAccess(x, z, 0.5) || Math.hypot(x - sc.camp.x, z - sc.camp.z) < 2.3 || surface().some(st => { const r = rectOf(st); return x > r.x0 - 0.4 && x < r.x1 + 0.4 && z > r.z0 - 0.4 && z < r.z1 + 0.4; }) || farms.some(f => Math.abs(x - f.x) < 10.5 && Math.abs(z - f.z) < 10.5),

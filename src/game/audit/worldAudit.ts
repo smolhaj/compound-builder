@@ -138,8 +138,8 @@ export function strayThings(world: HomesteadWorld, size: number): Spawn[] {
   const w = world as unknown as { onBuilding(x: number, z: number, pad?: number, porch?: boolean, domes?: boolean): boolean; wildlife: { animals(): Array<{ id: string; sp: string; x: number; z: number }> }; livestock: { animals(): Array<{ id: string; kind: string; x: number; z: number; inside: boolean }> }; family: { positions(): Array<{ id: string; x: number; z: number }>; shown: Set<string> } };
   const out: Spawn[] = [];
   // open water: the lake, or the channel itself (a low pocket of a hillside lot below the creek's level is a dip in the ground, not water: the same rule as sim/sceneAudit)
-  const wet = (x: number, z: number) => x >= loX && z >= loZ && x <= hiX && z <= hiZ && world.parcel.isCreek(x, z) && (!!world.parcel.lakeY || Math.abs(z - world.parcel.creek.zAt(x)) < world.parcel.creek.halfWidth + 0.6);
-  const depth = (x: number, z: number) => (wet(x, z) ? Math.max(0, (world.parcel.lakeY ?? world.parcel.creek.waterY(x)) - world.groundAt(x, z)) : 0);
+  const wet = (x: number, z: number) => x >= loX && z >= loZ && x <= hiX && z <= hiZ && world.parcel.openWater(x, z);
+  const depth = (x: number, z: number) => (wet(x, z) ? Math.max(0, world.parcel.waterLevel(x, z) - world.groundAt(x, z)) : 0);
   const deep = (x: number, z: number) => depth(x, z) > DEEP;
   const fish = (sp: string) => /trout|bass|catfish|salmon|panfish|waterfowl|duck|goose/.test(sp);
   for (const a of w.wildlife.animals()) {

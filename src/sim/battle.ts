@@ -409,7 +409,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const ax = Math.cos(ang), az = Math.sin(ang);       // unit vector from the house toward the raiders
   const lx = -az, lz = ax;                            // lateral
   const at = (d: number, lat: number) => ({ x: C.x + ax * d + lx * lat, z: C.z + az * d + lz * lat });
-  // the crew walks the lane's own path (round the cliffs, water and walls the terrain pass found), at the pace of the going (sim/laneWalk.ts)
+  // the crew walks the lane's own path (around the cliffs, water and walls the terrain pass found), at the pace of the going (sim/laneWalk.ts)
   const route = lane && lane.lane.path.length > 1 && !lane.via && !intel ? lane.lane.path : null;
   const pace = lane ? lanePace(lane.lane.hardness, lane.lane.cliff, lane.lane.fords) : 1;
   const onRoute = (rd: number, lat: number) => { const q = routeAt(route!, rd); return { x: q.x - q.dz * lat, z: q.z + q.dx * lat }; };
@@ -781,7 +781,12 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     f.bleed = kit && (limb || medic) ? 0 : medic ? f.bleed * 0.2 : f.bleed * (kit ? 0.3 : 0.5);
     ev.push({ t: r2(t), kind: 'aid', unit: f.id, by: by.id, what: limb && kit ? 'tourniquet' : kit ? 'chest seal' : 'pressure' });
   };
-  const explode = (x: number, z: number, t: number, radius: number, wreck?: PostSpot) => {
+  /**
+   * A blast at (x, z); `wreck` is the post it lands on. Only a rocket (`heavy`) can open the wall behind a wall post: a hand grenade ruins the position and hurts
+   * who is in it, and a wall is opened by a truck, a satchel (sim/breachMeans.ts) or a rocket. (It used to open any wall, so the first man posted ON the wall drew the
+   * grenade that knocked it down, and adding guards lost raids: docs/review/guards-monotone.md.)
+   */
+  const explode = (x: number, z: number, t: number, radius: number, wreck?: PostSpot, heavy = false) => {
     const hits: string[] = [];
     for (const u of F) {
       if (u.dead || u.escaped || (u.side === 'home' && u.shelter && hardShelter)) continue;
@@ -792,7 +797,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       hurt(u, (60 + r() * 50) * (1 - d / radius * 0.6) * (u.side === 'home' && u.shelter ? 0.35 : 1) * (u.post === wreck ? 1 : Math.max(0.4, u.cover)) * (u.armor.plate || u.armor.soft ? 0.7 : 1) * (u.armor.helmet ? 0.85 : 1), t);   // armor takes some of the fragments
     }
     let wrecks: 'post' | 'wall' | undefined;
-    if (wreck && wreck.kind !== 'open') { wreck.wrecked = true; smokeFrom = Math.min(smokeFrom, t); wrecks = wreck.kind === 'wall' ? 'wall' : 'post'; if (wreck.kind === 'wall' && !(wallKind in PERIMETER && PERIMETER[wallKind as PerimeterKind].impervious) && (!isShellKind(wallKind) || r() < SHELL_ODDS[tierOfShell(wallKind)!].blast)) wallDown = true; }   // (an arcology's panels are not a wall a rocket brings down)
+    if (wreck && wreck.kind !== 'open') { wreck.wrecked = true; smokeFrom = Math.min(smokeFrom, t); const opens = heavy && wreck.kind === 'wall'; wrecks = opens ? 'wall' : 'post'; if (opens && !(wallKind in PERIMETER && PERIMETER[wallKind as PerimeterKind].impervious) && (!isShellKind(wallKind) || r() < SHELL_ODDS[tierOfShell(wallKind)!].blast)) wallDown = true; }   // (an arcology's panels are not a wall a rocket brings down)
     ev.push({ t: r2(t), kind: 'explosion', x: r2(x), z: r2(z), radius, hits, ...(wrecks ? { wrecks } : {}) });
   };
   // how organized they are: later in the collapse, armored, more of them carry rifles
@@ -1432,7 +1437,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         if (pt) {
           f.rockets--; say(t - 0.3, v(lead(), ['RPG! RPG! Get down!', 'Oh shit. They\'ve got a rocket.'], ['RPG. Get off the tower.']), lead()); ev.push({ t, kind: 'rocket', from: f.id, x: r2(pt.x), z: r2(pt.z), ...(pt.y ? { y: pt.y } : {}) });
           const onTarget = r() < 0.6;
-          explode(pt.x + (onTarget ? 0 : (r() - 0.5) * 3), pt.z + (onTarget ? 0 : (r() - 0.5) * 3), t + 1, 1.2, onTarget ? pt : undefined);
+          explode(pt.x + (onTarget ? 0 : (r() - 0.5) * 3), pt.z + (onTarget ? 0 : (r() - 0.5) * 3), t + 1, 1.2, onTarget ? pt : undefined, true);
           continue;
         }
       }
@@ -1737,7 +1742,7 @@ export function applyBattle(s: GameState, b: Battle): string[] {
       const paid: string[] = [];
       for (const k of ['canned', 'staples', 'frozen', 'fuel'] as const) { const t = Math.floor((s.stock[k] ?? 0) * TRIBUTE_SHARE); if (t > 0) { s.stock[k] -= t; paid.push(`${t} ${k}`); } }
       out.push(paid.length ? `Tribute paid: ${paid.join(', ')}.` : 'Tribute paid: there was little to give.');
-    } else if (pb.raid?.ending?.kind === 'passage') out.push('They went through without a shot. Word will go round that you let a crew pass.');
+    } else if (pb.raid?.ending?.kind === 'passage') out.push('They went through without a shot. Word will go around that you let a crew pass.');
     // the family gave up the wall or the yard and the crew held it for the night (sim/raidOrders.ts): what stood beyond that line was theirs
     if (pb.raid && pb.raid.reached !== 'wall' && pb.raid.stage !== 'wall' && !pb.rings?.fell) {
       const home = s.structures.find(st => isFinished(st) && isHome(st.kind)) ?? { x: 0, z: 0 };

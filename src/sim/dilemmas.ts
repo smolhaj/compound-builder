@@ -522,7 +522,7 @@ function resolveLater(s: GameState, l: Later): void {
     case 'spring': { s.stock.canned += 4; log(s, `${l.text}, who wintered in the barn, came back up the drive with a deer ham and four cases of canned food. He would not stay.`); break; }
     case 'scouts': { comeBack(s, 6, 40); log(s, 'A neighbor says he saw the man from the barn on the county road with five others and a truck.'); break; }
     case 'found_dead': { chronicle(s, 'death', 'A family of four was found dead of cold in a culvert on the county road.'); log(s, 'A neighbor found them in a culvert two miles down. All four.'); break; }
-    case 'word': { for (const n of homes(s)) if (n.disposition > 10) n.disposition -= 6; log(s, 'Word got round the county that the family had dealt with the crew. People are quieter at the line.'); break; }
+    case 'word': { for (const n of homes(s)) if (n.disposition > 10) n.disposition -= 6; log(s, 'Word got around the county that the family had dealt with the crew. People are quieter at the line.'); break; }
     case 'raider_warn': { s.gate.forewarned = true; s.gate.respect = Math.min(1, (s.gate.respect ?? 0) + 0.1); log(s, 'A man you did not recognize left a note under a rock at the gate: which road the next crew will take. No name on it. The handwriting was careful.'); break; }
     case 'raider_grudge': { comeBack(s, 4, 30); log(s, 'The man from the ditch was seen on the road with three others, looking at the wall.'); break; }
     case 'truck_crew': { comeBack(s, 5, 25); log(s, 'Two trucks idled at the end of the drive overnight.'); break; }

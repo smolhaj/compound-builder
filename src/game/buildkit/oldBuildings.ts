@@ -13,7 +13,7 @@ import { Furniture, M, sickSlot } from './interior';
 import { Clutter } from './clutter';
 import { dressEvenings } from './goodsDress';
 import { dressCozy } from './cozyDress';
-import { box, buildGabled, Parts, type BuildOpts, type FurnishCtx } from './shell';
+import { addSlab, box, buildGabled, Parts, stairHole, type BuildOpts, type FurnishCtx } from './shell';
 import { detailGeometryOn } from './buildingDetail';
 
 /** 9 × 12 m two-storey farmhouse (1920s–70s): front porch, kitchen and parlor down, bedrooms up. */
@@ -34,7 +34,7 @@ function farmhouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Grou
     const { I, L, left, right, back, front, y0, parts } = c;
     const yU = y0 + up;
     // the upstairs floor (hidden in cutaway, like a loft)
-    parts.add('deck', box(right - left, 0.03, front - back, 0, yU - 0.03, (back + front) / 2), 'loft');
+    parts.partTop = yU - 0.03;   // ground-floor partitions stop under the slab
     // parlor (front): a sofa, a chair, a rug, a bookcase
     I({ x: -0.25, z: 0.55 }, a => Furniture.rug(a, 2.4, 1.8), false);
     I({ x: -0.25, z: 0.3 }, a => Furniture.sofa(a, 'quilt_red'));
@@ -54,7 +54,9 @@ function farmhouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Grou
     I({ x: 0.0, z: -0.55 }, a => Furniture.diningTable(a));
     dressEvenings(c, { x: 0.0, z: -0.55 });
     // the stair up along the right wall
+    const nSt = parts.furniture.length;
     I({ x: right - 0.1, z: 0.05 }, a => Furniture.stairs(a, up / M, 3.6, 0.85));
+    addSlab(parts, { x0: left, x1: right, z0: back, z1: front }, yU, 0.03, stairHole(parts.furniture[nSt]));
     // the bathroom, a 1950s addition off the kitchen (back right): a tub along the right wall, a toilet and a washstand
     c.partition(0.46, back, 0.46, -0.5, [], 'whitewash');
     c.partition(0.46, -0.5, right, -0.5, [{ at: 0.0, w: 0.13, sill: 0, h: 0.36 }], 'whitewash');
@@ -126,7 +128,7 @@ function trailer(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group 
     c.C({ x: left - 0.15, z: 0.6, y: 0.004 }, a => Clutter.choppingBlock(a), 0.5);
     void y0;
   }, new Parts(seed, opts), p => {
-    // vinyl skirting round the piers, and wooden steps up to each side door
+    // vinyl skirting around the piers, and wooden steps up to each side door
     p.layer = 'foundation';
     const hw = W / 2, hd = D / 2;
     for (const sx of [-1, 1]) p.add('vinyl', box(0.008, 0.12, D, sx * (hw - 0.01), -0.01, 0));

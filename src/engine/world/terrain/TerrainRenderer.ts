@@ -39,6 +39,8 @@ export interface TerrainBuildOptions {
   waterY?: number | null;
   /** Survey-grid origin for PLSS fields. */
   fieldOrigin?: [number, number];
+  /** Survey quarters (numbers from the origin) that never / always lie under a center pivot, where the region has them. */
+  quarters?: { home: [number, number]; pivot: [number, number] };
   /** Grass color override (hex). */
   grass?: number;
 }
@@ -99,6 +101,8 @@ uniform float uFieldMode;
 uniform float uPivot;
 uniform float uLongLot;
 uniform vec2 uFieldOrigin;
+uniform vec4 uQuarters;
+uniform vec4 uPondB;
 uniform vec3 uRiver;
 uniform float uRockSlope;
 uniform sampler2D uFarmTex;
@@ -196,6 +200,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uPivot: { value: look.pivots ? 1 : 0 },
     uLongLot: { value: look.longLots ? 1 : 0 },
     uFieldOrigin: { value: new THREE.Vector2(0, 0) },
+    // a farm pond: center x, z, radius, water level (radius 0: none)
+    uPondB: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uQuarters: { value: new THREE.Vector4(-1e6, -1e6, -1e6, -1e6) },
     uRiver: { value: new THREE.Vector3(0, 0, 0) },
     uRockSlope: { value: look.rockSlope },
     uFarmTex: { value: EMPTY_FARM },
@@ -204,7 +211,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uFarmSt: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) },
     uFarmN: { value: 0 },
     uHoles: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
-    // round pits cut through the ground (a dome's crater, or the moat round its skirt): centre x, z, outer radius, inner radius; up to four
+    // round pits cut through the ground (a dome's crater, or the moat around its skirt): centre x, z, outer radius, inner radius; up to four
     uPits: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     // a straight slab cut away for a section: centre x, z, axis x, z (toward the viewer) / half width, length, on (1)
     uCutA: { value: new THREE.Vector4(0, 0, 0, 1) },
@@ -249,7 +256,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // sun-cured knolls and the pale streaks of old drainage, at the size of a parcel and a pasture
         {
           float ma = rNoise(xz * 0.0042 + 91.0) * 0.6 + rNoise(xz * 0.0091 + 23.0) * 0.4, mb = rNoise(xz * 0.0185 + 13.0), mc = rNoise(vec2(xz.x * 0.05 + xz.y * 0.012, xz.y * 0.0075 - xz.x * 0.004) + 5.0);
-          // (lush swales stay as bright as the meadow round them, only a touch greener, and the edge is a long ramp: a darker, crisper green read as puddles from the air)
+          // (lush swales stay as bright as the meadow around them, only a touch greener, and the edge is a long ramp: a darker, crisper green read as puddles from the air)
           col = mix(col, col * vec3(0.93, 1.05, 0.85), smoothstep(0.46, 0.86, mb * 0.55 + ma * 0.45) * 0.5);
           col = mix(col, mix(col, uDryGrass * (0.88 + 0.22 * nb), 0.7) * vec3(1.06, 1.0, 0.9), smoothstep(0.6, 0.82, ma + 0.18 * (na - 0.5)) * (0.25 + 0.5 * uDry));
           col *= 1.0 - 0.06 * smoothstep(0.66, 0.92, mc);
@@ -333,7 +340,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             border = 1.0 - smoothstep(0.25, 0.8, e);
             eg = e;
             bcol = vec3(0.26, 0.31, 0.15);
-            if (uPivot > 0.5 && rHash(qi + 3.7) < 0.5) {
+            vec2 qh = abs(qi - uQuarters.xy), qp = abs(qi - uQuarters.zw);
+            if (uPivot > 0.5 && max(qh.x, qh.y) > 0.5 && (rHash(qi + 3.7) < 0.5 || max(qp.x, qp.y) < 0.5)) {
               float rr = length(qf - 67.5);
               float inC = 1.0 - smoothstep(63.0, 64.5, rr);
               vec3 pc = rCrop(rHash(qi + 9.1)) * (0.94 + 0.06 * sin(rr * 0.9) * rowsK);
@@ -470,13 +478,16 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               crop *= 1.0 - 0.08 * (1.0 - smoothstep(0.012, 0.04, tr)) * rowsK * step(6.0, pivR);
             }
           }
+          // (a field at the fence is not neon: a green canopy seen from near keeps more of the shade between its leaves)
+          float cgN = 1.0 - smoothstep(260.0, 700.0, camF), cgL = smoothstep(0.14, 0.38, dot(crop, vec3(0.3, 0.55, 0.15))) * cgN;
+          crop *= mix(vec3(1.0), vec3(0.62, 0.6, 0.5), smoothstep(-0.03, 0.06, crop.g - max(crop.r, crop.b)) * cgL) * (1.0 - 0.1 * cgL);
           crop *= 0.82 + 0.24 * nb;
           crop *= 1.0 - 0.08 * rowsK * step(0.001, abs(rowC)) * (0.5 + 0.5 * sin(rowC * 4.0));
           crop = mix(crop, vec3(0.14, 0.2, 0.09) * (0.8 + 0.4 * nb), scrubK * 0.7);
           crop = mix(crop, bcol * (0.75 + 0.5 * nb), border * 0.85);
           col = mix(col, crop, fieldK * uFarm * (1.0 - smoothstep(0.08, 0.2, slope)));
         }
-        // Farmland 83: where the region draws no crop fields (the desert) the ground round each farmstead still carries what a ranchette has: a trodden yard, an irrigated alfalfa strip with its head ditch, and a dry wash of pale gravel across the flat (frames match regionalFarmsteads.fieldDress).
+        // Farmland 83: where the region draws no crop fields (the desert) the ground around each farmstead still carries what a ranchette has: a trodden yard, an irrigated alfalfa strip with its head ditch, and a dry wash of pale gravel across the flat (frames match regionalFarmsteads.fieldDress).
         if (uFarmN > 0.5) {
           for (int fi = 0; fi < 6; fi++) {
             if (float(fi) >= uFarmN) break;
@@ -610,12 +621,15 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float grain = rTriN(vRPos, tw, 1.7) * 0.6 + rTriN(vRPos, tw, 5.3) * 0.4;
           // a sheer face (slope past ~1) loses its horizontal bedding (that reads as terraces) and gets vertical striations: fluted columns and darker cracks
           float sheer = smoothstep(0.3, 0.55, slope);
-          float col1 = rNoise(vec2((vRPos.x + vRPos.z) * 3.4, vRPos.y * 0.05 + 3.0)), col2 = rNoise(vec2((vRPos.x + vRPos.z) * 11.0, vRPos.y * 0.08));
-          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.85)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.85 * (col1 - 0.5) - 0.45 * smoothstep(0.58, 0.78, col2)));
+          // (across the face, whichever way it looks: along x + z the flutes ran at 45 degrees over the plan, and a cliff facing one way read from the air as a slanting smear; they also break up down the face)
+          vec2 fw = vec2(tw.x, tw.z) / max(1e-3, tw.x + tw.z);
+          float flY = vRPos.y * 0.7 + 1.3 * rNoise(vRPos.xz * 0.8);
+          float col1 = rNoise(vec2(vRPos.z * 3.4, flY + 3.0)) * fw.x + rNoise(vec2(vRPos.x * 3.4, flY + 3.0)) * fw.y, col2 = rNoise(vec2(vRPos.z * 11.0, flY * 1.4)) * fw.x + rNoise(vec2(vRPos.x * 11.0, flY * 1.4)) * fw.y;
+          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.5)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.6 * (col1 - 0.5) - 0.32 * smoothstep(0.58, 0.78, col2)));
           rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(0.98, 0.97, 1.0), 0.4 * sheer);   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
           // vertical streaks where water runs
-          float streak = rNoise(vec2((vRPos.x + vRPos.z) * 2.6, alt * 0.18 + rNoise(vRPos.xz * 0.7) * 0.5));
+          float stY = alt * 0.45 + rNoise(vRPos.xz * 0.7) * 0.8, streak = rNoise(vec2(vRPos.z * 2.6, stY)) * fw.x + rNoise(vec2(vRPos.x * 2.6, stY)) * fw.y;
           rockC *= 1.0 - 0.32 * smoothstep(0.55, 0.85, streak) * fineK * smoothstep(0.1, 0.35, slope);
           // lichen: yellow-green crust on the flatter ledges, patchy
           float lich = smoothstep(0.58, 0.74, rNoise(vRPos.xz * 1.1 + vRPos.y * 1.4) * 0.65 + rNoise(vRPos.xz * 4.0 + vRPos.y * 3.0) * 0.35);
@@ -710,6 +724,12 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             col = mix(col, col * vec3(0.86, 0.95, 1.2) + vec3(0.004, 0.007, 0.012), gN * smoothstep(0.55, 0.72, rTri(vRPos, tw, 0.17)) * 0.5);
           }
         }
+        // a farm pond's bank: bare, trodden and damp where the stock comes down, ragged at its top
+        if (uPondB.z > 0.0) {
+          float pbd = length(xz - uPondB.xy);
+          float pbk = 1.0 - smoothstep(uPondB.z - 0.2, uPondB.z + 1.9, pbd + (nb - 0.5) * 3.0 + (rNoise(xz * 0.9) - 0.5) * 1.2);
+          if (pbk > 0.0) { float pbh = alt - uPondB.w + (nb - 0.5) * 0.22; col = mix(col, mix(vec3(0.13, 0.11, 0.075), vec3(0.185, 0.155, 0.1), smoothstep(0.0, 0.16, pbh)) * (0.85 + 0.3 * nc), (1.0 - smoothstep(0.1, 0.32, pbh)) * 0.85 * pbk); }
+        }
         // Damp shore and wet mud just above the water line
         float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);
         col = mix(col, vec3(0.20, 0.19, 0.14), shore * 0.6);
@@ -742,6 +762,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         vec3 seabed = mix(vec3(0.52, 0.47, 0.36), vec3(0.16, 0.2, 0.22), smoothstep(uSeaY - 1.5, uSeaY - 9.0, alt)) * (0.85 + 0.25 * nb);
         col = mix(col, seabed, subSea);
         diffuseColor.rgb = col;`)
+      // (raids119: a lamp or headlight pool on the meadow at night read as a silver, rippled sheet of water with an edge: the grazing Fresnel of full strength on a matte ground, broken up by the bump below. Ground is not a mirror at a low angle: the grazing term is cut to a third)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.3;')
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
         {
           // Micro-relief the coarse far grid cannot carry: gullies, buttresses
@@ -787,7 +809,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v10_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v11_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }
@@ -829,12 +851,18 @@ export class TerrainRenderer {
     if (u) u['uWaterY'].value = y ?? fallback ?? -1e6;
   }
 
+  /** The farm pond's bank (null: no pond). */
+  setPond(p: { x: number; z: number; r: number; y: number } | null): void {
+    const u = this._u;
+    if (u) (u['uPondB'].value as THREE.Vector4).set(p?.x ?? 0, p?.z ?? 0, p?.r ?? 0, p?.y ?? 0);
+  }
+
   setHoles(rects: ReadonlyArray<readonly [number, number, number, number]>): void {
     this._holes = rects.slice(0, 4).map(r => [r[0], r[1], r[2], r[3]]);
     this._applyHoles();
   }
   private _farmSt: Array<[number, number, number]> = [];
-  /** Farmstead frames (x, z, rotation; at most six) for the ground marks round a farmstead where the region draws no crop fields (the desert's irrigated strip, dry wash and trodden yard). */
+  /** Farmstead frames (x, z, rotation; at most six) for the ground marks around a farmstead where the region draws no crop fields (the desert's irrigated strip, dry wash and trodden yard). */
   setFarmsteads(list: ReadonlyArray<readonly [number, number, number]>): void {
     this._farmSt = list.slice(0, 6).map(r => [r[0], r[1], r[2]]);
     this._applyFarmsteads();
@@ -853,7 +881,7 @@ export class TerrainRenderer {
   }
   private _pits: Array<[number, number, number, number]> = [];
   private _cut: [number, number, number, number, number, number, number] | null = null;
-  /** Round pits cut clean through the ground (centre x, z, outer radius, inner radius; at most four): a dome's crater, or the moat round its buried skirt. */
+  /** Round pits cut clean through the ground (centre x, z, outer radius, inner radius; at most four): a dome's crater, or the moat around its buried skirt. */
   setPits(circles: ReadonlyArray<readonly [number, number, number, number]>): void {
     this._pits = circles.slice(0, 4).map(c => [c[0], c[1], c[2], c[3]]);
     this._applyPits();
@@ -933,6 +961,7 @@ export class TerrainRenderer {
     const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null);
     const [fox, foz] = o.fieldOrigin ?? [o.cx, o.cz];
     (u['uFieldOrigin'].value as THREE.Vector2).set(fox, foz);
+    if (o.quarters) (u['uQuarters'].value as THREE.Vector4).set(...o.quarters.home, ...o.quarters.pivot);
     this._u = u;
     this._applyHoles();
     this._applyPits();
@@ -983,7 +1012,7 @@ export class TerrainRenderer {
     const hv = new Float32Array(pos.count);
     for (let v = 0; v < hv.length; v++) hv[v] = ys[v * 3 + 1];
     applySnaps(hv, am.snaps);
-    for (const s of am.snaps) pos.setY(s.v, hv[s.v]);
+    for (let k = 0; k < am.snaps.v.length; k++) { const v = am.snaps.v[k]; pos.setY(v, hv[v]); }
     // the diagonals follow the corner heights: choose them again where the grading changed them, so the drawn triangles are the ones surfaceAt reads
     if (retriangulate(am, hv, i0, i1 < 0 ? NX - 1 : i1, j0, j1 < 0 ? zs.length - 1 : j1, NX)) { const ix = geo.getIndex(); if (ix) ix.needsUpdate = true; }
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;

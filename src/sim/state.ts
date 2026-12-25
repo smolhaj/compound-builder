@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 160;
+export const SAVE_VERSION = 161;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -171,7 +171,7 @@ export interface Structure {
   lost?: boolean;
   /** An upgrade of this finished structure (sim/towers.ts): the old tier keeps working until this one is done, then goes (half its materials back). */
   replaces?: string;
-  /** Towers: how far the ground at the site stands above the land round it (world units, ≥ 0; sim/towers.ts `stampHighGround`). */
+  /** Towers: how far the ground at the site stands above the land around it (world units, ≥ 0; sim/towers.ts `stampHighGround`). */
   high?: number;
   /** Gatehouse garage (sim/garage.ts): the vehicle id in each parking slot (null = free). */
   parked?: Array<string | null>;
@@ -342,7 +342,7 @@ export interface GameState {
   blackMarket?: BlackMarket;
   /** Peacetime break-ins and their legal aftermath (sim/breakins.ts): the evidence locker, a felony record, the news. Save v34; `??=` for safety. */
   breakins?: Breakins;
-  /** The households round the place. */
+  /** The households around the place. */
   neighbors: Neighbor[];
   /** Who comes to the gate: the pending encounter, the last result, humanity and tallies. */
   gate: GateState;
@@ -498,7 +498,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
     site,
     stock: { ...emptyStock(), firewood: STARTING_FIREWOOD, canned: 2, canner: 1, ...startingBedding(people.length) },
     neighbors: generateNeighbors(seed),
-    land: newLand(seed, generateNeighbors(seed).map(n => n.id), (setup.site ?? CLASSIC).home),
+    land: newLand(seed, generateNeighbors(seed).map(n => n.id), (setup.site ?? CLASSIC).home, setup.site ?? CLASSIC),
     gate: newGate(seed),
     breakins: newBreakins(),
     tools: starterKit(people, seed),

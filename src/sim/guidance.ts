@@ -13,7 +13,7 @@ import { sanitationLine, worstWell } from './sanitation';
 import { wasteReadout } from './wastePlan';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { KIT } from '../game/buildkit/kit';
-import { homeBeds, isHome } from './blueprints';
+import { BLUEPRINTS, homeBeds, isHome, totalBill } from './blueprints';
 import { foodNudge, foodUrgency } from './spendGuard';
 import { daysOfFood } from './needs';
 import { enclosure } from './enclosure';
@@ -330,7 +330,9 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
       out.push(lw.need > 0
         ? { id: 'logs', kind: '', title: `Mark trees for logs: the ${lw.label.toLowerCase()} needs ${pluralize(lw.need, 'more log')}`, urgency: loud ? 99 : 98, ...(loud ? { tone: 'alarm' as const } : {}),
             why: `Logs are not for sale; they come from your own trees.${s.site.timber < 0.5 ? ' This lot is mostly open ground: if Mark finds no pines or aspens, drop the log plan and stake a modular home or a cottage instead.' : ''} Only pines and aspens give logs (cottonwoods are firewood), and about ${pluralize(Math.max(1, Math.ceil(lw.need / 3)), 'tree')} will do. The family fells what you mark in work hours.${lw.queued > 0 ? ` ${pluralize(lw.queued, 'log')} from trees already marked ${lw.queued === 1 ? 'is' : 'are'} on the way.` : ''}${idle}`,
-            acts: [{ label: `Mark trees for ${pluralize(lw.need, 'log')}`, act: { type: 'markTrees' as const, n: 10, logs: lw.need } }, ...(lw.at ? [{ label: 'Show me', act: { type: 'select' as const, id: lw.at } }] : [])] }
+            acts: [{ label: `Mark trees for ${pluralize(lw.need, 'log')}`, act: { type: 'markTrees' as const, n: 10, logs: lw.need } }, ...(lw.at ? [{ label: 'Show me', act: { type: 'select' as const, id: lw.at } }] : []),
+              // (play 138: on open ground the mark button finds nothing for years; a home waiting on logs there gets a way out in the card)
+              ...(lw.home && s.site.timber < 0.5 && !planProblem(s, 'modular_home') ? [{ label: 'Stake a modular home instead', act: { type: 'stake' as const, kind: 'modular_home' } }] : [])] }
         : { id: 'logs', kind: '', title: `Waiting for ${pluralize(lw.short, 'log')}: the marked trees are being felled`, urgency: loud ? 99 : 60, ...(loud ? { tone: 'alarm' as const } : {}),
             why: `The trees you marked will cover it (${pluralize(lw.queued, 'log')} coming). The family fells them in work hours, so keep someone on wood.${idle}`,
             acts: lw.at ? [{ label: 'Show me', act: { type: 'select' as const, id: lw.at } }] : [] }); } }
@@ -696,6 +698,9 @@ export function buildOff(s: GameState, kind: string): string | null {
   const site = planProblem(s, kind);
   if (site) return site;
   { const dt = tierOfKind(kind); if (dt) { const g = wealthGate(dt, s.money); if (g) return g; } }
+  // logs are only ever felled from the land's own pines and aspens: on open ground a log build can never finish
+  { const bp = BLUEPRINTS[kind], need = bp ? totalBill(bp).logs ?? 0 : 0;
+    if (need > 0 && s.site.timber < 0.5 && s.stock.logs < need && s.forestry.jobs.length === 0) return 'this lot is open ground with no pines or aspens to fell: the logs would never come (stake a cottage or a modular home)'; }
   if (kind === 'sugar_shack' && !hasMaples(s)) return 'no sugar maples in the woods here: the sap will not run';
   if (kind.startsWith('bunker_') && !BUNKER_ENTRANCES.includes(kind) && !bunkerKinds(s).some(st => BUNKER_ENTRANCES.includes(st.kind))) return 'needs a hatch or stairwell first: the way down';
   if (needsPermit(kind) && s.paper.permits && countyWorks(s) && s.money < permitFee(s, kind)) return `needs a ${usd(permitFee(s, kind))} county permit: you have ${usd(s.money)}`;

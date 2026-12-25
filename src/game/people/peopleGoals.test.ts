@@ -9,7 +9,7 @@ const ctx: GoalCtx = {
 };
 
 describe('peopleGoals', () => {
-  it('builders spread round the walls of the site and face it', () => {
+  it('builders spread around the walls of the site and face it', () => {
     const a = goalFor(0, false, 'build', 's1', 10, ctx), b = goalFor(1, false, 'build', 's1', 10, ctx);
     for (const g of [a, b]) {
       expect(Math.hypot(g.x - 20, g.z - 20)).toBeLessThan(1.2);
@@ -30,7 +30,7 @@ describe('peopleGoals', () => {
     expect(goalFor(0, false, 'sleep', null, 2, { ...ctx, home: { x: 20, z: 20, rot: 0, w: 1, d: 1.5 } }).x).toBe(20);
   });
 
-  it('evenings round the fire; a builder with no site does chores at camp', () => {
+  it('evenings around the fire; a builder with no site does chores at camp', () => {
     const e = goalFor(1, false, 'leisure', null, 20, ctx);
     expect(e.pose).toBe(FIG_POSE.LAWN);
     const c = goalFor(0, false, 'build', 'gone', 10, ctx);

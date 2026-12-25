@@ -207,7 +207,7 @@ function gameFor(s: GameState, kid: Person, day: number, r: () => number): strin
   if (lost) { const who = s.people.find(q => q.id === lost.id); return `${kid.first} buried a dead sparrow by the fence with a short speech${who ? ` that sounded a lot like the one for ${who.first}` : ''}.`; }
   const doy = calendarOf(s.clock).doy;
   if (doy < 80 || doy > 340) return pick(r, [`${kid.first} builds a fort of chairs and blankets and holds it against all comers.`, `${kid.first} is deep in a story about the woodpile with the whole family cast in it.`]);
-  if (doy < 170) return pick(r, [`${kid.first} runs a "farm" in the dirt with bottle-cap tractors and bosses everyone about the rows.`, `${kid.first} races sticks down the ditch after the rain and keeps a scoreboard.`]);
+  if (doy < 170) return pick(r, [`${kid.first} runs a "farm" in the dirt with bottle-cap tractors and tells everyone how the rows go.`, `${kid.first} races sticks down the ditch after the rain and keeps a scoreboard.`]);
   return pick(r, [`${kid.first} counts every egg, twice, out loud.`, `${kid.first} sets up a shop on an upturned crate and prices the neighbors' junk.`]);
 }
 

@@ -47,7 +47,7 @@ export class MushroomCloud {
       m.position.set(Math.sin(i * 1.9) * s * 0.035, f * s * 3.1, Math.cos(i * 1.3) * s * 0.035);
       this._stem.add(m);
     }
-    // the cap: a rolled ring (darker below) round a dome, flattened
+    // the cap: a rolled ring (darker below) around a dome, flattened
     for (let ring = 0; ring < 2; ring++) {
       const n = ring ? 18 : 14, rr = ring ? s * 0.78 : s * 0.42;
       for (let i = 0; i < n; i++) {
@@ -61,7 +61,7 @@ export class MushroomCloud {
     const dome = new THREE.Mesh(lump(s * 0.7, 7, 0.65, 1), this._mat);
     dome.position.y = s * 3.5; dome.scale.set(1.1, 0.5, 1.1);
     this._cap.add(dome);
-    // the dust skirt kicked up round the base
+    // the dust skirt kicked up around the base
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       const m = new THREE.Mesh(lump(s * 0.28, i + 90, 0.5, 0.7), this._mat);

@@ -279,7 +279,7 @@ function waterline(f: Frame, h: number, r: () => number): G[] {
     for (let i = 0; i < 5; i++) L.push(colored(BOX, 0x6a5841, mat((r() - 0.5) * len * 0.9, f.floorY + h + 0.018 + r() * 0.02, 0.0055, 0, 0, 0, 0.02 + r() * 0.04, 0.02 + r() * 0.03, 0.003)));   // drips above it
     out.push(...place(L, m));
   }
-  // silt and sticks left round the foot
+  // silt and sticks left around the foot
   const hx = (f.x1 - f.x0) / 2 + 0.12, hz = (f.z1 - f.z0) / 2 + 0.12;
   for (let i = 0; i < 12; i++) { const side = i % 4, t = r() * 2 - 1; const x = f.cx + (side === 0 ? hx : side === 1 ? -hx : t * hx), z = f.cz + (side === 2 ? hz : side === 3 ? -hz : t * hz); out.push(colored(BOX, i % 3 ? 0x5a4a38 : 0x3f3328, mat(x, f.floorY - 0.07 + 0.006, z, 0, r() * 3, 0, 0.05 + r() * 0.1, 0.008, 0.012 + r() * 0.012))); }
   return out;

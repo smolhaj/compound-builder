@@ -33,6 +33,8 @@ export interface PropertyGeometry {
   /** Where the creek runs (z at x); it flows west to east. */
   creekZ?: (x: number) => number;
   creekHalf?: number;
+  /** Signed distance off the creek's center line, for a creek that does not run west to east; absent: z - creekZ(x). */
+  creekOff?: (x: number, z: number) => number;
   /** Is (x, z) open water (the creek, a lake)? Towers keep out of it. */
   wet?: (x: number, z: number) => boolean;
   /** The farm gate on the county road. */
@@ -225,7 +227,7 @@ export function planPropertyWall(s: GameState, kind: PerimeterKind, geo: Propert
   const region = opts.region ?? regionFromRects(opts.rects ?? ownedRects(s));
   const loops = region.loops.map(p => new Loop(p));
   const walls = s.perimeter.filter(holdsLine), bars = s.perimeter.filter(r => r.kind === 'creek_bars' && r.pts.length > 1);
-  const creek = s.site.creek && geo.creekZ ? geo : null;
+  const creek = s.site.creek && geo.creekZ ? geo.creekOff ?? ((x: number, z: number) => z - geo.creekZ!(x)) : null;
   const water = geo.water ?? null;
   const gh = (geo.creekHalf ?? 0.7) + BANK;
   const out: PlannedRun[] = [];
@@ -283,9 +285,9 @@ export function planPropertyWall(s: GameState, kind: PerimeterKind, geo: Propert
     // where the creek crosses this stretch of line
     const creekCut = new Array<boolean>(N).fill(false);
     if (creek) {
-      let prev = Math.sign(loop.at(0)[1] - creek.creekZ!(loop.at(0)[0]));
+      let prev = Math.sign(creek(loop.at(0)[0], loop.at(0)[1]));
       for (let i = 1; i <= N; i++) {
-        const [x, z] = loop.at((i % N) * seg), sg = Math.sign(z - creek.creekZ!(x));
+        const [x, z] = loop.at((i % N) * seg), sg = Math.sign(creek(x, z));
         if (sg !== 0 && prev !== 0 && sg !== prev) {
           crossings++;
           const reach = Math.ceil(gh / seg);
@@ -297,7 +299,7 @@ export function planPropertyWall(s: GameState, kind: PerimeterKind, geo: Propert
       const half = (geo.creekHalf ?? 0.7) + 0.05;
       for (let i = 0; i < N; i++) {
         const [x, z] = loop.at(i * seg);
-        if (Math.abs(z - creek.creekZ!(x)) < half) { const reach = Math.ceil(gh / seg); for (let k = -reach; k <= reach; k++) creekCut[(((i + k) % N) + N) % N] = true; }
+        if (Math.abs(creek(x, z)) < half) { const reach = Math.ceil(gh / seg); for (let k = -reach; k <= reach; k++) creekCut[(((i + k) % N) + N) % N] = true; }
       }
     }
     // open water the line meets that the creek line does not describe (a lake, a pond, the island lot's shore): barred the same way, so the water is never a way in and no post stands in it

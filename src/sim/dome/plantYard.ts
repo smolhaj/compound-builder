@@ -46,7 +46,7 @@ export interface YardGeom {
    * to `to` the inner door at the yard's inner wall), at arc offset `u` along the shell. `len` is the passage length; `w` its width.
    */
   portal: { u: number; w: number; len: number; chamber: [number, number]; from: [number, number]; to: [number, number] };
-  /** Distance round the ring. */
+  /** Distance around the ring. */
   length: number;
   /** Where the camera mast stands and where a tower could (a pad outside the outer corner). */
   camera: [number, number]; towerSlot: [number, number];
@@ -102,7 +102,7 @@ export function yardRunData(g: YardGeom, ox: number, oz: number): { pts: Array<[
   return { pts, gates: [] };
 }
 
-/** Is the world point inside the yard's wall ring plus `pad` (for clearing the brush and trees round it)? */
+/** Is the world point inside the yard's wall ring plus `pad` (for clearing the brush and trees around it)? */
 export function inYard(g: YardGeom, ox: number, oz: number, x: number, z: number, pad = 0): boolean {
   const dx = x - ox - g.center[0], dz = z - oz - g.center[1], t = dx * g.et[0] + dz * g.et[1], v = dx * g.er[0] + dz * g.er[1];
   return Math.abs(t) <= g.W / 2 + pad && Math.abs(v) <= g.D / 2 + pad;

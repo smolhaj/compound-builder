@@ -281,7 +281,7 @@ export function orderLabels(s: GameState, e: Encounter): Partial<Record<Stance, 
   const fightK = L('Fight', 'Shoot it out. The odds above are the battle sim itself; a fight at the road marks you for the next ones.');
   switch (e.kind as string) {
     case 'tollkeeper': return {
-      flag_pay: L('Pay the toll', `${goodsText(TOLL.GOODS)} buys ${TOLL.DAYS} days of crossing. Nobody is hurt; word gets round that this place pays.`),
+      flag_pay: L('Pay the toll', `${goodsText(TOLL.GOODS)} buys ${TOLL.DAYS} days of crossing. Nobody is hurt; word gets around that this place pays.`),
       flag_pass: L(`Slip the envelope (${usd(TOLL.ENVELOPE_USD)})`, payHow(s, TOLL.ENVELOPE_USD) && s.disaster.tracks.banks >= 0.5 ? `A thick envelope buys a free pass for ${TOLL.DAYS} days while the banks work. Cost: ${payLine(s, TOLL.ENVELOPE_USD)}.` : 'Paper buys nothing now: the banks are shut. Only goods and silver move.'),
       flag_bluff: L('Bluff: we are many', `Works ${inTen(bluff)}. If he calls it, they come back angrier.`),
       back_roads: L('Take the back roads', `No toll. Every run and delivery loses ${TOLL.BACK_ROAD_EXTRA_DAYS} day and risks a worse stop.`),
@@ -525,7 +525,7 @@ function resolveCheckpoint(s: GameState, e: Encounter, stance: Stance, r: () => 
     if (n) { n.status = 'gone'; n.disposition = -100; }
     return out('You gave them a name', `${n ? cap(n.name) : 'Someone'} were taken from their farm that night. ${n ? 'Their truck is still in the drive.' : ''} You have a stamp that is good for sixty days.`, 'bad', [`Humanity -${war ? 15 : 20}`]);
   }
-  if (stance === 'back_roads') { f.lastCheck = d; return out('The back roads', 'You turned round. The truck behind you honked once and gave up.', 'mixed', ['Every run and delivery loses a day while there is no pass.']); }
+  if (stance === 'back_roads') { f.lastCheck = d; return out('The back roads', 'You turned around. The truck behind you honked once and gave up.', 'mixed', ['Every run and delivery loses a day while there is no pass.']); }
   if (stance === 'flag_shoot') {
     f.hunted = d + 60; markFamily(s, 120);
     const rep = reprisal(1, f.tier ?? 1, () => 0);   // a shot at a post is always in reach of the valley
@@ -557,7 +557,7 @@ function resolveQuota(s: GameState, e: Encounter, stance: Stance, r: () => numbe
   if (stance === 'flag_pay') {
     const price = s.disaster.kind === 'invasion' ? 1000 : 500;
     if (!payHow(s, price)) return out('Not enough', `The lieutenant named his price: ${usd(price)}. You could not cover it, and he took the quota.`, 'bad', [`Taken: ${takeGoods(s, goods).join(', ')}`]);
-    const how = payUsd(s, price); return out('An exemption', invaderIn(s)?.exemptionNote ?? 'The envelope went in the glove box. He signed a paper with a flourish. The truck turned round empty.', 'mixed', [`Paid ${usd(price)} ${PAY_WORD[how!]}`, 'Nothing taken this time.']);
+    const how = payUsd(s, price); return out('An exemption', invaderIn(s)?.exemptionNote ?? 'The envelope went in the glove box. He signed a paper with a flourish. The truck turned around empty.', 'mixed', [`Paid ${usd(price)} ${PAY_WORD[how!]}`, 'Nothing taken this time.']);
   }
   return fight(s, e);
 }
