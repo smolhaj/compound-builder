@@ -47,7 +47,7 @@ try {
         if (v === 'aerial') { const m = [0, 1].map(i => (Math.min(...all.map(p => p[i])) + Math.max(...all.map(p => p[i]))) / 2), span = Math.max(...[0, 1].map(i => Math.max(...all.map(p => p[i])) - Math.min(...all.map(p => p[i])))); orbit(m, span * 1.1 + 5, 0.9, 0); }
         const k = { eye: 'solar_array', farm: 'solar_farm', roof: 'garage_solar', lodge: 'lodge_solar' }[v];
         if (k && !P[k]) return 'none';
-        if (k) { const f = off(P[k], 0.9, v === 'eye' ? 1.0 : 1.9); world.qaFigure(...f); if (v === 'eye') { const e = off(P[k], 1.7, 2.6), t = off(P[k], 0, 0); cam.placeEye(e[0], e[1], t[0], t[1], 0.28); } else orbit(P[k], v === 'lodge' ? 6.5 : 5, 0.42, 0.5); }
+        if (k) { const f = off(P[k], 0.9, v === 'eye' ? 1.0 : 1.9); world.qaFigure(...f); if (v === 'eye') { const e = off(P[k], 1.7, 2.6), t = off(P[k], 0, 0); cam.placeEye(e[0], e[1], t[0], t[1], 0.28); } else orbit(P[k], v === 'lodge' ? 6.5 : 5, v === 'lodge' ? 1.05 : 0.42, 0.5); }
         const d = ws.sunDirection; return { sun: [d.x, d.y, d.z].map(n => +n.toFixed(2)) };
       }, { v, spots });
       if (info === 'none') { console.log(facing, v, 'none'); continue; }
