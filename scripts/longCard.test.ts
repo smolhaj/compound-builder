@@ -3,6 +3,9 @@
  * buttons (order, hire, stake, stock, treat) plays YEARS years; every ten days the card is read. Prints, per game: the longest spell with the same
  * card, the longest spell with people in no bed and no row for it, infections that lasted over 40 days, and the row ids by days shown.
  *   LONGCARD=1 [SEEDS=1,2] [DIFF=standard] [REGION=appalachia] [YEARS=20] [FLOOR=200000] [OUT=/tmp/lc.txt] [DUMP=/tmp/save DUMP_YEARS=6,12] npx vitest run scripts/longCard.test.ts
+ * QUIET=/tmp/q.jsonl also writes one JSON line a game with every choice the game put to the player, day by day (gate cards, weekly asks, decision cards,
+ * card presses, chores, births and deaths) for `node scripts/quietSpells.mjs`; HARNESS_RESUME / HARNESS_UNTIL play a sweep in chunks. GATE=fair answers the
+ * gate like a decent household (arrivals by the food, friendly visitors yes, raids by the odds) instead of `defend` to everything; ARM names the arm.
  */
 import { describe, it } from 'vitest';
 import { appendFileSync, writeFileSync } from 'node:fs';
@@ -23,6 +26,8 @@ import { housingShortfall } from '../src/sim/housing';
 import { setPolicy } from '../src/sim/medical';
 import { resolve } from '../src/sim/encounters';
 import { layCloseRing } from '../src/sim/closeRing';
+import { doneKeys, timeUp } from './harnessResume';
+import { choiceLog, fairCards, fairStance } from './quietLog';
 import type { RegionId } from '../src/sim/regions';
 import type { Difficulty } from '../src/sim/disaster';
 
@@ -55,7 +60,11 @@ function press(s: GameState, r: TodoRow, n: { v: number }): boolean {
 }
 
 describe.skipIf(!E.LONGCARD)('the card over a long game', () => {
+  const Q = E.QUIET, keyOf = (seed: number) => `${E.ARM ?? ''}|${E.DIFF ?? 'standard'}|${E.REGION ?? 'appalachia'}|${seed}`;
+  const done = Q ? doneKeys(Q, (r: { key: string }) => r.key) : new Set<string | number>();
   for (const seed of (E.SEEDS ?? '1').split(',').map(Number)) it(`seed ${seed}`, { timeout: 3_600_000 }, () => {
+    if (done.has(keyOf(seed)) || timeUp()) return;
+    const log2 = choiceLog();
     const say = (x: string) => appendFileSync(OUT, x + '\n');
     let s = newGame(seed, 105, 2027, { site: siteFor(seed, (E.REGION ?? 'appalachia') as RegionId), peace: 'medium', grid: true, dayJobs: true, difficulty: (E.DIFF ?? 'standard') as Difficulty });
     placeAll(s); setAutopilot(s, 'steward');
@@ -65,7 +74,9 @@ describe.skipIf(!E.LONGCARD)('the card over a long game', () => {
       s = step(s, 1);
       if (s.ending && !s.ending.continued && !s.people.some((_, i) => s.personState[i]?.needs.died == null)) break;
       if (FLOOR && s.money < FLOOR && d > 300) s.money = FLOOR;
-      if (s.gate.pending) { try { resolve(s, 'defend'); } catch { /* the card times out */ } }
+      if (Q) log2.day(s);
+      if (s.gate.pending) { try { resolve(s, E.GATE === 'fair' ? fairStance(s) : 'defend'); } catch { /* the card times out */ } }
+      if (E.GATE === 'fair') fairCards(s);
       const day = dayIndex(s.clock.t), live = new Set<string>();
       s.people.forEach((p, i) => { for (const h of s.personState[i]?.needs.hurt ?? []) if (h.med?.kind === 'infection' || /infected/.test(h.what)) { live.add(p.id); const e = inf.get(p.id) ?? { from: day, care: new Set<string>() }; e.care.add(`${h.what}/${h.med?.kind ?? '-'}/${(h.med?.care ?? '-').replace(/\d+/g, '#')}`); inf.set(p.id, e); } });
       for (const [k, e] of inf) if (!live.has(k)) { if (day - e.from > 40) infOut.push(`${k} d${e.from}+${day - e.from}: ${[...e.care].join('; ')}`); inf.delete(k); }
@@ -80,9 +91,11 @@ describe.skipIf(!E.LONGCARD)('the card over a long game', () => {
       const before = presses;
       for (const r of w.rows) if (press(s, r, n)) presses++;
       if (E.BOT !== '0') { const o = log.orders + log.crews; botTurn(s, log); presses += log.orders + log.crews - o; }
+      if (presses > before) log2.press(dayIndex(s.clock.t));
       quiet = presses === before ? quiet + 10 : 0; quietBest = Math.max(quietBest, quiet);
       if (d % Number(E.EVERY ?? 730) === 0) say(`  s${seed} y${(day / 365).toFixed(1)} $${Math.round(s.money / 1000)}k ${s.disaster.phase} people ${s.people.length} noBed ${noBed} meds ${s.stock.meds.toFixed(1)} abx ${s.stock.antibiotics ?? 0}: ${w.rows.map(r => `[${r.title} -> ${r.act?.label ?? '-'}${r.act?.off ? ' OFF' : ''}]`).join(' ')} +${w.more}`);
     }
+    if (Q) appendFileSync(Q, JSON.stringify({ key: keyOf(seed), arm: E.ARM ?? '', diff: E.DIFF ?? 'standard', region: E.REGION ?? 'appalachia', seed, floor: FLOOR, gate: E.GATE ?? 'defend', days: dayIndex(s.clock.t), wiped: !s.people.some((_, i) => s.personState[i]?.needs.died == null), ...log2.out() }) + '\n');
     for (const [k, e] of inf) if (dayIndex(s.clock.t) - e.from > 40) infOut.push(`${k} d${e.from}+ open ${dayIndex(s.clock.t) - e.from}: ${[...e.care].join('; ')}`);
     say(`== s${seed} ${E.DIFF ?? 'standard'} ${E.REGION ?? 'appalachia'} day ${dayIndex(s.clock.t)}: same card ${best}d ${bestCard}; no bed and no row ${bedBest}d; quiet ${quietBest}d; presses ${presses}\n   rows ${[...shown].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${v}`).join(', ')}\n   long infections ${infOut.length}: ${infOut.slice(0, 8).join(' || ')}`);
   });
