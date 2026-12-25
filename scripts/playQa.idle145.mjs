@@ -13,7 +13,6 @@ export async function play(A) {
       const p = game.people.findIndex(x => !x.kid && !x.elder && x.age < 60 && game.personState.find(y => y.id === x.id)?.needs.died == null), day = Math.floor(game.clock.t);
       if (how === 'infected') { game.stock.meds = 0.2; game.stock.antibiotics = 0; game.personState[p].needs.hurt = [{ what: 'cut (infected)', sev: 30, med: { kind: 'infection', day: day - 9, care: 'no antibiotics left' } }]; }
       if (how === 'held') { game.stock.meds = 0.2; game.stock.antibiotics = 2; game.medical.policy = 'serious'; game.personState[p].needs.hurt = [{ what: 'cut (infected)', sev: 30, med: { kind: 'infection', day: day - 9, care: 'waiting: saved for worse cases' } }]; }
-      if (how === 'crowded') { const kid = game.people.length; for (let i = 0; i < 4; i++) { const id = `x${i}`, src = game.people[p], ps = structuredClone(game.personState[p]); game.people.push({ ...structuredClone(src), id, first: ['Ora', 'Ned', 'Vera', 'Cal'][i] }); ps.id = id; ps.needs.hurt = []; game.personState.push(ps); } void kid; }
       game.gate.pending = null; game.gate.card = null;
       window.__cb.game.setState({ game }); window.__cb.game.getState().setSpeed(0);
     }, [g, set ?? '']);
