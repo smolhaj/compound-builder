@@ -31,6 +31,8 @@ import { bedRow } from './bedRow';
 import { infectionRow } from './infectionRow';
 import { kitUsd } from './homeAdvice';
 import { YEAR_OF_FOOD_DAYS } from './midGoals';
+import { FOOD_YEARS } from './peaceProjects';
+import { courses } from './medical';
 import { OP_COVERED, operational, operationalCount } from './operational';
 
 export type TodoTone = 'bad' | 'warn' | 'info';
@@ -86,8 +88,10 @@ const GUIDED_URGENT = 90;
 const MIDDLE_YEARS_DAY = 365;
 /** A calm suggestion under this urgency is not worth a place on the card. */
 const FILL_URGENT = 30;
+/** Face cords in one step of the firewood goal (the cold-months row orders at most this many too). */
+const WOOD_STEP = 10;
 /** Clicks that do something (a jump to a panel or a map view is not a step). */
-const DOES = new Set(['stake', 'order', 'crew', 'hookup', 'rent', 'rx', 'focus', 'markTrees', 'caretaker', 'enroll', 'gather', 'restDay', 'ringWall', 'terraces', 'drills']);
+const DOES = new Set(['stake', 'order', 'crew', 'hookup', 'rent', 'rx', 'focus', 'markTrees', 'fit', 'caretaker', 'enroll', 'gather', 'restDay', 'ringWall', 'terraces', 'drills']);
 
 /** A stable key for a click, so two rows never offer the same one. */
 export function actKey(a: GoalAct | undefined): string {
@@ -103,6 +107,7 @@ export function actKey(a: GoalAct | undefined): string {
     case 'hookup': return `hookup:${a.what}`;
     case 'tool': return `tool:${a.tool}`;
     case 'fx': return `fx:${a.choice}`;
+    case 'fit': return `fit:${a.id}:${a.fit}`;
     case 'medPolicy': return `medPolicy:${a.policy}`;
     default: return a.type;
   }
@@ -160,12 +165,14 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
 function hookupAct(s: GameState): TodoRow['act'] | undefined {
   const first = needsHookup(s)[0];
   if (first?.tool) return { label: drawLabel(first.tool), act: { type: 'tool', tool: first.tool } };
+  // power or water already reaches it and only the player's word is missing ("Workshop: Click Wire it" sat for 8 years beside a button that opened Utilities)
+  if (first && !first.stake && (first.kind === 'wire' || first.kind === 'plumb') && /^Click /.test(first.todo)) return { label: first.kind === 'wire' ? 'Wire it' : 'Plumb it', act: { type: 'fit', id: first.id, fit: first.kind } };
   return undefined;
 }
 
 const waiting = (x: BoardItem, s: GameState): TodoRow | null => {
   if (!x.act) return null;
-  if (x.id === 'hookups') { const h = hookupAct(s); if (h) return { id: `next:${x.id}`, kind: 'next', tone: 'warn', title: x.text[0].toUpperCase() + x.text.slice(1), act: h }; }
+  if (x.id === 'hookups') { const h = hookupAct(s); if (h) return { id: `next:${x.id}`, kind: 'next', tone: 'warn', title: h.act.type === 'fit' ? x.text.replace(/ Click (Wire|Plumb) it:/, '') : x.text[0].toUpperCase() + x.text.slice(1), act: h }; }
   // one line each: "1 project is stuck: waiting for plumbing", "Well drilled: needs a pump line" (the card clamps it to two lines)
   const text = x.text.replace(/^(\d+) projects are stuck/, '$1 projects are stuck');
   return { id: `next:${x.id}`, kind: 'next', tone: 'warn', title: text[0].toUpperCase() + text.slice(1), act: fix(x.act.act, s, x.act.label) };
@@ -178,6 +185,17 @@ function suggestionRow(x: Suggestion, s: GameState): TodoRow | null {
   if (!a && !x.kind) return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: x.why };
   const act = a ? fix(a.act, s, a.label) : { label: 'Stake it', act: { type: 'stake' as const, kind: x.kind } };
   return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: x.why, act };
+}
+
+/** One order toward a peace-year stock goal, in the goods the goal counts: a quarter of food, a stack of cordwood, the courses of medicine still wanted. Null when nothing is wanted or the shelf is shut. */
+function stockStep(s: GameState, id: string): { label: string; lines: OrderLine[]; usd: number } | null {
+  let label = '', lines: OrderLine[] = [];
+  if (id === 'pp_food') { const m = staplesToDays(s, Math.min(365 * FOOD_YEARS + 1, Math.floor(foodDaysAhead(s)) + 90), foodDaysAhead(s)); if (m) { label = 'Stock another 90 days of staples'; lines = m.lines; } }
+  else if (id === 'pp_fuel') { label = `Order ${WOOD_STEP} face cords of firewood`; lines = [{ material: 'firewood', qty: WOOD_STEP }]; }
+  else if (id === 'pp_clinic') { const n = 6 - courses(s); if (n > 0) { label = `Order ${pluralize(n, 'course')} of antibiotics`; lines = [{ material: 'antibiotics', qty: n }]; } }
+  // (one truck at a time: the same goods already on order are not offered again)
+  if (!lines.length || s.orders.some(o => o.status === 'ordered' && o.lines.some(l => l.material === lines[0].material)) || orderProblem(s, lines)) return null;
+  return { label, lines, usd: orderCost(lines, prices(s)) };
 }
 
 /** "About $12k of materials; you have $320k." under a stake button. */
@@ -235,6 +253,12 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   if (goal && fh.current?.id === 'mid_year_food' && goal.act?.act.type === 'open' && !alarms.some(a => a.act?.act.type === 'order')) {
     const have = foodDaysAhead(s), to = have < 90 ? 90 : Math.min(YEAR_OF_FOOD_DAYS + 1, Math.floor(have) + 90), m = staplesToDays(s, to, have);
     if (m && s.money >= m.cost * 3 && !spendCheckCommitted(s.money, m.cost, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: m.lines }, s, `Stock to ${to > YEAR_OF_FOOD_DAYS ? 'a year' : `${to} days`} (about ${usdShort(m.cost)})`)!, note: 'Cash is sitting idle: staples keep, and each quarter on the shelf is a start on the year. The pantry page has the rest.' };
+  }
+
+  // the long-stock projects (wood, a second year of food, the medicine shelf) only opened a panel too: with the cash idle they carry a step of the same goods
+  if (goal && middle && goal.act?.act.type === 'open' && !alarms.some(a => a.act?.act.type === 'order')) {
+    const b = stockStep(s, fh.current!.id);
+    if (b && s.money >= b.usd * 3 && !spendCheckCommitted(s.money, b.usd, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: b.lines }, s, `${b.label} (about ${usdShort(b.usd)})`)!, note: 'Cash is sitting idle: one step of the way. Supplies has the rest.' };
   }
 
   // next steps: what the board says waits on the player, then the suggestions; while a goal is up only the urgent ones

@@ -53,6 +53,7 @@ export function useRunAct(showProjects: () => void): { run: (a: SuggestionAct) =
     else if (a.type === 'open') { if (a.right === 'utilities' && game.dome?.lockdown && game.dome.alarm !== 'ok') useDrawerStore.getState().setPage('utilities', 'dome'); else if (a.page) useDrawerStore.getState().setPage(a.right, a.page); g.focusHud({ right: a.right, ...(a.supplies ? { supplies: a.supplies } : {}) }); }
     else if (a.type === 'restDay') { const why = g.daily(d => takeRestDay(d)); if (why) setNote(why); }
     else if (a.type === 'quarantine') { const why = g.daily(d => setQuarantine(d, a.on)); if (why) setNote(why); }
+    else if (a.type === 'fit') g.fit(a.id, a.fit);
     else if (a.type === 'medPolicy') { g.daily(d => { setPolicy(d, a.policy); return null; }); setNote('The course starts with the next round of care. The switch is in People.'); }
     else if (a.type === 'fx') { const said = g.fxChoice(a.choice); if (said) setNote(said); }
     else if (a.type === 'rx') g.stockUpRx();

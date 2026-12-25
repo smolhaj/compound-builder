@@ -203,6 +203,8 @@ export type SuggestionAct =
   | { type: 'shop'; tab: string }
   | { type: 'restDay' }
   | { type: 'quarantine'; on: boolean }
+  /** Wire or plumb a finished building the power or water already reaches (sim/utilities.ts orderFit). */
+  | { type: 'fit'; id: string; fit: 'wire' | 'plumb' }
   /** Who gets a course of antibiotics (sim/medical.ts setPolicy; the People tab's switch). */
   | { type: 'medPolicy'; policy: 'serious' | 'all' }
   /** A disaster kind's decision card button (sim/disasterFx.ts `cards` / `choose`). */

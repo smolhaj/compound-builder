@@ -18,6 +18,7 @@ import { applyForPermit } from '../src/sim/paperwork';
 import { orderHookup } from '../src/sim/improvements';
 import { startRental } from '../src/sim/shelterBridge';
 import { setAutopilot } from '../src/sim/autopilot';
+import { orderFit } from '../src/sim/utilities';
 import { housingShortfall } from '../src/sim/housing';
 import { setPolicy } from '../src/sim/medical';
 import { resolve } from '../src/sim/encounters';
@@ -47,6 +48,7 @@ function press(s: GameState, r: TodoRow, n: { v: number }): boolean {
     case 'hookup': return orderHookup(s, a.what) === null;
     case 'rent': return startRental(s, a.kind) === null;
     case 'medPolicy': setPolicy(s, a.policy); return true;
+    case 'fit': orderFit(s, a.id, a.fit); return true;
     case 'ringWall': return layCloseRing(s, {}) > 0;
     default: return false;
   }

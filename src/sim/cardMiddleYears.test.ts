@@ -12,7 +12,7 @@ import { placeOrder } from './economy';
 import { planStructure } from './construction';
 import { BLUEPRINTS, homeBeds } from './blueprints';
 import { noteStalls } from './stalls';
-import { livingReserve } from './spendGuard';
+import { livingReserve, staplesToDays } from './spendGuard';
 import { kitUsd } from './homeAdvice';
 import { peaceGoals } from './peaceProjects';
 import { suggestions } from './guidance';
@@ -88,6 +88,20 @@ describe('an infection', () => {
     expect(infectionRow(g)?.act?.act).toEqual({ type: 'medPolicy', policy: 'all' });
     setPolicy(g, 'all'); g.clock.t += 1; medicalDay(g);
     expect(infectionRow(g)).toMatchObject({ tone: 'warn' }); expect(infectionRow(g)?.act).toBeUndefined();
+  });
+});
+
+describe('years on, a goal with idle cash carries a step', () => {
+  it('firewood, a second year of food and the medicine shelf can be ordered from the row', () => {
+    const g = newGame(4); g.clock.t = 1500; g.money = 500_000; g.structures = []; g.stock.staples = staplesToDays(g, 200, 0)!.lines[0].qty; g.stock.meds = 3; g.personState.forEach(p => { p.needs.hurt = []; });
+    const goalMem = { seen: [...GOAL_IDS], done: [...GOAL_IDS] }, got = new Map<string, string>();
+    for (let k = 0; k < 40; k++) {
+      const first = firstHour(g, undefined, goalMem), c = whatToDo(g, { goalMem }).rows.find(r => r.kind === 'goal');
+      if (c?.act) got.set(c.id, c.act.act.type);
+      noteGoalAges(g, first); g.clock.t += GOAL_AGE_DAYS / 2;
+    }
+    expect(got.get('goal:pp_fuel')).toBe('order');
+    expect(got.get('goal:pp_food')).toBe('order');
   });
 });
 
