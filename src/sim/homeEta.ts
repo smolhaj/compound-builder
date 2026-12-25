@@ -7,7 +7,7 @@
 import { isHome } from './blueprints';
 import { blueprintOf, isFinished } from './construction';
 import { CREW_WEEK, crewsOn, hoursLeft } from './crews';
-import { hasAll } from './materials';
+import { hasAll, type MaterialId } from './materials';
 import { paceOf, weeksUntil } from './pace';
 import { permitHold } from './paperwork';
 import { calendarOf, type GameState, type Structure } from './state';
@@ -19,7 +19,7 @@ export interface HomeEta {
   name: string;
   /** Days of county review still to wait (0: none). */
   permitDays: number;
-  /** Days until the last ordered load lands, when the stage under way still lacks goods (0: in hand). */
+  /** Days until the last load it waits for lands, when the stage under way still lacks goods (0: in hand). */
   deliveryDays: number;
   /** Person-hours of labor left, and the person-hours a week that does it: a crew of four, or the family's own pace. */
   hoursLeft: number;
@@ -49,6 +49,17 @@ export function homeSetGoing(s: GameState, st: Structure): boolean {
   return s.orders.some(o => o.status === 'ordered') || st.supplied || st.stage > 0 || st.done > 0 || crewsOn(s, st.id) > 0;
 }
 
+/**
+ * Days until each load on the road that this building waits for. Only the orders that carry something its remaining stages lack count (review 161: mud season sends the heavy goods of an
+ * order a month after the rest, so a water tank ordered with the lumber put a month on a house that needs no tank); when none of them does, every load on the road.
+ */
+export function goodsDue(s: GameState, st: Structure): number[] {
+  const need = new Map<MaterialId, number>(), open = s.orders.filter(o => o.status === 'ordered');
+  blueprintOf(st).stages.slice(st.stage).forEach((g, i) => { if (i > 0 || !st.supplied) for (const [m, n] of Object.entries(g.materials) as Array<[MaterialId, number]>) need.set(m, (need.get(m) ?? 0) + n); });
+  const lacks = (m: MaterialId): boolean => (need.get(m) ?? 0) > (s.stock[m] ?? 0), carrying = open.filter(o => o.lines.some(l => lacks(l.material)));
+  return (carrying.length ? carrying : open).map(o => o.dueAt - s.clock.t);
+}
+
 /** The estimate for one home. Null when it cannot be told: nobody free to build and no crew. */
 export function etaFor(s: GameState, st: Structure): HomeEta | null {
   const hours = hoursLeft(st), crewed = crewsOn(s, st.id) > 0;
@@ -57,7 +68,7 @@ export function etaFor(s: GameState, st: Structure): HomeEta | null {
   if (weeks === null) return null;
   const hold = permitHold(s, st), permitDays = hold ? Math.max(0, Math.ceil((st.permitAt ?? 0) - s.clock.t)) : 0;
   const stage = blueprintOf(st).stages[st.stage];
-  const due = s.orders.filter(o => o.status === 'ordered').map(o => o.dueAt - s.clock.t);
+  const due = goodsDue(s, st);
   const deliveryDays = !st.supplied && stage && !hasAll(s.stock, stage.materials) && due.length ? Math.max(0, Math.ceil(Math.max(...due))) : 0;
   // goods the stage lacks with nothing on the road (logs to fell, stone to haul): no date can be told. The line used to say "ready about <date>" for years while the home waited on logs (playthru 92).
   if (stage && !st.supplied && !hasAll(s.stock, stage.materials) && !due.length) return null;

@@ -78,6 +78,7 @@ export class GroundRings {
     this.mesh.geometry.setDrawRange(0, this._n * RING_SEG * 18); this.mesh.visible = this.show && this._n > 0;   // (out of the frame, and of the idle draw count, while there is no fight)
     this._pos.needsUpdate = true; this._col.needsUpdate = true;
   }
-  clear(): void { this.begin(); this.end(); }
+  /** No fight: nothing drawn, and the heights are forgotten (the ground may be graded before the next one, and people come back to the same posts). */
+  clear(): void { this.begin(); this.end(); this._cache.length = 0; }
   dispose(): void { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }

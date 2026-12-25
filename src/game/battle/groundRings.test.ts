@@ -31,4 +31,9 @@ describe('the rings under the people of a fight', () => {
     const draw = (x: number) => { r.begin(); r.add(x, 0, 0, 1, 3, 0xff0000, 1, false); r.end(); };
     draw(0); const first = n; draw(0); expect(n).toBe(first); draw(0.1); expect(n).toBe(first * 2);
   });
+  it('lies on the ground as it is now: a pad graded between two fights moves the ring of someone back at the same post', () => {
+    let h = 0; const r = new GroundRings(4, () => h), draw = () => { r.begin(); r.add(1, 2, 0, 1, 3, 0xff0000, 1, false); r.end(); return pos(r).getY(1); };
+    const low = draw(); r.clear(); h = 0.8;
+    expect(draw() - low).toBeCloseTo(0.8, 5);
+  });
 });

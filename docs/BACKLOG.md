@@ -5,6 +5,12 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 
+## Review 161 (2026-12-25): read in the code of #857 to #868, not proven
+- [S] (review161, by reading) `sim/battle.ts` diversion line: a defender shouts "That's the north fence!" with the right side now, also on a place with no fence or wall at all; captions go through `unfenced()`, spoken lines do not.
+- [S] (review161, by reading) The daily pass that ages the What-to-do rows (`engine.ts` `noteCard`) reads the card without the HUD's goal memory, folded chain or hidden issues, so a row can age that the player was never shown, and one he does see may not.
+- [S] (review161, seen in a test) `homeEta.etaFor` looks at the stage under way only: while the pad is being leveled (no goods wanted) the house date takes no account of the concrete the next stage wants, which in mud season can be a month out. The date jumps later when the pad is done.
+- [S] (review161, by reading) `BattleRenderer.holdNext` is set by the cutscene player before the battle store hands the scene over; if that `play` never comes (the player is stopped in the same frame) the next live fight would open held. Not reproduced.
+- [S] (review161, by reading) In a fight of more than 64 people (`FigureLayer` capacity in `BattleRenderer`) the last raiders are simulated but never drawn; `planBattle` allows up to 400. Either draw a second layer or stage only as many as fit.
 ## Raid look 158 (2026-12-25): seen in the after frames
 - [S] (raidlook158, `after/raid/f00002.jpg`: `scripts/cutSceneSet.mjs --angle --find probe --hour 2.25 --seek-ev 'at=3:22'`, seed 7) At 22 seconds of the assault the picture is the empty yard, nobody in frame, while the crew's leader says "Moving up on the left": the director holds a house shot with no figure in it.
 - [S] (raidlook158, `after/raid/f00000.jpg`) In the night lead-in one field on the right stays a saturated daylight green beside the dark meadow: the far field's color does not take the night grade as the ground does.

@@ -4,6 +4,9 @@ import { deliverOrders, LEAD_TIME_DAYS, mudSplit, onOrder, orderCost, placeOrder
 import { diffAction } from './feedbackDiff';
 import { foodDaysAhead } from './foodAhead';
 import { step } from './engine';
+import { etaFor } from './homeEta';
+import { planStructure } from './construction';
+import { BLUEPRINTS } from './blueprints';
 
 /** The Mountain West in the first week of May (its last frost is about May 20): mud season holds heavy loads for about a month. */
 const thaw = (doy = 125): GameState => { const g = newGame(1, doy, 2027); g.money = 100_000; g.site.improvements.drive = true; return g; };
@@ -59,6 +62,21 @@ describe('mud season splits an order (coordinator default, polish 152)', () => {
     expect(g.orders).toHaveLength(1);
     placeOrder(s, MIXED);
     expect(s.orders).toHaveLength(1);
+  });
+
+  it('a house that needs none of the heavy goods is not said to wait for them (review 161)', () => {
+    /** A cottage at the first stage that wants `m`, with none of it on the shelf, and `lines` just ordered. */
+    const at = (m: 'lumber' | 'concrete', lines: OrderLine[]) => {
+      const g = thaw(); g.structures = []; g.orders = []; g.stock.lumber = 0; g.stock.concrete = 0;
+      const h = g.site.home, st = planStructure(g, 'cottage', (h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2, 0); delete (st as { permit?: string }).permit;
+      st.stage = BLUEPRINTS.cottage.stages.findIndex(q => (q.materials[m] ?? 0) > 0); st.supplied = false;
+      expect(placeOrder(g, lines)).not.toBeNull();
+      return etaFor(g, st)!;
+    };
+    const lumber: OrderLine = { material: 'lumber', qty: 60 }, plain = at('lumber', [lumber]), both = at('lumber', [lumber, { material: 'tank', qty: 1 }]);
+    expect(plain.deliveryDays).toBeGreaterThan(0);
+    expect(both.deliveryDays).toBe(plain.deliveryDays); expect(both.days).toBe(plain.days);
+    expect(at('concrete', [lumber, { material: 'concrete', qty: 20 }]).deliveryDays).toBeGreaterThan(20);   // (the concrete it does need is waited for)
   });
 
   it('on the live clock the staples are home within a week and the concrete is still on order', () => {

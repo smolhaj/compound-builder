@@ -7,6 +7,7 @@ import { buyGeo } from './geothermalLive';
 import { domeWellHousehold } from './live';
 import { operational } from '../operational';
 import { runway } from '../runway';
+import { waterReadout } from '../purify';
 import { balanceDay, plant } from '../utilities';
 
 function world(tier: 'glass' | 'arcology' = 'glass') {
@@ -43,5 +44,16 @@ describe('dome deep well as household water', () => {
     const a = world(), b = world(); buyGeo(b, 'deep_well');
     balanceDay(a, plant(a), 0.5); balanceDay(b, plant(b), 0.5);
     expect(b.utilities.report.waterL - a.utilities.report.waterL).toBeCloseTo(domeWellHousehold(b).litersPerDay, 0);
+  });
+});
+
+describe('the water readout with a dome well (review 161)', () => {
+  it('names the well under the dome, and a filtered reservoir, instead of "no water of its own"', () => {
+    const g = world('arcology'); g.structures = g.structures.filter(s => !/^(well|cistern|water_tower)/.test(s.kind)); g.site.spring = false; g.stock.water_filter = 0; g.stock.ro_system = 0;
+    expect(waterReadout(g).line).toMatch(/^No well yet: the place has no water/);
+    expect(buyGeo(g, 'deep_well')).toBeNull(); expect(domeWellHousehold(g).fitted).toBe(true);
+    expect(waterReadout(g).line).toMatch(/well under the dome/);
+    const r = world(); r.structures = [{ ...r.structures[0], id: 'res', kind: 'reservoir' }]; r.site.spring = false; r.stock.ro_system = 1;
+    expect(waterReadout(r).line).toMatch(/reservoir/);
   });
 });

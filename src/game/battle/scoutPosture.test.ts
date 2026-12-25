@@ -41,4 +41,12 @@ describe('the scouts in the lead-in are drawn as the caption says', () => {
     expect(chest.y).toBeLessThan(feet.y); expect(feet.y).toBeLessThan(0.05);
     r.dispose();
   });
+  it('a crowd bigger than the figure layer still gets its caption: those past the last figure have no say', () => {
+    const b = probe(true), r = new BattleRenderer(new THREE.Scene(), () => 0, () => []);
+    b.units = [b.units[0], ...Array.from({ length: 90 }, (_, i) => ({ id: `c${i}`, side: 'raider' as const, x: i % 10, z: 8 + Math.floor(i / 10), post: 'open' as const }))]; b.events = b.events.slice(1);
+    r.holdNext = true; r.play(b); expect(r.crewPostures()).toBeNull();
+    r.update(1 / 30);
+    expect(r.crewPostures()?.length).toBeGreaterThan(40);
+    r.dispose();
+  });
 });
