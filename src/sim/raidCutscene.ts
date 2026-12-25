@@ -11,7 +11,7 @@
  *              was lost, how many raiders are left on the drive.
  */
 import { raidBreakdown, raidHeadline, type RaidBreakdown } from './raidBreakdown';
-import { withKnownWalls } from './perimeter';
+import { hasFence, withKnownWalls } from './perimeter';
 import type { Battle, RaidFacts } from './battleTypes';
 import type { RaidOrder } from './raidOrders';
 import type { ScoutPlan } from './scoutPlans';
@@ -114,7 +114,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
   const seed = game.seed * 131 + e.day * 7 + 1;
   rotateRaidMemory(seed);   // (this raid's words count against the next raid's)
   const played: Stance = battle ? 'defend' : stance;
-  const fresh = planSiege({ kind: e.kind, size: e.size, temper: e.temper ?? 'desperate', hour, seed, fought: !!battle, fightSeconds: battle?.duration ?? null, armed: e.armed });
+  const fresh = planSiege({ kind: e.kind, size: e.size, temper: e.temper ?? 'desperate', hour, seed, fought: !!battle, fightSeconds: battle?.duration ?? null, armed: e.armed, fenced: hasFence(game) });
   // the white flag was answered and the answer led to a fight (a bluff that failed, a shot envoy that did not scatter the crew): the exchange at the gate is the first
   // scene, then the assault. (Before this the fight alone was staged, and the man under the flag, the bluff and the shot were never shown.)
   if (!keep && stance.startsWith('flag_') && battle) {
@@ -200,7 +200,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
     scenes = scenes.map((sc, i) => (i === 0 ? { ...sc, lock: planLockdown(lockFacts(game, { hour, seed, fight }), crew) } : sc));
   }
   scenes = withPace(scenes, raidClass({ scenes: scenes.length, crew: e.size, broke }));
-  const plan = finishPlan(e.kind, hour, scenes, fresh.style);
+  const plan = { ...finishPlan(e.kind, hour, scenes, fresh.style), ...(fresh.fenced === false ? { fenced: false } : {}) };
   // the scenes before the assault are cosmetic fights that cost rounds, never blood
   let rounds = 0;
   for (const sp of spent) for (const [cal, n] of Object.entries(sp)) {

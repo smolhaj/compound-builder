@@ -242,7 +242,8 @@ function lodgeShell(p: Parts, o: LodgeShell): void {
 
 /** A gabled dormer on a long roof slope: log cheeks following the pitch, a glazed front, a small green roof running up to the main one. */
 function lodgeDormer(p: Parts, sx: 1 | -1, zc: number, yE: number): void {
-  const hw = L.W / 2, rise = L.rise, xf = 0.66, xb = 0.18, half = 0.15, ch = 0.2;
+  const hw = L.W / 2, rise = L.rise, xf = 0.66, half = 0.15, ch = 0.2;
+  const xb = xf - ch * hw / rise - 0.04;                         // the cheeks end where the slope climbs past the dormer eave (further back they fold into wedges)
   const roofY = (x: number) => yE + rise * (1 - x / hw) + 0.02;
   const topY = roofY(xf) + ch;
   p.layer = 'walls';
@@ -251,7 +252,7 @@ function lodgeDormer(p: Parts, sx: 1 | -1, zc: number, yE: number): void {
     const sh = new THREE.Shape();
     sh.moveTo(xf, roofY(xf) - 0.04); sh.lineTo(xb, roofY(xb) - 0.04); sh.lineTo(xb, topY); sh.lineTo(xf, topY); sh.closePath();
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015);
-    p.add('log_wall', g.translate(0, 0, zc + e * half).applyMatrix4(new THREE.Matrix4().makeScale(sx, 1, 1)), 'walls');
+    p.add('log_wall', (sx < 0 ? g.translate(0, 0, e * half).rotateY(Math.PI) : g.translate(0, 0, e * half)).translate(0, 0, zc), 'walls');   // (the far slope turns half way round: a mirror would turn the prism inside out)
   }
   // the front, with a window, and its gable triangle
   p.add('log_wall', box(0.03, ch + 0.04, 2 * half + 0.03, sx * xf, roofY(xf) - 0.04, zc), 'walls');
@@ -260,7 +261,7 @@ function lodgeDormer(p: Parts, sx: 1 | -1, zc: number, yE: number): void {
   // the dormer's roof: two slabs across the gable, running back to the slope
   const len = xf - xb + 0.08, slope = Math.atan2(0.1, half + 0.015), w = Math.hypot(half + 0.03, 0.1);
   for (const e of [-1, 1]) {
-    p.add('metal_roof_green', box(len, 0.016, w, 0, 0, 0).rotateX(-e * slope).translate(sx * ((xf + xb) / 2 + 0.03), topY + 0.05, zc + e * (half + 0.015) / 2), 'roof');
+    p.add('metal_roof_green', box(len, 0.016, w, 0, 0, 0).rotateX(e * slope).translate(sx * ((xf + xb) / 2 + 0.03), topY + 0.05, zc + e * (half + 0.015) / 2), 'roof');
   }
   p.layer = 'openings';
   windowAt(p, sx * (xf + 0.015), zc, roofY(xf) + 0.02, sx, 0, 0.03, 0.16, ch - 0.04, 'wood_dark');
@@ -350,7 +351,7 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   c.C({ x: 0.0, z: front - 0.005, y: c.y0 + 2.1 * M, rot: Math.PI }, a => Clutter.riflePegs(a), 0.6);
   c.C({ x: -0.8, z: L.D / 2 + 0.18, y: c.y0, rot: 0.25 }, a => Clutter.rocker(a), 0.9);
   c.C({ x: -0.6, z: L.D / 2 + 0.18, y: c.y0, rot: -0.3 }, a => Clutter.rocker(a), 0.8);
-  c.C({ x: 1.1, z: -0.4, y: c.y0, rot: -Math.PI / 2 }, a => Clutter.woodpile(a, 6.0, 1.4), 1);
+  c.C({ x: 1.1, z: -0.4, y: c.y0, rot: Math.PI / 2 }, a => Clutter.woodpile(a, 6.0, 1.4), 1);
 
   // ── the loft floor: boards over the back, the great room open below the glass gable, a gallery rail around the opening ──
   const open = 0.28;                                                      // the open edge (z) of the loft floor
@@ -481,7 +482,7 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   c.C({ x: -0.3, z: 0.62, y: c.y0 + 0.004 + 0.36 * M }, a => Clutter.cat(a), 0.5);
   c.C({ x: left + 0.002, z: -0.65, y: c.y0 + 1.3 * M, rot: Math.PI / 2 }, a => Clutter.picture(a, 0.8, 0.6, c.rnd() < 0.5 ? 'art_mountains' : 'art_sunset'), 1);
   c.C({ x: 0.1, z: front - 0.06, rot: 0.2 }, a => Clutter.boots(a), 0.95);
-  c.C({ x: c.hw + 0.12, z: -0.5, y: 0.004, rot: -Math.PI / 2 }, a => Clutter.woodpile(a, 5.0, 1.3), 1);
+  c.C({ x: c.hw + 0.12, z: -0.5, y: 0.004, rot: Math.PI / 2 }, a => Clutter.woodpile(a, 5.0, 1.3), 1);
   dressCozy(c, {
     seats: [{ x: -0.47, z: 0.3, rot: Math.PI, kind: 'sofa' }, { x: -0.6, z: 0.62, rot: Math.PI / 2, kind: 'armchair' }, { x: -0.34, z: 0.6, rot: -Math.PI / 2, kind: 'armchair' }],
     hearth: { x: -0.3, z: back + 0.06, fwd: 0.27, w: 0.5, d: 0.34 },
@@ -535,7 +536,7 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   c.C({ x: 0.1, z: front - 0.06, rot: 0.2 }, a => Clutter.boots(a), 0.95);
   c.C({ x: -0.15, z: front - 0.005, y: c.y0 + 2.1 * M, rot: Math.PI }, a => Clutter.riflePegs(a), 0.6);
   c.C({ x: -0.35, z: c.hd + 0.2, y: c.y0, rot: 0.25 }, a => Clutter.rocker(a), 0.9);
-  c.C({ x: c.hw + 0.12, z: -0.5, y: 0.004, rot: -Math.PI / 2 }, a => Clutter.woodpile(a, 5.0, 1.3), 1);
+  c.C({ x: c.hw + 0.12, z: -0.5, y: 0.004, rot: Math.PI / 2 }, a => Clutter.woodpile(a, 5.0, 1.3), 1);
   dressCozy(c, {
     seats: [{ x: -0.3, z: -0.42, rot: Math.PI, kind: 'sofa' }, { x: -0.6, z: -0.66, rot: Math.PI / 2 + 0.4, kind: 'armchair' }, { x: 0.0, z: -0.66, rot: -Math.PI / 2 - 0.4, kind: 'armchair' }],
     hearth: { x: -0.3, z: back + 0.06, fwd: 0.27, w: 0.5, d: 0.34 },

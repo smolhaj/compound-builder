@@ -24,6 +24,7 @@ const evalExpr = opt('--eval', null);   // --eval 'JS': an expression evaluated 
 const fxDump = args.includes('--fxdump');   // --fxdump: list what the battle-fx group holds (not sprites or points) in log.json: type, name, material colour and opacity, world position
 const scanOn = args.includes('--scan');   // --scan: add the nearest lens-overlapping objects (qa.lensScan) to each frame's log entry
 const seekScene = opt('--scene', null), seekT = opt('--seek', null), seekEv = opt('--seek-ev', null);   // --scene N (scene index) --seek S (battle seconds; -1 = from the lead-in) | --seek-ev kind[:stage][:lead] (first such event, `lead` seconds before it, default 3): jump there instead of pumping from t=0 (CutscenePlayer.qaSeek)
+const hc = args.includes('--hardcore');
 const fortress = args.includes('--fortress');   // --fortress: the 40-acre fortress ring (container wall, walkway, gate garage, towers) instead of the small palisade
 const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
 mkdirSync(outDir, { recursive: true });
@@ -48,7 +49,7 @@ try {
   if (quality) await page.evaluate(q => window.__cb.store.getState().setQuality(q), quality);
   console.log('quality', await page.evaluate(() => window.__cb.store.getState().quality));
   const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
-  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress]) => {
+  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress, hc]) => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp;
     const { stageRaid } = await import('/src/sim/raidCutscene.ts');
     const sp = cb.tool.findSpot('timber_cabin', c.x, c.z, 0);
@@ -63,6 +64,7 @@ try {
     const day = Math.floor(g.disaster.hitAt + 20);
     g.clock.t = Math.round((day - 0.25 + hour0 / 24) / SUB) * SUB; g.clock.ticks = Math.round(g.clock.t / SUB); g.clock.speed = 0;
     g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
+    if (hc) g.disaster.difficulty = 'hardcore';   // --hardcore: the Hardcore rules (no drag to cover, harsher raids)
     g.stock.canned = 20; g.stock.meds = 3; g.stock.sandbags = 3; g.stock.dog = 1; g.armory.ammo['556'] = 2000;
     g.personState.forEach(p => { p.needs.dragged = 0; });   // (Standard drags a man out of his first fatal fight; the wake needs a death that stands)
     for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 5; }
@@ -87,7 +89,7 @@ try {
     { const t = structuredClone(g); t.gate.pending = mk(ed); const st = stageRaid(t, stance); dump = { scenes: st.plan.scenes.map(sc => ({ k: sc.kind, wake: sc.wake, tail: sc.tail, len: sc.len })), grave: st.battles.flatMap((b, i) => b.events.filter(e => e.kind === 'grave' || (e.kind === 'tool' && e.what === 'shovel')).map(e => ({ b: i, t: e.t, k: e.kind, stage: e.stage, u: e.unit }))), total: st.plan.totalReal }; }
     G.getState().load(g);
     return { day: ed, seen, dump };
-  }, [hour0, wantDay, find, stance, size, temper, kind, fortress]);
+  }, [hour0, wantDay, find, stance, size, temper, kind, fortress, hc]);
   console.log(JSON.stringify(info));
   await frames(10);
   await page.waitForTimeout(3500);
