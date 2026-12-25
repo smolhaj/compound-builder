@@ -10,7 +10,7 @@
  * Quality keeps a share of the particles (High all, Medium 60 %, Low 35 %). Scale v2: 1 unit ≈ 6 m.
  */
 import * as THREE from 'three';
-import { flameSprite, puffSprite } from './fxSprites';
+import { flameSprite } from './fxSprites';
 
 export const MAX_FIRES = 8;
 /** People the flames keep clear of (nearest first): a flame sprite drawn over a figure standing behind it is faded, so nobody ghosts through the fire. */
@@ -166,13 +166,13 @@ const FIRE_VERT = /* glsl */`
 `;
 
 const FIRE_FRAG = /* glsl */`
-  uniform sampler2D uMap; uniform sampler2D uFlame; uniform float uTime;
+  uniform sampler2D uMap; uniform sampler2D uFlame; uniform float uTime; uniform float uDay;
   varying float vA; varying vec3 vC; varying float vKind; varying float vRot; varying float vSeed; varying float vLife;
   float fh( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
   float fn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( fh( i ), fh( i + vec2( 1.0, 0.0 ) ), f.x ), mix( fh( i + vec2( 0.0, 1.0 ) ), fh( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
   void main() {
     vec3 col = vC;
-    float t;
+    float t; float cover = 0.0;
     if ( vKind < 0.5 || ( vKind > 2.5 && vKind < 3.5 ) ) {
       // a flame: the sprite (tip up; point coords run down, so flip) with its outline torn by scrolling noise, so no two tongues match:
       // the sides sway more toward the tip, the tip licks and flickers on its own clock, each tongue has its own width
@@ -188,6 +188,7 @@ const FIRE_FRAG = /* glsl */`
       col = mix( vec3( 0.62, 0.06, 0.01 ), vec3( 1.0, 0.42, 0.05 ), smoothstep( 0.1, 0.55, heat ) );
       col = mix( col, vec3( 1.0, 0.8, 0.38 ), smoothstep( 0.8, 1.0, heat ) );
       t = pow( t, 0.8 );
+      cover = 2.4 * uDay;   // (by day a tongue also hides what is behind it: light only added to a blue sky printed pink and lilac flames)
     } else {
       t = texture2D( uMap, gl_PointCoord ).a;
       if ( vKind < 1.5 ) t = t * t;
@@ -196,13 +197,13 @@ const FIRE_FRAG = /* glsl */`
     float a = t * vA;
     if ( a < 0.004 ) discard;
     col *= vKind < 0.5 ? 0.82 : 1.0;   // (stacked additive tongues over a hot core summed to white: a little under unity keeps the tongues orange)
-    gl_FragColor = vec4( col * a, a );
+    gl_FragColor = vec4( col * a * ( 1.0 + 0.6 * min( cover, 1.0 ) ), min( 1.0, a * cover ) );   // (premultiplied: alpha is how much of the scene the flame covers, 0 at night, when it is pure light)
   }
 `;
 
 const SMOKE_VERT = /* glsl */`
   ${COMMON}
-  varying float vA; varying vec3 vC; varying float vRot; varying float vNear;
+  varying float vA; varying vec3 vC; varying float vRot; varying float vNear; varying float vLife2;
   void main() {
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
@@ -220,7 +221,8 @@ const SMOKE_VERT = /* glsl */`
     float size = ( s.w * 1.7 + life * ( s.w * 4.2 + 0.7 + 1.0 * I ) );
     vec4 mv = modelViewMatrix * vec4( p, 1.0 );
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = min( uScale * size / -mv.z, 200.0 );
+    gl_PointSize = min( uScale * size / -mv.z, 380.0 );   // (capped at 200 the puffs of a near column shrank apart into separate balls)
+    vLife2 = life;
     float near = smoothstep( 1.5, 8.0, -mv.z );
     vNear = near;   // (a puff close to the lens thins out instead of filling the frame with a smudge)
     float live = aIdx < uKeep ? 1.0 : 0.0;
@@ -232,37 +234,31 @@ const SMOKE_VERT = /* glsl */`
     vec3 base = mix( vec3( 0.44, 0.43, 0.42 ), vec3( 0.16, 0.15, 0.145 ), smoothstep( 0.1, 0.7, I ) );
     vec3 lit = base * ( 0.2 + 0.8 * uDay ) + vec3( 0.075, 0.085, 0.115 ) * night * ( 0.5 + life );
     float under = pow( 1.0 - life, 1.8 ) * I;
-    vC = lit + vec3( 0.95, 0.38, 0.08 ) * under * ( 0.3 + 0.9 * night );
+    vC = lit + vec3( 0.95, 0.38, 0.08 ) * under * ( 0.1 + 1.1 * night );   // (by day the sun hides the fire's light on its smoke: at 0.3 the foot of the column printed as orange-brown balls)
     if ( vA < 0.002 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
   }
 `;
 
 const SMOKE_FRAG = /* glsl */`
-  uniform sampler2D uPuff;
-  varying float vA; varying vec3 vC; varying float vRot; varying float vNear;
+  varying float vA; varying vec3 vC; varying float vRot; varying float vNear; varying float vLife2;
+  float sh( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+  float sn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( sh( i ), sh( i + vec2( 1.0, 0.0 ) ), f.x ), mix( sh( i + vec2( 0.0, 1.0 ) ), sh( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+  float fbm( vec2 p ) { return sn( p ) * 0.55 + sn( p * 2.1 + 7.3 ) * 0.28 + sn( p * 4.3 + 3.1 ) * 0.17; }
   void main() {
-    // each puff turns as it rises, so the lumps never line up into a column
+    // The outline is the noise's, not the sprite's: a puff is the part of a billow field (three octaves, a different patch per puff, slowly turning over as it rises) that
+    // stands above a level which climbs toward the rim. A round falloff with noise laid over it still printed as a string of discs, bokeh near the lens.
     vec2 q0 = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
-    // (vNear is 0 at the lens and 1 from about 8 units out, and the discs that read as bokeh are the mid-distance puffs at the frame's top corners) every puff is stretched into an irregular ellipse (a different way per puff) and a second, smaller lobe is laid beside it, so a puff at the
-    // top corner of the frame is a ragged billow, not one soft disc
-    q0.y *= 1.0 + 0.6 * fract( vRot * 1.7 );
-    vec2 q = vec2( q0.x * cr - q0.y * sr, q0.x * sr + q0.y * cr ) + 0.5;
-    float tex = texture2D( uPuff, q ).a;
-    {
-      float c2 = cos( vRot * 2.3 + 1.3 ), s2 = sin( vRot * 2.3 + 1.3 );
-      vec2 r2 = ( gl_PointCoord - 0.5 + vec2( 0.14 * s2, -0.12 * c2 ) ) * 1.45;
-      vec2 q2 = vec2( r2.x * c2 - r2.y * s2, r2.x * s2 + r2.y * c2 ) + 0.5;
-      tex = max( tex, texture2D( uPuff, q2 ).a * 0.7 );
-    }
-    // a torn edge: value noise per puff eats into the round outline (the billows read as discs, a string of bokeh, without it)
-    vec2 nq = q * 5.0 + vec2( vRot * 3.7, vRot * 1.3 ); vec2 ni = floor( nq ), nf = fract( nq ); nf = nf * nf * ( 3.0 - 2.0 * nf );
-    float nz = mix( mix( fract( sin( dot( ni, vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 0.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), mix( fract( sin( dot( ni + vec2( 0.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), nf.y );
-    tex *= 0.38 + 1.2 * nz;
-    float a = pow( tex, mix( 2.1, 1.3, vNear ) ) * vA;   // (close to the lens the puff is a feathered smudge: its torn outline read as a round bokeh ring)
-      // (between the old pow 1.7, which blurred the billows together, and a hard smoothstep, which showed each one as a bead)   // (a soft falloff: a plain disc read as a row of purple coins from above)
+    vec2 q = vec2( q0.x * cr - q0.y * sr, q0.x * sr + q0.y * cr ) * 2.0;
+    vec2 sd = vec2( vRot * 3.7, vRot * 1.3 );
+    vec2 w = vec2( sn( q * 1.4 + sd ), sn( q * 1.4 + sd + 19.0 ) ) - 0.5;   // (bend the field, so the lumps curl)
+    float d = length( q + w * 0.55 );
+    float n = fbm( q * 1.7 + w * 0.9 + sd + vec2( 0.0, vLife2 * 1.5 ) );
+    float body = 1.0 - d + ( n - 0.5 ) * 1.5;
+    float dens = smoothstep( 0.12, mix( 0.95, 0.62, vNear ), body ) * smoothstep( 1.0, 0.72, length( q ) );
+    float a = dens * vA;
     if ( a < 0.004 ) discard;
-    // the thick middle of a puff is darker, the thin rim lighter (self-shadowing)
-    gl_FragColor = vec4( vC * mix( 1.0, mix( 1.07, 0.88, smoothstep( 0.2, 0.9, tex ) ), vNear ), a );
+    // the thick middle of a billow is darker, its lit edge and the noise's own tops lighter (self-shadowing)
+    gl_FragColor = vec4( vC * mix( 1.0, mix( 1.16, 0.84, smoothstep( 0.1, 0.9, dens ) ) * ( 0.8 + 0.4 * n ), vNear ), a );
   }
 `;
 
@@ -283,7 +279,7 @@ export class FireFx {
     this._u = {
       uSrc: { value: this._src }, uPar: { value: this._par },
       uTime: { value: 0 }, uScale: { value: 800 }, uWind: { value: new THREE.Vector2() }, uKeep: { value: 1 }, uDay: { value: 1 }, uFig: { value: Array.from({ length: MAX_FIGS }, () => new THREE.Vector3()) }, uNFig: { value: 0 },
-      uMap: { value: sprite() }, uFlame: { value: flameSprite() }, uPuff: { value: puffSprite() },
+      uMap: { value: sprite() }, uFlame: { value: flameSprite() },
     };
     const nF = MAX_FIRES * PER_FIRE;
     const fa = new Float32Array(nF), sd = new Float32Array(nF), ix = new Float32Array(nF), kd = new Float32Array(nF);
@@ -311,7 +307,7 @@ export class FireFx {
       const m = new THREE.ShaderMaterial({
         uniforms: this._u, vertexShader: v, fragmentShader: fr, transparent: true, depthWrite: false, fog: false,
         blending: additive ? THREE.CustomBlending : THREE.NormalBlending,
-        ...(additive ? { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : {}),
+        ...(additive ? { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : {}),
       });
       const p = new THREE.Points(g, m);
       p.frustumCulled = false; p.renderOrder = order; p.visible = false;

@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { RaidDamage } from '../../sim/raidDamage';
 import { mulberry32 } from '../../sim/rng';
+import { addNightFill } from '../../engine/world/materials/nightFill';
+import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
 
 type Ground = (x: number, z: number) => number;
 
@@ -129,31 +131,39 @@ export function burnPieces(id: string, r: () => number): THREE.BufferGeometry[] 
   void id;
   const out: THREE.BufferGeometry[] = [];
   const q = (geo: THREE.BufferGeometry, c: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => out.push(raw(geo, c, x * 1.5, y * 1.5, z * 1.5, rx, ry, rz, sx * 1.5, sy * 1.5, sz * 1.5));
-  const disc = (rad: number) => new THREE.CylinderGeometry(rad, rad, 0.004, 9);
-  const soot = [0x1d1915, 0x2a241e, 0x15120f, 0x332c24, 0x241d17], ashC = [0x57534d, 0x6b665e, 0x48443e, 0x7a756b], stone = [0x7b7466, 0x666054, 0x8a8272], beamC = [0x3a332c, 0x453d35, 0x2f2924, 0x4a4036];   // (charred timber, not black: near-black stubs were lost against the burnt yard from the air)
-  q(disc(0.62), 0x4a443b, 0, 0.004, 0, 0, 0, 0, 1, 1, 0.9);                                                         // the faint halo where the heat browned the grass
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + r() * 0.5, d = 0.14 + r() * 0.26; q(disc(0.16 + r() * 0.16), soot[i % soot.length], Math.cos(a) * d, 0.006 + i * 0.0007, Math.sin(a) * d, 0, r() * 3, 0, 1 + r() * 0.6, 1, 0.7 + r() * 0.5); }
-  for (let i = 0; i < 5; i++) q(disc(0.06 + r() * 0.1), ashC[i % ashC.length], (r() - 0.5) * 0.55, 0.0155 + i * 0.0006, (r() - 0.5) * 0.45, 0, r() * 3, 0, 1 + r() * 0.8, 1, 0.6 + r() * 0.5);   // drifts of ash
-  // the fallen frame: beams lying every way, three leaning on a stump, split and charred (a lighter, cracked top face on a few)
+  // (a wreck from the air is pale ash with dark timber lying on it, inside a ragged ring of char: black timber on black soot was one dark blob, and the nine-sided discs read as a pit)
+  const patch = (rad: number, c: number, x: number, y: number, z: number, kz = 1) => out.push(groundPatch(r, rad * 1.5, c, x * 1.5, y * 1.5, z * 1.5).scale(1, 1, kz));
+  const soot = [0x2b2620, 0x352e27, 0x241f1a, 0x3b332b], ashC = [0x8b867c, 0x76716a, 0x9a958a, 0x676259, 0x827a6e], stone = [0x8d8676, 0x777062, 0x9c9483], beamC = [0x241f1b, 0x2f2924, 0x1c1815, 0x3a322b];
+  patch(0.6, 0x5a4f3c, 0, 0.003, 0, 0.9);                                                                                  // where the heat browned the grass
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + r() * 0.5, d = 0.22 + r() * 0.22; patch(0.13 + r() * 0.12, soot[i % soot.length], Math.cos(a) * d, 0.0045 + i * 0.0006, Math.sin(a) * d * 0.9); }
+  for (let i = 0; i < 7; i++) patch(0.1 + r() * 0.11, ashC[i % ashC.length], (r() - 0.5) * 0.52, 0.0115 + i * 0.0007, (r() - 0.5) * 0.4, 0.8);   // drifts of ash over the floor
+  // the fallen frame: beams lying every way, three leaning on a stub, split and charred
   for (let i = 0; i < 8; i++) {
     const len = 0.32 + r() * 0.34, th = 0.026 + r() * 0.016, lean = i < 3, tilt = lean ? 0.35 + r() * 0.35 : (r() - 0.5) * 0.18;
     q(new THREE.BoxGeometry(len, th, th * (0.9 + r() * 0.4)), beamC[i % beamC.length], (r() - 0.5) * 0.46, th + Math.abs(Math.sin(tilt)) * len / 2 + (lean ? 0 : (i % 3) * 0.024), (r() - 0.5) * 0.4, lean ? 0 : (r() - 0.5) * 0.08, r() * Math.PI, tilt);
-    if (i % 3 === 1) q(new THREE.BoxGeometry(len * 0.6, th * 0.3, th * 0.5), 0x4a3b2e, (r() - 0.5) * 0.4, 0.04 + (i % 3) * 0.02, (r() - 0.5) * 0.35, 0, r() * Math.PI, 0);
   }
-  for (let i = 0; i < 3; i++) { const h = 0.16 + r() * 0.18, px = (r() - 0.5) * 0.7, pz = (r() - 0.5) * 0.55; q(new THREE.BoxGeometry(0.036, h, 0.036), beamC[i], px, h / 2 + 0.012, pz, 0.05, r(), 0.1 * (r() - 0.5)); q(new THREE.BoxGeometry(0.03, 0.03, 0.04), 0x0e0c0a, px, h + 0.01, pz, 0.3, 0.6, 0.4); }   // standing posts, snapped and blackened
-  for (let i = 0; i < 5; i++) q(new THREE.BoxGeometry(0.07 + r() * 0.04, 0.036 + r() * 0.025, 0.06 + r() * 0.03), stone[i % 3], -0.3 + i * 0.06, 0.035, 0.28 + (i % 2) * 0.04, 0, r() * 0.5, 0);   // footing stones, still in line
-  // what stands of the house: ragged blackened wall stubs (some of the footprint's walls, broken at different heights), the chimney, the roof come down on one side
-  const wallC = [0x5a5148, 0x4d453d, 0x665d52, 0x544b42];   // (charcoal, not black: at night the moon has to find the stubs against the sky)
-  for (const [wx, wz, len, ry, hs] of [[-0.02, 0.3, 0.7, 0, [0.12, 0.2, 0.3, 0.16, 0.1]], [-0.02, -0.3, 0.7, 0, [0.28, 0.14, 0.08, 0.22, 0.18]], [-0.38, 0.0, 0.5, Math.PI / 2, [0.34, 0.26, 0.18, 0.3, 0.12]]] as Array<[number, number, number, number, number[]]>)
-    hs.forEach((h, k) => { const seg = len / hs.length; const o = -len / 2 + seg * (k + 0.5); q(new THREE.BoxGeometry(seg * 0.96, h, 0.045), wallC[(k + (wz > 0 ? 1 : 0)) % 4], wx + Math.cos(ry) * o, h / 2 + 0.01, wz - Math.sin(ry) * o, 0, ry, (r() - 0.5) * 0.05); });
-  q(new THREE.BoxGeometry(0.11, 0.3, 0.11), 0x4a443e, 0.34, 0.15, -0.22, 0, 0.2, 0.02);                              // the chimney, still up
-  q(new THREE.BoxGeometry(0.13, 0.04, 0.13), 0x5e5750, 0.34, 0.31, -0.22, 0, 0.2, 0.02);
-  q(new THREE.BoxGeometry(0.78, 0.022, 0.4), 0x3a322b, 0.12, 0.17, 0.12, 0.05, 0.1, 0.2);                             // the roof, fallen in and lying against the front wall
-  for (let i = 0; i < 2; i++) q(new THREE.BoxGeometry(0.76, 0.03, 0.03), beamC[i % 4], 0.12, 0.15 + (i % 2) * 0.01, 0.02 + i * 0.2, 0.05, 0.1, 0.2);   // its rafters, charred ribs
-  // moonlit tops: a thin cool-pale cap on each wall stub and the chimney, so a wreck has a rim against the dark yard at night (vertex color only, a few small boxes)
-  for (const [wx, wz, len, ry, hs] of [[-0.02, 0.3, 0.7, 0, [0.12, 0.2, 0.3, 0.16, 0.1]], [-0.02, -0.3, 0.7, 0, [0.28, 0.14, 0.08, 0.22, 0.18]], [-0.38, 0.0, 0.5, Math.PI / 2, [0.34, 0.26, 0.18, 0.3, 0.12]]] as Array<[number, number, number, number, number[]]>)
-    hs.forEach((h, k) => { const seg = len / hs.length; const o = -len / 2 + seg * (k + 0.5); q(new THREE.BoxGeometry(seg * 0.9, 0.012, 0.05), 0x6c7686, wx + Math.cos(ry) * o, h + 0.016, wz - Math.sin(ry) * o, 0, ry, 0); });
-  q(new THREE.BoxGeometry(0.12, 0.012, 0.12), 0x727c8c, 0.34, 0.336, -0.22, 0, 0.2, 0.02);
+  for (let i = 0; i < 3; i++) { const h = 0.16 + r() * 0.18, px = (r() - 0.5) * 0.7, pz = (r() - 0.5) * 0.55; q(new THREE.BoxGeometry(0.03, h, 0.03), beamC[i], px, h / 2 + 0.012, pz, 0.05, r(), 0.1 * (r() - 0.5)); }   // standing posts, snapped and blackened
+  for (let i = 0; i < 5; i++) q(new THREE.BoxGeometry(0.07 + r() * 0.04, 0.036 + r() * 0.025, 0.06 + r() * 0.03), stone[i % 3], -0.3 + i * 0.06, 0.035, 0.34 + (i % 2) * 0.03, 0, r() * 0.5, 0);   // footing stones, still in line
+  // what stands of the house: three walls burned down to a ragged line, laid up course by course so the break runs down in steps of one timber (slabs of one height each read as gray
+  // boxes set in a row). Charred timber, a little ash-gray on the burned top course, no two neighbors one tone.
+  const CH = 0.052, wallC = [0x4a4038, 0x3a322c, 0x574b40, 0x433931], topC = [0x857c70, 0x6f665b];
+  for (const [wx, wz, len, ry, hs] of [[-0.02, 0.3, 0.7, 0, [0.12, 0.2, 0.3, 0.16, 0.1]], [-0.02, -0.3, 0.7, 0, [0.28, 0.14, 0.08, 0.22, 0.18]], [-0.38, 0.0, 0.5, Math.PI / 2, [0.34, 0.26, 0.18, 0.3, 0.12]]] as Array<[number, number, number, number, number[]]>) {
+    const seg = len / hs.length;
+    for (let k = 0; k * CH < 0.34; k++) for (let i = 0; i < hs.length;) {
+      if (hs[i] < (k + 0.6) * CH) { i++; continue; }
+      let j = i; while (j + 1 < hs.length && hs[j + 1] >= (k + 0.6) * CH) j++;
+      // (a run of the course: from where it is still standing to where it burned through, its ends broken off unevenly)
+      const a = -len / 2 + i * seg - (i ? r() * 0.05 : 0), b = -len / 2 + (j + 1) * seg + (j < hs.length - 1 ? r() * 0.05 : 0), o = (a + b) / 2, open = Math.max(...hs.slice(i, j + 1)) < (k + 1.6) * CH;
+      q(new THREE.BoxGeometry(b - a, CH * 0.9, 0.042 + r() * 0.008), open ? topC[k % 2] : wallC[(k * 3 + i) % 4], wx + Math.cos(ry) * o, CH * (k + 0.5) + 0.006, wz - Math.sin(ry) * o, (r() - 0.5) * 0.06, ry, open ? (r() - 0.5) * 0.05 : 0);
+      i = j + 1;
+    }
+  }
+  q(new THREE.BoxGeometry(0.115, 0.17, 0.115), 0x7d5747, 0.34, 0.085, -0.22, 0, 0.2, 0);                              // the brick chimney, still up, sooty toward the top
+  q(new THREE.BoxGeometry(0.105, 0.14, 0.105), 0x5a433a, 0.34, 0.235, -0.22, 0, 0.2, 0.02);
+  q(new THREE.BoxGeometry(0.13, 0.03, 0.13), 0x8a8074, 0.34, 0.318, -0.22, 0, 0.2, 0.02);
+  // the roof, fallen in and lying against the front wall: three buckled strips of scorched sheet on its rafters, not one flat slab
+  for (let i = 0; i < 3; i++) q(new THREE.BoxGeometry(0.72 - i * 0.09, 0.012, 0.125), [0x6d5243, 0x554a42, 0x7a5f4c][i], 0.12 - i * 0.03, 0.172 + (i % 2) * 0.01, 0.0 + i * 0.128, 0.05 + (i - 1) * 0.09, 0.1, 0.2);
+  for (let i = 0; i < 2; i++) q(new THREE.BoxGeometry(0.76, 0.026, 0.026), beamC[i % 4], 0.12, 0.148 + (i % 2) * 0.01, 0.02 + i * 0.2, 0.05, 0.1, 0.2);   // its rafters, charred ribs
   // embers: saturated red-orange vertex colors that `emberGlow` lets glow (the lit shader adds them as emissive), scattered in the ash and along the fallen beams
   for (let i = 0; i < 14; i++) q(new THREE.BoxGeometry(0.016 + r() * 0.012, 0.01, 0.016 + r() * 0.012), i % 3 ? 0xff4a10 : 0xff7418, (r() - 0.5) * 0.7, 0.03 + r() * 0.06, (r() - 0.5) * 0.55, r(), r(), r());
   return out;
@@ -169,10 +179,11 @@ export function emberGlow(mat: THREE.MeshStandardMaterial, strength = 0.9): void
       #ifdef USE_COLOR
       // (the material's own faint glow is for charred timber and stone at night; soot stays black, or a scorch is lighter than the siding it is on)
       totalEmissiveRadiance *= smoothstep(0.012, 0.035, max(vColor.r, max(vColor.g, vColor.b)));
+      totalEmissiveRadiance *= min(vec3(1.4), vColor.rgb * 9.0);   // (by its own tone: one flat glow over every piece turned a wreck at night into gray boxes)
       totalEmissiveRadiance += vColor.rgb * step(0.8, vColor.r) * step(vColor.g, 0.2) * ${strength.toFixed(2)};
       #endif`);
   };
-  mat.customProgramCacheKey = () => 'emberGlow2' + strength;
+  mat.customProgramCacheKey = () => 'emberGlow3' + strength;
 }
 
 /** The pieces of one damage, in its own frame (origin on the ground, +x along the wall). */
@@ -281,7 +292,7 @@ export class RaidDamageRenderer {
   private readonly _heading: (d: RaidDamage) => number;
   /** Is there something standing within `r` of the spot? A heap of rubble or a wreck is drawn at the nearest clear ground (a blast beside a tent must not leave boulders through its canvas). */
   solid: (x: number, z: number, r: number) => boolean = () => false;
-  constructor(scene: THREE.Scene, ground: Ground, heading: (d: RaidDamage) => number) { emberGlow(this._mat); this._scene = scene; this._ground = ground; this._heading = heading; }
+  constructor(scene: THREE.Scene, ground: Ground, heading: (d: RaidDamage) => number) { emberGlow(this._mat); addNightFill(this._mat, VEG_NIGHT, 1); this._scene = scene; this._ground = ground; this._heading = heading; }
 
   /** The holes a cutscene cuts in a dome's shell while it plays (never saved): drawn with the rest, dropped when the list empties. */
   setLive(list: readonly RaidDamage[]): void {
