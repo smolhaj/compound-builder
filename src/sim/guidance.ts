@@ -203,6 +203,8 @@ export type SuggestionAct =
   | { type: 'shop'; tab: string }
   | { type: 'restDay' }
   | { type: 'quarantine'; on: boolean }
+  /** Who gets a course of antibiotics (sim/medical.ts setPolicy; the People tab's switch). */
+  | { type: 'medPolicy'; policy: 'serious' | 'all' }
   /** A disaster kind's decision card button (sim/disasterFx.ts `cards` / `choose`). */
   | { type: 'fx'; choice: string }
   | { type: 'rx' }
@@ -325,14 +327,17 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   // a project waits on logs: they cannot be bought, only felled from the family's own trees, so the card says so and marks them (sim/stalls.ts logWait)
   { const lw = logWait(s);
     if (lw && (lw.need > 0 || lw.days >= STALL_DAYS || lw.crewed)) {
+      const swap = lw.home && s.site.timber < 0.5 && !planProblem(s, 'modular_home') ? [{ label: 'Stake a modular home instead', act: { type: 'stake' as const, kind: 'modular_home' } }] : [];
+      // open ground, and nothing marked after days of waiting: the mark button finds no pines there (playthru 111: it led for 21 years), so the way out is the first button
+      const noTrees = swap.length > 0 && lw.queued === 0 && lw.days >= STALL_DAYS;
       const loud = lw.days >= ESCALATE_DAYS || (lw.crewed && lw.days >= STALL_DAYS);
       const idle = lw.crewed ? ' The hired crew stands idle until the logs are in.' : '';
       out.push(lw.need > 0
         ? { id: 'logs', kind: '', title: `Mark trees for logs: the ${lw.label.toLowerCase()} needs ${pluralize(lw.need, 'more log')}`, urgency: loud ? 99 : 98, ...(loud ? { tone: 'alarm' as const } : {}),
             why: `Logs are not for sale; they come from your own trees.${s.site.timber < 0.5 ? ' This lot is mostly open ground: if Mark finds no pines or aspens, drop the log plan and stake a modular home or a cottage instead.' : ''} Only pines and aspens give logs (cottonwoods are firewood), and about ${pluralize(Math.max(1, Math.ceil(lw.need / 3)), 'tree')} will do. The family fells what you mark in work hours.${lw.queued > 0 ? ` ${pluralize(lw.queued, 'log')} from trees already marked ${lw.queued === 1 ? 'is' : 'are'} on the way.` : ''}${idle}`,
-            acts: [{ label: `Mark trees for ${pluralize(lw.need, 'log')}`, act: { type: 'markTrees' as const, n: 10, logs: lw.need } }, ...(lw.at ? [{ label: 'Show me', act: { type: 'select' as const, id: lw.at } }] : []),
+            acts: [...(noTrees ? swap : []), { label: `Mark trees for ${pluralize(lw.need, 'log')}`, act: { type: 'markTrees' as const, n: 10, logs: lw.need } }, ...(lw.at ? [{ label: 'Show me', act: { type: 'select' as const, id: lw.at } }] : []),
               // (play 138: on open ground the mark button finds nothing for years; a home waiting on logs there gets a way out in the card)
-              ...(lw.home && s.site.timber < 0.5 && !planProblem(s, 'modular_home') ? [{ label: 'Stake a modular home instead', act: { type: 'stake' as const, kind: 'modular_home' } }] : [])] }
+              ...(noTrees ? [] : swap)] }
         : { id: 'logs', kind: '', title: `Waiting for ${pluralize(lw.short, 'log')}: the marked trees are being felled`, urgency: loud ? 99 : 60, ...(loud ? { tone: 'alarm' as const } : {}),
             why: `The trees you marked will cover it (${pluralize(lw.queued, 'log')} coming). The family fells them in work hours, so keep someone on wood.${idle}`,
             acts: lw.at ? [{ label: 'Show me', act: { type: 'select' as const, id: lw.at } }] : [] }); } }

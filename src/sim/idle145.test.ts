@@ -1,0 +1,116 @@
+/** The What-to-do card in years 2 to 20 (playthru 111): beds, infections, and rows that sat for years. */
+import { describe, expect, it } from 'vitest';
+import { newGame, type GameState } from './state';
+import { whatToDo } from './whatToDo';
+import { bedRow, DEAD_HOME_DAYS } from './bedRow';
+import { infectionRow } from './infectionRow';
+import { CARD_AGE_DAYS, CARD_KEY, noteCard, rotateAged } from './cardAge';
+import { activeTier, freshCurrent, GOAL_AGE_DAYS, GOAL_KEY, noteGoalAges } from './goalAge';
+import { firstHour } from './firstHour';
+import { medicalDay, setPolicy } from './medical';
+import { placeOrder } from './economy';
+import { planStructure } from './construction';
+import { BLUEPRINTS, homeBeds } from './blueprints';
+import { noteStalls } from './stalls';
+import { livingReserve } from './spendGuard';
+import { kitUsd } from './homeAdvice';
+import { suggestions } from './guidance';
+
+const finish = (g: GameState, kind: string, x: number, z: number) => { const st = planStructure(g, kind, x, z, 0); st.stage = BLUEPRINTS[kind].stages.length; st.finishedAt = g.clock.t; delete (st as { permit?: string }).permit; return st; };
+const home = (g: GameState) => { const h = g.site.home; return [(h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2] as const; };
+/** Year five, peace, a small house, and more people than beds. */
+function crowded(money = 180_000): GameState {
+  const g = newGame(4); g.clock.t = 5 * 365; g.money = money; g.structures = [];
+  const [x, z] = home(g); finish(g, 'guest_house', x, z);
+  expect(homeBeds(g)).toBeLessThan(g.people.length);
+  return g;
+}
+
+describe('people with no bed', () => {
+  it('get an affordable home to stake on the card, whatever the first-hour goals remember', () => {
+    const g = crowded(), r = whatToDo(g).rows.find(x => x.id === 'next:beds');
+    expect(r?.title).toMatch(/no bed/);
+    expect(r!.act!.act.type).toBe('stake');
+    const kind = (r!.act!.act as { kind: string }).kind;
+    expect(g.money - kitUsd(g, kind)).toBeGreaterThanOrEqual(livingReserve(g.money));
+  });
+  it('get bags or tents when no home is in reach, and nothing once a home is on its way', () => {
+    const poor = crowded(20_000), r = bedRow(poor);
+    if (r) expect(r.act.act.type).toBe('order');
+    const g = crowded(), [x, z] = home(g); const st = planStructure(g, 'cottage', x + 8, z, 0);
+    expect(bedRow(g)).toBeNull();
+    // (a home stuck for a month is not on its way: a log house on a lot with no pines)
+    (g.stalls ??= {})[`s:${st.id}`] = { since: g.clock.t - DEAD_HOME_DAYS };
+    expect(bedRow(g)?.act.act.type).toBe('stake');
+  });
+  it('on open ground the log-house row leads with the way out, not with trees that are not there', () => {
+    const g = newGame(4); g.site = { ...g.site, timber: 0.1 }; g.structures = []; g.stock.logs = 0; g.clock.t = 40;
+    const [x, z] = home(g), st = planStructure(g, 'log_house', x, z, 0); delete (st as { permit?: string }).permit;
+    const bp = BLUEPRINTS.log_house; st.stage = bp.stages.findIndex(q => (q.materials.logs ?? 0) > 0); st.supplied = false;
+    noteStalls(g); g.clock.t += 10; noteStalls(g);
+    const row = suggestions(g, 20).find(q => q.id === 'logs');
+    expect(row?.acts?.[0].label).toBe('Stake a modular home instead');
+  });
+});
+
+describe('an infection', () => {
+  function infected(sev = 30): GameState {
+    const g = newGame(4); g.clock.t = 700; g.money = 300_000; g.stock.antibiotics = 0; g.stock.meds = 0.2;
+    g.personState.forEach(p => { p.needs.hurt = []; }); g.people.forEach(p => { p.skills.medic = 2; });
+    const i = g.people.findIndex(p => !p.kid && !p.elder && p.age < 60);
+    g.personState[i].needs.hurt = [{ what: 'cut (infected)', sev, med: { kind: 'infection', day: 699, care: 'infected: needs antibiotics' } }];
+    return g;
+  }
+  it('with a scrap of a kit on the shelf the row orders antibiotics, not another kit', () => {
+    const g = infected(), r = whatToDo(g).rows.find(x => x.id === 'alarm:hurt')!;
+    expect(r.act!.act).toMatchObject({ type: 'order', lines: [{ material: 'antibiotics' }] });
+    expect(r.sub).toMatch(/do not cure/);
+  });
+  it('pressing the row each time it is offered cures it', () => {
+    const g = infected(), i = g.personState.findIndex(p => p.needs.hurt.length); let days = 0;
+    for (; days < 40 && g.personState[i].needs.hurt.length; days++) {
+      const a = infectionRow(g)?.act?.act;
+      if (a?.type === 'order') { expect(placeOrder(g, a.lines)).not.toBeNull(); for (const o of g.orders) if (o.status === 'ordered') { o.status = 'delivered'; for (const l of o.lines) (g.stock as unknown as Record<string, number>)[l.material] += l.qty; } }
+      if (a?.type === 'medPolicy') setPolicy(g, a.policy);
+      g.clock.t += 1; medicalDay(g);
+    }
+    expect(g.personState[i].needs.hurt).toHaveLength(0);
+    expect(days).toBeLessThanOrEqual(12);
+  });
+  it('a course held back for serious cases says so and is one tap away; a running course is not a red alarm', () => {
+    const g = infected(); g.stock.antibiotics = 2; g.clock.t += 1; medicalDay(g);
+    expect(infectionRow(g)?.act?.act).toEqual({ type: 'medPolicy', policy: 'all' });
+    setPolicy(g, 'all'); g.clock.t += 1; medicalDay(g);
+    expect(infectionRow(g)).toMatchObject({ tone: 'warn' }); expect(infectionRow(g)?.act).toBeUndefined();
+  });
+});
+
+describe('rows that sit', () => {
+  it('make room after two months, take turns when all are old, and are forgotten once gone', () => {
+    const g = newGame(4); g.clock.t = 1000;
+    const rows = ['a', 'b', 'c', 'd'].map(id => ({ id: `next:${id}`, kind: 'next', tone: 'info' })), ids = rows.map(r => r.id);
+    noteCard(g, rows.slice(0, 2), ids); noteStalls(g);
+    expect(g.stalls![`${CARD_KEY}next:a`]).toBeTruthy();
+    g.clock.t += CARD_AGE_DAYS; noteCard(g, rows.slice(0, 2), ids);
+    expect(rotateAged(g, rows).slice(0, 2).map(r => r.id)).toEqual(['next:c', 'next:d']);
+    noteCard(g, rows.slice(2), ids);
+    const firsts = new Set<string>();
+    for (let k = 0; k < 8; k++) { g.clock.t += CARD_AGE_DAYS; noteCard(g, rows, ids); firsts.add(rotateAged(g, rows)[0].id); }
+    expect(firsts.size).toBe(4);
+    g.clock.t += 31; noteCard(g, [], ['next:a']);
+    expect(Object.keys(g.stalls!).filter(k => k.startsWith(CARD_KEY))).toEqual([`${CARD_KEY}next:a`]);
+  });
+  it('a first-hour goal stops holding the card after a year; the later tiers open and every goal gets a turn', () => {
+    const g = newGame(4); g.clock.t = 800;
+    const first = firstHour(g); expect(first.complete).toBe(false);
+    const leads = new Set<string>();
+    for (let d = 0; d < 20 * GOAL_AGE_DAYS; d += 5) { noteGoalAges(g, first); g.clock.t += 5; const c = freshCurrent(g, activeTier(g, first, false, false)); if (c) leads.add(c.id); }
+    expect(leads.size).toBeGreaterThan(3);
+    expect(Object.keys(g.stalls!).some(k => k === `${GOAL_KEY}${first.current!.id}`)).toBe(true);
+  });
+  it('the card never has more than three rows in calm, and the middle years fill the empty places with things to press', () => {
+    const g = crowded(400_000); finish(g, 'cottage', home(g)[0] + 9, home(g)[1]); finish(g, 'cottage', home(g)[0] - 9, home(g)[1]);
+    for (let q = 0; q < 24; q++) { const w = whatToDo(g); expect(w.rows.length).toBeLessThanOrEqual(w.crisis ? 4 : 3); noteGoalAges(g, firstHour(g)); noteCard(g, w.rows, w.offered ?? []); g.clock.t += 30; }
+    const w = whatToDo(g); expect(w.rows.filter(r => r.act && !r.act.off).length).toBeGreaterThanOrEqual(2);
+  });
+});

@@ -13,7 +13,7 @@ import { driveQuote, powerQuote } from '../../sim/improvements';
 import { hireCaretaker, openMoveIn, setBelt } from '../../sim/weekender';
 import { takeRestDay } from '../../sim/mind';
 import { enroll, setDrills } from '../../sim/courses';
-import { setQuarantine } from '../../sim/medical';
+import { setPolicy, setQuarantine } from '../../sim/medical';
 import { callGathering } from '../../sim/gatherings';
 import { pluralize } from '../../sim/words';
 import { useDrawerStore } from '../../store/drawerStore';
@@ -53,6 +53,7 @@ export function useRunAct(showProjects: () => void): { run: (a: SuggestionAct) =
     else if (a.type === 'open') { if (a.right === 'utilities' && game.dome?.lockdown && game.dome.alarm !== 'ok') useDrawerStore.getState().setPage('utilities', 'dome'); else if (a.page) useDrawerStore.getState().setPage(a.right, a.page); g.focusHud({ right: a.right, ...(a.supplies ? { supplies: a.supplies } : {}) }); }
     else if (a.type === 'restDay') { const why = g.daily(d => takeRestDay(d)); if (why) setNote(why); }
     else if (a.type === 'quarantine') { const why = g.daily(d => setQuarantine(d, a.on)); if (why) setNote(why); }
+    else if (a.type === 'medPolicy') { g.daily(d => { setPolicy(d, a.policy); return null; }); setNote('The course starts with the next round of care. The switch is in People.'); }
     else if (a.type === 'fx') { const said = g.fxChoice(a.choice); if (said) setNote(said); }
     else if (a.type === 'rx') g.stockUpRx();
     else if (a.type === 'terrain') useWorldStore.getState().setTerrainMode(a.mode);
