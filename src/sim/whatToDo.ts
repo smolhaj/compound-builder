@@ -91,7 +91,7 @@ const FILL_URGENT = 30;
 /** Face cords in one step of the firewood goal (the cold-months row orders at most this many too). */
 const WOOD_STEP = 10;
 /** Clicks that do something (a jump to a panel or a map view is not a step). */
-const DOES = new Set(['stake', 'order', 'crew', 'hookup', 'rent', 'rx', 'focus', 'markTrees', 'fit', 'caretaker', 'enroll', 'gather', 'restDay', 'ringWall', 'terraces', 'drills']);
+const DOES = new Set(['stake', 'order', 'crew', 'hookup', 'rent', 'rx', 'focus', 'markTrees', 'fit', 'caretaker', 'enroll', 'gather', 'restDay', 'ringWall', 'terraces', 'drain', 'drills']);
 
 /** A stable key for a click, so two rows never offer the same one. */
 export function actKey(a: GoalAct | undefined): string {
@@ -179,8 +179,8 @@ const waiting = (x: BoardItem, s: GameState): TodoRow | null => {
 };
 
 function suggestionRow(x: Suggestion, s: GameState): TodoRow | null {
-  // a "Show me" button beside a line to draw (the loose-wiring card): the line is the real fix, one click (the Projects page has both)
-  const a = x.acts?.find(y => y.act.type === 'tool') ?? x.acts?.[0];
+  // a "Show me" button beside a line to draw (the loose-wiring card, the drainage channel above the worst cut slope): the line is the real fix, one click (the Projects page has both)
+  const a = x.acts?.find(y => y.act.type === 'tool' || y.act.type === 'drain') ?? x.acts?.[0];
   const why = x.why.charAt(0).toUpperCase() + x.why.slice(1);   // (a kit suggestion's reason is written to follow a colon; here it is its own line)
   const title = x.title ?? (x.kind && KIT[x.kind] ? `Stake ${/^[aeiou]/i.test(KIT[x.kind].name) ? 'an' : 'a'} ${KIT[x.kind].name.toLowerCase()}` : x.kind);
   if (!a && !x.kind) return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: why };
@@ -259,7 +259,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   // the long-stock projects (wood, a second year of food, the medicine shelf) only opened a panel too: with the cash idle they carry a step of the same goods
   if (goal && middle && goal.act?.act.type === 'open' && !alarms.some(a => a.act?.act.type === 'order')) {
     const b = stockStep(s, fh.current!.id);
-    if (b && s.money >= b.usd * 3 && !spendCheckCommitted(s.money, b.usd, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: b.lines }, s, `${b.label} (about ${usdShort(b.usd)})`)!, note: 'Cash is sitting idle: one step of the way. Supplies has the rest.' };
+    if (b && s.money >= b.usd * 3 && !spendCheckCommitted(s.money, b.usd, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: b.lines }, s, `${b.label} (about ${usdShort(b.usd)})`)!, note: 'Cash is sitting idle: one step of the way.' };
   }
 
   // next steps: what the board says waits on the player, then the suggestions; while a goal is up only the urgent ones

@@ -49,7 +49,7 @@ function specs(s: GameState): Spec[] {
   const cellar = fin(s, k => k === 'root_cellar'), towers = fin(s, TOWERS);
   return [
     { id: 'mid_year_food', short: 'Year of food', title: 'A year of food put by', done: food >= YEAR_OF_FOOD_DAYS,
-      line: `${pluralize(food, 'day')} of food on hand, ${YEAR_OF_FOOD_DAYS} to go for a year`,
+      line: `${pluralize(food, 'day')} of food on hand, ${YEAR_OF_FOOD_DAYS} wanted for a year`,
       why: 'A bare shelf is the first thing that kills a household when the trucks stop. A year in the pantry rides out a bad harvest, a siege and a sick season.',
       reward: { title: 'A year of food', line: 'The family can sit out a hard year.' },
       act: { label: 'Open the pantry', act: { type: 'open', right: 'supplies', supplies: 'stores' } } },
