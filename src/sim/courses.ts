@@ -48,7 +48,7 @@ import { calendarOf, dayIndex, type GameState } from './state';
 import { log } from './economy';
 import { GUN } from './armory';
 import { standardArms } from './armsKeeping';
-import { bestLevel, learningOf, levelOf, practice, rangeWork, SKILL_NAME, type Practiced } from './skills';
+import { bestLevel, learningOf, levelOf, practice, rangeWork, SKILL_NAME, usedOf, type Practiced } from './skills';
 import type { Person } from './family';
 import type { MaterialId } from './materials';
 
@@ -247,8 +247,8 @@ export function teachHour(s: GameState, p: Person, personHours: number): void {
   const mine = (s.courses?.enrolled ?? []).filter(e => e.teacher === p.id && !e.stalled);
   if (!mine.length) return;
   practice(s, p.id, 'teacher', personHours * 0.4);
-  const L = learningOf(s), day = dayIndex(s.clock.t);
-  for (const e of mine) (L.used[p.id] ??= {})[COURSES[e.course].skill] = day;
+  const day = dayIndex(s.clock.t);
+  for (const e of mine) usedOf(s, p.id)[COURSES[e.course].skill] = day;
 }
 
 function finishCourse(s: GameState, e: Enrollment): string {
@@ -271,7 +271,7 @@ function raiseTo(s: GameState, p: Person, skill: Practiced, to: number): void {
   else p.skills[skill] = to;
   const pk = (L.peak[p.id] ??= {});
   pk[skill] = Math.max(pk[skill] ?? 0, to);
-  (L.used[p.id] ??= {})[skill] = dayIndex(s.clock.t);
+  usedOf(s, p.id)[skill] = dayIndex(s.clock.t);
   (L.xp[p.id] ??= {})[skill] = 0;
 }
 
