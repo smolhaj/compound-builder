@@ -43,16 +43,22 @@ export class FloodPlane {
           vFl = position.xz / uSize; vWxz = position.xz;
           float cy = texture2D(uRise, vFl).g;
           transformed.y = cy + uLevel + 0.004 * sin(uTime * 1.3 + position.x * 0.9 + position.z * 0.7);`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRise; uniform float uLevel; uniform float uTime; uniform float uSoft; uniform vec3 uSky; varying vec2 vFl; varying vec2 vWxz; float fHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x), f.y); }\nfloat fRise = 0.0; float fDepth = 0.0;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRise; uniform float uLevel; uniform float uSize; uniform float uTime; uniform float uSoft; uniform vec3 uSky; varying vec2 vFl; varying vec2 vWxz; float fHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x), f.y); }\nfloat fRise = 0.0; float fDepth = 0.0; float fShore = 1.0;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float rise = texture2D(uRise, vFl).r;
+          // how far the bank is (u), from the depth and the ground's own fall: the edge look keeps one width on a flat field and on a steep bank (by depth alone a flat field was all edge: a pale, still sheet that read as sand)
+          vec2 rt = vec2(1.0 / 128.0, 0.0);
+          float fall = length(vec2(texture2D(uRise, vFl + rt.xy).r - texture2D(uRise, vFl - rt.xy).r, texture2D(uRise, vFl + rt.yx).r - texture2D(uRise, vFl - rt.yx).r)) * 128.0 / (2.0 * uSize);
+          float shoreD = (uLevel - rise) / max(fall, 0.004);
           if (rise > uLevel || uLevel < 0.004) discard;
           float depth = uLevel - rise; fDepth = depth;
-          diffuseColor.rgb = mix(vec3(0.40, 0.27, 0.12), vec3(0.235, 0.135, 0.052), clamp(depth * 14.0, 0.0, 1.0)) * mix(1.0, 0.72, smoothstep(0.02, 0.3, depth)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.66;
+          diffuseColor.rgb = mix(vec3(0.29, 0.18, 0.075), vec3(0.235, 0.135, 0.052), clamp(depth * 14.0, 0.0, 1.0)) * mix(1.0, 0.72, smoothstep(0.02, 0.3, depth)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.66;
           // foam: a bright, broken line where the water meets the bank, and streaks that ride the current a little way out
           float fn = fNoise(vWxz * 9.0 + vec2(uTime * 0.5, 0.0)) * 0.6 + fNoise(vWxz * 23.0 - vec2(uTime * 0.8, uTime * 0.2)) * 0.4;
-          float foam = smoothstep(0.14, 0.0, depth) * smoothstep(0.2, 0.62, fn + 0.25) + smoothstep(0.62, 0.86, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.3 * smoothstep(0.0, 0.2, depth);
+          float foam = smoothstep(0.22, 0.05, shoreD) * smoothstep(0.3, 0.62, fn + 0.1) + smoothstep(0.62, 0.86, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.3 * smoothstep(0.0, 0.2, depth);
           foam = clamp(foam, 0.0, 1.0) * uSoft;
+          diffuseColor.rgb *= mix(1.0, 0.5, smoothstep(0.7, 0.1, shoreD) * uSoft);   // (the wet dark line where the water works at the bank)
+          fShore = smoothstep(0.1, 0.9, shoreD);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.44, 0.30), foam * 0.7);   // (a tan, silty foam: the old near-white one painted the whole shallow rim pale grey)
           diffuseColor.a = mix(diffuseColor.a, 1.0, foam);
           diffuseColor.a *= mix(1.0, mix(0.78, 1.0, smoothstep(0.0, 0.05, depth)), uSoft);   // (shallows keep most of their body: through a see-through rim the pale wet ground read as grey water)`)
@@ -72,10 +78,13 @@ export class FloodPlane {
             // fresnel: at a grazing eye-level angle the flood mirrors the sky (and is bright where it is shallow and stirred up)
             float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
             // (under a gray rain sky the water only mirrored the cloud and read as flat gray: the sheen takes a muddy tint, and the silt's own brown glows through at any depth, deeper water a dark chocolate)
-            totalEmissiveRadiance += uSky * vec3(0.92, 0.68, 0.44) * fr * 0.18 * uSoft;
+            // the sky lies on it in long, slow patches carried by the current: smooth water mirrors the cloud, ruffled water shows the silt (one even sheen read as a floor)
+            float swell = smoothstep(0.42, 0.66, fNoise(vWxz * vec2(0.35, 1.3) + vec2(uTime * 0.16, 0.0)) * 0.6 + fNoise(vWxz * vec2(1.3, 4.6) + vec2(uTime * 0.34, uTime * 0.05)) * 0.4);
+            float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0), 2.0);
+            totalEmissiveRadiance += uSky * vec3(0.92, 0.8, 0.64) * (fr * 0.16 + graze * swell * 0.34) * uSoft * fShore;
             // (the deep channel too: at a third of the shallows' glow the gray sky won over it and the flood read slate; the glow is daylight in the silt, so it follows the sky down at night)
             float skyLum = clamp(dot(uSky, vec3(0.2126, 0.7152, 0.0722)) * 2.4, 0.08, 1.0);
-            totalEmissiveRadiance += mix(vec3(0.13, 0.076, 0.026), vec3(0.088, 0.046, 0.013), smoothstep(0.0, 0.3, fDepth)) * uSoft * skyLum;
+            totalEmissiveRadiance += mix(vec3(0.1, 0.056, 0.018), vec3(0.088, 0.046, 0.013), smoothstep(0.0, 0.3, fDepth)) * mix(0.55, 1.0, fShore) * uSoft * skyLum;
           }`);
     };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), mat);

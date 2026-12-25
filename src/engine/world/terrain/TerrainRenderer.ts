@@ -790,6 +790,11 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         float subSea = smoothstep(uSeaY - 0.3, uSeaY - 1.5, alt);
         vec3 seabed = mix(vec3(0.52, 0.47, 0.36), vec3(0.16, 0.2, 0.22), smoothstep(uSeaY - 1.5, uSeaY - 9.0, alt)) * (0.85 + 0.25 * nb);
         col = mix(col, seabed, subSea);
+        {
+          // night: the palest ground (a stubble or hay field, dry benches) comes down toward the meadow's own value; at its day albedo one field stood out as a lit sheet with a ruled edge (snow has its own night dim)
+          float nyl = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          col *= mix(1.0, pow(min(1.0, 0.1 / max(nyl, 1e-4)), 0.7), smoothstep(0.2, 0.8, uSnowNight) * (1.0 - snow));
+        }
         diffuseColor.rgb = col;`)
       // (raids119: a lamp or headlight pool on the meadow at night read as a silver, rippled sheet of water with an edge: the grazing Fresnel of full strength on a matte ground, broken up by the bump below. Ground is not a mirror at a low angle: the grazing term is cut to a third)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.3;')
