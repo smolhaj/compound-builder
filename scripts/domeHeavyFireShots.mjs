@@ -52,7 +52,7 @@ try {
         const L = id => ({ style: 'crew', role: 'soldier', torch: false, tone: Number(id.slice(1)) });
         bs.getState().playBattle({ night, sealed: true, units: units.map(u => ({ id: u.id, side: u.side, x: u.x, z: u.z, personId: u.personId, civilian: u.civ, look: u.side === 'raider' ? L(u.id) : undefined, armor: u.side === 'raider' ? { plate: true, soft: false, helmet: true } : undefined })), events: [], duration: 99999 });
         await new Promise(r => { const t = () => (b.playing ? r() : setTimeout(t, 30)); t(); });
-        b.hold = true; window.__props = {}; b._rings.visible = false; b._pips.visible = false;
+        b.hold = true; window.__props = {}; b._rings.show = false; b._pips.visible = false;
         // face the raiders at the dome: rot is toward the center of the home units
       },
       prop(id, type, x, z, yaw, y = 0) {
