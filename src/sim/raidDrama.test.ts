@@ -51,7 +51,7 @@ describe('the death and the wake', () => {
     for (let i = 1; i < b.events.length; i++) expect(b.events[i].t).toBeGreaterThanOrEqual(b.events[i - 1].t);
     // the tail plays long enough to see it, in playback time; the game clock is untouched
     expect(playbackLengths(st.plan.scenes[d.scene]).tail).toBeGreaterThanOrEqual(d.wake + 3);
-    expect(d.wake).toBeLessThanOrEqual(95);   // about 25 s of vigil, then the burial, the cleanup and the shaken (sim/aftermathScenes.ts)
+    expect(d.wake).toBeLessThanOrEqual(100);   // (a fall at the wall's corner, where the drive meets this yard, is a longer walk than one at the middle of a side: 97) about 25 s of vigil, then the burial, the cleanup and the shaken (sim/aftermathScenes.ts)
     // the burial is DRAWN: a pit opened by people with shovels, the fallen carried to it, laid in it, a mound heaped over them
     type Ev = { t: number; kind: string; unit?: string; stage?: string; what?: string };
     const ev = (k: string, f: (e: Ev) => boolean = () => true): Ev[] => (b.events as unknown as Ev[]).filter(e => e.kind === k && f(e));

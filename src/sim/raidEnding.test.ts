@@ -20,6 +20,8 @@ function base(seed: number, temper: 'desperate' | 'hard' | 'savage', skill = 4, 
 /** Raiders drawn standing at the end of the fight: not dead, not run off, not laid down, not hands up. */
 function stillStanding(b: Battle): string[] {
   const out = new Set(b.events.filter(e => e.kind === 'death' || e.kind === 'flee' || e.kind === 'taken' || e.kind === 'lay' || e.kind === 'surrender').map(e => (e as { unit: string }).unit));
+  // (a crew that was given its share walks off the way it came: no rout, so no flee event)
+  for (const e of b.events) if (e.kind === 'move' && e.walk && Math.hypot(e.x, e.z) > 25) out.add(e.unit);
   return b.units.filter(u => u.side === 'raider' && !u.machine && !out.has(u.id)).map(u => u.id);
 }
 

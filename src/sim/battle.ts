@@ -628,8 +628,9 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     // it drives in by the road and the drive, not across the ditch (drawn only: the clock is that of the straight run). The last stretch is lined up on the wall or the gate
     if (way?.cross && driver.rd !== undefined && driver.rd > way.cross.rd + 3) {
       const w: Array<[number, number]> = [];
-      for (let rd = driver.rd; rd > way.cross.rd + 2; rd -= 1) { const q = onWay(way, rd); w.push([r2(q.x), r2(q.z)]); }
-      truck.way = [...w, [r2(to.x), r2(to.z)]];
+      for (let rd = driver.rd; rd > way.cross.rd + 2; rd -= 1) { const q = onWay(way, rd); if (dist(q, to) > 2.4) w.push([r2(q.x), r2(q.z)]); }
+      // (square on: a drive that runs in along the wall would leave the truck lying beside it)
+      if (w.length) truck.way = [...w, [r2(target.x + target.out.x * 1.9), r2(target.z + target.out.z * 1.9)], [r2(to.x), r2(to.z)]];
     }
   }
   if (target && how === 'charge' && R.length >= 2 && means.satchels > 0) {
