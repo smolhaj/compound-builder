@@ -655,7 +655,7 @@ export class Director {
     // someone inside a building cannot be shown: the camera picks from those out of doors
     const live = actors.filter(a => !a.dead && !a.gone && !this._indoors(a, ground));
     const home = live.filter(a => a.side === 'home'), raiders = live.filter(a => a.side === 'raider');
-    const hc = home.length ? centroid(home) : house, rc = raiders.length ? centroid(raiders) : { x: house.x, y: 0, z: house.z + 20 };
+    const hc = home.length ? centroid(home) : house, rc = raiders.length ? centroid(raiders) : { x: house.x + 20, y: 0, z: house.z }   /* (the road side: sim/layout.ts) */;
     const road = (() => { const d = sub(rc, house); const l = len2(d); return { x: d.x / l, z: d.z / l }; })();
     const byId = new Map(actors.map(a => [a.id, a]));
     // something happened that the camera should see

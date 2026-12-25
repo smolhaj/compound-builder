@@ -24,6 +24,7 @@ const evalExpr = opt('--eval', null);   // --eval 'JS': an expression evaluated 
 const fxDump = args.includes('--fxdump');   // --fxdump: list what the battle-fx group holds (not sprites or points) in log.json: type, name, material colour and opacity, world position
 const scanOn = args.includes('--scan');   // --scan: add the nearest lens-overlapping objects (qa.lensScan) to each frame's log entry
 const seekScene = opt('--scene', null), seekT = opt('--seek', null), seekEv = opt('--seek-ev', null);   // --scene N (scene index) --seek S (battle seconds; -1 = from the lead-in) | --seek-ev kind[:stage][:lead] (first such event, `lead` seconds before it, default 3): jump there instead of pumping from t=0 (CutscenePlayer.qaSeek)
+// --query '&region=ozarks&drive&lay=facing:S,road:across': the place it is played on (App.tsx lists the QA parameters)
 const hc = args.includes('--hardcore');
 const fortress = args.includes('--fortress');   // --fortress: the 40-acre fortress ring (container wall, walkway, gate garage, towers) instead of the small palisade
 const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
@@ -44,7 +45,7 @@ try {
     window.requestAnimationFrame = cb => { if (!window.__manual) return real(cb); window.__q.push(cb); return window.__q.length; };
     window.__pump = ms => { window.__fakeNow += ms; const q = window.__q; window.__q = []; for (const cb of q) cb(window.__fakeNow); };
   });
-  await page.goto(`http://localhost:${port}/?seed=7`);
+  await page.goto(`http://localhost:${port}/?seed=7${opt('--query', '')}`);
   await page.waitForFunction(() => window.__cb, null, { timeout: 180000 });
   if (quality) await page.evaluate(q => window.__cb.store.getState().setQuality(q), quality);
   console.log('quality', await page.evaluate(() => window.__cb.store.getState().quality));
@@ -57,7 +58,12 @@ try {
     for (const [k, dx, dz] of [['workshop', -5, -4], ['chicken_coop', 6, -4], ['barn', -6, 7], ['outhouse', 7, 6]]) { const q = cb.tool.findSpot(k, sp[0] + dx, sp[1] + dz, 0); if (q) G.getState().plan(k, q[0], q[1], 0); }
     const h = 10;
     if (fortress) { const m = await import('/src/store/worldStore.ts'); G.getState().fortifyRing(m.useWorldStore.getState().siteGeo ?? {}, { towers: 5, towerKind: 'watchtower_wood', passage: false, motorCourt: true, gate: true }); } else
-    G.getState().planRun('log_palisade', [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]], [], 0);
+    {
+      // (the small ring has the gate the game cuts where the drive crosses it)
+      const { autoRoadGates } = await import('/src/sim/roadGate.ts'), { useWorldStore } = await import('/src/store/worldStore.ts');
+      const pts = [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]];
+      G.getState().planRun('log_palisade', pts, autoRoadGates('log_palisade', pts, [], useWorldStore.getState().siteGeo?.drive).gates, 0);
+    }
     G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } return { game: g }; });
     const g = structuredClone(G.getState().game);
     const SUB = 0.25 / 24;

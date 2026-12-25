@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { newGame, type GameState } from './state';
+import { planBattle, type BattleOptions } from './battle';
+import { gateScene } from './siege';
+import { parcelFor, roadPlanOf } from './roadState';
+import { pickCamp } from '../game/parcel/campSpot';
+import { countyRoad, pastRoadEnd } from '../game/region/countyRoad';
+import { pinSeed } from './lotSeed';
+import { planRun, type Pt } from './perimeter';
+import { pointAlong } from './quarters';
+import { autoRoadGates, crossings } from './roadGate';
+import { distToLine } from '../game/region/access';
+import { approachesOf, pickApproach, roadBearing, startRd, wayIn, type Approach } from './roadSide';
+import { LONG_TEST_MS } from '../testTime';
+import type { RoadLay, SiteLayout } from './layout';
+import type { Facing } from './compass';
+
+const ROADS: Array<RoadLay | undefined> = [undefined, 'bendL', 'bendR', 'cornerL', 'cornerR', 'across', 'teeL', 'teeR', 'deadL', 'deadR'];
+const FACES: Facing[] = ['E', 'S', 'W', 'N'];
+const deg = (r: number) => Math.abs(Math.atan2(Math.sin(r), Math.cos(r))) * 180 / Math.PI;
+
+/** A farmhouse at the camp of this lay, a family with rifles, a while after the collapse. */
+function lot(layout: SiteLayout, seed = 7): GameState {
+  const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', difficulty: 'standard' });
+  g.site.layout = layout;
+  const c = pickCamp(parcelFor(g.site, g.seed), g.site.home);
+  g.structures.push({ id: 'house', kind: 'farmhouse', x: c.x, z: c.z, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
+  g.clock.t = Math.floor(g.disaster.hitAt + 60) + 0.5;
+  for (const [i, p] of g.people.entries()) if (!p.kid) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 5; }
+  g.armory.ammo['556'] = 1500;
+  return g;
+}
+const houseOf = (g: GameState) => g.structures.find(s => s.id === 'house')!;
+const driveOf = (g: GameState): Pt[] => roadPlanOf(g).pts.map(p => [p.x, p.z]);
+/** A square wall round the house with a gate where the drive comes through it. */
+function ring(g: GameState, half: number) {
+  const h = houseOf(g), b = g.site.home, x0 = Math.max(b.x0, h.x - half), x1 = Math.min(b.x1, h.x + half), z0 = Math.max(b.z0, h.z - half), z1 = Math.min(b.z1, h.z + half);
+  const pts: Pt[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]], r = planRun(g, 'concrete_wall', pts, autoRoadGates('concrete_wall', pts, [], driveOf(g)).gates);
+  r.done = r.hours; r.supplied = true; r.finishedAt = 0;
+  return r;
+}
+const CREW: BattleOptions = { kind: 'gang', temper: 'hard', organized: true };
+const meanStart = (b: ReturnType<typeof planBattle>) => { const r = b.units.filter(u => u.side === 'raider'); return { x: r.reduce((a, u) => a + u.x, 0) / r.length, z: r.reduce((a, u) => a + u.z, 0) / r.length }; };
+
+describe('where the road side is', () => {
+  it('a raid by road starts at the drive, on every facing and every shape of road', { timeout: LONG_TEST_MS }, () => {
+    const bad: string[] = [];
+    for (const facing of FACES) for (const road of ROADS) {
+      const g = lot({ facing, ...(road ? { road } : {}) }), h = houseOf(g), a = approachesOf(g)[0], mouth = driveOf(g)[0];
+      const b = planBattle(g, 6, 11, { ...CREW, terrain: false }), m = meanStart(b);
+      const off = deg(Math.atan2(m.z - h.z, m.x - h.x) - Math.atan2(mouth[1] - h.z, mouth[0] - h.x));
+      if (off > 25) bad.push(`${facing} ${road ?? 'straight'}: ${off.toFixed(0)} degrees from the drive`);
+      for (const u of b.units) if (u.side === 'raider' && distToLine(a.path, u.x, u.z) > 1.6) bad.push(`${facing} ${road ?? 'straight'}: ${u.id} starts ${distToLine(a.path, u.x, u.z).toFixed(1)} u off the road`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it('the gate on the drive is the wall they meet, in the yard wall and on the property line', { timeout: LONG_TEST_MS }, () => {
+    const bad: string[] = [];
+    for (const facing of ['E', 'S', 'W'] as Facing[]) for (const road of [undefined, 'cornerL', 'deadR'] as Array<RoadLay | undefined>) for (const half of [11, 60]) {
+      const g = lot({ facing, ...(road ? { road } : {}) }), run = ring(g, half), name = `${facing} ${road ?? 'straight'} ${half}`, b = planBattle(g, 8, 21, { ...CREW, terrain: false, means: { truck: true, satchels: 0 } });
+      const gate = pointAlong(run.pts, run.gates[0].at)!, ram = b.events.find(e => e.kind === 'ram');
+      if (!ram || !('x' in ram)) { bad.push(`${name}: no truck at the wall`); continue; }
+      if (Math.hypot(ram.x - gate[0], ram.z - gate[1]) > 0.5) bad.push(`${name}: the truck goes for a wall ${Math.hypot(ram.x - gate[0], ram.z - gate[1]).toFixed(1)} u from the gate`);
+      // and nobody walks through the wall to get there: until it opens the crew is outside it
+      const open = Math.min(...b.events.filter(e => e.kind === 'breach' || e.kind === 'gap').map(e => e.t), Infinity), xs = run.pts.map(p => p[0]), zs = run.pts.map(p => p[1]);
+      for (const e of b.events) if (e.kind === 'move' && e.t < open && e.unit.startsWith('r') && e.x > Math.min(...xs) + 1.6 && e.x < Math.max(...xs) - 1.6 && e.z > Math.min(...zs) + 1.6 && e.z < Math.max(...zs) - 1.6) { bad.push(`${name}: ${e.unit} is inside the wall at ${e.t} s`); break; }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('they come down the open end of a dead-end road', () => {
+    for (const road of ['deadL', 'deadR'] as RoadLay[]) {
+      const g = lot({ facing: 'E', road }), county = countyRoad(g.site.region, pinSeed(g.site, g.seed), g.site.layout);
+      expect(county.end?.kind).toBe('dead');
+      for (const [, z] of approachesOf(g)[0].path) expect(pastRoadEnd(county, z)).toBe(false);
+    }
+  });
+  it('scouts who were not seen and a feint still send them elsewhere on purpose', { timeout: LONG_TEST_MS }, () => {
+    const g = lot({ facing: 'S' }), run = ring(g, 11), h = houseOf(g), way = wayIn(approachesOf(g)[0], h, g.perimeter);
+    expect(run.gates.length).toBe(1);
+    let round = 0;
+    const weak = planRun(g, 'chain_link', [[h.x - 14, h.z - 6], [h.x - 14, h.z + 6]]); weak.done = weak.hours; weak.finishedAt = 0;
+    for (let k = 0; k < 6; k++) { const b = planBattle(g, 8, 31 + k, { ...CREW, terrain: false, opener: { kind: 'scouts', spotted: false } }), m = meanStart(b); if (deg(Math.atan2(m.z - h.z, m.x - h.x) - way.ang) > 60) round++; }
+    expect(round).toBe(6);
+    const f = planBattle(g, 10, 5, { ...CREW, terrain: false, opener: { kind: 'diversion', decoy: { share: 0.3, delay: 16, until: 30 } } });
+    const d = f.events.find(e => e.kind === 'diversion');
+    expect(d && 'from' in d && deg(Math.atan2(d.from.z - h.z, d.from.x - h.x) - way.ang)).toBeGreaterThan(60);
+  });
+  it('a talk at the gate is at the gate', () => {
+    const g = lot({ facing: 'W' }), run = ring(g, 11), gate = pointAlong(run.pts, run.gates[0].at)!, b = gateScene(g, { id: 'e', kind: 'gang', size: 4 }, 'flag_pay' as never, 'good', 3);
+    const to = b.events.filter(e => e.kind === 'move' && e.unit === 'r0').map(e => (e.kind === 'move' ? Math.hypot(e.x - gate[0], e.z - gate[1]) : 99));
+    expect(Math.min(...to)).toBeLessThan(2.2);
+  });
+});
+
+describe('the way in', () => {
+  const a: Approach = { id: 'a', weight: 1, path: [[30, 20], [30, 0], [2, 0]], gate: [26, 0], gateRd: 24, mouthRd: 28 };
+  it('takes the wall across the drive, else the last stretch near the house', () => {
+    const open = wayIn(a, { x: 0, z: 0 }, []);
+    expect(open.cross).toBeNull(); expect(open.ang).toBeCloseTo(0, 5); expect(open.leaveRd).toBeGreaterThan(4);
+    const g = newGame(1), r = planRun(g, 'concrete_wall', [[10, -10], [10, 10]]); r.done = r.hours; r.finishedAt = 0;
+    const w = wayIn(a, { x: 0, z: 0 }, [r]);
+    expect(w.cross).toMatchObject({ x: 10, z: 0, dist: 10, rd: 8 }); expect(w.leaveRd).toBe(14);
+    expect(startRd(w, { x: 0, z: 0 }, 32, 22)).toBeGreaterThanOrEqual(30 - 1e-9);   // on the road, not halfway up the drive
+    expect(crossings(r.pts, a.path)).toHaveLength(1);
+  });
+  it('draws an approach by weight, and reads the road side from the gate', () => {
+    const b = { ...a, id: 'b', weight: 3 };
+    expect(pickApproach([a, b], 0.1).id).toBe('a'); expect(pickApproach([a, b], 0.3).id).toBe('b'); expect(pickApproach([a, b], 1).id).toBe('b');
+    const g = lot({ facing: 'S' }), h = houseOf(g);
+    expect(approachesOf(g)).toHaveLength(1);
+    expect(deg(roadBearing(g, [h.x, h.z]))).toBeLessThan(60);   // the front, +x, whatever the compass says
+  });
+});

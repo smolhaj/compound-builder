@@ -154,7 +154,7 @@ export function chooseHow(m: CrewMeans, ram: number, blast: number): BreachHow {
 // ── the drawn wall ──────────────────────────────────────────────────────────────────────────────────────────────
 
 const PASS = 0.5;
-const solid = (run: PerimeterRun): boolean => {
+export const solidRun = (run: PerimeterRun): boolean => {
   const def = PERIMETER[run.kind];
   return !!def && runFinished(run) && def.blocks.people >= PASS && def.height >= 0.2 && run.pts.length >= 2 && run.kind !== 'moat' && run.kind !== 'ditch';
 };
@@ -179,7 +179,7 @@ export function wallTarget(runs: readonly PerimeterRun[], home: { x: number; z: 
   const maxD = opts.maxD ?? 45;
   let best: { run: PerimeterRun; d: number; at: number; px: number; pz: number; hx: number; hz: number } | null = null;
   for (const run of runs) {
-    if (!solid(run)) continue;
+    if (!solidRun(run)) continue;
     let acc = 0;
     for (let i = 1; i < run.pts.length; i++) {
       const [ax, az] = run.pts[i - 1] as Pt, [bx, bz] = run.pts[i] as Pt, ex = bx - ax, ez = bz - az, len = Math.hypot(ex, ez);

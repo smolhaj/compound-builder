@@ -14,6 +14,7 @@
  *    (`RING.POINTS` defense points), but it has to be manned: two armed adults a ring,
  *    or it holds no better than the one outside it.
  */
+import { roadBearing } from './roadSide';
 import type { Gate, Pt, PerimeterKind, PerimeterRun } from './perimeter';
 import { PERIMETER, planRun, runBill, runFinished, runHours, wallLength } from './perimeter';
 import { avoidRects, outlineCuts, flattenAt, polygonArea, regionFromPolygon, selfIntersects } from './ringShape';
@@ -288,7 +289,7 @@ export function planRings(s: GameState, outer: readonly Pt[], outerGate: Pt | nu
   const ok = (p: Pt[]) => !selfIntersects(p) && polygonArea(p) > 6 && !outlineCuts(p, stands);
   const good = polys.filter(ok);
   if (good.length < options.count - 1) { notes.push(`The compound has room for ${good.length + 1} ring${good.length ? 's' : ''}, not ${options.count}.`); polys = good; }
-  const baseAng = outerGate ? Math.atan2(outerGate[1] - center[1], outerGate[0] - center[0]) : Math.PI / 2;
+  const baseAng = outerGate ? Math.atan2(outerGate[1] - center[1], outerGate[0] - center[0]) : roadBearing(s, center);
   const rings: RingSpec[] = [];
   const taken: Pt[] = [...(options.taken ?? [])];
   polys.forEach((poly, i) => {

@@ -30,6 +30,7 @@ import { ORGANIZED, type Encounter, type EncounterKind, type Stance } from './en
 import { isExtraRaid } from './disasterFx';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
+import { approachesOf, onWay, pickApproach, sideAngle, startRd, wayIn } from './roadSide';
 import { mulberry32 } from './rng';
 import { crewStyle, sceneStyle, sceneTactic, styleCaption, type CrewStyle, type Tactic } from './raiderKinds';
 import { dayIndex, hourOf, type GameState } from './state';
@@ -497,14 +498,26 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
 // The scenes' battles (what the world plays)
 // ─────────────────────────────────────────────────────────────────────────
 
-/** Home and the road side of the place (the same geometry battle.ts uses). */
+/**
+ * Home and the way in by the road (the same geometry battle.ts uses). `at` is measured out from the line the family talks over: a few units from the
+ * house where nothing stands on the drive, else the gate in the wall across it, so the crew stops outside the gate and not in the yard. Further out than
+ * the last stretch it follows the drive and the county road.
+ */
+const GATE_LINE = 5.2;   // (faces stand at 4.5, the envoy stops at 6.2: the gate is between them)
 function stage(s: GameState, seed: number) {
   const r = mulberry32(seed * 2654435 + 977);
   const fin = s.structures.filter(isFinished);
   const home = fin.find(st => isHome(st.kind)) ?? fin[0] ?? { x: 0, z: 0 };
-  const ang = Math.PI / 2 + (r() - 0.5) * 0.8;
-  const ax = Math.cos(ang), az = Math.sin(ang), lx = -az, lz = ax;
-  return { C: { x: home.x, z: home.z }, at: (d: number, lat: number) => ({ x: home.x + ax * d + lx * lat, z: home.z + az * d + lz * lat }) };
+  const C = { x: home.x, z: home.z }, w = wayIn(pickApproach(approachesOf(s), 0), C, s.perimeter), ang = w.ang + (w.cross ? 0 : sideAngle(w, r()));
+  const ax = Math.cos(ang), az = Math.sin(ang), lx = -az, lz = ax, out = w.cross ? Math.max(0, w.cross.dist - GATE_LINE) : 0;
+  const raw = (d: number, lat: number) => ({ x: home.x + ax * d + lx * lat, z: home.z + az * d + lz * lat });
+  const at = (d: number, lat: number): { x: number; z: number } => {
+    const inYard = d < 4 ? 0 : out;   // (the crew that goes through the place goes to the house itself)
+    const dd = d + inYard;
+    if (d > 9) { const rd = w.cross ? w.cross.rd + dd - w.cross.dist : startRd(w, C, d, d); if (rd > w.leaveRd) return onWay(w, rd, Math.max(-2.5, Math.min(2.5, lat))); }
+    return raw(dd, lat);
+  };
+  return { C, at, raw, out };
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -549,7 +562,7 @@ export type PlannedSpent = Record<string, number>;
  */
 export function gateScene(s: GameState, e: Pick<Encounter, 'size' | 'kind' | 'id'>, stance: Stance, tone: 'good' | 'mixed' | 'bad', seed: number, bunker?: { fight: string }): Battle {
   const r = mulberry32(seed * 7717 + 3);
-  const { C, at } = stage(s, seed);
+  const { C, at, raw, out } = stage(s, seed);
   const n = Math.max(2, Math.min(8, e.size));
   const night = isNight(hourOf(s.clock.t));
   const units: BattleUnit[] = [];
@@ -560,8 +573,10 @@ export function gateScene(s: GameState, e: Pick<Encounter, 'size' | 'kind' | 'id
   const faces = hiding ? [] : adults.slice(0, 2);
   const wall = at(4.5, 0);
   faces.forEach((p, i) => {
-    const x = r2(wall.x + (i - 0.5) * 1.6), z = r2(wall.z);
-    units.push({ id: `h_${p.id}`, side: 'home', personId: p.id, x: r2(C.x + (i - 0.5)), z: r2(C.z + 0.5), post: 'open' });
+    const by = at(4.5, (i - 0.5) * 1.6), x = r2(by.x), z = r2(by.z);
+    // (a gate a long way down the drive: they are already most of the way to it when the scene opens)
+    const from = out > 3 ? raw(1.5 + out, (i - 0.5) * 1.6) : { x: C.x + (i - 0.5), z: C.z + 0.5 };
+    units.push({ id: `h_${p.id}`, side: 'home', personId: p.id, x: r2(from.x), z: r2(from.z), post: 'open' });
     ev.push({ t: 1 + i, kind: 'move', unit: `h_${p.id}`, x, z });
   });
   const start = 34;
