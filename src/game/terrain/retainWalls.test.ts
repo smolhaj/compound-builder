@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { RW, planPad, wallAt, type Rect } from '../../sim/retainPlan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BACKLESS_MIN, RetainWallLayer, wallBlocks, wallGeometry } from './RetainWalls';
+import { RetainWallLayer, wallGeometry } from './RetainWalls';
 import { crossesHard, walkRoute } from '../paths/walkRoute';
 import { inStair } from '../../sim/retainPlan';
 
@@ -88,21 +88,30 @@ describe('the near wall is drawn as instances of one box', () => {
     expect(near[0].instanceMatrix.array.byteLength + near[0].instanceColor!.array.byteLength).toBeLessThan((b.count * 18) / 9);
     layer.dispose();
   });
+});
 
-  it('a very long tall wall leaves out the buried backs of its laid stones and nothing else', () => {
-    const steep = (x: number, z: number) => 10 - 0.35 * z, big = planPad({ x0: -14, z0: -14, x1: 14, z1: 14 }, steep), layer = new RetainWallLayer();
-    layer.set('d', big, 1, 5);
-    layer.update(new THREE.Vector3(0, 5, 0), 'high', steep, 0.5);
-    const near = layer.group.children.filter(c => c.name.endsWith('_near')) as THREE.InstancedMesh[], blocks = wallBlocks(big, 1, steep, 5), laid = blocks.filter(q => q.buried);
-    expect(laid.length).toBeGreaterThan(BACKLESS_MIN);
-    expect(near.map(m => [m.count, m.geometry.index!.count / 3])).toEqual([[blocks.length - laid.length, 12], [laid.length, 10]]);
-    // the face left out looks into the pad on a fill wall and into the hill on a cut wall, and every one of them is under the ground there
-    for (const q of laid) {
-      const nx = Math.sin(q.yaw), nz = Math.cos(q.yaw), bx = q.cx + nx * q.sz / 2, bz = q.cz + nz * q.sz / 2, d = Math.max(big.rect.x0 - bx, bx - big.rect.x1, big.rect.z0 - bz, bz - big.rect.z1);
-      const soil = d <= 0 ? big.y : d >= RW.SKIRT ? steep(bx, bz) : big.y + (steep(bx, bz) - big.y) * d / RW.SKIRT;
-      expect(q.cy + q.sy / 2).toBeLessThan(soil + 0.02);
+describe('the far wall leaves out only faces nobody sees', () => {
+  // looking at the wall from the open side and along it, up high and at eye level: the first thing a ray meets is where it was with every face drawn
+  const rows = (cutSide: boolean): number => {
+    const far = wallGeometry(plan, 1, ground, 1, 'far')!, mesh = new THREE.Mesh(far, new THREE.MeshBasicMaterial({ side: THREE.FrontSide })), both = new THREE.Mesh(far, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const ray = new THREE.Raycaster(), z = cutSide ? plan.rect.z0 : plan.rect.z1, from = cutSide ? 20 : z + 20;
+    let through = 0, n = 0;
+    for (const [ex, ey] of [[0, 1], [0, 12], [14, 2], [-14, 6]]) for (let i = 0; i <= 60; i++) for (let j = 0; j <= 12; j++) {
+      const x = plan.rect.x0 + (plan.rect.x1 - plan.rect.x0) * (0.03 + 0.94 * i / 60), y = Math.max(plan.y, ground(x, z)) - 0.02 - 0.012 * j, o = new THREE.Vector3(ex, plan.y + ey, from), d = new THREE.Vector3(x, y, z).sub(o).normalize();
+      ray.set(o, d);
+      const front = ray.intersectObject(mesh)[0], any = ray.intersectObject(both)[0];
+      if (!any) continue;
+      n++; if (!front || front.distance - any.distance > 0.02) through++;   // (a ray that enters by a missing face meets the inside of another one first)
     }
-    layer.dispose();
+    expect(n).toBeGreaterThan(500);
+    return through / n;
+  };
+  it('a ray from the open side never enters a slab through a hole', () => { expect(rows(true)).toBeLessThan(0.004); expect(rows(false)).toBeLessThan(0.004); });
+  it('and a level fill wall draws a third of the triangles it did', () => {
+    const steep = (_x: number, z: number) => 10 - 0.35 * z, big = planPad({ x0: -14, z0: -14, x1: 14, z1: 14 }, steep), g = wallGeometry(big, 1, steep, 1, 'far')!, fill = big.runs[2], slabs = fill.pts.length - 1;
+    const pos = g.getAttribute('position'); let n = 0;
+    for (let i = 0; i < pos.count; i += 3) if (pos.getZ(i) > big.rect.z1 - 1 && Math.abs(pos.getX(i)) < 13) n++;
+    expect(n / (slabs * 26 / 28)).toBeLessThan(9);   // (24 with every face)
   });
 });
 
