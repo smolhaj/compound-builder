@@ -17,7 +17,7 @@
  * ground (paths, doors, paddocks).
  *
  * SCALE v2: 1 unit ≈ 6 m, a person is 0.28 tall. A tuft is 0.07–0.09 tall
- * (≈ 45 cm), tall grass 0.14 (≈ 85 cm), a fern 0.13, sage 0.10, a stone 0.012–0.03.
+ * (≈ 45 cm), tall grass 0.14 (≈ 85 cm), a fern 0.06 in the open (2 ft across) and half again that under timber, sage 0.10, a stone 0.012–0.03.
  */
 import type { RegionKind } from '../terrain/regionalLandscape';
 import type { Quality } from '../WorldScene';
@@ -31,9 +31,9 @@ export type LitterTile = (typeof LIT)[keyof typeof LIT];
 
 /** Card size (world units): width, height at scale 1. */
 export const CARD_SIZE: Record<number, readonly [number, number]> = {
-  [CARD.TUFT]: [0.105, 0.06], [CARD.TALL]: [0.12, 0.12], [CARD.STRAW]: [0.1, 0.085], [CARD.FERN]: [0.19, 0.115],
+  [CARD.TUFT]: [0.105, 0.06], [CARD.TALL]: [0.12, 0.12], [CARD.STRAW]: [0.1, 0.085], [CARD.FERN]: [0.095, 0.062],
   [CARD.DAISY]: [0.1, 0.075], [CARD.SPIKE]: [0.085, 0.1], [CARD.SCRUB]: [0.17, 0.09], [CARD.CACTUS]: [0.085, 0.065],
-  [CARD.YUCCA]: [0.11, 0.09], [CARD.CLOVER]: [0.09, 0.03], [CARD.BRAMBLE]: [0.17, 0.1], [CARD.LOW]: [0.09, 0.035],
+  [CARD.YUCCA]: [0.11, 0.09], [CARD.CLOVER]: [0.09, 0.03], [CARD.BRAMBLE]: [0.09, 0.055], [CARD.LOW]: [0.09, 0.035],
 };
 
 type Weights = ReadonlyArray<readonly [number, number]>;
@@ -309,7 +309,8 @@ export function planChunk(ix: number, iz: number, profile: GroundProfile, qualit
     if (tile < 0) continue;
     const sz = CARD_SIZE[tile];
     const grass = tile === CARD.TUFT || tile === CARD.TALL || tile === CARD.STRAW;
-    const sc = 0.75 + 0.55 * rs;
+    // (gfx155: brambles and ferns were 0.17 to 0.19 across wherever they stood, up to 5 ft: a turned bramble beside a person on an open fall meadow read as a giant tan star. Only the ones under timber get big)
+    const sc = (0.75 + 0.55 * rs) * (tile === CARD.FERN || tile === CARD.BRAMBLE ? 1 + 0.5 * wood : 1);
     const cell = hash2(Math.floor(x * 0.3), Math.floor(z * 0.3), 5);
     const fc = flowerCols[Math.floor(cell * flowerCols.length) % flowerCols.length] ?? [1, 1, 1];
     const isFlower = tile === CARD.DAISY || tile === CARD.SPIKE || tile === CARD.CACTUS;

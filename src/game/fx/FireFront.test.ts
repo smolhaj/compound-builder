@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearingDir, fireFrontLevel, fireFrontPlan, smokePlan } from './FireFront';
+import { bearingDir, fireFrontLevel, fireFrontPlan, smokeBank, smokePlan } from './FireFront';
 
 describe('FireFront', () => {
   it('lies in the sky glow direction (0 = south, pi = north)', () => {
@@ -25,6 +25,11 @@ describe('FireFront', () => {
     const top = a.filter(p => p.shade === 1), foot = a.filter(p => p.shade === 0);
     expect(top.reduce((s, p) => s + p.rise, 0) / top.length).toBeGreaterThan(foot.reduce((s, p) => s + p.rise, 0) / foot.length + 5);
     expect(top.reduce((s, p) => s + p.z, 0) / top.length).toBeLessThan(foot.reduce((s, p) => s + p.z, 0) / foot.length);   // north front: downwind is further north (-z)
+  });
+  it('a low bank of smoke joins the feet of the columns: no gap along the line wider than the puffs', () => {
+    const b = smokeBank(7, 1, 10, 20); expect(b).toEqual(smokeBank(7, 1, 10, 20));
+    for (let i = 1; i < b.length; i++) expect(Math.hypot(b[i].x - b[i - 1].x, b[i].z - b[i - 1].z)).toBeLessThan(b[i].size + b[i - 1].size);
+    expect(Math.max(...b.map(p => p.rise))).toBeLessThan(6); expect(Math.max(...b.map(p => p.shade))).toBeLessThan(0.3);
   });
 });
 

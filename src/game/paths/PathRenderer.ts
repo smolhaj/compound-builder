@@ -61,6 +61,9 @@ function dirtTexture(): THREE.CanvasTexture {
   });
 }
 
+/** Linear tint of a laid gravel path: buff limestone chips. (gfx155: it was a pale near-neutral, [0.62, 0.59, 0.53], and the blue sky fill is all the light there is in shade, so every shaded stretch printed blue-white.) */
+export const GRAVEL_TINT: [number, number, number] = [0.57, 0.475, 0.345];
+
 function gravelTexture(): THREE.CanvasTexture {
   return tex(64, 128, (g, w, h) => {
     const img = g.createImageData(w, h), r = lcg(77);
@@ -248,7 +251,7 @@ export class PathRenderer {
       // a worn track shows where nothing is laid
       if (!t.laid) for (const g of wornRibbons(t.pts, trailWear(t, ground), ground, colors, seed)) push('dirt', g);
       else for (const pts of betweenStairs(t, ground, wallStair)) {
-        if (t.laid === 'gravel') push('gravel', laidRibbon(pts, ground, PATH_WIDTH.gravel, 0.016, [0.62, 0.59, 0.53]));
+        if (t.laid === 'gravel') push('gravel', laidRibbon(pts, ground, PATH_WIDTH.gravel, 0.016, GRAVEL_TINT));
         else if (t.laid === 'paved') push('paved', laidRibbon(pts, ground, PATH_WIDTH.paved, 0.02, [0.68, 0.68, 0.66]));
         else if (t.laid === 'boards') {
           // a bare earth bed under the planks

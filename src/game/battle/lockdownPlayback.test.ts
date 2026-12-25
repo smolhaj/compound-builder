@@ -38,7 +38,7 @@ function siegeGame(): GameState {
 function fakeBattle() {
   const fb = {
     playing: false, time: 0, hold: false, holdWalk: false, lines: [] as Array<{ who?: string; text: string }>, cur: null as null | { duration: number },
-    actors: () => [], drainEvents: () => [], speak(who: string | undefined, text: string) { fb.lines.push({ who, text }); }, placeUnit() {}, walkTo() {}, restoreUnit() {},
+    actors: () => [], crewPostures: () => [], drainEvents: () => [], speak(who: string | undefined, text: string) { fb.lines.push({ who, text }); }, placeUnit() {}, walkTo() {}, restoreUnit() {},
     sync(dt: number) {
       const bs = useBattleStore.getState();
       if (bs.battle && bs.battle !== fb.cur) { fb.cur = bs.battle; fb.playing = true; fb.time = 0; }

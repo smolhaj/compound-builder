@@ -138,7 +138,7 @@ export function styleCaption(style: CrewStyle, tactic: Tactic, part: 'lead' | 'f
   const L: Record<CrewStyle, { lead: string[]; fight: string[]; tail: string[] }> = {
     scouts: {
       lead: night ? ['Two men in the ditch at the edge of the field. No lights. One has binoculars.', 'Two men lie in the ditch along the far fence, close enough to count the windows.', 'Two men lie flat at the edge of the field. One has a pair of binoculars.'] : ['Two men on foot work along the ditch. Neither talks.', 'A pair of scouts at the tree line, looking at the house through binoculars.', 'Two men crouch at the corner of the field. One writes something down.'],
-      fight: night ? ['The scouts touch the wire and wait to see who comes out.', 'Two men along the fence. Neither has fired.', 'One of them holds the wire up while the other looks under it.'] : ['The scouts test the fence and watch who comes to the window.', 'Two men crawl the ditch, looking for the thin spot in the watch.', 'One scout stands up for a second to look at the tower, then drops. The other never moves.'],
+      fight: night ? ['The scouts touch the wire and wait to see who comes out.', 'Two men along the fence. Neither has fired.', 'One of them feels along the wire while the other keeps watch.'] : ['The scouts test the fence and watch who comes to the window.', 'Two men work along the ditch, looking for the thin spot in the watch.', 'One scout watches the tower. The other looks for a way through the fence.'],
       tail: ['The scouts leave along the ditch. They saw the gate, the tower and the barn.', 'The ditch is empty. They have seen where the watch stands.', 'Two men walk away across the field, not hurrying.'],
     },
     crowd: {

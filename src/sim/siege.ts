@@ -195,7 +195,7 @@ export function unfenced(line: string): string {
   return line
     .replace(/along the far fence/gi, m => m[0] === 'A' ? 'Along the far edge of the field' : 'along the far edge of the field')
     .replace(/the fence line/gi, 'the property line').replace(/along the fence/gi, 'along the property line')
-    .replace(/touch the wire and wait/gi, 'step onto the land and wait').replace(/holds the wire up while the other looks under it/gi, 'stands watching the house while the other looks for a way across the field')
+    .replace(/touch the wire and wait/gi, 'step onto the land and wait').replace(/feels along the wire while the other keeps watch/gi, 'watches the house while the other looks for a way across the field')
     .replace(/the wire/gi, 'the property line').replace(/the corner post/gi, 'the corner stake').replace(/leave the fence together/gi, 'leave the field together')
     .replace(/rushes the fence/gi, 'rushes the house').replace(/the fence/gi, 'the property line').replace(/\bfence\b/gi, 'property line');
 }

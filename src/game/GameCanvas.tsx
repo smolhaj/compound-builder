@@ -115,7 +115,7 @@ import { KIT, footprint } from './buildkit/kit';
 import { isUnderground } from './buildkit/underground';
 import type { SiteQuery } from './buildkit/kit';
 import { watchBattery, autoStartFpsCap } from '../engine/perf/device';
-import { FrameBudget, capGapMs, lowerTier, effectiveCap, slowMsForCap } from '../engine/perf/qualityAuto';
+import { FrameBudget, capGapMs, frameDt, lowerTier, effectiveCap, slowMsForCap } from '../engine/perf/qualityAuto';
 import { sceneCensus } from './perfCensus';
 import { yieldToBrowser, warmShaders, warmLater, bootMark, traceMethods } from './bootStages';
 import { StarterPreview } from './StarterPreview';
@@ -673,7 +673,7 @@ export function GameCanvas() {
       const gap = capGapMs(capFps);
       if (!lowRender.on && gap > 0 && now - last < gap) return;
       const t0 = performance.now();
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = frameDt(now, last);
       // a slow machine steps down by itself (never up) after 3 s over 40 ms a frame, with a notice the player can dismiss
       if (now - loopStart < 6000) budget.reset();   // (the first seconds carry the first-draw hitches)
       else if (!lowRender.on && !document.hidden && (eff.throttled ? (budget.reset(), false) : budget.push(dt * 1000, slowMsForCap(capFps)))) {

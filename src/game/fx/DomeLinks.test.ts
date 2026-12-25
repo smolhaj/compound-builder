@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { portal, portalMound, linkRunInside, LINK_MODULE_LEN, LINK_MODULE_DOOR_IN } from './DomeLinks';
+import { earthProfile, portal, portalEarth, portalMound, linkRunInside, LINK_MODULE_LEN, LINK_MODULE_DOOR_IN } from './DomeLinks';
 import { setGroundOverride } from '../../sim/terrainState';
 import { place } from '../../sim/raidTestKit';
 import { DOME_KIND } from '../../sim/dome/tiers';
@@ -12,7 +12,7 @@ describe('tunnel portal', () => {
     const ground = (x: number, z: number) => 0.2 * x - 0.1 * z;
     const out: THREE.BufferGeometry[] = [];
     portal(out, 1, 2, 0.7, 0.34, ground);
-    expect(out.length).toBe(8);
+    expect(out.length).toBe(5);
     const lo = Math.min(...[0, 0.34, 0.7, 1.0, 1.3].flatMap(d => [-0.56, -0.17, 0, 0.17, 0.56].map(a => ground(1 + Math.sin(0.7) * d + Math.cos(0.7) * a, 2 + Math.cos(0.7) * d - Math.sin(0.7) * a))));
     for (const g of out) { g.computeBoundingBox(); const b = g.boundingBox!; expect(b.min.y).toBeGreaterThanOrEqual(lo - 0.02); expect(b.max.y).toBeLessThan(lo + 0.45); }
   });
@@ -31,7 +31,7 @@ describe('tunnel portal mound', () => {
   it('the mound starts beyond the headwall, and the headwall is added to the geometry', () => {
     const out: THREE.BufferGeometry[] = [];
     portal(out, 0, 0, 0, 0.34, () => 0);
-    expect(out.length).toBe(8);
+    expect(out.length).toBe(5);
     const m = portalMound(0.34);
     expect(m.mx - m.mLen).toBeGreaterThan(0.34);
   });
@@ -63,4 +63,32 @@ describe('link runs meet both shells', () => {
       } finally { setGroundOverride(null); }
     });
   }
+});
+
+describe('the earth banked at a tunnel mouth', () => {
+  const w = 0.34, ground = (x: number, z: number) => 0.15 * x - 0.08 * z;
+  it('meets the ground with no rim, leaves the cutting open and stays under the headwall', () => {
+    const m = portalMound(w), run = m.mx + m.mLen;
+    let top = 0;
+    for (let d = -0.4; d < run + 0.1; d += 0.02) for (let a = -0.9; a <= 0.9; a += 0.02) {
+      const h = earthProfile(a, d, w); top = Math.max(top, h);
+      expect(h).toBeGreaterThanOrEqual(0);
+      if (Math.abs(a) < w / 2 - 0.01 && d < 0.38) expect(h).toBe(0);
+      if (Math.abs(a) > 0.72 || d > run || d < -0.3) expect(h).toBeLessThan(0.002);
+    }
+    expect(top).toBeGreaterThan(0.2); expect(top).toBeLessThan(m.headH - 0.05);
+    // soft toe: the last tenth of the bank is nearly flat
+    expect(earthProfile(0.68, 0.7, w)).toBeLessThan(0.02);
+  });
+  it('is drawn as ground: smooth normals, the terrain material\'s attributes, on the slope it stands on', () => {
+    const g = portalEarth(3, -2, 0.7, w, ground), p = g.getAttribute('position'), n = g.getAttribute('normal');
+    for (const k of ['aForest', 'aField']) expect(g.getAttribute(k).count).toBe(p.count);
+    for (let i = 0; i < p.count; i++) {
+      const over = p.getY(i) - ground(p.getX(i), p.getZ(i));
+      expect(over).toBeGreaterThan(-0.02); expect(over).toBeLessThan(0.3);
+      expect(n.getY(i)).toBeGreaterThan(0.75);            // never steep enough to be drawn as bare rock
+    }
+    const e = g.getIndex()!; const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    for (let t = 0; t < e.count; t += 3) { A.fromBufferAttribute(p, e.getX(t)); B.fromBufferAttribute(p, e.getX(t + 1)); C.fromBufferAttribute(p, e.getX(t + 2)); expect(B.sub(A).cross(C.sub(A)).y).toBeGreaterThan(0); }
+  });
 });
