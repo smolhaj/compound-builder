@@ -21,6 +21,11 @@ describe('the rings under the people of a fight', () => {
     const on = (b: boolean) => Array.from({ length: RING_SEG }, (_, i) => ringOn(b, i)).filter(Boolean).length;
     expect(on(false)).toBe(RING_SEG); expect(on(true)).toBeLessThan(RING_SEG * 0.8); expect(on(true)).toBeGreaterThan(RING_SEG * 0.6);
   });
+  it('is out of the scene while there is no fight (the idle draw count does not grow)', () => {
+    const r = new GroundRings(4, () => 0); expect(r.mesh.visible).toBe(false);
+    r.begin(); r.add(0, 0, 0, 1, 3, 0xff0000, 1, false); r.end(); expect(r.mesh.visible).toBe(true);
+    r.clear(); expect(r.mesh.visible).toBe(false);
+  });
   it('samples the ground again only for someone who moved', () => {
     let n = 0; const r = new GroundRings(4, () => { n++; return 0; });
     const draw = (x: number) => { r.begin(); r.add(x, 0, 0, 1, 3, 0xff0000, 1, false); r.end(); };

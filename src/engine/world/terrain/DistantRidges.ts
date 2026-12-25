@@ -107,6 +107,8 @@ void main() {
   snow *= 0.2 + 0.8 * smoothstep(0.38, 0.62, 1.0 - gul + 0.3 * vRidge.x);
   vec3 snowCol = mix(vec3(0.74, 0.79, 0.88), vec3(0.93, 0.95, 0.98), gul);
   body = mix(body, snowCol, snow * 0.92);
+  // (at night the eye sees no color that far off: the rock takes the sky's own hue, a dark hill and not a brown band)
+  body = mix(dot(body, vec3(0.3, 0.55, 0.15)) * sky / max(lum, 0.002), body, smoothstep(0.04, 0.3, lum));
   body *= lit;
   // rain and storm: the snow caps and the rock sink toward the deck's gray, so the far range is not a pale jagged band against a dark sky
   body = mix(body, sky * 0.85, uDark * (0.35 + 0.55 * snow));
@@ -181,7 +183,7 @@ export class DistantRidges {
     };
     const sky = skyHorizonUniforms() ?? {};
     const mat = new THREE.ShaderMaterial({ uniforms: { ...this._u, ...sky }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: false, depthWrite: true });
-    mat.customProgramCacheKey = () => 'distant_ridges_v8_' + (skyHorizonUniforms() ? '1' : '0');
+    mat.customProgramCacheKey = () => 'distant_ridges_v9_' + (skyHorizonUniforms() ? '1' : '0');
     this._snowLine = Math.min(o.look.snowLine, 4000);
     this._snowWinter = Math.min(o.look.snowLineWinter, 4000);
     const mesh = new THREE.Mesh(geo, mat);

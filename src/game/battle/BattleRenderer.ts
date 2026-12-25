@@ -1052,7 +1052,7 @@ export class BattleRenderer {
       const hex = u.def.side === 'raider' ? (nightRing ? 0xd9573a : 0xff3b30) : (nightRing ? 0x78a8d6 : 0x4aa8ff);   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
       // (a man lying flat is marked round his middle, not round his hands)
       const back = u.posture === 'flat' && !u.crawl ? PRONE_BACK * (u.gs ?? 1) : 0;
-      this._rings.add(u.x - Math.sin(u.rot) * back, u.z - Math.cos(u.rot) * back, u.y, k, d, hex, nightRing ? 0.8 : 0.95, u.def.side === 'raider');
+      this._rings.add(u.x - Math.sin(u.rot) * back, u.z - Math.cos(u.rot) * back, u.y, k, d, hex, nightRing ? 0.92 : 0.95, u.def.side === 'raider');
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
       this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
       this._pips.setMatrixAt(ri, this._m);
@@ -1068,9 +1068,11 @@ export class BattleRenderer {
       const hsh = lk ? (lk.torch ? 0 : 3) : hashStr(u.def.id) % 4;   // (0 and 2: a lantern, 1: a flashlight, 3: nothing in hand; a styled raider carries a torch or nothing)
       if (hsh > 2) continue;
       const gy = this._ground(u.x, u.z) + u.y, warm = hsh !== 1;
-      const hx = u.x + Math.cos(u.rot) * 0.06 + Math.sin(u.rot) * 0.03, hz = u.z - Math.sin(u.rot) * 0.06 + Math.cos(u.rot) * 0.03, hy = gy + 0.12;
+      if (u.posture === 'flat') continue;   // (lying in wait: no light)
+      // (both hands are on the rifle: the light hangs at the left hip, and in an unarmed man's hand; it used to float beside him)
+      const out = u.armed ? 0.038 : 0.05, hx = u.x + Math.cos(u.rot) * out + Math.sin(u.rot) * 0.012, hz = u.z - Math.sin(u.rot) * out + Math.cos(u.rot) * 0.012, hy = gy + (u.posture === 'low' ? 0.06 : 0.115);
       const d = this.viewer ? Math.hypot(hx - this.viewer.x, hy - this.viewer.y, hz - this.viewer.z) : 0;
-      const sc = (0.55 + 0.1 * Math.min(6, d / 5)) * (this.viewer ? Math.min(1, 0.35 + d / 6) : 1);   // (a lantern seen from a few steps is a small point, not a blown-out blob)
+      const sc = (0.55 + 0.1 * Math.min(6, d / 5)) * (this.viewer ? Math.min(1, 0.16 + d / 6) : 1);   // (a lantern seen from a few steps is a small point, not a blown-out blob)
       const near = this.viewer ? Math.min(1, 0.2 + d / 5) : 1;   // (and lights the ground and the man by less the closer the lens is)
       this._m.compose(this._v.set(hx, hy, hz), this._q.identity(), this._s.setScalar(sc));
       this._pips.setMatrixAt(pn, this._m);

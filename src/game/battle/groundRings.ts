@@ -3,7 +3,7 @@
  * The old mark was one flat disc of a ring: on a bank half of it was under the grass and the other half in the air, and it was a wide band from close by.
  *
  *   who      the household's ring is whole; a raider's is broken into dashes, so the two are told apart by shape and not only by color
- *   width    about two pixels at any distance (`ringWidth`), with a dark hairline on both sides so it reads on snow, grass and dark ground
+ *   width    about three pixels at any distance (`ringWidth`), with a dark hairline on both sides so it reads on snow, grass and dark ground
  *   cost     heights are sampled again only for a person who has moved or whose ring has changed size; someone standing costs nothing
  */
 import * as THREE from 'three';
@@ -16,8 +16,8 @@ export const DASHES = 5, DASH_ON = 0.7;
 /** Height over the ground, and the share of the width each dark edge takes. */
 const LIFT = 0.008, EDGE = 0.55;
 
-/** Ring width at camera distance `d`: a hair (about 2 in) up close, about two pixels from afar. */
-export const ringWidth = (d: number): number => Math.max(0.009, d * 0.0024);
+/** Ring width at camera distance `d`: a hair (about 2 in) up close, about three pixels from afar. */
+export const ringWidth = (d: number): number => Math.max(0.01, d * 0.0032);
 /** Is this step of the ring drawn (a raider's has gaps)? */
 export const ringOn = (broken: boolean, i: number): boolean => !broken || ((i % RING_SEG) / RING_SEG * DASHES) % 1 < DASH_ON;
 
@@ -32,6 +32,8 @@ export class GroundRings {
   private _n = 0;
 
   readonly capacity: number;
+  /** QA: false hides every ring. */
+  show = true;
   private readonly _ground: (x: number, z: number) => number;
 
   constructor(capacity: number, ground: (x: number, z: number) => number) {
@@ -47,7 +49,7 @@ export class GroundRings {
     }
     g.setAttribute('position', this._pos); g.setAttribute('color', this._col); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.setDrawRange(0, 0);
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-    this.mesh.frustumCulled = false; this.mesh.name = 'battle-rings'; this.mesh.userData = { noSSAO: true };
+    this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.name = 'battle-rings'; this.mesh.userData = { noSSAO: true };
   }
 
   get count(): number { return this._n; }
@@ -73,7 +75,7 @@ export class GroundRings {
   }
 
   end(): void {
-    this.mesh.geometry.setDrawRange(0, this._n * RING_SEG * 18);
+    this.mesh.geometry.setDrawRange(0, this._n * RING_SEG * 18); this.mesh.visible = this.show && this._n > 0;   // (out of the frame, and of the idle draw count, while there is no fight)
     this._pos.needsUpdate = true; this._col.needsUpdate = true;
   }
   clear(): void { this.begin(); this.end(); }
