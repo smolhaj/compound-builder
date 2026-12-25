@@ -4,6 +4,7 @@
  */
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { LONG_TEST_MS } from '../../testTime';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
@@ -52,7 +53,7 @@ export function runClipAudit(): Violation[] {
 }
 
 describe('clip audit', () => {
-  it('no furniture, wall, stair or doorway clips through another (whole kit, every variant)', { timeout: 60_000 }, () => {
+  it('no furniture, wall, stair or doorway clips through another (whole kit, every variant)', { timeout: LONG_TEST_MS }, () => {
     const v = runClipAudit().filter(x => !namedClip(x));
     const by: Record<string, number> = {};
     for (const x of v) by[x.kind] = (by[x.kind] ?? 0) + 1;
