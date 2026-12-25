@@ -146,7 +146,7 @@ export function burnPieces(id: string, r: () => number): THREE.BufferGeometry[] 
   for (let i = 0; i < 5; i++) q(new THREE.BoxGeometry(0.07 + r() * 0.04, 0.036 + r() * 0.025, 0.06 + r() * 0.03), stone[i % 3], -0.3 + i * 0.06, 0.035, 0.34 + (i % 2) * 0.03, 0, r() * 0.5, 0);   // footing stones, still in line
   // what stands of the house: three walls burned down to a ragged line, laid up course by course so the break runs down in steps of one timber (slabs of one height each read as gray
   // boxes set in a row). Charred timber, a little ash-gray on the burned top course, no two neighbors one tone.
-  const CH = 0.052, wallC = [0x4a4038, 0x3a322c, 0x574b40, 0x433931], topC = [0x857c70, 0x6f665b];
+  const CH = 0.052, wallC = [0x3a312a, 0x2d2620, 0x463b32, 0x332b25], topC = [0x776d61, 0x625a50];
   for (const [wx, wz, len, ry, hs] of [[-0.02, 0.3, 0.7, 0, [0.12, 0.2, 0.3, 0.16, 0.1]], [-0.02, -0.3, 0.7, 0, [0.28, 0.14, 0.08, 0.22, 0.18]], [-0.38, 0.0, 0.5, Math.PI / 2, [0.34, 0.26, 0.18, 0.3, 0.12]]] as Array<[number, number, number, number, number[]]>) {
     const seg = len / hs.length;
     for (let k = 0; k * CH < 0.34; k++) for (let i = 0; i < hs.length;) {
@@ -165,7 +165,7 @@ export function burnPieces(id: string, r: () => number): THREE.BufferGeometry[] 
   for (let i = 0; i < 3; i++) q(new THREE.BoxGeometry(0.72 - i * 0.09, 0.012, 0.125), [0x6d5243, 0x554a42, 0x7a5f4c][i], 0.12 - i * 0.03, 0.172 + (i % 2) * 0.01, 0.0 + i * 0.128, 0.05 + (i - 1) * 0.09, 0.1, 0.2);
   for (let i = 0; i < 2; i++) q(new THREE.BoxGeometry(0.76, 0.026, 0.026), beamC[i % 4], 0.12, 0.148 + (i % 2) * 0.01, 0.02 + i * 0.2, 0.05, 0.1, 0.2);   // its rafters, charred ribs
   // embers: saturated red-orange vertex colors that `emberGlow` lets glow (the lit shader adds them as emissive), scattered in the ash and along the fallen beams
-  for (let i = 0; i < 14; i++) q(new THREE.BoxGeometry(0.016 + r() * 0.012, 0.01, 0.016 + r() * 0.012), i % 3 ? 0xff4a10 : 0xff7418, (r() - 0.5) * 0.7, 0.03 + r() * 0.06, (r() - 0.5) * 0.55, r(), r(), r());
+  for (let i = 0; i < 14; i++) q(new THREE.BoxGeometry(0.016 + r() * 0.012, 0.01, 0.016 + r() * 0.012), i % 3 ? 0xff4a10 : 0xff7418, (r() - 0.5) * 0.7, 0.02 + r() * 0.02, (r() - 0.5) * 0.55, r(), r(), r());
   return out;
 }
 

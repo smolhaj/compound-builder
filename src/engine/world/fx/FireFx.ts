@@ -227,13 +227,13 @@ const SMOKE_VERT = /* glsl */`
     vNear = near;   // (a puff close to the lens thins out instead of filling the frame with a smudge)
     float live = aIdx < uKeep ? 1.0 : 0.0;
     vRot = aSeed * 37.0 + life * ( h1( aSeed * 3.1 ) - 0.5 ) * 2.4;
-    vA = near * cap * live * smoothstep( 0.0, 0.06, life ) * ( 1.0 - smoothstep( 0.3, 1.0, life ) ) * mix( 0.45, 0.8, I ) * step( 0.02, cap );
+    vA = near * cap * live * smoothstep( 0.0, 0.06, life ) * ( 1.0 - smoothstep( 0.3, 1.0, life ) ) * mix( 0.3, 0.8, I ) * step( 0.02, cap );
     // soot-dark where it burns, a light grey for a smolder; by day lit by the sky, at night a slate body (so the column reads against the stars)
     // with the fire's orange under its foot and a cool rim light high up
     float night = 1.0 - uDay;
     vec3 base = mix( vec3( 0.44, 0.43, 0.42 ), vec3( 0.16, 0.15, 0.145 ), smoothstep( 0.1, 0.7, I ) );
     vec3 lit = base * ( 0.2 + 0.8 * uDay ) + vec3( 0.075, 0.085, 0.115 ) * night * ( 0.5 + life );
-    float under = pow( 1.0 - life, 1.8 ) * I;
+    float under = pow( 1.0 - life, 2.6 ) * I;
     vC = lit + vec3( 0.95, 0.38, 0.08 ) * under * ( 0.1 + 1.1 * night );   // (by day the sun hides the fire's light on its smoke: at 0.3 the foot of the column printed as orange-brown balls)
     if ( vA < 0.002 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
   }
