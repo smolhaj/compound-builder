@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { leadInRibbon, stairGeometry } from './pathGeometry';
+import { laidRibbon, leadInRibbon, stairGeometry } from './pathGeometry';
 import type { Pt } from '../../sim/pathRoute';
-import { LEAD_OUT, stairLeadIns, trailStairs, trailWear } from './PathRenderer';
+import { LEAD_OUT, betweenStairs, stairLeadIns, trailStairs, trailWear } from './PathRenderer';
 import { stairWanted } from './walkRoute';
 import type { Trail } from './pathNet';
 
@@ -60,6 +60,23 @@ describe('stair lead-ins and desire lines on steep faces (OLD 124)', () => {
     expect(short[short.length - 1][0]).toBeLessThan(5.35);
     expect(stairLeadIns(trail({ worn: 'desire', wear: 0.3 }), ground)).toEqual([]);
     expect(stairLeadIns(trail({}), ground, () => true)).toEqual([]);   // a stair set in a wall is drawn with the wall
+  });
+  it('lays no gravel over the treads: the surface stops at the foot and starts again at the head', () => {
+    const parts = betweenStairs(trail({ laid: 'gravel' }), ground);
+    expect(parts.length).toBe(2);
+    expect(parts[0][parts[0].length - 1][0]).toBeCloseTo(2, 5); expect(parts[1][0][0]).toBeCloseTo(5, 5);
+    expect(betweenStairs(trail({ laid: 'gravel' }), () => 0)).toEqual([pts]);
+  });
+  it('beds every tread clear of a side slope', () => {
+    const side = (x: number, z: number) => x * 0.45 + z * 0.5, line: Pt[] = []; for (let x = 0; x <= 2.01; x += 0.2) line.push([x, 0]);
+    for (const g of stairGeometry(line, side, 5)) { g.computeBoundingBox(); const b = g.boundingBox!; expect(b.max.y).toBeGreaterThan(side((b.min.x + b.max.x) / 2, 0.13)); }
+  });
+  it('drapes a ribbon over a bump between two far trail points', () => {
+    const bump = (x: number) => 0.2 * Math.exp(-((x - 1) ** 2) / 0.1), line: Pt[] = [[0, 0], [2, 0]];
+    const p = laidRibbon(line, bump, 0.2, 0.016)!.getAttribute('position');
+    const xs: Array<[number, number]> = []; for (let i = 1; i < p.count; i += 3) xs.push([p.getX(i), p.getY(i)]);
+    for (let i = 1; i < xs.length; i++) for (const f of [0.25, 0.5, 0.75]) { const x = xs[i - 1][0] + (xs[i][0] - xs[i - 1][0]) * f; expect(xs[i - 1][1] + (xs[i][1] - xs[i - 1][1]) * f).toBeGreaterThan(bump(x)); }
+    expect(laidRibbon(line, () => 0, 0.2, 0.016)!.getAttribute('position').count).toBe(6);   // flat ground: no extra points
   });
   it('draws no faint desire line up a face steeper than 0.85, and keeps it on easy ground', () => {
     const steep = (x: number) => x * 1.2, easy = (x: number) => x * 0.2;

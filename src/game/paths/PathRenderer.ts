@@ -14,7 +14,7 @@ import { PATH_WIDTH, type PathSurface } from '../../sim/paths';
 import type { PathNetwork, Trail } from './pathNet';
 import type { Pt } from '../../sim/pathRoute';
 import { stairRuns, stairWanted } from './walkRoute';
-import { addNightFill } from '../../engine/world/materials/nightFill';
+import { addNightFill, ROAD_NIGHT_TINT } from '../../engine/world/materials/nightFill';
 import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
 import { registerNightDim } from '../buildkit/nightDim';
 import { boardGeometry, h2, laidRibbon, leadInRibbon, patchGeometry, skirtGeometry, stairGeometry, stoneGeometry, wornRibbons, type SkirtRect } from './pathGeometry';
@@ -136,6 +136,19 @@ export function trailStairs(t: Trail, seed: number, ground: Ground, wallStair?: 
   return out;
 }
 
+/** The stretches of a laid trail that carry its surface: the whole line less its own stair flights (the gravel or planks ran on up over the treads and buried them). */
+export function betweenStairs(t: Trail, ground: Ground, wallStair?: (x: number, z: number) => boolean): Pt[][] {
+  const out: Pt[][] = [];
+  let from = 0;
+  if (stairWanted(t)) for (const r of stairRuns(t.pts, ground)) {
+    if (wallStair && t.pts.slice(r.a, r.b + 1).some(p => wallStair(p[0], p[1]))) continue;
+    if (r.a > from) out.push(t.pts.slice(from, r.a + 1));
+    from = r.b;
+  }
+  if (from < t.pts.length - 1) out.push(t.pts.slice(from));
+  return out;
+}
+
 /** How far the trodden earth runs out from a flight's last tread, and in under it (world units: 12 ft and 3 ft). */
 export const LEAD_OUT = 0.6, LEAD_IN = 0.15;
 /**
@@ -199,6 +212,7 @@ export class PathRenderer {
     const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: rough, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     m.defines = define === 'SEA_MUD' ? { SEA_MUD: '', SEA_DECID: '' } : { SEA_PLOWED: '' };
     m.name = 'path_' + name;
+    if (define === 'SEA_MUD') addNightFill(m, VEG_NIGHT, 2, ROAD_NIGHT_TINT);   // (bare earth took no moon fill and printed as a black ribbon across the lit night meadow)
     this._mats.set(name, m);
     this._tex.push(map);
     return m;
@@ -233,13 +247,15 @@ export class PathRenderer {
       for (const l of stairLeadIns(t, ground, wallStair)) push('dirt', leadInRibbon(l, ground, colors.soil, seed));
       // a worn track shows where nothing is laid
       if (!t.laid) for (const g of wornRibbons(t.pts, trailWear(t, ground), ground, colors, seed)) push('dirt', g);
-      else if (t.laid === 'gravel') push('gravel', laidRibbon(t.pts, ground, PATH_WIDTH.gravel, 0.016, [0.62, 0.59, 0.53]));
-      else if (t.laid === 'paved') push('paved', laidRibbon(t.pts, ground, PATH_WIDTH.paved, 0.02, [0.68, 0.68, 0.66]));
-      else if (t.laid === 'boards') {
-        // a bare earth bed under the planks
-        push('gravel', laidRibbon(t.pts, ground, PATH_WIDTH.boards * 0.9, 0.012, [0.45, 0.38, 0.3]));
-        planks.push(...boardGeometry(t.pts, ground, seed));
-      } else if (t.laid === 'stones') stones.push(...stoneGeometry(t.pts, ground, seed));
+      else for (const pts of betweenStairs(t, ground, wallStair)) {
+        if (t.laid === 'gravel') push('gravel', laidRibbon(pts, ground, PATH_WIDTH.gravel, 0.016, [0.62, 0.59, 0.53]));
+        else if (t.laid === 'paved') push('paved', laidRibbon(pts, ground, PATH_WIDTH.paved, 0.02, [0.68, 0.68, 0.66]));
+        else if (t.laid === 'boards') {
+          // a bare earth bed under the planks
+          push('gravel', laidRibbon(pts, ground, PATH_WIDTH.boards * 0.9, 0.012, [0.45, 0.38, 0.3]));
+          planks.push(...boardGeometry(pts, ground, seed));
+        } else if (t.laid === 'stones') stones.push(...stoneGeometry(pts, ground, seed));
+      }
     });
     // the bare patch at each door where the ground is trodden
     const seen = new Set<string>();
