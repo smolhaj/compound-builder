@@ -216,6 +216,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   if (canvas) withDecalAttrs(geos); else geos.forEach(g => { g.deleteAttribute('aDec'); g.deleteAttribute('uv'); });
   const merged0 = geos.length ? mergeGeometries(geos, false) : null;
   geos.forEach(g => g.dispose());
+  geos.length = 0;   // (heap: a closure above holds the list for as long as the dome stands: 6,900 arcology pieces, 15 MB)
   const merged = merged0 ? worldUVs(merged0, WORK_TILE, canvas) : null;
   if (merged && merged0 !== merged) merged0!.dispose();
   if (merged) {
@@ -238,7 +239,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   let steelMesh: THREE.Mesh | null = null;
   if (steelGeos.length) {
     steelGeos.forEach(g => g.deleteAttribute('color'));
-    const sm0 = mergeGeometries(steelGeos, false); steelGeos.forEach(g => g.dispose());
+    const sm0 = mergeGeometries(steelGeos, false); steelGeos.forEach(g => g.dispose()); steelGeos.length = 0;
     if (sm0) {
       const sm = worldUV(sm0); if (sm !== sm0) sm0.dispose();
       // the same painted-steel textures as the dome, a lighter neutral tint and a little self-light so the inside reads (a clone of the shared material: no new texture, still one draw call)

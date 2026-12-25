@@ -32,17 +32,25 @@ const fillBack = (hMax: number): number => RW.SKIRT - DEPTH - (hMax + 0.3) * BAT
 const cutBack = (hMax: number): number => DEPTH + (hMax + 0.3) * BATTER + 0.005;
 const FOOT_OUT = 0.08;      // the footing reaches this far past the face (u, 48 cm): the ground there sets how low a fill wall is footed
 
-/** A coloured box, merged into the wall mesh. */
-function box(parts: THREE.BufferGeometry[], cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: THREE.Color, roll = 0): void {
-  const g = new THREE.BoxGeometry(sx, sy, sz);
-  if (roll) g.rotateZ(roll);
-  g.rotateY(yaw).translate(cx, cy, cz);
+/** A colored box of a wall: its center, size and turn. `buried`: a stone laid in a course, whose back (local +z once turned by `yaw`) is in the fill or the hill and never shows. */
+export interface Block { cx: number; cy: number; cz: number; sx: number; sy: number; sz: number; yaw: number; c: THREE.Color; buried: boolean }
+type Part = Block | THREE.BufferGeometry;
+
+function box(parts: Part[], cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: THREE.Color, buried = false): void {
+  parts.push({ cx, cy, cz, sx, sy, sz, yaw, c, buried });
+}
+
+/** The box as merged-mesh geometry (the far wall; the near one is drawn as instances: `wallMeshes`). */
+function boxGeometry(b: Block): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(b.sx, b.sy, b.sz);
+  g.rotateY(b.yaw).translate(b.cx, b.cy, b.cz);
   const n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+  for (let i = 0; i < n; i++) b.c.toArray(a, i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   g.deleteAttribute('uv');
-  parts.push(g.toNonIndexed());
+  const ng = g.toNonIndexed();
   g.dispose();
+  return ng;
 }
 
 /** The exclusion along a run's side where a stair is set through it: [s0, s1]. */
@@ -100,7 +108,7 @@ const stoneBase = (r: () => number, low: number): THREE.Color => {
 
 
 /** The flight of steps through a wall, in boxes (treads, risers, cheeks). */
-function stairParts(parts: THREE.BufferGeometry[], s: WallStair, ground: Ground, r: () => number): void {
+function stairParts(parts: Part[], s: WallStair, ground: Ground, r: () => number): void {
   const yaw = Math.atan2(-s.dz, s.dx), px = -s.dz, pz = s.dx, W = RW.STAIR_W, n = s.steps, rise = (s.topY - s.footY) / n;
   for (let k = 1; k <= n; k++) {
     const d0 = k === n ? 0 : RW.SKIRT + (n - k) * RW.RUN, d1 = RW.SKIRT + (n - k + 1) * RW.RUN, dm = (d0 + d1) / 2, ld = d1 - d0;
@@ -120,7 +128,7 @@ function stairParts(parts: THREE.BufferGeometry[], s: WallStair, ground: Ground,
  * The flagstone landing of a cut stair: from the foot of the flight on across the flat apron to the building's edge (the porch or the door sill), so the steps meet
  * the house and not a stretch of bare grass. Laid on the pad's own level (the apron is graded flat), a hand thick and bedded 4 cm in.
  */
-function landingParts(parts: THREE.BufferGeometry[], s: WallStair, r: () => number): void {
+function landingParts(parts: Part[], s: WallStair, r: () => number): void {
   const L = (s.walk ?? 0) - 0.01;     // (stops a hair short of the porch edge: touching, never in it)
   if (!(s.cut && L > 0.02)) return;
   const yaw = Math.atan2(-s.dz, s.dx), W = RW.STAIR_W, d0 = s.len - 0.004, n = Math.max(1, Math.round(L / 0.16)), ld = (L + 0.004) / n;
@@ -147,7 +155,7 @@ export function footAt(run: WallRun, ground: Ground, s: number, halfLen: number,
 }
 
 /** One stretch of wall, near: courses of stones filling each gap between stairs. */
-function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, r: () => number, ground: Ground): void {
+function stretchNear(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, r: () => number, ground: Ground): void {
   const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], [ox, oz] = run.pts[0], yaw0 = Math.atan2(-tz, tx);
   const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
   const sA = i0 * seg, sB = i1 * seg;
@@ -202,7 +210,7 @@ function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun,
         const dep = Math.abs(back0 - front), dc = (front + back0) / 2;
         const wx = ox + tx * sc + nx * dc, wz = oz + tz * sc + nz * dc;
         const low = Math.max(0, 1 - (y0 - bot) / 0.12);
-        box(parts, wx, yb + hh / 2, wz, L - 0.004, hh, dep, yaw0, stone(r, low));
+        box(parts, wx, yb + hh / 2, wz, L - 0.004, hh, dep, cut ? yaw0 + Math.PI : yaw0, stone(r, low), true);   // (turned so its back is local +z: a box is the same either way round)
       }
       base += ch;
       if (!any) break;
@@ -230,7 +238,7 @@ function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun,
 
 
 /** A slab whose front face leans back by `lean` (u) from its foot to its top, the back upright: a battered wall in one box. `cut`: the front is the side toward the pad (the wall is in the hill). */
-function leanSlab(parts: THREE.BufferGeometry[], cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: THREE.Color, lean: number, cut: boolean): void {
+function leanSlab(parts: Part[], cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: THREE.Color, lean: number, cut: boolean): void {
   const g = new THREE.BoxGeometry(sx, sy, sz), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const front = cut ? p.getZ(i) > 0 : p.getZ(i) < 0;     // (a box's local +z is the way into the pad, -z the way out of it)
@@ -248,7 +256,7 @@ function leanSlab(parts: THREE.BufferGeometry[], cx: number, y0: number, cz: num
 }
 
 /** The far version of one stretch: a battered slab per sample pair and a coping line. */
-function stretchFar(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, ground: Ground): void {
+function stretchFar(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, ground: Ground): void {
   const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], yaw0 = Math.atan2(-tz, tx);
   const c = new THREE.Color().setHSL(0.08, 0.08, 0.12 * LIFT), cc = new THREE.Color().setHSL(0.09, 0.09, 0.17);   // (the near coping's mean tone: a flat gray copy of it far away read as a pale ribbon)
   const gaps = stairGaps(run, plan.stairs), [ox, oz] = run.pts[0];
@@ -268,19 +276,56 @@ function stretchFar(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, 
   }
 }
 
-/** The merged mesh geometry of one wall (null when there is nothing to draw). k is how far up it has been built (0..1). */
-export function wallGeometry(plan: PadPlan, k: number, ground: Ground, seed: number, detail: 'near' | 'far'): THREE.BufferGeometry | null {
-  if (k <= 0.02 || !plan.runs.length) return null;
-  const parts: THREE.BufferGeometry[] = [], r = mulberry32(seed);
+/** Everything one wall is made of, in the order it is laid. k is how far up it has been built (0..1). */
+function wallParts(plan: PadPlan, k: number, ground: Ground, seed: number, detail: 'near' | 'far'): Part[] {
+  const parts: Part[] = [];
+  if (k <= 0.02 || !plan.runs.length) return parts;
+  const r = mulberry32(seed);
   for (const run of plan.runs) for (const [i0, i1] of wallStretches(run)) {
     if (detail === 'near') stretchNear(parts, plan, run, i0, i1, k, r, ground);
     else stretchFar(parts, plan, run, i0, i1, k, ground);
   }
   if (k > 0.999) for (const s of plan.stairs) { stairParts(parts, s, ground, r); landingParts(parts, s, r); }
-  if (!parts.length) return null;
-  const g = mergeGeometries(parts, false);
-  for (const p of parts) p.dispose();
+  return parts;
+}
+
+/** The merged mesh geometry of one wall (null when there is nothing to draw). */
+export function wallGeometry(plan: PadPlan, k: number, ground: Ground, seed: number, detail: 'near' | 'far'): THREE.BufferGeometry | null {
+  const geos = wallParts(plan, k, ground, seed, detail).map(p => (p instanceof THREE.BufferGeometry ? p : boxGeometry(p)));
+  if (!geos.length) return null;
+  const g = mergeGeometries(geos, false);
+  for (const p of geos) p.dispose();
   return g;
+}
+
+/** The near wall's boxes (every part of a near wall is one). */
+export function wallBlocks(plan: PadPlan, k: number, ground: Ground, seed: number): Block[] {
+  return wallParts(plan, k, ground, seed, 'near') as Block[];
+}
+
+/** A wall of this many laid stones draws them without their buried backs, as a mesh of their own (one more draw call for a sixth fewer triangles: worth it only for a long tall wall, such as a dome's on a hillside). */
+export const BACKLESS_MIN = 2500;
+
+/** The unit box every near stone is an instance of; `backless` leaves out the +z face. White vertex colors, because the wall materials read them. */
+function unitBox(backless: boolean): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(1, 1, 1);
+  g.deleteAttribute('uv');
+  g.clearGroups();
+  if (backless) g.setIndex([...(g.index!.array as Uint16Array)].filter((_, i) => i < 24 || i >= 30));   // (BoxGeometry's faces: +x, -x, +y, -y, +z, -z, six indices each)
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count * 3).fill(255), 3, true));
+  return compactGeometry(g);
+}
+
+/** Boxes as instances of the unit box: 67 bytes a stone, where the merged mesh held 648 (4 MB for one dome wall). The same triangles, normals and 8-bit colors. */
+function blockMesh(blocks: readonly Block[], geo: THREE.BufferGeometry, mat: THREE.Material): THREE.InstancedMesh {
+  const n = blocks.length, m = new THREE.InstancedMesh(geo, mat, n), a = m.instanceMatrix.array as Float32Array, col = new Uint8Array(n * 3);
+  blocks.forEach((b, i) => {
+    const o = i * 16, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+    a[o] = c * b.sx; a[o + 2] = -s * b.sx; a[o + 5] = b.sy; a[o + 8] = s * b.sz; a[o + 10] = c * b.sz; a[o + 12] = b.cx; a[o + 13] = b.cy; a[o + 14] = b.cz; a[o + 15] = 1;
+    col[i * 3] = Math.round(Math.min(1, b.c.r) * 255); col[i * 3 + 1] = Math.round(Math.min(1, b.c.g) * 255); col[i * 3 + 2] = Math.round(Math.min(1, b.c.b) * 255);
+  });
+  m.instanceColor = new THREE.InstancedBufferAttribute(col, 3, true);
+  return m;
 }
 
 const DIST: Record<Quality, number> = { high: 24, medium: 17, low: 10 };
@@ -308,13 +353,18 @@ export const WALL_MERGED_LAYER = 4;
 /** A cell merges its walls only above this many visible ones (a few walls cost less as they are than as a second copy of their triangles: the mountain showcase holds five). */
 export const WALL_MERGE_MIN = 8;
 
-interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; gsig: string; near: THREE.Mesh | null; far: THREE.Mesh | null; isFar: boolean }
+interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; gsig: string; near: THREE.InstancedMesh[]; far: THREE.Mesh | null; isFar: boolean }
 
 /** All the walls on the place: builds and swaps their meshes, answers what a walker may cross. */
 export class RetainWallLayer {
   readonly group = new THREE.Group();
   private readonly _walls = new Map<string, WallEntry>();
-  private readonly _mat = addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), 0.62), VEG_NIGHT, 1.8);   // (the moon fill: a cut or fill face in the lee of the moon printed pure black, so a house on a pad read as floating on a black slab)   // (the day-lifted stone and the pale tread slabs printed bright blue-gray beside the dark cabin at night)
+  private readonly _mat = this._stone();
+  /** The near stones' own material (the same look): one material on instanced and plain meshes would switch programs at every wall. */
+  private readonly _stoneMat = this._stone();
+  private readonly _unit = [unitBox(false), unitBox(true)] as const;
+  private _stone(): THREE.MeshStandardMaterial { return addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), 0.62), VEG_NIGHT, 1.8);   // (the moon fill: a cut or fill face in the lee of the moon printed pure black, so a house on a pad read as floating on a black slab; the day-lifted stone and the pale tread slabs printed bright blue-gray beside the dark cabin at night)
+  }
   /** Counts up when a wall is added, removed or finishes (the people's routes and the trails plan again). */
   version = 0;
   private _clock = 0;
@@ -333,7 +383,7 @@ export class RetainWallLayer {
       have.plan = plan; have.k = kq;
       if (changed) this.version++;
     } else {
-      this._walls.set(id, { plan, k: kq, seed, built: '', gsig: '', near: null, far: null, isFar: false });
+      this._walls.set(id, { plan, k: kq, seed, built: '', gsig: '', near: [], far: null, isFar: false });
       this.version++;
     }
   }
@@ -347,9 +397,10 @@ export class RetainWallLayer {
   }
 
   private _dispose(w: WallEntry): void {
-    for (const [k, c] of [...this._cells]) if (c.srcs.some(m => m === w.near || m === w.far)) this._unmerge(k);
-    for (const m of [w.near, w.far]) if (m) { this.group.remove(m); m.geometry.dispose(); }
-    w.near = w.far = null;
+    for (const [k, c] of [...this._cells]) if (c.srcs.some(m => m === w.far || (w.near as THREE.Mesh[]).includes(m))) this._unmerge(k);
+    for (const m of w.near) { this.group.remove(m); m.dispose(); }   // (the unit boxes are the layer's own, shared by every wall)
+    if (w.far) { this.group.remove(w.far); w.far.geometry.dispose(); }
+    w.near = []; w.far = null;
     w.built = '';
     w.gsig = '';
   }
@@ -431,17 +482,17 @@ export class RetainWallLayer {
         w.built = key;
         w.gsig = wallGroundSig(w.plan, ground);
         built++;
-        const mk = (detail: 'near' | 'far'): THREE.Mesh | null => {
-          const g = wallGeometry(w.plan, w.k, ground, w.seed, detail);
-          if (!g) return null;
-          const m = new THREE.Mesh(compactGeometry(g), this._mat);
+        const add = <M extends THREE.Mesh>(m: M, detail: 'near' | 'far'): M => {
           m.name = `retaining_${id}_${detail}`;
           m.castShadow = false; m.receiveShadow = true;   // (a wall hugs the ground: no shadow pass cost)
           m.visible = false;
           this.group.add(m);
           return m;
         };
-        w.near = mk('near'); w.far = mk('far');
+        const blocks = wallBlocks(w.plan, w.k, ground, w.seed), laid = blocks.filter(q => q.buried);
+        w.near = (laid.length >= BACKLESS_MIN ? [blocks.filter(q => !q.buried), laid] : [blocks]).flatMap((l, i) => (l.length ? [add(blockMesh(l, this._unit[i], this._stoneMat), 'near')] : []));
+        const g = wallGeometry(w.plan, w.k, ground, w.seed, 'far');
+        w.far = g ? add(new THREE.Mesh(compactGeometry(g), this._mat), 'far') : null;
       }
     }
     if (this._clock > 0 && built === 0) return;
@@ -450,23 +501,23 @@ export class RetainWallLayer {
     for (const w of this._walls.values()) {
       const cx = (w.plan.rect.x0 + w.plan.rect.x1) / 2, cz = (w.plan.rect.z0 + w.plan.rect.z1) / 2;
       const d = Math.hypot(cam.x - cx, cam.z - cz), far = w.isFar ? d > lim - 3 : d > lim + 3;
-      if (w.near) w.near.visible = !far;
+      for (const m of w.near) m.visible = !far;
       if (w.far) w.far.visible = far;
       w.isFar = far;
     }
     this._merge();
   }
 
-  private readonly _cells = new Map<string, { sig: string; mesh: THREE.Mesh | null; srcs: THREE.Mesh[] }>();
+  private readonly _cells = new Map<string, { sig: string; meshes: THREE.Mesh[]; srcs: THREE.Mesh[] }>();
 
   /**
-   * Draw calls: the visible walls (one mesh each, one shared material, no transform) of a 96-unit cell become ONE merged mesh while the cell has more than
+   * Draw calls: the visible walls (one mesh each, one shared material, no transform) of a 96-unit cell become ONE merged mesh (the far ones; the near ones one instanced mesh per unit box) while the cell has more than
    * `WALL_MERGE_MIN` of them; the sources move to a layer the camera does not draw (their `visible` stays what near / far set, so everything else reads them as before)
    * and the merge is made again when the cell's set of visible walls changes. The walls do not cast shadows, so nothing else changes.
    */
   private _merge(): void {
     const byCell = new Map<string, THREE.Mesh[]>();
-    for (const w of this._walls.values()) for (const m of [w.near, w.far]) {
+    for (const w of this._walls.values()) for (const m of [...w.near, w.far]) {
       if (!m || !m.visible) continue;
       const k = `${Math.floor(((w.plan.rect.x0 + w.plan.rect.x1) / 2) / 96)},${Math.floor(((w.plan.rect.z0 + w.plan.rect.z1) / 2) / 96)}`;
       let l = byCell.get(k); if (!l) byCell.set(k, l = []); l.push(m);
@@ -477,22 +528,35 @@ export class RetainWallLayer {
     }
     for (const [k, l] of byCell) {
       if (l.length <= WALL_MERGE_MIN) continue;
-      const sig = l.map(m => m.id + ':' + m.geometry.uuid).sort().join(',');
+      const sig = l.map(m => m.id).sort().join(',');
       const cur = this._cells.get(k);
       if (cur && cur.sig === sig) continue;
       this._unmerge(k);
-      let geo: THREE.BufferGeometry | null = null;
-      try { geo = mergeGeometries(l.map(m => m.geometry), false); } catch { geo = null; }
-      if (!geo) continue;   // (unlike attribute sets: they keep drawing one by one)
-      // the merged copy lives on the GPU once drawn: its arrays are let go after the upload (`reset` makes it again after a lost context); the sources keep theirs
-      for (const a of Object.values(geo.attributes)) (a as THREE.BufferAttribute).onUpload(function (this: THREE.BufferAttribute) { (this as unknown as { array: unknown }).array = null; });
-      if (geo.index) geo.index.onUpload(function (this: THREE.BufferAttribute) { (this as unknown as { array: unknown }).array = null; });
-      const mesh = new THREE.Mesh(geo, this._mat);
-      mesh.name = 'retaining_merged'; mesh.castShadow = false; mesh.receiveShadow = true;
-      mesh.raycast = () => {};   // (gfx116: its arrays are let go after upload, so a raycaster that reached it threw on a null position array; the sources are the pickable walls)
-      this.group.add(mesh);
+      const meshes: THREE.Mesh[] = [], stones = l.filter((m): m is THREE.InstancedMesh => m instanceof THREE.InstancedMesh), far = l.filter(m => !(m instanceof THREE.InstancedMesh));
+      if (far.length) {
+        let geo: THREE.BufferGeometry | null = null;
+        try { geo = mergeGeometries(far.map(m => m.geometry), false); } catch { geo = null; }
+        if (!geo) continue;   // (unlike attribute sets: they keep drawing one by one)
+        // the merged copy lives on the GPU once drawn: its arrays are let go after the upload (`reset` makes it again after a lost context); the sources keep theirs
+        for (const a of Object.values(geo.attributes)) (a as THREE.BufferAttribute).onUpload(function (this: THREE.BufferAttribute) { (this as unknown as { array: unknown }).array = null; });
+        if (geo.index) geo.index.onUpload(function (this: THREE.BufferAttribute) { (this as unknown as { array: unknown }).array = null; });
+        meshes.push(new THREE.Mesh(geo, this._mat));
+      }
+      for (const unit of this._unit) {
+        const of = stones.filter(m => m.geometry === unit); if (!of.length) continue;
+        const m = new THREE.InstancedMesh(unit, this._stoneMat, of.reduce((n, q) => n + q.count, 0)), col = new Uint8Array(m.count * 3);
+        let at = 0;
+        for (const q of of) { m.instanceMatrix.array.set(q.instanceMatrix.array, at * 16); col.set(q.instanceColor!.array, at * 3); at += q.count; }
+        m.instanceColor = new THREE.InstancedBufferAttribute(col, 3, true);
+        meshes.push(m);
+      }
+      for (const mesh of meshes) {
+        mesh.name = 'retaining_merged'; mesh.castShadow = false; mesh.receiveShadow = true;
+        mesh.raycast = () => {};   // (gfx116: its arrays are let go after upload, so a raycaster that reached it threw on a null position array; the sources are the pickable walls)
+        this.group.add(mesh);
+      }
       for (const m of l) m.layers.set(WALL_MERGED_LAYER);
-      this._cells.set(k, { sig, mesh, srcs: l });
+      this._cells.set(k, { sig, meshes, srcs: l });
     }
   }
 
@@ -502,7 +566,7 @@ export class RetainWallLayer {
   private _unmerge(k: string): void {
     const c = this._cells.get(k); if (!c) return;
     for (const m of c.srcs) m.layers.set(0);
-    if (c.mesh) { this.group.remove(c.mesh); c.mesh.geometry.dispose(); }
+    for (const m of c.meshes) { this.group.remove(m); if (m instanceof THREE.InstancedMesh) m.dispose(); else m.geometry.dispose(); }
     this._cells.delete(k);
   }
 
@@ -510,6 +574,7 @@ export class RetainWallLayer {
     for (const k of [...this._cells.keys()]) this._unmerge(k);
     for (const w of this._walls.values()) this._dispose(w);
     this._walls.clear();
-    this._mat.dispose();
+    this._mat.dispose(); this._stoneMat.dispose();
+    for (const g of this._unit) g.dispose();
   }
 }
