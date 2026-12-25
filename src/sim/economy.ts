@@ -5,7 +5,7 @@
  */
 import { MATERIALS, type MaterialId, type Stock } from './materials';
 import { listCapped, materialCount, pluralize } from './words';
-import { weatherDelay } from './upkeep';
+import { HEAVY, MUD_WHY, weatherDelay } from './upkeep';
 import type { GameState, OrderLine } from './state';
 import { truckHold } from './roadPost';
 import { canOrder, priceFactor } from './disaster';
@@ -104,7 +104,25 @@ export function payWith(s: GameState): 'bank' | 'cash' | null {
   return t.deliveries > 0.25 && t.law > 0.2 && s.fin?.cash > 0 ? 'cash' : null;
 }
 
-/** Place an order (mutates the draft). Returns the order id or null. */
+/**
+ * Mud season holds only the heavy goods of a mixed order: the rest rides on the usual truck (a coordinator's default for the owner, polish 152: a
+ * Plains or Mountain West start used to wait 37 days for its first sack of flour). Null when nothing heavy waits, or when the whole order is heavy.
+ */
+export function mudSplit(s: GameState, lines: readonly OrderLine[]): { heavy: OrderLine[]; light: OrderLine[]; days: number } | null {
+  const heavy = lines.filter(l => HEAVY.includes(l.material)), light = lines.filter(l => !HEAVY.includes(l.material));
+  if (!heavy.length || !light.length) return null;
+  const wx = weatherDelay(s, heavy.map(l => l.material));
+  return wx.why === MUD_WHY ? { heavy, light, days: wx.days } : null;
+}
+
+/** "The heavy goods (concrete, water tank) wait until about May 19 (mud season: ...); the rest comes in about 3 days." */
+export function mudSplitText(s: GameState, heavy: readonly OrderLine[], heavyDue: number, lightDue: number): string {
+  const names = [...new Set(heavy.map(l => MATERIALS[l.material].name.toLowerCase()))];
+  const on = new Date(Date.UTC(s.clock.startYear, 0, s.clock.startDoy + Math.floor(heavyDue))).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  return `The heavy goods (${listCapped(names)}) wait until about ${on} (${MUD_WHY}); the rest comes in about ${pluralize(Math.max(1, Math.round(lightDue - s.clock.t)), 'day')}.`;
+}
+
+/** Place an order (mutates the draft). Returns the order id (of the part that comes first, when mud season splits it) or null. */
 export function placeOrder(s: GameState, lines: readonly OrderLine[], opts: OrderOpts = {}): string | null {
   if (orderProblem(s, lines)) return null;
   const real = lines.filter(isReal).map(l => ({ ...l }));
@@ -118,8 +136,18 @@ export function placeOrder(s: GameState, lines: readonly OrderLine[], opts: Orde
     log(s, `Ordered ${listCapped(real.map(lineName))} — $${cost.toLocaleString('en-US')}, to be fetched from town (no delivery fee).`);
     return id;
   }
+  const lead = s.clock.t + LEAD_TIME_DAYS + Math.floor(s.site.miles / 15);
+  const mud = mudSplit(s, real);
+  if (mud) {
+    // one bill and one delivery fee, paid above: the two loads carry their shares of it
+    const lightCost = Math.min(cost, orderCost(mud.light, prices(s))), lightDue = lead + weatherDelay(s, mud.light.map(l => l.material)).days, heavyDue = lead + mud.days;
+    s.orders.push({ id, lines: mud.light, cost: lightCost, placedAt: s.clock.t, dueAt: lightDue, status: 'ordered' });
+    s.orders.push({ id: `o${s.nextId++}`, lines: mud.heavy, cost: cost - lightCost, placedAt: s.clock.t, dueAt: heavyDue, status: 'ordered' });
+    log(s, `Ordered ${listCapped(real.map(lineName))} — $${cost.toLocaleString('en-US')}. ${mudSplitText(s, mud.heavy, heavyDue, lightDue)}`);
+    return id;
+  }
   const wx = weatherDelay(s, real.map(l => l.material));
-  s.orders.push({ id, lines: real, cost, placedAt: s.clock.t, dueAt: s.clock.t + LEAD_TIME_DAYS + Math.floor(s.site.miles / 15) + wx.days, status: 'ordered' });
+  s.orders.push({ id, lines: real, cost, placedAt: s.clock.t, dueAt: lead + wx.days, status: 'ordered' });
   log(s, `Ordered ${listCapped(real.map(lineName))} — $${cost.toLocaleString('en-US')}.${wx.why ? ` It'll be ${pluralize(wx.days, 'day')} late (${wx.why}).` : ''}`);
   return id;
 }

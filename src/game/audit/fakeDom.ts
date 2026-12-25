@@ -15,6 +15,8 @@ export function installFakeDom(): void {
   const g = globalThis as unknown as Record<string, unknown>;
   if (g.document) return;
   g.document = {
+    // (the HUD's palette reads the root element when a store loads: in the shared-module test chunks a later file may load one after this stub went in)
+    documentElement: { classList: { contains: () => false, add() {}, remove() {}, toggle: () => false }, style: { setProperty() {}, removeProperty() {} } },
     createElement: (tag: string) => {
       const el: Record<string, unknown> = { tagName: tag.toUpperCase(), width: 300, height: 150, style: {}, addEventListener() {}, removeEventListener() {} };
       el.getContext = () => ctx2d(el as { width: number; height: number });

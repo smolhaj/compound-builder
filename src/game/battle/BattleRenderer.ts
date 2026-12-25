@@ -418,9 +418,9 @@ export class BattleRenderer {
       const y = def.y ?? 0;
       const start = def.side === 'raider' && !def.machine ? this._clearOfCover(def.x, def.z) : { x: def.x, z: def.z };
       this._units.set(def.id, { scale, def, x: start.x, y, z: start.z, tx: start.x, ty: y, tz: start.z, rot: def.side === 'raider' ? Math.atan2(this._center.x - def.x, this._center.z - def.z) : 0,
-        phase: r() * 6, speed: RUN, wear, armed, relaxed: !!b.sealed && def.side === 'home' && !def.machine, wound: 0, dead: false, crouch: false, gone: false,
-        // (the scouts' lead-in caption says they lie in the ditch: the figure rig's prone pose, held for the first seconds, then they get up and work the fence)
-        ...(def.side === 'raider' && def.look?.style === 'scouts' && def.look.role === 'scout' && !b.scene ? { proneUntil: SCOUT_PRONE_SECS } : {}) });
+        phase: r() * 6, speed: RUN, wear, armed, relaxed: !!b.sealed && def.side === 'home' && !def.machine, wound: 0, dead: false, crouch: !!def.low, gone: false,
+        // (the scouts' night lead-in captions say they lie in the ditch, the day ones that they crouch: the figure rig's prone pose, held for the first seconds, then they get up and work the fence)
+        ...(def.side === 'raider' && def.look?.style === 'scouts' && def.look.role === 'scout' && !b.scene && b.night ? { proneUntil: SCOUT_PRONE_SECS } : {}) });
     }
     if (b.vehicle) {
       // (the opportunists' pickup: one small group of merged parts, only while this scene plays)
@@ -580,7 +580,7 @@ export class BattleRenderer {
     switch (e.kind) {
       case 'alarm': this._alarmOn = true; if (e.what === 'dog') this.props.onEvent({ ...e }); break;
       case 'lights': this._lightsOn(e.masts, e.aim); break;
-      case 'move': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' || e.walk ? this._apartFromOthers(e.unit, this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit), !!e.walk) : n; u.tx = c.x; u.tz = c.z; u.ty = e.y ?? 0; u.crouch = false; u.lean = 0; if (e.walk) u.speed = WALK; } break; }
+      case 'move': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' || e.walk ? this._apartFromOthers(e.unit, this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit), !!e.walk) : n; u.tx = c.x; u.tz = c.z; u.ty = e.y ?? 0; u.crouch = !!u.def.low; u.lean = 0; if (e.walk) u.speed = WALK; } break; }
       case 'cover': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' || e.walk ? this._apartFromOthers(e.unit, this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit), !!e.walk) : n; u.tx = c.x; u.tz = c.z; u.ty = 0; u.crouch = true; if (e.walk) u.speed = WALK; } break; }
       case 'beat':
         if (e.rate && e.secs) { this._rate = e.rate; this._slowUntil = Math.max(this._slowUntil, this.time + e.secs); }
@@ -902,7 +902,8 @@ export class BattleRenderer {
         if (c) { u.x = c.x + Math.sin(c.rot) * 0.04; u.z = c.z + Math.cos(c.rot) * 0.04; u.rot = c.rot + Math.PI / 2; u.tx = u.x; u.tz = u.z; }
       } else if (!u.dead && u.layAt == null) {
         const dx = u.tx - u.x, dz = u.tz - u.z, d = Math.hypot(dx, dz);
-        if (d > 0.02) {
+        // (the lead-in holds the first frame: whoever has just been sent somewhere waits in his own pose, not in mid stride)
+        if (this.hold && dt === 0) { /* held */ } else if (d > 0.02) {
           const step = Math.min(d, u.speed * (u.wound > 0.5 ? 0.6 : 1) * (u.crawl ? 0.4 : u.limp ? 0.8 : 1) * dt);
           u.x += dx / d * step; u.z += dz / d * step; moving = true;
           let dr = Math.atan2(dx, dz) - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
@@ -954,13 +955,15 @@ export class BattleRenderer {
       // (down for good: the arms fly up as he goes over, then drop to his sides within half a second and lie still; one laid down alive rests the same way)
       const layT = !u.dead && u.layAt != null && !u.carriedBy ? this.time - u.layAt - 0.7 : -1;
       const limpT = u.dead ? (fallT < 1 ? fallT : Math.max(LIMP, 1 - (this.time - (u.fallAt ?? 0) - 0.95) * 2.6)) : layT >= 0 ? LIMP : -1, limp = limpT !== -1;
+      // (a rifleman down behind cover, or any raider keeping low, is on one knee in the rig's own pose; the hurt, the tended and the hiding keep the hunched kneel below)
+      const onKnee = u.crouch && !u.dead && !u.crawl && !(u.proneUntil != null && this.time < u.proneUntil) && (u.armed || u.def.side === 'raider');
       let pose: number = FIG_POSE.STAND, tool: number = FIG_TOOL.NONE;
       if ((u.hands && !moving) || (u.y > 0.06 && u.def.side === 'raider' && !u.dead)) pose = FIG_POSE.REACH;   // (a raider off the ground is on a ladder's rungs: arms up, reaching for the next one)
       else if (limp) pose = FIG_POSE.FALL;   // (and down he stays in it: the standing pose's idle motions had the dead raise an arm and look about)
       else if (ducking && !moving) pose = FIG_POSE.COVER;
-      else if (aiming && u.armed) { pose = FIG_POSE.AIM; tool = FIG_TOOL.RIFLE; }
+      else if (aiming && u.armed) { pose = onKnee ? FIG_POSE.CROUCH_AIM : FIG_POSE.AIM; tool = FIG_TOOL.RIFLE; }
       else if ((u.bound || u.stance === 'kneel') && !moving) pose = FIG_POSE.KNEEL;
-      else if (u.crouch && !moving) { pose = u.armed && !u.dead ? FIG_POSE.RIFLE : FIG_POSE.KNEEL; tool = u.armed && !u.dead ? FIG_TOOL.RIFLE : tool; }
+      else if (u.crouch && !moving) { pose = onKnee ? FIG_POSE.CROUCH : FIG_POSE.KNEEL; tool = u.armed && !u.dead ? FIG_TOOL.RIFLE : tool; }
       else if (carriers.has(u.def.id)) pose = FIG_POSE.CARRYP;
       else if (u.sling && !u.dead) pose = FIG_POSE.CROSS;
       else if (u.armed && !u.dead && !u.def.civilian) { pose = FIG_POSE.RIFLE; tool = FIG_TOOL.RIFLE; }
@@ -997,6 +1000,8 @@ export class BattleRenderer {
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
         this._m.toArray(this._layer.stagedMatrix(n), 0);
+      } else if (pose === FIG_POSE.CROUCH || pose === FIG_POSE.CROUCH_AIM) {
+        // (nothing to add: the pose has the feet on the ground)
       } else if ((u.crouch || (u.duckUntil != null && this.time < u.duckUntil)) && !moving && !u.hands && !u.dead && u.layAt == null && !u.carriedBy && !(u.lean && !(u.duckUntil != null && this.time < u.duckUntil))) {
         // down on a knee, hunched forward behind the cover (the figure rig's own knee pose only drops the hips; this reads from across a yard)
         this._e.set(0.5, u.rot, 0, 'YXZ');

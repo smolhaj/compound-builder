@@ -20,8 +20,8 @@ terrain shader's own farmland (section lines, center pivots, walled hay fields, 
 - Traffic follows the road: round the corner at a T (`roadAt`). On a dead end cars belong to whoever lives there and start and
   finish at its end; the delivery truck and a crew with business here come by the open end.
 - `across` and the T need a place with no creek running at the road there (a side road has no bridges).
-- A pond counts as open water (`ParcelTerrain.openWater`, `waterLevel`): no building, fence prop, tree, path or drive in it. It has
-  no rule of its own yet: no fish, no stock water, no fire pond.
+- A pond counts as open water (`ParcelTerrain.openWater`, `waterLevel`): no building, fence prop, tree, path or drive in it. Its
+  rules (stock water, fish, fire) are in `farm_ponds.md`.
 
 ## The corner lot's second road
 Decided: the Sightlines **Road** view counts both roads, because that is only information. Not done, because each moves a
