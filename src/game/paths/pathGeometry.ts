@@ -26,6 +26,15 @@ function tangentAt(line: readonly Pt[], i: number): Pt {
   return [tx / l, tz / l];
 }
 
+/** Direction at a point as the bisector of the two legs' unit directions (`tangentAt` is the chord, which leans to the longer leg and skews the joint). */
+function bisectorAt(line: readonly Pt[], i: number): Pt {
+  const p = line[i], a = line[i - 1], b = line[i + 1];
+  if (!a || !b) return tangentAt(line, i);
+  const l1 = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, l2 = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
+  const tx = (p[0] - a[0]) / l1 + (b[0] - p[0]) / l2, tz = (p[1] - a[1]) / l1 + (b[1] - p[1]) / l2, l = Math.hypot(tx, tz);
+  return l < 1e-3 ? tangentAt(line, i) : [tx / l, tz / l];
+}
+
 export interface RibbonOpts {
   /** Half width at each point. */
   half: readonly number[];
@@ -37,17 +46,58 @@ export interface RibbonOpts {
   repeat?: number;
 }
 
+/**
+ * Points added to a ribbon where the ground between two trail points bulges up through its straight chord (or sags away under it) by more than half its lift, so a
+ * walk over lumpy ground never dives into a rise and comes out again further on (gfx144: a gravel path on a wooded slope was a row of separate slabs).
+ */
+export function drapeLine(line: readonly Pt[], ground: Ground, o: RibbonOpts): { line: readonly Pt[]; o: RibbonOpts } {
+  const pts: Pt[] = [], half: number[] = [], color: Array<readonly [number, number, number, number]> = [], tol = o.lift * 0.5;
+  const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+  const split = (ax: number, az: number, bx: number, bz: number, h: number, depth: number): boolean => {
+    const l = Math.hypot(bx - ax, bz - az);
+    if (depth >= 5 || l < 0.07) return false;
+    const nx = (bz - az) / l * h * 0.9, nz = -(bx - ax) / l * h * 0.9;
+    return [-1, 0, 1].some(u => [0.25, 0.5, 0.75].some(f => {
+      const x = mix(ax, bx, f) + nx * u, z = mix(az, bz, f) + nz * u;
+      return Math.abs(ground(x, z) - mix(ground(ax + nx * u, az + nz * u), ground(bx + nx * u, bz + nz * u), f)) > tol;
+    }));
+  };
+  const put = (i: number, t: number): void => {
+    const a = line[i], b = line[Math.min(line.length - 1, i + 1)], ca = o.color[i], cb = o.color[Math.min(line.length - 1, i + 1)], hb = o.half[Math.min(line.length - 1, i + 1)];
+    pts.push([mix(a[0], b[0], t), mix(a[1], b[1], t)]); half.push(mix(o.half[i], hb, t));
+    color.push([mix(ca[0], cb[0], t), mix(ca[1], cb[1], t), mix(ca[2], cb[2], t), mix(ca[3], cb[3], t)]);
+  };
+  const walk = (i: number, t0: number, t1: number, depth: number): void => {
+    const a = line[i], b = line[i + 1];
+    if (split(mix(a[0], b[0], t0), mix(a[1], b[1], t0), mix(a[0], b[0], t1), mix(a[1], b[1], t1), Math.max(o.half[i], o.half[i + 1]), depth)) {
+      const m = (t0 + t1) / 2; walk(i, t0, m, depth + 1); put(i, m); walk(i, m, t1, depth + 1);
+    }
+  };
+  for (let i = 0; i < line.length; i++) { put(i, 0); if (i < line.length - 1) walk(i, 0, 1, 0); }
+  return { line: pts, o: { ...o, half, color } };
+}
+
 /** A ribbon along `line` draped on the ground, width and color per point. */
-export function ribbon(line: readonly Pt[], ground: Ground, o: RibbonOpts): THREE.BufferGeometry | null {
+export function ribbon(line0: readonly Pt[], ground: Ground, o0: RibbonOpts): THREE.BufferGeometry | null {
+  if (line0.length < 2) return null;
+  const { line, o } = drapeLine(line0, ground, o0);
   const n = line.length, across = o.across ?? 4, rep = o.repeat ?? 0.5;
   if (n < 2) return null;
   const pos = new Float32Array(n * (across + 1) * 3), uv = new Float32Array(n * (across + 1) * 2), col = new Float32Array(n * (across + 1) * 4);
   let v = 0;
+  /** Miter: the across line at a bend is the bisector, so it is stretched to keep the ribbon its full width on both legs (no pinch or tear at a sharp turn). */
+  const miter = (i: number): number => {
+    const a = line[i - 1], p = line[i], b = line[i + 1];
+    if (!a || !b) return 1;
+    const l1 = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, l2 = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
+    const c = ((p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])) / (l1 * l2);
+    return Math.min(1.5, 1 / Math.sqrt(Math.max(0.05, (1 + c) / 2)));
+  };
   for (let i = 0; i < n; i++) {
-    const [x, z] = line[i], [tx, tz] = tangentAt(line, i), nx = tz, nz = -tx;
+    const [x, z] = line[i], [tx, tz] = bisectorAt(line, i), nx = tz, nz = -tx, wide = o.half[i] * miter(i);
     if (i > 0) v += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
     for (let k = 0; k <= across; k++) {
-      const u = k / across, off = (u - 0.5) * 2 * o.half[i], px = x + nx * off, pz = z + nz * off, q = i * (across + 1) + k;
+      const u = k / across, off = (u - 0.5) * 2 * wide, px = x + nx * off, pz = z + nz * off, q = i * (across + 1) + k;
       pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + o.lift; pos[q * 3 + 2] = pz;
       uv[q * 2] = u; uv[q * 2 + 1] = v / rep;
       const c = o.color[i];
@@ -98,6 +148,17 @@ export function wornRibbons(line: readonly Pt[], wear: readonly number[], ground
     i = Math.max(j, i + 1);
   }
   return out;
+}
+
+/**
+ * The trodden earth at one end of a stair flight (`stairLeadIns` gives the line, from under the last tread outward): wider than the flight at its foot, where
+ * feet bunch up and turn, narrowing and thinning out into the track it leads to. Bare soil all the way, a shade lighter than the wet ground of a track.
+ */
+export function leadInRibbon(line: readonly Pt[], ground: Ground, soil: THREE.Color, seed: number): THREE.BufferGeometry | null {
+  const n = line.length;
+  const half = line.map((p, k) => (0.29 - 0.13 * smooth(0.25, 1, k / (n - 1))) * (0.9 + 0.2 * h2(p[0] * 7, p[1] * 7, seed)));
+  const color = line.map((p, k) => { const j = 1.05 + 0.2 * h2(p[0] * 5, p[1] * 5, seed + 1); return [soil.r * j, soil.g * j, soil.b * j, 1 - smooth(0.55, 1, k / (n - 1))] as const; });
+  return ribbon(line, ground, { half, color, lift: 0.012 });
 }
 
 /** A laid walk: constant width, full color (the texture shapes the edge). */
@@ -289,8 +350,10 @@ export function stairGeometry(pts: readonly Pt[], ground: Ground, seed: number):
   };
   const tread = len / n;
   for (let i = 0; i < n; i++) {
-    const [x, z] = at(tread * (i + 0.5)), gy = ground(x, z), top = Math.max(y0 + rise * (i + 1) / n + 0.03, gy + 0.02), base = Math.min(gy, top - 0.02) - 0.03;
-    const h = top - base, w = 0.26 + 0.03 * h2(i, seed);
+    // (on a side slope the tread is lifted clear of the ground at its uphill end and bedded down to its downhill one: set by the middle alone, half of every slab was buried)
+    const [x, z] = at(tread * (i + 0.5)), w = 0.26 + 0.03 * h2(i, seed), ex = Math.cos(heading) * w * 0.5, ez = -Math.sin(heading) * w * 0.5;
+    const gy = ground(x, z), gl = ground(x - ex, z - ez), gr = ground(x + ex, z + ez);
+    const top = Math.max(y0 + rise * (i + 1) / n + 0.03, gy + 0.02, Math.max(gl, gr) + 0.012), base = Math.min(gy, gl, gr, top - 0.02) - 0.03, h = top - base;
     col.setHSL(...stoneTone(i, seed));
     const g = new THREE.BoxGeometry(w, h, tread * 1.05).rotateY(heading + (h2(i, seed, 2) - 0.5) * 0.08).translate(x, base + h / 2, z);
     out.push(paint(g, col));

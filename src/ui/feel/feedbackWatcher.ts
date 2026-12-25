@@ -28,7 +28,7 @@ export function initWorld(g: GameState): void {
   // first-hour goals: the memory kept for this world, or a first look. A game already well along (a loaded old save) gets no card.
   const stored = loadGoals(world);
   const fh = firstHour(g, driveOf(), stored?.mem ?? EMPTY_MEMORY);
-  const closed = stored ? stored.closed : dayIndex(g.clock.t) > 120 || fh.total === 0 ? 'dismissed' : null;
+  const closed = stored ? stored.closed : dayIndex(g.clock.t) > 120 || fh.total === 0 ? 'set' : null;   // ('set', not 'dismissed': the player hid nothing, and 'dismissed' also closes the later goal tiers on the card for good)
   saveGoals(world, fh.memory, closed);
   useFeelStore.setState({ revealed: [...open], fresh: [], toast: null, cards: [], goalMem: fh.memory, goalsClosed: closed });
 }

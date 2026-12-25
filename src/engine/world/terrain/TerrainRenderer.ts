@@ -20,6 +20,7 @@ import { HEIGHT_FOG_GLSL, RUIN_FOG_POST, RUIN_FOG_PRE } from '../fog/heightFog';
 import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
 import { seasonState } from '../season/seasonState';
+import { meadowShares, meadowTones, type MeadowTones } from '../season/meadowSeason';
 import type { Quality } from '../WorldScene';
 import { VEG_NIGHT } from '../trees/treeGeometry';
 
@@ -78,6 +79,8 @@ const TERRAIN_PARS = /* glsl */`
 uniform sampler2D uGDetail;
 uniform vec3 uGrass;
 uniform vec3 uDryGrass;
+uniform vec4 uMeadG;
+uniform vec4 uMeadS;
 uniform vec3 uForest;
 uniform vec3 uRock;
 uniform vec3 uScree;
@@ -176,6 +179,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
   const u: Record<string, THREE.IUniform> = {
     uGrass: { value: lin(0x557a3a) },
     uDryGrass: { value: lin(look.dryGrass ?? 0x8c8152) },
+    // the meadow's season (meadowSeason.ts): spring green (rgb, share) and cured straw (rgb, share), whatever the region's summer hue
+    uMeadG: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uMeadS: { value: new THREE.Vector4(0, 0, 0, 0) },
     uForest: { value: lin(look.forest) },
     uRock: { value: lin(look.rock) },
     uScree: { value: lin(0x9a948a) },
@@ -274,6 +280,15 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           col = mix(col, vec3(lg) * vec3(1.14, 1.0, 0.7), 0.5 * uFloorK.z);
           col = mix(col, uFloorLitter * (0.8 + 0.4 * mq), smoothstep(0.46, 0.62, mp + (mq - 0.5) * 0.3) * 0.4 * uFloorK.z * uFloorK.x);
           col = mix(col, uFloorMoss * (0.8 + 0.4 * nb), smoothstep(0.6, 0.74, mq * 0.6 + mp * 0.5) * 0.4 * uFloorK.z * uFloorK.y);
+        }
+        // The meadow's season: the sward greens up in spring and cures to straw under the turning woods. Done here, on the region's own ground, because the
+        // global season patch only reaches green-dominant surfaces (khaki Plains and Rust Belt ground never passed its test) and has no fall term.
+        if (uMeadG.w + uMeadS.w > 0.002) {
+          float mdO = uSeaDomeI.x > 0.5 ? 1.0 - seaDomeK(vRPos) : 1.0;
+          float mdP = rNoise(xz * 0.021 + 47.0) * 0.45 + nb * 0.35 + na * 0.2;                 // knolls cure first, hollows hold their green
+          float mdL = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)) / max(1e-3, dot(mix(uGrass, uDryGrass, 0.5 * uDry), vec3(0.2126, 0.7152, 0.0722))), 0.72, 1.25);   // keeps the ground's own light and dark
+          col = mix(col, uMeadG.rgb * mdL, uMeadG.w * mdO * mix(1.12, 0.8, smoothstep(0.35, 0.65, mdP)));
+          col = mix(col, uMeadS.rgb * mdL, clamp(uMeadS.w * mix(0.8, 1.16, smoothstep(0.35, 0.65, mdP)), 0.0, 1.0) * mdO);
         }
         // Close-range ground texture (the town ground is this surface too, so
         // no flat untextured sheet shows near the camera): grass clumps, bare
@@ -814,7 +829,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v11_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v12_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }
@@ -828,6 +843,8 @@ export class TerrainRenderer {
   private _u: Record<string, THREE.IUniform> | null = null;
   private _look: RegionLook | null = null;
   private _kind: RegionKind = 'mountain';
+  private _mead: MeadowTones = meadowTones('mountain');
+  private _meadDoy = NaN;
   private _cropDoy = -1;
   private _cropEase = 0;
   private _gx: number[] = [];
@@ -927,6 +944,8 @@ export class TerrainRenderer {
     const look = regionLookFor(o.kind);
     this._look = look;
     this._kind = o.kind;
+    this._mead = meadowTones(o.kind);
+    this._meadDoy = NaN;
     this._cropDoy = -1;
     const core = typeof o.core === 'number' ? { x: o.core, z: o.core } : o.core;
     const xs = terrainAxis(o.cx, core.x, CORE_CELL[o.quality], GROWTH[o.quality]);
@@ -959,8 +978,11 @@ export class TerrainRenderer {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aForest', new THREE.BufferAttribute(aF, 1, true));
     geo.setAttribute('aField', new THREE.BufferAttribute(aD, 1, true));
-    // 16-bit indices when the mesh has under 65,536 vertices (half the bytes, same triangles); the 32-bit copy the adaptive mesh holds is released
-    if (nv < 65535) { geo.setIndex(new THREE.BufferAttribute(new Uint16Array(am.index), 1)); am.index = new Uint32Array(0); } else geo.setIndex(new THREE.BufferAttribute(am.index, 1));
+    // 16-bit indices when the mesh has under 65,536 vertices (half the bytes, same triangles); the 32-bit copy the adaptive mesh holds is released.
+    // The adaptive mesh and the geometry SHARE this array: `refresh` re-chooses the diagonals in it. (gfx144: it was swapped for an empty array here, so after any grading the drawn triangles kept
+    // their old diagonals while `surfaceAt` read the new ones, and paths, patches and props draped on the ground sank under it or hung over it in places.)
+    if (nv < 65535) am.index = new Uint16Array(am.index);
+    geo.setIndex(new THREE.BufferAttribute(am.index, 1));
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
     const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null);
@@ -1031,9 +1053,9 @@ export class TerrainRenderer {
   }
 
   /** The ground's live grass colors (the ground cover tints from these same objects) and its dry share. */
-  groundColors(): { grass: THREE.Color; dryGrass: THREE.Color; dry: number } | null {
+  groundColors(): { grass: THREE.Color; dryGrass: THREE.Color; dry: number; flush: THREE.Vector4; straw: THREE.Vector4 } | null {
     if (!this._u || !this._look) return null;
-    return { grass: this._u['uGrass'].value as THREE.Color, dryGrass: this._u['uDryGrass'].value as THREE.Color, dry: this._look.dry };
+    return { grass: this._u['uGrass'].value as THREE.Color, dryGrass: this._u['uDryGrass'].value as THREE.Color, dry: this._look.dry, flush: this._u['uMeadG'].value as THREE.Vector4, straw: this._u['uMeadS'].value as THREE.Vector4 };
   }
 
   /** Forest and farmland shares (0..1) at the nearest grid vertex: what the ground cover reads. */
@@ -1076,6 +1098,12 @@ export class TerrainRenderer {
     u['uSnowLine'].value = hi + (lo - hi) * p.cold;
     // (crownfix80: a thin pack is a patchwork where the dormant olive ground showed through and read cream; the cover curve lifts the low end: 0.3 -> 0.55, 0.4 -> 0.71, 0.88 -> 0.9, capped at 0.9 as before)
     u['uSnowCover'].value = look.snowLineWinter < 60 ? Math.min(0.9, 1 - Math.pow(1 - p.snow, 2.4)) : 0;
+    // the meadow's own tones (the other season parameters are already eased; the calendar day behind the flush is eased here so an override never snaps)
+    const jump = seasonState.doy - this._meadDoy;
+    this._meadDoy = Number.isFinite(this._meadDoy) && Math.abs(jump) < 200 ? this._meadDoy + jump * 0.15 : seasonState.doy;
+    const mt = this._mead, ms = meadowShares(mt, p, seasonState.climate, this._meadDoy);
+    (u['uMeadG'].value as THREE.Vector4).set(...mt.flush, ms.flush);
+    (u['uMeadS'].value as THREE.Vector4).set(...mt.straw, ms.straw);
     const doy = Math.round(seasonState.doy);
     const cc = u['uCropC'].value as THREE.Vector3[], ct = u['uCropT'].value as number[];
     if (doy !== this._cropDoy || this._cropEase > 0) {

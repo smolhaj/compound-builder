@@ -59,7 +59,7 @@ export interface AdaptiveMesh {
   cellLeaf: Int32Array;
   snaps: Snaps;
   /** Triangle indices (two per leaf). */
-  index: Uint32Array;
+  index: Uint32Array | Uint16Array;
 }
 
 /** Heights of the vertices after snapping. */
@@ -70,7 +70,7 @@ export function applySnaps(h: Float32Array, snaps: Snaps): void {
 
 
 /** The two triangles of a leaf (corners a, b = same row, c = next row, d) with the diagonal that follows the lesser height change: the rule `leafSurface` reads. */
-function setLeafTriangles(index: Uint32Array, q: number, a: number, b: number, c: number, d: number, hv: ArrayLike<number>): void {
+function setLeafTriangles(index: Uint32Array | Uint16Array, q: number, a: number, b: number, c: number, d: number, hv: ArrayLike<number>): void {
   if (Math.abs(hv[a] - hv[d]) <= Math.abs(hv[b] - hv[c])) { index[q] = a; index[q + 1] = c; index[q + 2] = d; index[q + 3] = a; index[q + 4] = d; index[q + 5] = b; }
   else { index[q] = a; index[q + 1] = c; index[q + 2] = b; index[q + 3] = b; index[q + 4] = c; index[q + 5] = d; }
 }
