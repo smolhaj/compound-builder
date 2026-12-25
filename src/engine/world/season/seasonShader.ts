@@ -448,12 +448,16 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.6, 0.64, 0.7 ), clamp( seFm, 0.0, 0.85 ) );
     roughnessFactor = max( roughnessFactor, mix( roughnessFactor, 0.9, seFr ) );
   }
-  // Winter rime (regions with little lying snow): frosted grass and thin patchy snow in a wide, soft blanket that thickens with the cold,
-  // heaviest on the open lawns and in hollows, absent from roads and bare earth. The coarse noise keeps it from aliasing from the air.
+  // Winter rime (regions with little lying snow): every open blade is lightly frosted, and a thin, broken snow lies over it in patches. (gfx144: one
+  // coarse noise with a soft edge drew big blurred white blobs that read as cloud shadow from the air; the patch edge is now broken up by finer noise
+  // down to a stride across, each octave gone once it is under a few pixels, and the grass between is frosted too, so the step is small.)
   if ( seLD.w > 0.003 ) {
-    float seRn = seaNoise( seP.xz * 0.06 + 21.0 ) * 0.55 + seaNoise( seP.xz * 0.23 + 4.0 ) * 0.45;
-    float seRm = seLD.w * seUp * smoothstep( 0.3, 0.6, roughnessFactor ) * ( 0.55 + 0.45 * seGreen ) * smoothstep( 0.55 - seLD.w * 0.2, 0.8 - seLD.w * 0.2, seRn );
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.62, 0.66, 0.70 ) * ( 0.92 + 0.12 * seN1 ), clamp( seRm * 0.75, 0.0, 0.7 ) );
+    float seRf1 = 1.0 - smoothstep( 0.25, 0.8, seFw * 1.4 ), seRf2 = 1.0 - smoothstep( 0.25, 0.8, seFw * 5.0 );
+    float seRn = seaNoise( seP.xz * 0.085 + 21.0 ) * 0.34 + seaNoise( seP.xz * 0.37 + 4.0 ) * 0.3
+      + mix( 0.5, seaNoise( seP.xz * 1.4 + 8.0 ), seRf1 ) * 0.21 + mix( 0.5, seaNoise( seP.xz * 5.0 + 1.0 ), seRf2 ) * 0.15;
+    float seRb = seLD.w * seUp * smoothstep( 0.3, 0.6, roughnessFactor ) * ( 0.7 + 0.3 * seGreen );
+    float seRm = seRb * ( 0.24 + 1.05 * smoothstep( 0.6 - seLD.w * 0.18, 0.7 - seLD.w * 0.18, seRn ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.58, 0.61, 0.64 ) * ( 0.9 + 0.16 * seN1 ), clamp( seRm * 0.8, 0.0, 0.72 ) );
     roughnessFactor = max( roughnessFactor, mix( roughnessFactor, 0.85, seRm ) );
   }
 #endif
