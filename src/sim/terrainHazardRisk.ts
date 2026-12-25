@@ -3,10 +3,10 @@
  * It imports no game state (only siting, lots and regions), so the listing card can read it without a module cycle. The days, the works and the
  * insurance rider are in sim/terrainHazards.ts, which re-exports all of this.
  */
-import { creekDist } from './creekLine';
+import { creekDist, creekU } from './creekLine';
 import { sentenceName } from './kindName';
 import { Ground, readout, ROCKFALL_MIN, ROCKFALL_PER_U } from './siting';
-import { lotField, LAKE_Y, type LotField } from './lots';
+import { lotField, lotKey, LAKE_Y, type LotField } from './lots';
 import type { RegionId } from './regions';
 import type { Site } from './site';
 import type { Rect } from './land';
@@ -16,9 +16,9 @@ const fieldCache = new Map<string, LotField>();
 function fieldOf(site: Pick<Site, 'lot' | 'home'>): LotField | null {
   const spec = site.lot;
   if (!spec) return null;
-  const h = site.home, key = `${spec.kind}:${spec.seed}:${spec.relief}:${spec.flip}:${spec.creek ? 1 : 0}:${spec.cutbank ? 1 : 0}:${spec.outlier ? 1 : 0}:${h.x0},${h.z0},${h.x1},${h.z1}`;
+  const key = lotKey(spec, site.home);
   let f = fieldCache.get(key);
-  if (!f) { if (fieldCache.size > 64) fieldCache.clear(); f = lotField(spec, h); fieldCache.set(key, f); }
+  if (!f) { if (fieldCache.size > 64) fieldCache.clear(); f = lotField(spec, site.home); fieldCache.set(key, f); }
   return f;
 }
 
@@ -91,7 +91,7 @@ function groundOf(f: LotField): Ground {
   if (!g) {
     g = new Ground({
       height: (x, z) => f.h(x, z), owned: () => true,
-      water: (x, z) => (f.creek ? creekDist(f.creek, x, z) <= f.creek.halfWidth && f.h(x, z) < f.creek.bedY(x) + 0.5 : false) || (f.lake ? f.h(x, z) < f.lake.y : false),
+      water: (x, z) => (f.creek ? creekDist(f.creek, x, z) <= f.creek.halfWidth && f.h(x, z) < f.creek.bedY(creekU(f.creek, x, z)) + 0.5 : false) || (f.lake ? f.h(x, z) < f.lake.y : false),
     });
     grounds.set(f, g);
   }
@@ -168,7 +168,7 @@ function exposure(g: HazardGround, G: Ground | null, kind: HazardKind, x: number
     if (OPEN.test(building) && !LOW_KINDS.has(building)) return none;
     let ground = 1, why = `a ${building.replace(/_/g, ' ')} ${fragility(building) >= 0.8 ? 'cracks and racks easily' : fragility(building) >= 0.5 ? 'shifts on its footing' : 'rides it out better than most'}`;
     if (G && f) {
-      const soft = f.creek ? creekDist(f.creek, x, z) < 5 && G.h(x, z) - f.creek.bedY(x) < 1.2 : false;
+      const soft = f.creek ? creekDist(f.creek, x, z) < 5 && G.h(x, z) - f.creek.bedY(creekU(f.creek, x, z)) < 1.2 : false;
       const steep = G.slope(x, z) > 0.3;
       const rocky = f.rock(x, z) > 0.55;
       ground = 1 + (soft ? 0.5 : 0) + (steep ? 0.4 : 0) - (rocky ? 0.35 : 0) + (graded ? 0.15 : 0);
@@ -228,7 +228,7 @@ function exposure(g: HazardGround, G: Ground | null, kind: HazardKind, x: number
   // the creek hazards
   const cr = f.creek;
   if (!cr) return none;
-  const dc = creekDist(cr, x, z), above = h0 - cr.bedY(x);
+  const dc = creekDist(cr, x, z), above = h0 - cr.bedY(creekU(cr, x, z));
   if (kind === 'ice_jam') {
     const e = clamp(1 - dc / 7, 0, 1) * (above < 2 ? 1 : 0.5);
     return { e, why: `${lengthText(Math.round(dc * 60) / 10)} from the creek and ${lengthText(Math.max(0, Math.round(above * 60) / 10))} above it: breakup ice piles at the bend and the water backs up and cuts the bank`, fix: 'riprap the bank, or set it farther back' };

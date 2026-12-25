@@ -20,6 +20,7 @@ import { postureOf, whoComes } from '../encounters';
 import { reputation } from '../reputation';
 import { dayIndex, type GameState } from '../state';
 import { domeFrom } from './standing';
+import { turnWords } from '../compass';
 
 const BUILT: DomeTier[] = ['geodesic', 'glass', 'arcology'];
 const KIND: Record<DomeTier, string> = { earthen: 'dome_earthen', geodesic: 'dome_geodesic', glass: 'dome_glass', arcology: 'dome_arcology' };
@@ -95,6 +96,11 @@ describe('the skirt against a dig', () => {
     const lines = digDay(g);
     expect(g.digs.turnedBySkirt).toBe(1); expect(g.digs.active).toBeNull(); expect(g.digs.turnedToAirlock).toBe(1);
     expect(lines.join(' ')).toMatch(/skirt/); expect(lines.join(' ')).toMatch(/airlock/);
+    // (review 148: on a place whose road is on the south both sides are turned, the hole's and the airlock's)
+    const h = withDome(place(4, 'standard', 'armed'), 'glass'); h.site = { ...h.site, layout: { facing: 'S' } }; h.clock.t = g.clock.t; h.disaster = structuredClone(g.disaster);
+    h.digs = { active: structuredClone({ ...d, skirtChecked: false }), party: null, started: 1, turnedBySkirt: 0, flooded: 0, ambushed: 0, surfaced: 0 };
+    const side = (t: string) => /on the ([a-z-]+) side.* toward the ([a-z-]+) airlock/.exec(t)!.slice(1), a = side(lines.join(' ')), b = side(digDay(h).join(' '));
+    expect(b).toEqual(a.map(w => turnWords(w, h.site))); expect(b[1]).not.toBe(a[1]);
   });
   it('the shallow earthen dome is dug under; the crew comes up inside it', () => {
     const g = withDome(place(4, 'standard', 'armed'), 'earthen');
@@ -206,9 +212,10 @@ describe('what a raid leaves of a dome', () => {
   it('a breach on the shell is a glazier job with a lead time, an open gap in the next fight, and it closes when mended', () => {
     const g = withDome(place(3, 'hardcore', 'armed'), 'glass'); g.perimeter = [];
     let b = null as ReturnType<typeof planBattle> | null;
-    for (let i = 0; i < 40 && !b; i++) { const c = planBattle(g, 10, 70 + i, { ...opts(CREWS[1]), means: { truck: false, satchels: 0 } }); if (c.raid?.linePassed) b = c; }
+    for (let i = 0; i < 40 && !b; i++) { const c = planBattle(g, 10, 70 + i, { ...opts(CREWS[1]), means: { truck: false, satchels: 0 }, rockets: 1 }); if (c.raid?.linePassed) b = c; }   // (the rocket opens the panels: a hand grenade never opens a wall or a shell)
     expect(b).not.toBeNull();
     const day = dayIndex(g.clock.t), lines = applyRaidDamage(g, b, true, mulberry32(3));
+    g.raidDamage = g.raidDamage!.filter(d => d.kind === 'panel');   // (the blast's rubble is another job, and it would come first)
     const job = openDamage(g).find(d => d.kind === 'panel')!;
     expect(job).toBeDefined(); expect(lines.join(' ')).toMatch(/panels are down/);
     expect(job.readyDay!).toBeGreaterThanOrEqual(day + 21);   // laminated glass is a special order

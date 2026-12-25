@@ -15,7 +15,7 @@ import type { LotSpec } from './lots';
 import { GW_FACTOR, lotDriveFt, lotPriceFactor, rollLot } from './lotListing';
 import { driveQuote, HOUSE_NAME, improvementValue, powerQuote, type Condition, type HouseKind, type Improvements } from './improvements';
 import { lengthText } from './units';
-import { layText, lotLay, rollLayout, type SiteLayout } from './layout';
+import { facingsFor, layText, lotLay, rollLayout, type SiteLayout } from './layout';
 import type { Facing } from './compass';
 
 /** The home square on the survey grid (world units; 67 = a quarter-quarter section, 40 acres). */
@@ -209,7 +209,9 @@ export function listings(seed: number, region: RegionId = 'mountain_west', wish:
   // nothing in budget on an open search: the agent finds something that is (small, dry, way out)
   if (wish.acres === 'any' && !out.some(l => affordable(l, budget))) {
     const last = out[n - 1];
-    const cheap = { ...last, lot: null, layout: { facing: last.layout?.facing ?? 'E' }, acres: 5 as Acres, home: HOME_RECT[5], creek: false, spring: false, timber: Math.min(last.timber, 0.6), miles: 24, name: 'Two Mile Road lot', improvements: { ...RAW, poleFt: 400, driveFt: 200 } };
+    // (the mountain lot it stands in for may front north; climbing ground with no lot never does)
+    const sides5 = facingsFor(region, null, 5), facing: Facing = last.layout?.facing && sides5.includes(last.layout.facing) ? last.layout.facing : 'E';
+    const cheap = { ...last, lot: null, layout: { facing }, acres: 5 as Acres, home: HOME_RECT[5], creek: false, spring: false, timber: Math.min(last.timber, 0.6), miles: 24, name: 'Two Mile Road lot', improvements: { ...RAW, poleFt: 400, driveFt: 200 } };
     out[n - 1] = { ...cheap, price: sitePrice(cheap) };
   }
   return out;

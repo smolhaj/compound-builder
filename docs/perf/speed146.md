@@ -27,6 +27,28 @@ Two stale answers were found and closed on the way:
 
 ## Numbers
 
-NUMBERS
+CPU milliseconds of the test process (`process.cpuUsage`) on the shared 4-core box, load average 9 to 11, both checkouts one after the other under the same lock. An M1 takes about a fifth of these.
+
+| Finished compound | tier | replant, main | replant, now | building staked, main | building staked, now |
+|---|---|---|---|---|---|
+| mountain_west classic | medium | 185 | 91 | 286 | 108 |
+| ozarks classic | medium | 108 | 53 | 210 | 85 |
+| pnw hillside | medium | 229 | 32 | 442 | 66 |
+| mountain_west bench | medium | 144 | 45 | 228 | 74 |
+| mountain_west classic | low | 154 | 55 | 190 | 85 |
+| ozarks classic | low | 141 | 47 | 268 | 91 |
+| pnw hillside | low | 223 | 65 | 312 | 95 |
+| mountain_west bench | low | 144 | 54 | 189 | 107 |
+
+(Replant: median of 9 `_plant` calls. Staked: median of 5 garden plots, each with its pad graded, its mesh built and the woods replanted.) Trees, tree lookup, shrubs, rocks and every instance matrix have the same signature in both checkouts in all 8 worlds.
+
+| Starter planner | main | now |
+|---|---|---|
+| 41 lots, 4 plans each (no `rev`: nothing remembered between plans) | 330.7 s | 10.2 s |
+| stall-fuzz seed 1002, whole run (`rev` given) | 95.3 s | 8.5 s |
+
+All 41 lots and the fuzz run have the same signatures.
+
+HEAP
 
 To repeat: `SPEED=1 SPEED_OUT=/tmp/a.json npx vitest run scripts/speedBench.test.ts` in both checkouts (`SPEED_PARTS=replant,planner,fuzz`).
