@@ -126,9 +126,9 @@ export function buildTurnaround(end: Pt, dir: Pt, half: number, ground: (x: numb
   const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
   const rag = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7 + end[0] * 17.3 + end[1] * 9.1) * 43758.5453; return s - Math.floor(s) - 0.5; };
   for (let k = 0; k < F.length; k++) for (let i = 0; i < N; i++) {
-    const th = i / N * Math.PI * 2, r = turnReach(th, half) * F[k] * (1 + (k > 1 ? 0.2 : k > 0 ? 0.05 : 0) * rag(i, k));
+    const th = i / N * Math.PI * 2, r = turnReach(th, half) * F[k] * (1 + (k > 1 ? 0.14 : k > 0 ? 0.05 : 0) * rag(i, k));
     const b = Math.cos(th) * r, a = Math.sin(th) * r, x = cx - dx * b - dz * a, z = cz - dz * b + dx * a;
-    pos.push(x, ground(x, z) + lift * (k === F.length - 1 ? 0.3 : 1), z);
+    pos.push(x, ground(x, z) + lift * (k === F.length - 1 ? 0.45 : 1), z);
     uv.push(x, z); col.push(W[k], W[k] * 0.99, W[k] * 0.97, A[k]);
   }
   for (let k = 0; k < F.length - 1; k++) for (let i = 0; i < N; i++) {
