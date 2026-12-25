@@ -1,7 +1,8 @@
 /**
  * Does any drawn frame come out burned out? Plays the game as a player does (no ?lowrender) and measures the mean luma of every frame it draws: on load, when a
- * panel opens, on a camera jump, on a window resize and when the quality tier steps down. A frame more than 20 percent brighter than the settled picture fails.
- * (gfx155: the first frame's negative time step grew the lightning flash past 5 and the world opened white with the frame cap off.)
+ * panel opens, on a camera jump, on a window resize and when the quality tier steps down. A frame more than 12 percent brighter than the picture it settles on fails.
+ * (gfx155: the first frame's negative time step grew the lightning flash past 5 and the world opened white with the frame cap off; and going up a tier drew one frame under a
+ * noon-blue mist.)
  *   flock /tmp/cb.lock node scripts/flashCheck.mjs [--port 5855] [--cap 0|60] [--url http://localhost:5855] [--out dir-for-the-brightest-frame-of-each-event]
  */
 import { spawn } from 'node:child_process';
@@ -44,20 +45,20 @@ try {
   const upTo = async more => frames(await page.evaluate(() => window.__frames.list.length) + more);
   await page.waitForFunction(() => window.__cb); await page.evaluate(() => { window.__cb.game.getState().setSpeed(0); });
   await frames(12);
-  const event = async (name, f) => { await page.evaluate(n => { window.__frames.ev = n; }, name); await f(); await upTo(4); };
-  await event('settled', async () => {});
-  await event('panel', () => page.keyboard.press('b'));
-  await event('jump', () => page.evaluate(() => { const c = window.__cb.cam; c.target.x += 12; c.target.z -= 9; c.radius *= 0.8; }));
-  await event('jump back', () => page.evaluate(() => { const c = window.__cb.cam; c.target.x -= 12; c.target.z += 9; c.radius /= 0.8; }));
-  await event('resize', () => page.setViewportSize({ width: 720, height: 440 }));
-  await event('step down', () => page.evaluate(() => window.__cb.store.getState().setQuality('low')));
-  await event('step up', () => page.evaluate(() => window.__cb.store.getState().setQuality('medium')));
+  // (the event's name and the act itself go in together, between two frames)
+  const event = async (name, act = () => {}) => { await page.evaluate(([n, src]) => { window.__frames.ev = n; new Function('cb', `(${src})(cb)`)(window.__cb); }, [name, String(act)]); await upTo(4); };
+  await event('settled');
+  await event('panel', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true })));
+  await event('jump', cb => { const c = cb.cam; c.target.x += 12; c.target.z -= 9; c.radius *= 0.8; });
+  await event('jump back', cb => { const c = cb.cam; c.target.x -= 12; c.target.z += 9; c.radius /= 0.8; });
+  await page.evaluate(() => { window.__frames.ev = 'resize'; }); await page.setViewportSize({ width: 720, height: 440 }); await upTo(4);
+  await event('step down', cb => cb.store.getState().setQuality('low'));
+  await event('step up', cb => cb.store.getState().setQuality('medium'));
   const { list, best } = await page.evaluate(() => window.__frames);
   const ref = list.filter(l => l[0] === 'settled').at(-1)[1];
   for (const ev of [...new Set(list.map(l => l[0]))]) {
-    const ls = list.filter(l => l[0] === ev), top = Math.max(...ls.map(l => l[1])), over = top > ref * 1.2 && ev !== 'step down';   // (Low has its own flat noon look: judged against its own last frame)
-    const lowOver = ev === 'step down' && top > ls.at(-1)[1] * 1.2; if (over || lowOver) bad++;
-    console.log(`${over || lowOver ? 'BAD ' : 'ok  '} ${ev.padEnd(10)} brightest ${top} (settled ${ref})  frames ${ls.map(l => l[1]).join(' ')}  flash ${Math.max(...ls.map(l => l[2]))}`);
+    const ls = list.filter(l => l[0] === ev), top = Math.max(...ls.map(l => l[1])), end = ls.at(-1)[1], over = top > Math.max(end, ev === 'step down' ? 0 : ref) * 1.12; if (over) bad++;   // (against the frame it settles on; Low has its own flat look)
+    console.log(`${over ? 'BAD ' : 'ok  '} ${ev.padEnd(10)} brightest ${top} (settled ${ref})  frames ${ls.map(l => l[1]).join(' ')}  flash ${Math.max(...ls.map(l => l[2]))}`);
     if (out) writeFileSync(`${out}/flash-${ev.replace(' ', '-')}.jpg`, Buffer.from(best[ev].png.split(',')[1], 'base64'));
   }
 } catch (e) { console.error('ERR', e.message); bad = 1; }

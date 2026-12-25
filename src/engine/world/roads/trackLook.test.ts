@@ -18,4 +18,4 @@ describe('walkway lamplight (gfx155)', () => {
     expect(linkLight('wall', 0, 0.3)).toBeCloseTo(linkLight('wall', 1, 0.3), 1);     // one bay runs into the next
   });
 });
-it('an open-meadow fern is about 2 ft across (1 unit = 20 ft)', () => { expect(CARD_SIZE[CARD.FERN][0] * 20).toBeLessThan(2.2); });
+it('an open-meadow fern or bramble is about 2 ft across (1 unit = 20 ft)', () => { for (const t of [CARD.FERN, CARD.BRAMBLE]) expect(CARD_SIZE[t][0] * 20).toBeLessThan(2.2); });

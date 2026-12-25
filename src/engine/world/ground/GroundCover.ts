@@ -125,7 +125,7 @@ else if (gcIs(4.0) || gcIs(5.0)) { gcT = gcG * 0.8; vGcFlag = 1.0; }
 else if (gcIs(6.0)) gcT = mix(vec3(0.13, 0.17, 0.095), uGcGrass * 0.55, 0.25) * (0.8 + 0.4 * aRand) * (1.0 - 0.12 * gcDor);
 else if (gcIs(7.0)) { gcT = vec3(0.075, 0.2, 0.075) * (0.85 + 0.3 * aRand); vGcFlag = 1.0; vGcFlower = aCol; }
 else if (gcIs(8.0)) gcT = vec3(0.1, 0.17, 0.085) * (0.85 + 0.3 * aRand);
-else if (gcIs(10.0)) gcT = mix(gcG * 1.05, vec3(0.34, 0.12, 0.05), gcFall * 0.7 + gcDor * 0.3);
+else if (gcIs(10.0)) gcT = mix(gcG * 0.9, vec3(0.17, 0.055, 0.032) * (0.7 + 0.7 * aRand), gcFall * 0.65 + gcDor * 0.3);   // (blackberry turns dark wine red, some canes still green; the pale orange stood out like a starfish)
 else if (gcIs(11.0)) gcT = mix(gcG * vec3(0.75, 0.9, 0.7), vec3(0.28, 0.1, 0.05), gcFall * 0.55);
 // morning frost / winter rime on the blades, snow lying on the tips
 gcT = mix(gcT, vec3(0.6, 0.64, 0.7), clamp(uSeaD.y * 0.55 + uSeaD.w * 0.4, 0.0, 0.7) * smoothstep(0.1, 0.9, position.y));

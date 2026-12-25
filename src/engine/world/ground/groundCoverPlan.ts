@@ -33,7 +33,7 @@ export type LitterTile = (typeof LIT)[keyof typeof LIT];
 export const CARD_SIZE: Record<number, readonly [number, number]> = {
   [CARD.TUFT]: [0.105, 0.06], [CARD.TALL]: [0.12, 0.12], [CARD.STRAW]: [0.1, 0.085], [CARD.FERN]: [0.095, 0.062],
   [CARD.DAISY]: [0.1, 0.075], [CARD.SPIKE]: [0.085, 0.1], [CARD.SCRUB]: [0.17, 0.09], [CARD.CACTUS]: [0.085, 0.065],
-  [CARD.YUCCA]: [0.11, 0.09], [CARD.CLOVER]: [0.09, 0.03], [CARD.BRAMBLE]: [0.17, 0.1], [CARD.LOW]: [0.09, 0.035],
+  [CARD.YUCCA]: [0.11, 0.09], [CARD.CLOVER]: [0.09, 0.03], [CARD.BRAMBLE]: [0.09, 0.055], [CARD.LOW]: [0.09, 0.035],
 };
 
 type Weights = ReadonlyArray<readonly [number, number]>;
@@ -309,8 +309,8 @@ export function planChunk(ix: number, iz: number, profile: GroundProfile, qualit
     if (tile < 0) continue;
     const sz = CARD_SIZE[tile];
     const grass = tile === CARD.TUFT || tile === CARD.TALL || tile === CARD.STRAW;
-    // (gfx155: a fern was 0.19 across wherever it stood, up to 5 ft: beside a person on an open fall meadow it read as a giant pale star. Only shade-grown ones get big)
-    const sc = (0.75 + 0.55 * rs) * (tile === CARD.FERN ? 1 + 0.5 * wood : 1);
+    // (gfx155: brambles and ferns were 0.17 to 0.19 across wherever they stood, up to 5 ft: a turned bramble beside a person on an open fall meadow read as a giant tan star. Only the ones under timber get big)
+    const sc = (0.75 + 0.55 * rs) * (tile === CARD.FERN || tile === CARD.BRAMBLE ? 1 + 0.5 * wood : 1);
     const cell = hash2(Math.floor(x * 0.3), Math.floor(z * 0.3), 5);
     const fc = flowerCols[Math.floor(cell * flowerCols.length) % flowerCols.length] ?? [1, 1, 1];
     const isFlower = tile === CARD.DAISY || tile === CARD.SPIKE || tile === CARD.CACTUS;
