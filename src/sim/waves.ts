@@ -18,7 +18,7 @@
  * few, small and far apart. Old saves have no `gate.waves`: they play as before. Deterministic in the seed; pure.
  */
 import { mulberry32 } from './rng';
-import { diffOf, type Difficulty } from './difficulty';
+import { diffOf, raidLimits, type Difficulty } from './difficulty';
 
 /** Every balance guess in one table (named so they can be tuned together). */
 export const WAVE = {
@@ -54,18 +54,18 @@ export const WAVE = {
   /** Civil war on Standard: the front stalemates this many days after the hit and no wave is sent after that (balance pass 4). Hardcore and Cozy keep their waves. */
   CIVIL_WAR_STALEMATE: 40,
   /**
-   * Standard only: from the second year after the hit the quiet between waves stretches, to THIN times longer again by the third year. The same rule the random
+   * Standard and Cozy (`raidLimits`): from the second year after the hit the quiet between waves stretches, to THIN times longer again by the third year. The same rule the random
    * visits already follow (`encounters.cadence`: "after the first year the desperate have died, moved on or settled somewhere"), which the wave clock had skipped.
    */
   THIN: 1,
-  /** Standard only: a new era keeps this share of the waves already counted (rounded up), so the second disaster does not open at the first one's peak. */
+  /** Standard and Cozy (`raidLimits`): a new era keeps this share of the waves already counted (rounded up), so the second disaster does not open at the first one's peak. */
   ERA_CARRY: 0.5,
   /** The Hardcore weight caps the heads multiplier here, so a wave never more than doubles a crew. */
   HEADS_CAP: 2.1,
 } as const;
 
 /** What the run saves: how many waves have arrived, and the day the last came (absent on an old save: no clock). */
-export interface WaveState { n: number; last?: number; /** Standard: heads the first-two-years crew ceiling held back, paid by the first wave after it (sim/crewCeiling.ts). */ owed?: number }
+export interface WaveState { n: number; last?: number; /** Standard and Cozy: heads the first-two-years crew ceiling held back, paid by the first wave after it (sim/crewCeiling.ts). */ owed?: number }
 
 /** The kinds a wave can be (the hostile crews). */
 export const HOSTILE: ReadonlySet<string> = new Set(['looters', 'gang', 'militia', 'patrol', 'requisition', 'horde']);
@@ -103,11 +103,11 @@ export function openerFactor(n: number, weight: number): number {
 /** The lull weight for a run: the difficulty's, longer in a civil war (WAVE.CIVIL_WAR_LULL). */
 export const lullOf = (d: { difficulty?: Difficulty; kind?: string | null }): number => d.kind === 'civil_war' ? (d.difficulty ?? 'standard') === 'standard' ? WAVE.CIVIL_WAR_LULL : diffOf(d).lull * WAVE.CIVIL_WAR_LULL : diffOf(d).lull;   // (a Standard civil war keeps its own 2.4: the stalemate at day 40 depends on it)
 
-/** How much the quiet between waves stretches in years two and three (WAVE.THIN on Standard; Cozy and Hardcore keep the old schedule). */
-export const thinOf = (d: { difficulty?: Difficulty }): number => (d.difficulty ?? 'standard') === 'standard' ? WAVE.THIN : 0;
+/** How much the quiet between waves stretches in years two and three (WAVE.THIN on Standard and Cozy; Hardcore keeps the old schedule). */
+export const thinOf = (d: { difficulty?: Difficulty }): number => raidLimits(d) ? WAVE.THIN : 0;
 
-/** The waves a new era starts from: the count so far on Cozy and Hardcore, `ERA_CARRY` of it on Standard. */
-export const carriedWaves = (n: number, d: { difficulty?: Difficulty }): number => (d.difficulty ?? 'standard') === 'standard' ? Math.ceil(n * WAVE.ERA_CARRY) : n;
+/** The waves a new era starts from: the count so far on Hardcore, `ERA_CARRY` of it on Standard and Cozy. */
+export const carriedWaves = (n: number, d: { difficulty?: Difficulty }): number => raidLimits(d) ? Math.ceil(n * WAVE.ERA_CARRY) : n;
 
 /**
  * The first day with no waves: in a Standard civil war the front stalemates (WAVE.CIVIL_WAR_STALEMATE days after the hit) and the crews stop coming.
