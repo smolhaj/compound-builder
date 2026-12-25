@@ -4,7 +4,7 @@ import { newGame, type GameState } from './state';
 import { todoKey, whatToDo } from './whatToDo';
 import { bedRow, DEAD_HOME_DAYS } from './bedRow';
 import { infectionRow } from './infectionRow';
-import { CARD_AGE_DAYS, CARD_KEY, noteCard, rotateAged } from './cardAge';
+import { CARD_AGE_DAYS, CARD_KEY, CARD_NOTE_EVERY, HUD_MARK, noteCard, noteShown, reportDue, rotateAged } from './cardAge';
 import { activeTier, freshCurrent, GOAL_AGE_DAYS, GOAL_KEY, noteGoalAges } from './goalAge';
 import { firstHour, GOAL_IDS } from './firstHour';
 import { medicalDay, medicalOf, setPolicy } from './medical';
@@ -21,6 +21,8 @@ import { needsHookup } from './hookups';
 import { orderFit } from './utilities';
 import { coursesOf, setDrills } from './courses';
 import { takeRestDay } from './mind';
+import { step } from './engine';
+import { issuesShownBy } from './issueIds';
 
 const finish = (g: GameState, kind: string, x: number, z: number) => { const st = planStructure(g, kind, x, z, 0); st.stage = BLUEPRINTS[kind].stages.length; st.finishedAt = g.clock.t; delete (st as { permit?: string }).permit; return st; };
 const home = (g: GameState) => { const h = g.site.home; return [(h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2] as const; };
@@ -139,6 +141,22 @@ describe('rows that sit', () => {
     expect(firsts.size).toBe(4);
     g.clock.t += 31; noteCard(g, [], ['next:a']);
     expect(Object.keys(g.stalls!).filter(k => k.startsWith(CARD_KEY))).toEqual([`${CARD_KEY}next:a`]);
+  });
+  it('only the rows the player was shown age, whatever the sim would have put on the card (homework 163)', () => {
+    // (goals folded away: other rows show; the Projects drawer open: the hook-up line is there, not on the card)
+    for (const ctx of [{ goalsClosed: 'dismissed' as const }, { hide: issuesShownBy('projects') }]) {
+      let g = crowded(); g.clock.t = Math.ceil(g.clock.t / CARD_NOTE_EVERY) * CARD_NOTE_EVERY; const [x, z] = home(g), shown = new Set<string>(); g.utilities.grid = true;
+      finish(g, 'cottage', x + 9, z); finish(g, 'cottage', x - 9, z); finish(g, 'workshop', x, z + 9);
+      for (let d = 0; d < 2; d++) {
+        const w = whatToDo(g, ctx);
+        if (reportDue(g)) { for (const r of w.rows) if (r.kind === 'next' && r.tone !== 'bad' && r.id !== 'next:beds') shown.add(r.id); noteShown(g, w.rows, w.offered ?? []); }
+        g.clock.t += CARD_NOTE_EVERY - 1; g = step(g, 1);   // (over the day the sim's own reading falls on)
+      }
+      const aged = Object.keys(g.stalls!).filter(k => k.startsWith(CARD_KEY) && k !== HUD_MARK).map(k => k.slice(CARD_KEY.length));
+      expect(shown.size).toBeGreaterThan(0);
+      expect(aged.filter(id => !shown.has(id)), 'never shown').toEqual([]);
+      expect([...shown].filter(id => !aged.includes(id)), 'shown and not counted').toEqual([]);
+    }
   });
   it('a first-hour goal stops holding the card after a year; the later tiers open and every goal gets a turn', () => {
     const g = newGame(4); g.clock.t = 800;

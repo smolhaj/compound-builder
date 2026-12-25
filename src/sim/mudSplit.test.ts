@@ -4,9 +4,13 @@ import { deliverOrders, LEAD_TIME_DAYS, mudSplit, onOrder, orderCost, placeOrder
 import { diffAction } from './feedbackDiff';
 import { foodDaysAhead } from './foodAhead';
 import { step } from './engine';
-import { etaFor } from './homeEta';
-import { planStructure } from './construction';
+import { etaFor, homeEta } from './homeEta';
+import { isFinished, planStructure } from './construction';
+import { LONG_TEST_MS } from '../testTime';
 import { BLUEPRINTS } from './blueprints';
+import { emptyStock } from './materials';
+import { structureNeedLines } from './structureNeed';
+import { hireCrew } from './crews';
 
 /** The Mountain West in the first week of May (its last frost is about May 20): mud season holds heavy loads for about a month. */
 const thaw = (doy = 125): GameState => { const g = newGame(1, doy, 2027); g.money = 100_000; g.site.improvements.drive = true; return g; };
@@ -77,6 +81,43 @@ describe('mud season splits an order (coordinator default, polish 152)', () => {
     expect(plain.deliveryDays).toBeGreaterThan(0);
     expect(both.deliveryDays).toBe(plain.deliveryDays); expect(both.days).toBe(plain.days);
     expect(at('concrete', [lumber, { material: 'concrete', qty: 20 }]).deliveryDays).toBeGreaterThan(20);   // (the concrete it does need is waited for)
+  });
+
+  /** A cottage with a crew in mud season, everything it needs ordered in one go, nothing on the shelf. */
+  const crewed = (stage = 0) => {
+    const g = thaw(); g.structures = []; g.orders = []; g.crews = []; g.stock = emptyStock();
+    const h = g.site.home, st = planStructure(g, 'cottage', (h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2, 0); delete (st as { permit?: string }).permit;
+    st.stage = stage;
+    expect(placeOrder(g, structureNeedLines(g, st))).not.toBeNull(); expect(hireCrew(g, st.id)).toBeNull();
+    return { g, st };
+  };
+  it('the house date counts the concrete the next stage waits for, so it does not jump when the pad is done (homework 163)', () => {
+    const { g, st } = crewed(), end = (): number => g.clock.t + etaFor(g, st)!.days;
+    const pad = end(), concrete = Math.max(...g.orders.filter(o => o.lines.some(l => l.material === 'concrete')).map(o => o.dueAt));
+    expect(concrete - g.clock.t).toBeGreaterThan(20);
+    g.clock.t += 2; st.stage = 1; st.done = 0; st.supplied = false;   // the pad is level
+    expect(Math.abs(end() - pad)).toBeLessThanOrEqual(3);
+    expect(pad).toBeGreaterThan(concrete + 21);   // (a crew cannot start the footings before the truck comes)
+  });
+  it('the date says what it waits for: the late load by name and day, and goods a later stage wants that nobody ordered', () => {
+    const { g, st } = crewed();
+    expect(etaFor(g, st)!.note).toMatch(/^Work waits for the concrete, due about (May|Jun) \d+\.$/);
+    for (const o of g.orders) o.lines = o.lines.filter(l => l.material !== 'roofing');
+    expect(etaFor(g, st)!.note).toMatch(/Still to get: metal roofing\.$/);
+    g.stock = { ...emptyStock(), concrete: 8, lumber: 40, roofing: 8, hardware: 13, fixtures: 2, cable: 3 }; g.orders = [];
+    const e = etaFor(g, st)!; expect(e.note).toBeUndefined(); expect(e.days).toBe(Math.ceil(e.hoursLeft / e.perWeek * 7));
+  });
+  it('lived out on the clock with a crew, the promised day never slips or lurches and the house stands by it', { timeout: LONG_TEST_MS }, () => {
+    let { g, st } = crewed(); const id = st.id, first = etaFor(g, st)!, seen: number[] = [];
+    for (let d = 0; d < first.days + 14; d++) {
+      g = step(g, 1); st = g.structures.find(x => x.id === id)!;
+      const e = homeEta(g); if (!e) break;
+      seen.push(g.clock.t + e.days);
+    }
+    expect(isFinished(st)).toBe(true);
+    // (it may come in a little sooner, the family lends the crew a hand; it is never a month later than was said, and never lurches)
+    expect(Math.max(...seen)).toBeLessThanOrEqual(first.days + 3);
+    expect(Math.max(...seen.slice(1).map((v, i) => Math.abs(v - seen[i])))).toBeLessThanOrEqual(3);
   });
 
   it('on the live clock the staples are home within a week and the concrete is still on order', () => {

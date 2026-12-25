@@ -7,7 +7,7 @@
 import { isHome } from './blueprints';
 import { blueprintOf, isFinished } from './construction';
 import { CREW_WEEK, crewsOn, hoursLeft } from './crews';
-import { hasAll, type MaterialId } from './materials';
+import { MATERIALS, hasAll, type MaterialId } from './materials';
 import { paceOf, weeksUntil } from './pace';
 import { permitHold } from './paperwork';
 import { calendarOf, type GameState, type Structure } from './state';
@@ -31,6 +31,8 @@ export interface HomeEta {
   date: string;
   /** "Your house is ready about May 14 (23 days)". */
   line: string;
+  /** What the date hangs on, when it is not only work: goods a stage has to wait for ("Work waits for the concrete, due about Jun 4"), or goods a later stage wants that nobody has ordered ("Still to get: logs"). */
+  note?: string;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -60,6 +62,32 @@ export function goodsDue(s: GameState, st: Structure): number[] {
   return (carrying.length ? carrying : open).map(o => o.dueAt - s.clock.t);
 }
 
+/** One stage still to do: its work hours, the goods it lacks that are on the road (days until the last of them lands), and those nobody has ordered. */
+interface StageWait { hours: number; due: number; what: MaterialId | null; short: MaterialId[] }
+
+/**
+ * What each remaining stage waits for, first to last. The shelf and the loads on the road (soonest first) are handed out in building order, so the concrete the footings want is seen while the
+ * pad is still being leveled (homework 163: the date looked at the stage under way only, and in mud season it jumped a month the day the pad was done).
+ */
+function stageWaits(s: GameState, st: Structure): StageWait[] {
+  const used = new Map<MaterialId, number>(), open = s.orders.filter(o => o.status === 'ordered').sort((a, b) => a.dueAt - b.dueAt);
+  return blueprintOf(st).stages.slice(st.stage).map((g, i) => {
+    const out: StageWait = { hours: Math.max(0, g.hours - (i === 0 ? st.done : 0)), due: 0, what: null, short: [] };
+    if (i === 0 && st.supplied) return out;
+    for (const [m, n] of Object.entries(g.materials) as Array<[MaterialId, number]>) {
+      const want = (used.get(m) ?? 0) + n; used.set(m, want);
+      let have = s.stock[m] ?? 0, due = 0;
+      for (const o of open) { if (have >= want) break; for (const l of o.lines) if (l.material === m) { have += l.qty; due = o.dueAt - s.clock.t; } }
+      if (have < want) out.short.push(m); else if (due > out.due) { out.due = due; out.what = m; }
+    }
+    return out;
+  });
+}
+
+/** A wait shorter than this is in the date but not worth a line of its own. */
+const NOTE_WAIT_DAYS = 5;
+const goods = (m: MaterialId): string => MATERIALS[m].name.toLowerCase();
+
 /** The estimate for one home. Null when it cannot be told: nobody free to build and no crew. */
 export function etaFor(s: GameState, st: Structure): HomeEta | null {
   const hours = hoursLeft(st), crewed = crewsOn(s, st.id) > 0;
@@ -68,14 +96,26 @@ export function etaFor(s: GameState, st: Structure): HomeEta | null {
   if (weeks === null) return null;
   const hold = permitHold(s, st), permitDays = hold ? Math.max(0, Math.ceil((st.permitAt ?? 0) - s.clock.t)) : 0;
   const stage = blueprintOf(st).stages[st.stage];
-  const due = goodsDue(s, st);
-  const deliveryDays = !st.supplied && stage && !hasAll(s.stock, stage.materials) && due.length ? Math.max(0, Math.ceil(Math.max(...due))) : 0;
+  const waits = stageWaits(s, st), first = waits[0], lacking = !st.supplied && !!stage && !hasAll(s.stock, stage.materials), road = goodsDue(s, st);
   // goods the stage lacks with nothing on the road (logs to fell, stone to haul): no date can be told. The line used to say "ready about <date>" for years while the home waited on logs (playthru 92).
-  if (stage && !st.supplied && !hasAll(s.stock, stage.materials) && !due.length) return null;
-  const days = Math.max(1, Math.ceil(Math.max(permitDays, deliveryDays) + weeks * 7));
+  if (lacking && !road.length) return null;
+  // (what this stage lacks is not in any load: the last load on the road is the best guess there is)
+  const deliveryDays = lacking ? Math.max(0, Math.ceil(first.short.length ? Math.max(...road) : first.due)) : 0;
+  // walk the stages: the review and the first load run side by side, then the work ahead in the family's queue, then each stage in turn, held up where its goods land after the work gets there
+  const own = crewed ? weeks : Math.min(weeks, hours / perWeek), perHour = hours > 0 ? own * 7 / hours : 0;
+  let at = Math.max(permitDays, deliveryDays) + (weeks - own) * 7, held = 0, heldFor: MaterialId | null = null, left = hours;
+  waits.forEach((w, i) => {
+    const start = i === 0 ? at : Math.max(at, w.due), wait = i === 0 ? deliveryDays - permitDays : start - at;
+    if (w.what && wait > held) { held = wait; heldFor = w.what; }
+    at = start + w.hours * perHour; left -= w.hours;
+  });
+  at += Math.max(0, left) * perHour;   // (repairs still owed on it)
+  const days = Math.max(1, Math.ceil(at - 1e-6));
+  const short = [...new Set(waits.flatMap(w => w.short))], dueOf = heldFor ? Math.ceil(Math.max(...waits.filter(w => w.what === heldFor).map(w => w.due))) : 0;
+  const notes = [...(heldFor && held >= NOTE_WAIT_DAYS ? [`Work waits for the ${goods(heldFor)}, due about ${dateAfter(s, dueOf)}`] : []), ...(short.length ? [`Still to get: ${short.map(goods).join(', ')}`] : [])];
   const date = dateAfter(s, days);
   return { id: st.id, name: sentenceName(st.kind), permitDays, deliveryDays, hoursLeft: Math.round(hours), perWeek: Math.round(perWeek), crewed, days, date,
-    line: `Your house is ready about ${date} (${pluralize(days, 'day')})` };
+    line: `Your house is ready about ${date} (${pluralize(days, 'day')})`, ...(notes.length ? { note: `${notes.join('. ')}.` } : {}) };
 }
 
 /** The home the player has set going that finishes soonest. Null when none is going up. */
