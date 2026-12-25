@@ -703,7 +703,7 @@ Peace lengths: <!-- gen:peace -->
 <!-- gen:difficulty -->
 ### Cozy
 
-Long warning, gentle raids, nobody dies for good.
+Long warning, gentle raids. Wounds and sickness do not kill, but months without food still can.
 
 - warning before the hit +60%
 - size of raiding crews -30%
@@ -717,7 +717,7 @@ Long warning, gentle raids, nobody dies for good.
 - savings after the land +15%
 - everyday accidents, illness and predators -40%
 - raiders come in a few small waves, weeks apart
-- nobody dies for good
+- wounds and sickness leave people weak, not dead, but months without food can still kill, the weakest first (old age, childbirth and being carried off are as real as ever)
 
 ### Standard
 
@@ -725,7 +725,7 @@ The intended game.
 
 - after the first year crews are a little bigger against a well-defended place
 - raiders come in waves that grow over the collapse, with quiet weeks between
-- once each, a neighbor pulls a person back from hunger, thirst, cold or a wound that would have killed them, and leaves a sack of staples
+- once each, a neighbor pulls a person back from hunger, thirst, cold or a wound that would have killed them, and leaves a sack of staples and a little medicine
 
 ### Hardcore
 
@@ -2224,7 +2224,7 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 
 ### A small household and the crews
 
-On Standard, for the first two years after the hit, no hostile crew is bigger than a household could ever have had to face: at most two and a half heads for each person who can fight (adults, and teens of 15 and up), and never fewer than three. A family of four meets a crew of ten at the most, not twenty. What a wave loses to that ceiling is not forgotten: the first wave after the two years brings up to half its own size again on top. A place that grows gets bigger crews as it grows, and Cozy and Hardcore have no ceiling.
+On Standard and Cozy, for the first two years after the hit, no hostile crew is bigger than a household could ever have had to face: at most two and a half heads for each person who can fight (adults, and teens of 15 and up), and never fewer than three. A family of four meets a crew of ten at the most, not twenty. What a wave loses to that ceiling is not forgotten: the first wave after the two years brings up to half its own size again on top. A place that grows gets bigger crews as it grows, and Hardcore keeps only a looser one for the first six months: three and a half heads for each person who can fight, with nothing owed after. In those six months a crew that comes back also goes through the house but does not track a hiding family into the timber. In Hardcore's first year the crews are hard at worst; the savage ones, who hunt for whoever lives here, start coming in the second.
 
 ### Dirty guns and damp ammunition
 
@@ -2238,7 +2238,7 @@ Four more Standard rules sit on the Defense tab. **Night eyes**: how well a pers
 
 ### After a wave, and word getting out
 
-When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. On Standard a wave that broke the line also earns a shorter window (about three quarters as long), and every window is longer by about a week for each person the wave killed or carried off, so one lost wave does not run straight into the next. Cozy and Hardcore give no window after a lost wave. The Board's wave card shows the days left. On Standard the waves also thin out with time: the quiet between them is longer to begin with, stretches again in the second and third year after the hit (the crews that are left have died, moved on or settled, as the random visits already did), and a second collapse opens at half the waves counted so far, not at the first one's peak. Cozy and Hardcore keep the old clock.
+When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. On Standard a wave that broke the line also earns a shorter window (about three quarters as long), and every window is longer by about a week for each person the wave killed or carried off, so one lost wave does not run straight into the next. Cozy and Hardcore give no window after a lost wave. The Board's wave card shows the days left. On Standard and Cozy the waves also thin out with time: the quiet between them is longer to begin with, stretches again in the second and third year after the hit (the crews that are left have died, moved on or settled, as the random visits already did), and a second collapse opens at half the waves counted so far, not at the first one's peak. Hardcore keeps the full climb.
 
 A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. On Standard the road keeps sending families until the place is 18 strong (12 on Cozy and Hardcore), so a place that has grown to a hamlet can still fill its beds. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
 
@@ -2553,7 +2553,7 @@ Some dangers come from outside and some from inside the wire. This section cover
 
 ### A neighbor at the door (Standard)
 
-On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). The Watch shows it: the man goes down, a second defender kneels to him, takes him up and carries him behind cover, and the report lists him as wounded, not killed. It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. Cozy never lets anyone die for good, and Hardcore has none of this.
+On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food), one course of antibiotics, a box of dressings and rehydration salts, and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time and the medicine to fix it, and stock more: most people lost to a wound or a sickness die in a house with no antibiotics, dressings or salts. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). The Watch shows it: the man goes down, a second defender kneels to him, takes him up and carries him behind cover, and the report lists him as wounded, not killed. It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. On Cozy wounds and sickness leave people weak, not dead, but about four months without food can still kill, the weakest first, so watch the pantry. Hardcore has none of this.
 
 ## Neighbors and trade
 

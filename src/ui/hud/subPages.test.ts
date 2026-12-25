@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { PAGES, hasPages, pagesOf, pickPage, visiblePages } from './subPages';
+import { PAGES, hasPages, pagesOf, pickPage, visiblePages, wantedPage } from './subPages';
 import { DRAWER_IDS } from './drawerRegistry';
 import { FONT_SNAP, LABEL_WIDTHS, layoutACss, snapFont } from './layoutACss';
 import { tipPlace } from './cardLayout';
@@ -20,6 +20,7 @@ describe('sub-pages', () => {
     expect(pickPage('defense', undefined)).toBe('score');
     expect(pickPage('defense', 'walls')).toBe('walls');
     expect(pickPage('defense', 'nope')).toBe('score');
+    expect(wantedPage({ score: 'warn', walls: 'bad' })).toBe('walls'); expect(wantedPage({ score: 'warn', walls: undefined })).toBe('score'); expect(wantedPage({})).toBeUndefined();
     expect(pickPage('family', 'dogs', new Set(['people', 'medical']))).toBe('people');   // an empty page is not picked
     expect(pickPage('family', 'medical', new Set(['people', 'medical']))).toBe('medical');
     expect(pickPage('outside', undefined, new Set(['neighbors']))).toBe('neighbors');

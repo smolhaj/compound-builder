@@ -243,7 +243,7 @@ export function planStarter(s: GameState, o0: StarterOpts): StarterPlan {
   const G = new Ground(o.query), lat = REGION_LAT[s.site.region] ?? 40, h = s.site.home;
   const existingHome = s.structures.some(st => !st.unplaced && KIT[st.kind] && isHome(st.kind));
   // the site is decided once per place and household (the ground and the pieces already standing), then reused while the player drops pieces or the cash moves
-  const key = `${s.seed}|${s.site.id}|${h.x0},${h.z0},${h.x1},${h.z1}|${s.people.length}|${s.structures.filter(st => !st.unplaced).map(st => `${st.kind}@${st.x},${st.z}`).join(';')}`;
+  const key = `${s.seed}|${s.site.id}|${s.site.region}|${s.site.creek ? 1 : 0}|${JSON.stringify([s.site.lot ?? null, s.site.layout ?? null])}|${h.x0},${h.z0},${h.x1},${h.z1}|${s.people.length}|${s.structures.filter(st => !st.unplaced).map(st => `${st.kind}@${st.x},${st.z}`).join(';')}`;
   const finish2 = (r: { plan: StarterPlan; site: StarterSiting | null }, moved: boolean) => { if (r.site) r.site.movedFromCamp = moved; return r.site ? { ...r.plan, siting: r.site } : r.plan; };
   const hit = existingHome ? undefined : ANCHORS.get(key);
   if (hit !== undefined) { const plan = planAt(s, o, hit, G, lat); return finish2({ plan, site: sitingOf(s, o, G, plan, camp) }, hit !== null); }

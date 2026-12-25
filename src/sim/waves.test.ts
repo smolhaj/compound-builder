@@ -262,14 +262,14 @@ describe('the hamlet-hazard pass (docs/review/HAMLET_HAZARD.md)', () => {
     expect(late(1) / late(0)).toBeGreaterThan(1.8);
     expect(late(1) / late(0)).toBeLessThan(2.2);
   });
-  it('only Standard thins its waves or carries half of them into a new era; Cozy and Hardcore keep the old clock', () => {
+  it('Standard and Cozy thin their waves and carry half of them into a new era; Hardcore keeps the old clock', () => {
     expect(thinOf({ difficulty: 'standard' })).toBe(WAVE.THIN);
-    expect(thinOf({ difficulty: 'cozy' })).toBe(0);
+    expect(thinOf({ difficulty: 'cozy' })).toBe(WAVE.THIN);
     expect(thinOf({ difficulty: 'hardcore' })).toBe(0);
     expect(carriedWaves(8, { difficulty: 'standard' })).toBe(4);
     expect(carriedWaves(7, { difficulty: 'standard' })).toBe(4);
     expect(carriedWaves(0, { difficulty: 'standard' })).toBe(0);
-    expect(carriedWaves(8, { difficulty: 'cozy' })).toBe(8);
+    expect(carriedWaves(8, { difficulty: 'cozy' })).toBe(4);
     expect(carriedWaves(8, { difficulty: 'hardcore' })).toBe(8);
   });
 });
