@@ -331,6 +331,8 @@ export class BattleRenderer {
   get playing(): boolean { return this.battle !== null; }
   /** Frozen at time 0: the cutscene's lead-in shows the cast in place before the first shot is fired. */
   hold = false;
+  /** The next `play` opens held (a scene's lead-in): without it the first frame ran free, and whoever has an event at time 0 was caught on his feet and in stride. */
+  holdNext = false;
   /** While held, a unit sent with `walkTo` still walks (the lock-it-down beat: someone runs to the gate control while the crew stays frozen in place). */
   holdWalk = false;
   /** Send one unit walking (speed in units per second); during the hold it is the only one that moves. */
@@ -386,7 +388,7 @@ export class BattleRenderer {
   play(b: Battle): void {
     this.stop();
     this.battle = b;
-    this.hold = false;
+    this.hold = this.holdNext; this.holdNext = false;
     // a thin rim of sky light (day) or moonlight (night) along each figure's edge, so a dark coat still has a silhouette
     const dark = this.lightNight ?? !!b.night;
     if (dark) this._layer.setRim(0x7f9bd8, 0.3); else this._layer.setRim(0xdfe8f5, 0.45);

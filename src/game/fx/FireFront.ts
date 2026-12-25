@@ -52,7 +52,7 @@ export function emberAt(e: EmberPoint, t: number, toward: [number, number]): { x
   return { x: e.x + toward[0] * drift + Math.sin(t * 1.3 + e.sway) * 0.35 * life, y: rise, z: e.z + toward[1] * drift + Math.cos(t * 1.1 + e.sway) * 0.35 * life, glow: Math.min(1, life * 12) * (1 - life) * (0.7 + 0.3 * Math.sin(t * 17 + e.sway * 5)) };
 }
 
-export interface SmokePuff { x: number; z: number; rise: number; size: number; shade: number }
+export interface SmokePuff { x: number; z: number; rise: number; size: number; shade: number; /** Part of the low bank between the columns (`smokeBank`): at night it is lit less, or it would whiten the flames in front of it. */ bank?: boolean }
 
 /**
  * The smoke column over the front (what reads from the air, where the flame points are a few pixels): nine separate columns along the arc (gaps of clear sky between the towers), each a stack of
@@ -82,7 +82,7 @@ export function smokeBank(seed: number, az: number, cx: number, cz: number, radi
   const r = (i: number) => { const v = Math.sin((seed + 23) * 47.9 + i * 37.719) * 43758.5453; return v - Math.floor(v); };
   return Array.from({ length: n }, (_, i) => {
     const a = az + ((i + 0.5) / n - 0.5) * 1.16 + (r(i) - 0.5) * 0.04, rad = radius * (0.96 + 0.2 * r(i + 70)), [dx, dz] = bearingDir(a), end = Math.min(1, 4 * Math.min((i + 0.5) / n, 1 - (i + 0.5) / n));
-    return { x: cx + dx * rad, z: cz + dz * rad, rise: 1 + 4.5 * r(i + 140) * (0.4 + 0.6 * end), size: (9 + 9 * r(i + 210)) * (0.6 + 0.4 * end), shade: 0.05 + 0.2 * r(i + 280) };
+    return { x: cx + dx * rad, z: cz + dz * rad, rise: 1 + 4.5 * r(i + 140) * (0.4 + 0.6 * end), size: (9 + 9 * r(i + 210)) * (0.6 + 0.4 * end), shade: 0.05 + 0.2 * r(i + 280), bank: true };
   });
 }
 
@@ -222,7 +222,7 @@ export class FireFront {
       this.pts = [...fireFrontPlan(seed, az, cx, cz), ...far, ...near]; this.puffs = [...smokeBank(seed, az, cx, cz), ...smokePlan(seed, az, cx, cz)]; this.emb = emberPlan(seed, az, cx, cz);
       this.embers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.emb.length * 3), 3)); this.embers.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.emb.length * 3), 3));
       this.smoke.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3)); this.smoke.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3));
-      this.smoke.geometry.setAttribute('aSz', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => q.size), 1)); this.smoke.geometry.setAttribute('aFade', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => (0.3 + 0.7 * Math.min(1, q.shade * 2.5)) * (1 - 0.5 * Math.pow(q.shade, 1.4))), 1)); this.smoke.geometry.setAttribute('aFoot', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => 1 - Math.min(1, Math.max(0, (q.shade - 0.12) / 0.4))), 1)); this.smoke.geometry.setAttribute('aRot', new THREE.BufferAttribute(Float32Array.from(this.puffs, (_, i) => (i * 2.399) % 6.2832), 1));
+      this.smoke.geometry.setAttribute('aSz', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => q.size), 1)); this.smoke.geometry.setAttribute('aFade', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => (0.3 + 0.7 * Math.min(1, q.shade * 2.5)) * (1 - 0.5 * Math.pow(q.shade, 1.4))), 1)); this.smoke.geometry.setAttribute('aFoot', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => 1 - 0.65 * Math.min(1, Math.max(0, (q.shade - 0.12) / 0.4))), 1)); this.smoke.geometry.setAttribute('aRot', new THREE.BufferAttribute(Float32Array.from(this.puffs, (_, i) => (i * 2.399) % 6.2832), 1));
       // one draw: the haze points first (they lie under), then the tongues from the far line to the near one
       const n = this.pts.length, order = this.pts.map((_, i) => i).sort((a, b) => Math.hypot(this.pts[b].x - cx, this.pts[b].z - cz) - Math.hypot(this.pts[a].x - cx, this.pts[a].z - cz));
       this.pts = order.map(i => this.pts[i]);
@@ -257,7 +257,7 @@ export class FireFront {
       // (a warm tan lit top above the soot), by night the glow of the fire scattered up into it (never a blue or cyan: blue stays under red in every term)
       const lump = 0.7 + 0.6 * (0.5 + 0.5 * Math.sin(i * 12.9898 + q.x * 0.37)), s = q.shade, crown = Math.pow(Math.max(0, (s - 0.45) / 0.55), 1.4);
       const body = (0.05 + 0.1 * s) * lump * dayK * (0.55 + 0.45 * level) + 0.012 * night * lump;
-      const under = (1 - s) * (1 - s) * (0.14 + night * 0.85) * level, sun = crown * 0.8 * (1 - night * 0.9) * level, glowUp = crown * night * 0.2 * level * lump;
+      const under = (1 - s) * (1 - s) * (0.14 + night * (q.bank ? 0.3 : 0.85)) * level, sun = crown * 0.8 * (1 - night * 0.9) * level, glowUp = crown * night * 0.2 * level * lump;
       sc.setXYZ(i, body * 1.12 + under + sun * 1.0 + glowUp * 1.0, body * 1.0 + under * (0.36 + 0.06 * night) + sun * 0.72 + glowUp * 0.4, body * 0.86 + under * 0.05 + sun * 0.5 + glowUp * 0.12);
     }
     sp.needsUpdate = true; sc.needsUpdate = true; this.smoke.geometry.setDrawRange(0, m);

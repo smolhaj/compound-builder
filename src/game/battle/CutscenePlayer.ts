@@ -173,6 +173,7 @@ export class CutscenePlayer {
       this._startedScene = seg.scene; this._seen = false;
       // (dark clothes and moonlight only while the sky is dark: a raid that runs into the dawn is drawn in the dawn's light)
       battle.lightNight = lightLabel(hourAfter(plan, seg.game0 + seg.gameLen / 2)) === 'Night';
+      battle.holdNext = true;
       useBattleStore.getState().playBattle(this._ready(c.battles[seg.scene]));
     }
     battle.hold = !loc.done && seg.kind === 'lead';
