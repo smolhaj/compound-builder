@@ -281,7 +281,7 @@ const BED_ROWS: ReadonlyArray<ReadonlyArray<readonly [number, number, number]>> 
   [[CARD.DAISY, 0.1, 0.085], [CARD.SPIKE, 0.085, 0.1], [CARD.TUFT, 0.11, 0.08], [CARD.FERN, 0.12, 0.08]],
   [[CARD.SPIKE, 0.1, 0.135], [CARD.TALL, 0.125, 0.135], [CARD.FERN, 0.15, 0.11]],
 ];
-const BED_FLOWERS = [0x7d6fd0, 0xc9c2b4, 0xd07a72, 0xd9b02a].map(hexLinear), BED_SOIL = hexLinear(0x332a1e);
+const BED_FLOWERS = [0x7466c4, 0xa39c92, 0xb3625e, 0xcfa526].map(hexLinear), BED_SOIL = hexLinear(0x332a1e);
 
 /**
  * Plan one chunk (CHUNK × CHUNK world units, origin at (ix, iz) × CHUNK): the

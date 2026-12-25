@@ -1044,13 +1044,13 @@ function paintLinkHaze(): HTMLCanvasElement {
   g.putImageData(img, 0, 0);
   return c;
 }
-const LINK_HAZE_WALL = 0.16;
+const LINK_HAZE_WALL = 0.4;
 /** The pool one bulb throws on the boards (`s` 0..1 along the bay, `t` 0..1 across): bright under the lamp, a third of it halfway to the next, so each lamp has its own pool. */
 export function linkPool(s: number, t: number): number {
   const dx = (s - 0.5) / 0.3, dz = (t - 0.5) / 0.55;
   return 0.16 + 0.84 * Math.exp(-(dx * dx + dz * dz));
 }
-const LINK_FRAME_DAY = 0.05, LINK_FRAME_NIGHT = 0.62, LINK_HAZE_NIGHT = 0.7;
+const LINK_FRAME_DAY = 0.05, LINK_FRAME_NIGHT = 0.62, LINK_HAZE_NIGHT = 0.5;
 
 /** Shared kit material (cached; never dispose these per building). */
 export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
