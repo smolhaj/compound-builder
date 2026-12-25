@@ -2,7 +2,7 @@
  * Disaster visuals QA (gfx-disaster-1): a built place (cabin, barn, palisade) with a burning building, the flood, the wildfire front, a thunderstorm
  * flash, each at eye level (the camera put where a player would stand, facing the thing) and from above, day / dusk / night.
  *   flock /tmp/cb.lock node scripts/disasterGfxShots.mjs --scenes bfire-night,flood-day --out /tmp/claude-0/gfx/dis/after [--q high] [--w 1280 --h 800]
- * scenes: bfire-day bfire-dusk bfire-night ruin-night flood-day flood-dusk wildfire-day wildfire-dusk wildfire-night storm-night
+ * scenes: bfire-day bfire-dusk bfire-night ruin-day ruin-night flood-day flood-dusk wildfire-day wildfire-dusk wildfire-night storm-night
  * Frames are drawn on request (?lowrender, renderFull at --q), so the tier is the one you name, not the software-GL step-down.
  */
 import { spawn } from 'node:child_process';
@@ -28,7 +28,7 @@ page.on('pageerror', e => console.error('PAGEERROR', e.message));
 // scene: [kind, weather, doy, hour]
 const SC = {
   'bfire-day': ['bfire', 'clear', 226, 14], 'bfire-dusk': ['bfire', 'clear', 226, 19.6], 'bfire-night': ['bfire', 'clear', 226, 22],
-  'ruin-night': ['ruin', 'clear', 226, 22],
+  'ruin-night': ['ruin', 'clear', 226, 22], 'ruin-day': ['ruin', 'clear', 226, 14],
   'plain-dusk': ['plain', 'clear', 226, 19.6], 'plain-night': ['plain', 'clear', 226, 22], 'plain-night-storm': ['plain', 'storm', 160, 22],
   'flood-day': ['flood', 'rain', 100, 13], 'flood-dusk': ['flood', 'rain', 100, 19.4],
   'wildfire-day': ['wildfire', 'clear', 226, 15], 'wildfire-dusk': ['wildfire', 'clear', 226, 19.6], 'wildfire-night': ['wildfire', 'clear', 226, 22.5],
@@ -119,9 +119,9 @@ try {
       await settle(30); await shot('edge-eye');
       await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(), e = window.__edge; if (e) { const x = e.x - 6, z = e.z + 2; cb.world.qaFigure?.(x + 3, z - 0.5); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: x + 10, ly: Hh.creekWaterY(x) + window.__lvl - 0.1, lz: z - 9, fov: 62 }; }`);
       await settle(10); await shot('edge-person');
-      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(); const h = window.__home.cabin; const x = h[0] - 2, z = h[1] + 9; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 6, ly: gr(h[0], h[1]) + 0.3, lz: Hh.creekZ(h[0]) , fov: 70 };`);
+      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(); const h = window.__home.cabin; const x = h[0] - 2, z = h[1] + 9; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 6, ly: gr(h[0], h[1]) + 0.3, lz: Hh.creekPt(h[0])[1], fov: 70 };`);
       await settle(10); await shot('camp-eye');
-      await setPose(`const cb = window.__cb; cb.qa.pose = null; const { world, cam } = cb, Hh = world.feltHost(), x = Hh.size * 0.5; cam.target.set(x, world.groundAt(x, Hh.creekZ(x)), Hh.creekZ(x)); cam.radius = 30; cam.pitch = 0.6; cam.yaw = 0.6;`);
+      await setPose(`const cb = window.__cb; cb.qa.pose = null; const { world, cam } = cb, Hh = world.feltHost(), [x, z] = Hh.creekPt(Hh.size * 0.5); cam.target.set(x, world.groundAt(x, z), z); cam.radius = 30; cam.pitch = 0.6; cam.yaw = 0.6;`);
       await settle(10); await shot('aerial');
     } else if (kind === 'wildfire') {
       await setPose(`const cb = window.__cb, { collapseLook } = await import('/src/sim/collapseLook.ts'); const az = collapseLook(cb.game.getState().game).az.fire, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3, z = h[1] + 8; const dx = Math.sin(az), dz = Math.cos(az); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: x + dx * 30, ly: gr(x, z) + 1.6, lz: z + dz * 30, fov: 70 }; window.__az = az;`);

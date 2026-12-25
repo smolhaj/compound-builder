@@ -36,7 +36,8 @@ try {
   })));
   await page.waitForTimeout(2500);
   const time = h => page.evaluate(h => { const s = window.__cb.store.getState(); s.setWeatherMode('clear'); s.setSeasonMode('summer'); s.setDayOfYear(200); s.setTimeOfDay(h);
-    window.__cb.game.setState(st => ({ game: { ...st.game, clock: { ...st.game.clock, t: Math.floor(st.game.clock.t) + ((h - 12 + 24) % 24) / 24, speed: 0 } } })); }, h);
+    const late = h >= 23 || h < 5;   // (the clock is held, so the household is put to bed by hand)
+    window.__cb.game.setState(st => ({ game: { ...st.game, personState: st.game.personState.map(p => ({ ...p, task: late ? 'sleep' : 'leisure' })), clock: { ...st.game.clock, t: Math.floor(st.game.clock.t) + ((h - 12 + 24) % 24) / 24, speed: 0 } } })); }, h);
   const orbit = (r, pitch, yaw = 0.5) => page.evaluate(([r, pitch, yaw]) => { const { world, cam, qa } = window.__cb, h = window.__home; qa.pose = null; cam.target.set(h[0] + 2, world.groundAt(h[0], h[1]), h[1] + 1); cam.radius = r; cam.pitch = pitch; cam.yaw = yaw; }, [r, pitch, yaw]);
   const pose = js => page.evaluate(new Function('const cb = window.__cb, w = cb.world, gr = w.groundAt, h = window.__home;' + js));
   const shot = async n => {

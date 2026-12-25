@@ -62,11 +62,11 @@ const VERGE_TINT: [number, number, number] = [0.5, 0.6, 0.36];
  * and a verge tint on the shoulder. `shoulder(z)` scales the shoulder width
  * (0 on a bridge deck, where the deck is its own geometry). One draw call.
  * UVs: u across the surface only (shoulder rows sample a fixed column just inside the edge),
- * v along in world units; a `color` attribute carries the verge fade.
+ * v along in world units; a `color` attribute (RGBA) carries the verge fade: its tint, and how much of the shoulder still covers the grass.
  */
 export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, shoulder: (x: number, z: number) => number = () => 1, crown = 0.014): THREE.BufferGeometry {
   const n = line.length, S = CROWN_O.length;
-  const pos = new Float32Array(n * S * 3), uv = new Float32Array(n * S * 2), col = new Float32Array(n * S * 3);
+  const pos = new Float32Array(n * S * 3), uv = new Float32Array(n * S * 2), col = new Float32Array(n * S * 4);
   let v = 0;
   for (let i = 0; i < n; i++) {
     const [x, z] = line[i];
@@ -85,12 +85,13 @@ export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (
       const px = x + nx * o * width, pz = z + nz * o * width;
       let h: number;
       if (!edge) { const t = a / 0.5; h = 0.014 + crown * (1 - t * t); }
-      else if (a < 0.6) h = 0.004; else h = -0.03;
+      else if (a < 0.6) h = 0.014; else h = -0.006;   // (level with the surface to where it has thinned out, then under: it used to dive at once, and the ground's facets cut a saw-toothed edge out of it)
       const q = i * S + k;
       pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + h; pos[q * 3 + 2] = pz;
       uv[q * 2] = edge ? (o0 < 0 ? 0.045 : 0.955) : o0 + 0.5; uv[q * 2 + 1] = v;
       const f = edge ? (a < 0.6 ? 0.6 : 1) : 0;                  // verge fade: none on the surface, full at the outer edge
-      for (let c = 0; c < 3; c++) col[q * 3 + c] = 1 + (VERGE_TINT[c] - 1) * f;
+      for (let c = 0; c < 3; c++) col[q * 4 + c] = 1 + (VERGE_TINT[c] - 1) * f;
+      col[q * 4 + 3] = !edge || sh <= 0 ? 1 : a < 0.6 ? 0.55 : 0;
     }
   }
   const idx: number[] = [];
@@ -101,7 +102,7 @@ export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   g.computeBoundingSphere();
