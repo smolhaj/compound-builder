@@ -30,6 +30,7 @@ const N = Number(process.env.RAID_BALANCE ?? 0);
 const LANDS: RegionId[] = ['mountain_west', 'plains', 'ozarks', 'upper_midwest', 'pnw', 'hill_country', 'new_england'];
 const ROADS: Array<RoadLay | undefined> = [undefined, 'bendL', 'cornerR', 'teeL', 'deadR'];
 let at: [number, number] = [0, 0];
+const GATE2 = new Map<number, number | null>();   // (where each lot's second gate goes: four surveys, done once)
 /** A square wall round the house; at the camp the drive has its gate in it. */
 const square = (g: GameState, kind: PerimeterKind, half: number) => {
   const pts = ([[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]] as Array<[number, number]>).map(([x, z]) => [x + at[0], z + at[1]] as [number, number]);
@@ -44,7 +45,7 @@ function afterHit(seed: number, diff: Difficulty): GameState {
   g.stock.canned = 20; g.stock.fuel = 10; g.stock.meds = 3;
   if (process.env.RAID_AT === 'camp') { g.site.region = LANDS[seed % LANDS.length]; g.site.layout = { facing: (['E', 'S', 'W', 'N'] as const)[seed % 4], ...(process.env.RAID_GATES ? { road: seed % 2 ? 'cornerL' : 'cornerR' } : ROADS[seed % ROADS.length] ? { road: ROADS[seed % ROADS.length] } : {}) }; const c = pickCamp(parcelFor(g.site, g.seed), g.site.home); at = [c.x, c.z]; } else at = [0, 0];
   g.structures.push({ id: 'house', kind: 'farmhouse', x: at[0], z: at[1], rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
-  if (process.env.RAID_GATES === '2') { const o = secondGateOptions(g), k = suggestedSide(o); if (k >= 0) g.site.entrance2 = { x: o[k].x, avoid: surveyRound(g), due: null }; }
+  if (process.env.RAID_GATES === '2') { if (!GATE2.has(seed)) { const o = secondGateOptions(g), k = suggestedSide(o); GATE2.set(seed, k >= 0 ? o[k].x : null); } const x = GATE2.get(seed); if (x != null) g.site.entrance2 = { x, avoid: surveyRound(g), due: null }; }
   return g;
 }
 const arm = (g: GameState) => { for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 6; } g.armory.ammo['556'] = 2000; };
@@ -99,7 +100,8 @@ describe.skipIf(!N)('raid balance', () => {
           const odds = orderOdds((order, k) => { const rb = planBattle(g, heads, 5000 + i * 7 + k, { ...crew.o, ...(order === 'hold' ? {} : { orders: [{ t: 0, order }] }) }); return rb.result === 'repelled' || rb.result === 'fled'; }, 6);
           pick = odds.reduce((a, b) => (b.win > a.win ? b : a), odds[0]).order;
         }
-        const b = planBattle(g, heads, 100 + i, { ...crew.o, ...(pick && pick !== 'hold' ? { orders: [{ t: 0, order: pick }] } : {}), ...(process.env.RAID_OPENER ? { opener: { kind: process.env.RAID_OPENER as 'scouts' | 'diversion' | 'worker_ambush' | 'demand', ...(process.env.RAID_OPENER === 'diversion' ? { decoy: { share: 0.3, delay: 16, until: 30 } } : {}) } } : {}), ...(process.env.RAID_ORDER ? { orders: [{ t: 0, order: process.env.RAID_ORDER as 'hold' | 'fallback' | 'counter' }] } : {}) });
+        // (`raid`: the road is drawn from the raid's id as in the game, so two gates and one read the same fight seeds)
+        const b = planBattle(g, heads, 100 + i, { ...crew.o, raid: `e${i}`, ...(pick && pick !== 'hold' ? { orders: [{ t: 0, order: pick }] } : {}), ...(process.env.RAID_OPENER ? { opener: { kind: process.env.RAID_OPENER as 'scouts' | 'diversion' | 'worker_ambush' | 'demand', ...(process.env.RAID_OPENER === 'diversion' ? { decoy: { share: 0.3, delay: 16, until: 30 } } : {}) } } : {}), ...(process.env.RAID_ORDER ? { orders: [{ t: 0, order: process.env.RAID_ORDER as 'hold' | 'fallback' | 'counter' }] } : {}) });
         c[b.result]++;
         if (process.env.RAID_GATES) c.secondGate = (c.secondGate ?? 0) + (g.site.entrance2 ? 1 : 0);
         c.homeDead += b.events.filter(e => e.kind === 'death' && e.unit.startsWith('h_')).length;

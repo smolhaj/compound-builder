@@ -50,7 +50,7 @@ try {
   if (quality) await page.evaluate(q => window.__cb.store.getState().setQuality(q), quality);
   console.log('quality', await page.evaluate(() => window.__cb.store.getState().quality));
   const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
-  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall]) => {
+  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall, side]) => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp;
     const { stageRaid } = await import('/src/sim/raidCutscene.ts');
     const sp = cb.tool.findSpot('timber_cabin', c.x, c.z, 0);
@@ -61,8 +61,14 @@ try {
     {
       // (the small ring has the gate the game cuts where the drive crosses it)
       const { autoRoadGates } = await import('/src/sim/roadGate.ts'), { useWorldStore } = await import('/src/store/worldStore.ts');
+      if (side) {
+        // --side (a corner lot: --query '...&lay=road:cornerR'): the second gate stands, the ring has a gate where that drive crosses it, and the crew is one that comes by the side road
+        const { secondGateOptions, suggestedSide, surveyRound } = await import('/src/sim/secondGate.ts');
+        G.setState(s => { const g = structuredClone(s.game), o = secondGateOptions(g), k = suggestedSide(o); if (k < 0) throw new Error('no second gate on this lot'); g.site.entrance2 = { x: o[k].x, avoid: surveyRound(g), due: null }; return { game: g }; });
+      }
       const pts = [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]];
-      G.getState().planRun(wall, pts, autoRoadGates(wall, pts, [], useWorldStore.getState().siteGeo?.drive).gates, 0);
+      const { sideDriveOf } = await import('/src/sim/sideRoad.ts');
+      G.getState().planRun(wall, pts, autoRoadGates(wall, pts, autoRoadGates(wall, pts, [], useWorldStore.getState().siteGeo?.drive).gates, side ? sideDriveOf(G.getState().game) ?? undefined : undefined).gates, 0);
     }
     G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } return { game: g }; });
     const g = structuredClone(G.getState().game);
@@ -74,7 +80,9 @@ try {
     g.stock.canned = 20; g.stock.meds = 3; g.stock.sandbags = 3; g.stock.dog = 1; g.armory.ammo['556'] = 2000;
     g.personState.forEach(p => { p.needs.dragged = 0; });   // (Standard drags a man out of his first fatal fight; the wake needs a death that stands)
     for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 5; }
-    const mk = d => ({ id: 'e9', kind, day: d, title: 'An armed crew', dossier: ['They know what they want.'], size, armed: true, strength: 110, wants: { canned: 8, fuel: 4 }, stances: ['hide', 'parley', 'defend', 'trade', 'flag_pay', 'flag_pass', 'flag_bluff', 'flag_shoot'], temper });
+    const { raidRoad } = await import('/src/sim/roadSide.ts');
+    let raidId = 'e9'; if (side) for (let k = 0; k < 200 && raidRoad(g, raidId).id !== 'side'; k++) raidId = `e${k}`;
+    const mk = d => ({ id: raidId, kind, day: d, title: 'An armed crew', dossier: ['They know what they want.'], size, armed: true, strength: 110, wants: { canned: 8, fuel: 4 }, stances: ['hide', 'parley', 'defend', 'trade', 'flag_pay', 'flag_pass', 'flag_bluff', 'flag_shoot'], temper });
     let ed = wantDay; const seen = [];
     for (let d = 1; d < 600 && !ed; d++) {
       const t = structuredClone(g); t.gate.pending = mk(d);
@@ -97,7 +105,7 @@ try {
     { const t = structuredClone(g); t.gate.pending = mk(ed); const st = stageRaid(t, stance); dump = { scenes: st.plan.scenes.map(sc => ({ k: sc.kind, wake: sc.wake, tail: sc.tail, len: sc.len })), grave: st.battles.flatMap((b, i) => b.events.filter(e => e.kind === 'grave' || (e.kind === 'tool' && e.what === 'shovel')).map(e => ({ b: i, t: e.t, k: e.kind, stage: e.stage, u: e.unit }))), total: st.plan.totalReal }; }
     G.getState().load(g);
     return { day: ed, seen, dump };
-  }, [hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall]);
+  }, [hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall, args.includes('--side')]);
   console.log(JSON.stringify(info));
   await frames(10);
   await page.waitForTimeout(3500);
