@@ -620,9 +620,12 @@ export class HomesteadWorld {
     const t = new DeliveryTruck(this._ws.scene, bySide ? sideRoute(this._side!, this.plan) : this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z),
       bySide ? { at: v => cr.world(...roadAt(cr.road, v)), from: cr.turned(this._side!.plan.pts[0].x, this._side!.plan.pts[0].z)[1], dead: 0 } : this._truckWay());
     if (!bySide || !t.stopsShort) return t;
-    // (the nearer way is too steep for a loaded truck: it takes the first drive, as it did before)
-    t.dispose(); this._byGate = { ...this._byGate, deliveries: 'front' };
-    return this._newTruck();
+    // (the nearer way is too steep for a loaded truck somewhere: it takes the first drive when that gets it nearer the yard)
+    this._byGate = { ...this._byGate, deliveries: 'front' };
+    const f = this._newTruck(), left = (q: DeliveryTruck): number => { const w = q.ways()[0], e = w[w.length - 1]; return Math.hypot(e[0] - this.access.yard.x, e[1] - this.access.yard.z); };
+    if (left(f) < left(t) - 0.5) { t.dispose(); return f; }
+    f.dispose(); this._byGate = { ...this._byGate, deliveries: 'side' };
+    return t;
   }
 
   /** How the delivery truck comes: round the corner where the road ends at a T, and by the open end of a dead end. */
@@ -1271,7 +1274,7 @@ export class HomesteadWorld {
       const sp = this._side!.plan, line = sp.pts.map(p => [p.x, p.z] as [number, number]), g2 = buildGate(DRIVE_W), h2 = headingAt(line, arcNear(line, [sp.gate.x, sp.gate.z]));
       this._roads.add(buildRoadWorks(sp, this.groundAt, { built: true, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: 0, joins: true }));
       // (where the two drives meet, a round of gravel a truck turns on: the ends of two straight ribbons met corner to corner there)
-      const je = sp.pts[sp.pts.length - 1], round = new THREE.Mesh(turnaroundGeometry(je.x, je.z, 0.52, (x, z) => this.groundAt(x, z) - 0.006), mat);
+      const je = sp.pts[sp.pts.length - 1], round = new THREE.Mesh(turnaroundGeometry(je.x, je.z, 0.42, (x, z) => this.groundAt(x, z) - 0.006), mat);
       round.name = 'drive_junction'; round.receiveShadow = true; this._roads.add(round);
       g2.position.set(sp.gate.x, this.groundAt(sp.gate.x, sp.gate.z), sp.gate.z);
       g2.rotation.y = Math.atan2(-h2[1], h2[0]);
