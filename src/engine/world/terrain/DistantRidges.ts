@@ -74,6 +74,9 @@ void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWPos = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
+  // the corners of the square rings stand past the camera's far plane (2,600 units): cut by it, a range ended in a sheer vertical step with bare sky
+  // beside it. Held just inside the plane, the whole ring draws; the rings are drawn from the farthest to the nearest, so the near one still covers the far.
+  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
 }`;
 const FRAG = /* glsl */`
 uniform vec3 uBody; uniform vec3 uBodyHi; uniform float uSnow; uniform float uSnowLine; uniform float uFogD; uniform float uDark;
@@ -149,7 +152,7 @@ export class DistantRidges {
     const idx: number[] = [];
     const relief = extraRelief(o.kind);
     const base = TOWN_Y - 40;
-    for (let k = 0; k < rings; k++) {
+    for (let k = rings - 1; k >= 0; k--) {
       const D = o.half + 70 + k * 85;
       const haze = ringHaze(k, rings);
       for (let n = 0; n < per; n++) {
@@ -178,7 +181,7 @@ export class DistantRidges {
     };
     const sky = skyHorizonUniforms() ?? {};
     const mat = new THREE.ShaderMaterial({ uniforms: { ...this._u, ...sky }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: false, depthWrite: true });
-    mat.customProgramCacheKey = () => 'distant_ridges_v7_' + (skyHorizonUniforms() ? '1' : '0');
+    mat.customProgramCacheKey = () => 'distant_ridges_v8_' + (skyHorizonUniforms() ? '1' : '0');
     this._snowLine = Math.min(o.look.snowLine, 4000);
     this._snowWinter = Math.min(o.look.snowLineWinter, 4000);
     const mesh = new THREE.Mesh(geo, mat);
