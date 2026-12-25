@@ -596,6 +596,7 @@ export function Hud() {
                 const why = orderProblem(game, lines);
                 return <>
                   <Row label="Food on hand" value={d === Infinity ? '—' : d >= 365 ? `${pluralize((d / 365).toFixed(1), 'year')}` : `${Math.floor(d)} ${Math.floor(d) === 1 ? 'day' : 'days'}`} tone={short ? 'warn' : undefined} />
+                  {pond && <Row label="Fish in the pond" value={pondFish(game) > 0.7 ? 'plenty' : pondFish(game) > 0.35 ? 'fished down' : 'fished out: rest it'} tone={pondFish(game) > 0.35 ? undefined : 'warn'} title="A small extra: a catch every few weeks with fishing gear and Hunt hours. Fishing is under Keeping, Hunting & fishing." />}
                   {f.producedKcal > 0 && <Row label="Grown yesterday" value={`${caloriesText(f.producedKcal)}`} />}
                   {!f.fromStores && <Row label="Ate / needed" value={`${Math.round(f.ateKcal).toLocaleString('en-US')} / ${Math.round(f.needKcal).toLocaleString('en-US')}`} tone={f.ateKcal < f.needKcal * 0.95 ? 'bad' : undefined} />}
                   {f.fromStores && <Hint more="Stock canned food and bulk staples for when the stores close.">Groceries come from town for now.</Hint>}

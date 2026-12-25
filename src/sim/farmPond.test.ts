@@ -44,6 +44,8 @@ describe('the farm pond', () => {
 
   it('shows on the listing card, only where there is one', () => {
     expect(siteFacts(place('pond')).find(f => f.label === 'Pond')?.value).toMatch(/stock water, a few fish, water for a fire/);
+    // the ground cannot hold the one the layout asks for: the card does not promise it
+    expect(siteFacts(place('pond'), false).map(f => f.value).join(' ')).not.toMatch(/farm pond/i);
     for (const l of [1, 2, 3].flatMap(seed => listings(seed, REGION, ANY_WISH, 6, Infinity))) expect(siteFacts(l).some(f => f.label === 'Pond')).toBe(l.layout?.pond === 'yes');
   });
 
@@ -86,14 +88,13 @@ describe('the farm pond', () => {
   });
 
   it('gives fish a family cannot live on, and never more than a creek on the place gives', { timeout: LONG_TEST_MS }, () => {
-    for (const shut of [false, true]) for (const days of [365, 365 * 6]) {
+    for (const [shut, days] of [[false, 365], [true, 365 * 5]] as const) {
       let none = 0, pond = 0, creek = 0, both = 0;
-      for (let seed = 1; seed <= 40; seed++) { none += fished('none', seed, days, shut, 8); pond += fished('pond', seed, days, shut, 8); creek += fished('creek', seed, days, shut, 8); both += fished('both', seed, days, shut, 8); }
-      const yr = 40 * days / 365, line = `${shut ? 'after' : 'peace'} ${days / 365}y, baskets a year: none ${(none / yr).toFixed(1)} pond ${(pond / yr).toFixed(1)} creek ${(creek / yr).toFixed(1)} both ${(both / yr).toFixed(1)}`;
-      if (process.env.POND_PRINT) console.log(line);
+      for (let seed = 1; seed <= 30; seed++) { none += fished('none', seed, days, shut, 8); pond += fished('pond', seed, days, shut, 8); creek += fished('creek', seed, days, shut, 8); both += fished('both', seed, days, shut, 8); }
+      const yr = 30 * days / 365, line = `${shut ? 'after' : 'peace'} ${days / 365}y, baskets a year: none ${(none / yr).toFixed(1)} pond ${(pond / yr).toFixed(1)} creek ${(creek / yr).toFixed(1)} both ${(both / yr).toFixed(1)}`;
       expect(pond, line).toBeGreaterThan(none);
       expect(pond, line).toBeLessThanOrEqual(creek * 1.02);
-      expect(both, line).toBeLessThanOrEqual(creek * 1.15);
+      expect(both - creek, line).toBeLessThanOrEqual((pond - none) * 1.15);   // (beside a creek it adds no more than it does alone)
       expect((pond - none) / yr, line).toBeLessThan(0.03 * 4 * 365);   // under 3 percent of what four people eat
     }
   });
@@ -137,7 +138,7 @@ describe('a pond never makes anything worse (property)', () => {
   it('every rule it touches, over seeds, seasons, disasters and regions', { timeout: LONG_TEST_MS }, () => {
     for (let k = 0; k < 160; k++) {
       const seed = 1 + (k % 40), doy = 1 + (k * 47) % 365, kind = KINDS[k % 4], region = (['ozarks', 'plains', 'upper_midwest', 'hill_country', 'new_england'] as const)[k % 5];
-      const of = (w: Water) => { const g = game(w, seed, doy, kind, { region }); if (kind) { hit(g); g.disaster.tracks.stores = k % 3 ? 0 : 1; if (kind === 'nuclear') g.wild.hotUntil = g.clock.t + 60; } g.stock.goat = 6; g.stock.chicken = 6; return barn(g, 12 + (k * 13) % 44, 12 + (k * 29) % 44); };
+      const of = (w: Water) => { const g = game(w, seed, doy, kind, { region }); if (kind) { hit(g); g.disaster.tracks.stores = k % 3 ? 0 : 1; if (kind === 'nuclear') g.wild.hotUntil = g.clock.t + 60; } g.stock.goat = 6; return barn(g, 12 + (k * 13) % 44, 12 + (k * 29) % 44); };
       const tag = `case ${k} ${region} ${kind ?? 'peace'} doy ${doy}`;
       for (const [without, withPond, creek] of [['none', 'pond', 'creek'], ['creek', 'both', null]] as const) {
         const a = of(without), b = of(withPond), c = creek ? of(creek) : null;

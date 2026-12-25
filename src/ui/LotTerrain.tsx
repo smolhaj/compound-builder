@@ -1,6 +1,5 @@
 import { creekDist, creekU, creekAt } from '../sim/creekLine';
 import { fromCompass, quarterTurns, toCompass, turnWords } from '../sim/compass';
-import { layText } from '../sim/layout';
 import { parcelFor, roadPlanFor } from '../sim/roadState';
 import { pinSeed } from '../sim/lotSeed';
 import { countyRoad, pastRoadEnd } from '../game/region/countyRoad';
@@ -8,7 +7,8 @@ import { pickCamp } from '../game/parcel/campSpot';
 import { useEffect, useMemo, useRef } from 'react';
 import { profileChart, siteLot, terrainFacts } from '../sim/lotListing';
 
-import type { Site } from '../sim/site';
+import { siteFacts, type Site } from '../sim/site';
+import { hasFarmPond } from '../sim/farmPond';
 import { feetText, lengthText } from '../sim/units';
 
 const C = { line: 'rgba(255,255,255,0.09)', dim: 'rgba(238,238,238,0.62)', gold: '#d8c9a0', good: '#a8d080', bad: '#f0a080', ground: '#7c6a4c', groundTop: '#a89868', water: '#4d86b8' };
@@ -138,7 +138,7 @@ export function LotPlan({ site, seed }: { site: Site; seed: number }) {
     ctx.fillStyle = 'rgba(20,24,20,0.7)'; ctx.fillRect(3, 3, 17, 22); ctx.fillStyle = '#fff'; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', 11.5, 23);
     ctx.beginPath(); ctx.moveTo(11.5, 5); ctx.lineTo(15, 12); ctx.lineTo(8, 12); ctx.closePath(); ctx.fill();
   }, [site, seed]);
-  return <canvas ref={ref} style={{ width: 132, height: 132, borderRadius: 6, alignSelf: 'center' }} role="img" aria-label={`Plan of the place, north up. ${layText(site.layout, site.creek, !!site.lot)}`} />;
+  return <canvas ref={ref} style={{ width: 132, height: 132, borderRadius: 6, alignSelf: 'center' }} role="img" aria-label={`Plan of the place, north up. ${siteFacts(site, hasFarmPond({ site, seed }))[0].value}`} />;
 }
 
 /** The terrain block of a listing card: the preview, the cross-section and the plain-language rows. */
