@@ -48,7 +48,8 @@ export type CropId =
   | 'alfalfa' | 'rangePasture' | 'prairie' | 'fallow' | 'rowVeg' | 'warmPasture' | 'silage';
 
 // shared colors
-const STUBBLE: Rgb = [0.44, 0.37, 0.25];
+// (gfx144: residue and fresh-drilled ground were 0.44 to 0.56 in linear light, which prints as pale gray-cream blocks beside the cured fall meadow: stubble is tan, drilled soil is brown)
+const STUBBLE: Rgb = [0.31, 0.24, 0.135];
 const BLACK_SOIL: Rgb = [0.21, 0.17, 0.12];
 const RED_CLAY: Rgb = [0.47, 0.27, 0.17];
 
@@ -57,7 +58,7 @@ export const CROPS: Record<CropId, CropKey[]> = {
   corn: [
     [1, STUBBLE], [105, [0.40, 0.33, 0.22]], [122, BLACK_SOIL], [150, [0.23, 0.22, 0.13]],
     [172, [0.17, 0.30, 0.09]], [200, [0.11, 0.24, 0.06]], [238, [0.14, 0.26, 0.07]],
-    [258, [0.40, 0.39, 0.18]], [276, [0.56, 0.47, 0.26]], [300, [0.50, 0.42, 0.27]], [340, STUBBLE],
+    [258, [0.34, 0.32, 0.12]], [276, [0.45, 0.35, 0.16]], [300, [0.35, 0.27, 0.145]], [340, STUBBLE],
   ],
   // Silage corn (dairy country): chopped green in early September
   silage: [
@@ -67,21 +68,21 @@ export const CROPS: Record<CropId, CropKey[]> = {
   ],
   // Soybeans: pale residue → soil → bright green rows → yellow → brown → harvested
   soy: [
-    [1, [0.47, 0.41, 0.29]], [128, [0.45, 0.39, 0.28]], [142, [0.25, 0.20, 0.14]],
+    [1, [0.32, 0.255, 0.155]], [128, [0.33, 0.265, 0.165]], [142, [0.25, 0.20, 0.14]],
     [168, [0.27, 0.31, 0.14]], [192, [0.30, 0.46, 0.14]], [236, [0.31, 0.46, 0.14]],
-    [256, [0.53, 0.50, 0.18]], [270, [0.46, 0.36, 0.20]], [286, [0.49, 0.42, 0.29]], [365, [0.47, 0.41, 0.29]],
+    [256, [0.47, 0.42, 0.13]], [270, [0.36, 0.265, 0.13]], [286, [0.34, 0.265, 0.155]], [365, [0.32, 0.255, 0.155]],
   ],
   // Cool-season hay: dormant → green → first cut (tan swaths) → regrowth → second cut
   hay: [
     [1, [0.40, 0.38, 0.25]], [95, [0.35, 0.38, 0.20]], [125, [0.28, 0.42, 0.15]],
     [152, [0.31, 0.44, 0.16]], [164, [0.38, 0.44, 0.19]], [186, [0.29, 0.42, 0.15]],
     [216, [0.31, 0.41, 0.16]], [228, [0.37, 0.42, 0.19]], [248, [0.30, 0.40, 0.16]],
-    [300, [0.34, 0.38, 0.20]], [335, [0.40, 0.38, 0.25]],
+    [300, [0.28, 0.275, 0.12]], [335, [0.40, 0.38, 0.25]],
   ],
   // Grazed pasture: never cut, a touch darker and patchier
   pasture: [
     [1, [0.38, 0.37, 0.24]], [100, [0.32, 0.37, 0.19]], [130, [0.25, 0.38, 0.14]],
-    [215, [0.29, 0.37, 0.16]], [300, [0.32, 0.35, 0.19]], [335, [0.38, 0.37, 0.24]],
+    [215, [0.29, 0.37, 0.16]], [300, [0.265, 0.255, 0.11]], [335, [0.38, 0.37, 0.24]],
   ],
   // Southern bermuda pasture / hay: green Apr–Oct, tan dormant Dec–Mar
   warmPasture: [
@@ -91,9 +92,9 @@ export const CROPS: Record<CropId, CropKey[]> = {
   ],
   // Winter wheat / barley: green over winter → heading → golden → straw stubble → drilled again
   wheat: [
-    [1, [0.33, 0.35, 0.19]], [80, [0.27, 0.38, 0.15]], [130, [0.23, 0.42, 0.13]],
+    [1, [0.20, 0.22, 0.09]], [80, [0.27, 0.38, 0.15]], [130, [0.23, 0.42, 0.13]],
     [160, [0.45, 0.46, 0.18]], [182, [0.58, 0.40, 0.12]], [198, [0.60, 0.41, 0.12]],
-    [262, [0.50, 0.38, 0.18]], [280, [0.31, 0.26, 0.18]], [305, [0.28, 0.32, 0.16]], [365, [0.33, 0.35, 0.19]],
+    [262, [0.38, 0.28, 0.12]], [280, [0.20, 0.145, 0.085]], [305, [0.16, 0.20, 0.07]], [365, [0.20, 0.22, 0.09]],
   ],
   // Cotton on red / brown southern soils: open white bolls Sept–Oct
   cotton: [
@@ -127,8 +128,8 @@ export const CROPS: Record<CropId, CropKey[]> = {
     [215, [0.37, 0.32, 0.14]], [300, [0.43, 0.34, 0.18]], [335, [0.42, 0.37, 0.24]], [365, [0.42, 0.37, 0.24]],
   ],
   // Summer fallow / disced ground
-  // (crop block 60: held at 0.46 0.36 0.23 all summer it was a pale gray-cream block from the air, brighter and less saturated than the gold wheat beside it in Mountain West and Plains aerials; disced summer soil is a darker, warmer brown. Winter ends are unchanged)
-  fallow: [[1, [0.45, 0.37, 0.25]], [95, [0.38, 0.29, 0.19]], [140, [0.30, 0.21, 0.12]], [230, [0.30, 0.21, 0.12]], [300, [0.38, 0.30, 0.20]], [335, [0.45, 0.37, 0.25]], [365, [0.45, 0.37, 0.25]]],
+  // (crop block 60: held at 0.46 0.36 0.23 all summer it was a pale gray-cream block from the air, brighter and less saturated than the gold wheat beside it in Mountain West and Plains aerials; disced summer soil is a darker, warmer brown. gfx144: the winter ends came down with the stubble)
+  fallow: [[1, [0.30, 0.225, 0.14]], [95, [0.30, 0.22, 0.135]], [140, [0.30, 0.21, 0.12]], [230, [0.30, 0.21, 0.12]], [300, [0.30, 0.215, 0.13]], [335, [0.30, 0.225, 0.14]], [365, [0.30, 0.225, 0.14]]],
   // Coastal row crops (strawberries, lettuce, celery): green most of the year, beds re-made in the fall
   rowVeg: [
     [1, [0.27, 0.36, 0.15]], [90, [0.24, 0.40, 0.14]], [200, [0.29, 0.39, 0.15]],

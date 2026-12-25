@@ -238,3 +238,18 @@ describe('facing reach cap', () => {
     expect(facingReachMax(0.1, 1.2)).toBeCloseTo(0.22, 6);   // a low bank keeps its own height
   });
 });
+
+describe('the unbuilt two-track over lumpy ground', () => {
+  it('never dives under the ground between its stations', () => {
+    // ridges 1.4 u apart, 0.1 u high, across a gentle slope: far closer together than the road's stations follow
+    const h = (x: number, z: number) => 0.02 * x + 0.05 * Math.sin(x * 4.5 + z * 1.1), g = planRoad(input('new_england', { h } as RoadGround));
+    const grp = buildRoadWorks(g, h, { built: false, surface: new THREE.MeshBasicMaterial(), track: new THREE.MeshBasicMaterial(), driveW: 0.75, natural: h });
+    let worst = Infinity;
+    grp.traverse(o => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const p = m.geometry.getAttribute('position'), ix = m.geometry.getIndex()!;
+      for (let t = 0; t < ix.count; t += 3) { const c = [0, 1, 2].map(k => ix.getX(t + k)), mean = (f: (i: number) => number) => c.reduce((s, i) => s + f(i), 0) / 3; worst = Math.min(worst, mean(i => p.getY(i)) - h(mean(i => p.getX(i)), mean(i => p.getZ(i)))); }
+    });
+    expect(worst).toBeGreaterThan(0);
+  });
+});
