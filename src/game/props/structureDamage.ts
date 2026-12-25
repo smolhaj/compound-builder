@@ -38,6 +38,9 @@ export function roofOf(group: THREE.Object3D): RoofShape | null {
   const roof = new THREE.Box3();
   group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.layer === 'roof' && !EXCLUDE_ROOF.test(matName(m))) roof.union(new THREE.Box3().setFromObject(m)); });
   if (roof.isEmpty()) return null;
+  // a roof a man can throw a sheet over: up on walls (not a rack of solar panels) and no steeper than about 50 degrees (a coop's roof parts reach down its wall)
+  const base = new THREE.Box3().setFromObject(group).min.y, span = Math.min(roof.max.x - roof.min.x, roof.max.z - roof.min.z) / 2;
+  if (roof.min.y - base < 0.3 || roof.max.y - roof.min.y > span * 1.2) return null;
   const w = roof.max.x - roof.min.x, d = roof.max.z - roof.min.z, ridgeZ = d >= w;
   return { cx: (roof.min.x + roof.max.x) / 2, cz: (roof.min.z + roof.max.z) / 2, across: (ridgeZ ? w : d) / 2, along: (ridgeZ ? d : w) / 2, eaveY: roof.min.y + 0.02, ridgeY: roof.max.y, ridgeZ };
 }
