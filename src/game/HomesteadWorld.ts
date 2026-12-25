@@ -777,7 +777,7 @@ export class HomesteadWorld {
   private _domeAir(game: GameState): void {
     const d = domeOf(game), look = domeLook(game);
     for (const b of this._built.values()) {
-      if (b.cover) this._syncPlant(b, game);
+      if (b.cover) { this._syncPlant(b, game); this._domePlants.get(b.placed.id)?.syncPools(); }
       const fx = b.group.userData.domeAir as DomeAirFx | undefined;
       if (!d || b.placed.id !== d.st.id || !b.finished) { if (fx) fx.group.visible = false; continue; }
       const hy = this._interiorCache.get(b.placed.id)?.plan.hydro, hyKey = hy ? `${hy.x.toFixed(2)},${hy.z.toFixed(2)}` : '';

@@ -28,7 +28,7 @@ import { airlockPieces } from './AirlockProps';
 import { airlockDims, airlockLoc } from '../../sim/dome/plantYard';
 import { detailTier } from '../buildkit/buildingDetail';
 
-export interface DomePlantFx { group: THREE.Group; key: string; /** Show the buried lines (the underground view). */ setUnder(on: boolean): void; /** The building view: in the cutaway and x-ray views the machinery turns see-through and the sealed passage shows. */ setView(v: 'full' | 'cutaway' | 'xray'): void; dispose(): void }
+export interface DomePlantFx { group: THREE.Group; key: string; /** Keep the lamp pools out of the scene while their shared material is off (by day: three.js draws nothing for it, but walks and counts the mesh). */ syncPools(): void; /** Show the buried lines (the underground view). */ setUnder(on: boolean): void; /** The building view: in the cutaway and x-ray views the machinery turns see-through and the sealed passage shows. */ setView(v: 'full' | 'cutaway' | 'xray'): void; dispose(): void }
 
 /** What the renderer needs of the plant's state: the loop, the spares, the dome's turn, which units are hurt, and whether the dome is dark. */
 /** A dome floor lamp's pool: its radius in pool units (the unit pool is 0.55 u across the radius) and the share of the spill strength it keeps (night frames inside the glass dome, docs/DECISIONS.md 2026-12-16). */
@@ -257,6 +257,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     }
   }
   const glows = look.interior?.glows ?? [];
+  let poolMesh: THREE.InstancedMesh | null = null;
   /** A window-light pool never reaches farther than a lamp's: a log house's pool (1.5 half-widths and a bit) was 3 u across its radius, a whole yard of flat light. The grow light keeps its own size. */
   const rOf = (o: { r: number; tint?: string }) => o.tint === 'grow' ? o.r : Math.min(o.r, WINDOW_POOL_MAX);
   if (lampList.length && !look.dark) {
@@ -287,7 +288,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     }
     { const dim = new THREE.Color(HEAD_DAY_TINT, HEAD_DAY_TINT, HEAD_DAY_TINT); for (let i = 0; i < n; i++) heads.setColorAt(i, dim); if (heads.instanceColor) heads.instanceColor.needsUpdate = true; }      // (a duller lens by day; at night the emissive carries it)
     for (const m of [heads, pools]) { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; group.add(m); }
-    pools.renderOrder = 2;
+    pools.renderOrder = 2; pools.name = 'plant_pools'; poolMesh = pools;
     owned.push(headGeo, poolGeo);
   }
   // the buried lines: only in the underground view (U); each leaves the yard in a sealed sleeve through the footing. The sealed passage is its own mesh: it also
@@ -321,5 +322,5 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     if (machMat) { const see = view !== 'full' || under; machMat.transparent = see; machMat.opacity = see ? 0.5 : 1; machMat.depthWrite = !see; machMat.needsUpdate = true; }
   };
   group.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-  return { group, key: plantKey(tier, r, filtering, look), setUnder: on => { under = on; apply(); }, setView: v => { view = v; apply(); }, dispose: () => { for (const o of owned) o.dispose(); } };
+  return { group, key: plantKey(tier, r, filtering, look), setUnder: on => { under = on; apply(); }, setView: v => { view = v; apply(); }, syncPools: () => { if (poolMesh) poolMesh.visible = (poolMesh.material as THREE.Material).visible; }, dispose: () => { for (const o of owned) o.dispose(); } };
 }
