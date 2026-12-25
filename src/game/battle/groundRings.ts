@@ -31,7 +31,11 @@ export class GroundRings {
   private readonly _c = new THREE.Color();
   private _n = 0;
 
-  constructor(readonly capacity: number, private readonly _ground: (x: number, z: number) => number) {
+  readonly capacity: number;
+  private readonly _ground: (x: number, z: number) => number;
+
+  constructor(capacity: number, ground: (x: number, z: number) => number) {
+    this.capacity = capacity; this._ground = ground;
     // four circles of points per ring (dark edge, band, band, dark edge); a dash's ends are cut by zero alpha
     const per = RING_SEG * 4, g = new THREE.BufferGeometry(), idx = new Uint16Array(capacity * RING_SEG * 18);
     this._pos = new THREE.BufferAttribute(new Float32Array(capacity * per * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -63,8 +67,8 @@ export class GroundRings {
     const up = LIFT + d * 0.0004, flat = lift > 0.05 ? this._ground(x, z) + lift + up : null;
     const at = [r - w * (0.5 + EDGE), r - w * 0.5, r + w * 0.5, r + w * (0.5 + EDGE)];
     for (let i = 0; i < RING_SEG; i++) {
-      const a = i / RING_SEG * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), y = flat ?? this._ground(x + ca * r, z + sa * r) + lift + up;
-      for (let j = 0; j < 4; j++) this._pos.setXYZ(base + i * 4 + j, x + ca * at[j], y, z + sa * at[j]);
+      const a = i / RING_SEG * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), y0 = flat ?? this._ground(x + ca * at[0], z + sa * at[0]) + lift + up, y1 = flat ?? this._ground(x + ca * at[3], z + sa * at[3]) + lift + up;
+      for (let j = 0; j < 4; j++) this._pos.setXYZ(base + i * 4 + j, x + ca * at[j], y0 + (y1 - y0) * (at[j] - at[0]) / (at[3] - at[0]), z + sa * at[j]);
     }
   }
 

@@ -8,14 +8,15 @@
  *                 (by a stable 0 to 1 number per person); everyone who runs brings it up across the chest
  *   on one knee   level across the chest, clear above the front thigh
  *   lying down    in front of the shoulder along the ground
+ *   aiming        the butt in the shoulder pocket and the muzzle straight ahead, the trunk turned side on under it so the left arm reaches the fore-end
  *
  * The numbers here are the only copy: RIFLE_HOLD_GLSL is written from them for the vertex shader (figureKit) and the functions below do the same sums in
  * TypeScript, so rifleHold.test.ts can check the reach, the grip and the clearance from chest, head and thigh over every person.
  */
-import { ELBOW_Y, FOREARM, GRIP_DX, GRIP_DZ, HIP_Y, SHOULDER_Y, SH_X, UPPER_ARM } from './figureDims';
+import { ELBOW_Y, FOREARM, GRIP_DX, HIP_Y, SHOULDER_Y, SH_X, UPPER_ARM } from './figureDims';
 
 export type V3 = [number, number, number];
-export type HoldStance = 'feet' | 'knee' | 'prone';
+export type HoldStance = 'feet' | 'knee' | 'prone' | 'aim';
 
 /** Grip point (the right hand), pitch of the muzzle (up is positive) and its turn to the figure's left, radians. */
 export interface Carry { g: V3; p: number; yaw: number }
@@ -25,14 +26,20 @@ export const CARRY = {
   /** On one knee: `p` and `yaw` at person number 0, plus `KNEE_VARY` over the range. */
   knee: { g: [-0.05, -0.074, 0.118], p: 0.1, yaw: 0.9 },
   prone: { g: [-0.012, 0.085, 0.03], p: 0, yaw: 0 },
+  /** `yaw` undoes the trunk's turn (`AIM_TURN`), so the muzzle points where the figure faces. */
+  aim: { g: [-0.045, -0.036, 0.084], p: 0, yaw: 0.42 },
 } as const satisfies Record<string, Carry>;
+/** How far the trunk turns to the right to aim (radians). */
+export const AIM_TURN = 0.42;
+/** A rifle's stock lies deeper in the hand than a tool's handle (GRIP_DZ): in the palm, the fingers round the far side. */
+export const PALM_DZ = 0.026;
 export const KNEE_VARY = { p: 0.36, yaw: 0.2 };
 /** Each person's own turn about the carry (peak to peak, radians). */
 export const JITTER = { p: 0.2, yaw: 0.22 };
 /** The rifle model's middle is this far ahead of the right hand, and this far above the line of the two hands. */
-export const RIFLE_AHEAD = 0.1, RIFLE_ABOVE = 0.01;
-/** Half the rifle's length, and how far apart the hands are when the left arm reaches that far. */
-export const RIFLE_HALF = 0.21, HANDS_APART = 0.115;
+export const RIFLE_AHEAD = 0.085, RIFLE_ABOVE = 0.004;
+/** From the rifle's middle to the muzzle and to the butt, and how far apart the hands are when the left arm reaches that far. */
+export const RIFLE_MUZZLE = 0.175, RIFLE_BUTT = 0.17, HANDS_APART = 0.115;
 /** The farthest a hand goes from its shoulder (a straighter arm would bend the elbow backward). */
 export const REACH = 0.158;
 /** The direction the rifle was modeled along (figureGeometry: turned by this about z). */
@@ -44,7 +51,6 @@ const smooth = (a: number, b: number, x: number): number => { const t = Math.min
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const fract = (x: number): number => x - Math.floor(x);
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a: V3): V3 => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; };
 
 export interface Hold { grip: V3; dir: V3; up: V3; center: V3; fore: V3 }
@@ -59,6 +65,7 @@ export function rifleHold(stance: HoldStance, v: number, run = 0, lean = 0): Hol
   else {
     let p: number, yaw: number;
     if (stance === 'knee') { g = [...CARRY.knee.g]; p = CARRY.knee.p + KNEE_VARY.p * v; yaw = CARRY.knee.yaw + KNEE_VARY.yaw * j2; }
+    else if (stance === 'aim') { const s = shoulderAt(1, lean); g = [CARRY.aim.g[0], CARRY.aim.g[1] + s[1], CARRY.aim.g[2] + s[2]]; p = 0; yaw = CARRY.aim.yaw; }
     else {
       const k = Math.max(smooth(0.3, 0.7, v), run), a = CARRY.low, b = CARRY.high;
       g = [mix(a.g[0], b.g[0], k), mix(a.g[1], b.g[1], k), mix(a.g[2], b.g[2], k)];
@@ -77,7 +84,7 @@ export function rifleHold(stance: HoldStance, v: number, run = 0, lean = 0): Hol
 
 export interface ArmPose { swing: number; elbow: number; yaw: number; wrist: number }
 function reach(side: 1 | -1, d: V3, wrist: number): ArmPose {
-  const ex = FOREARM + GRIP_DZ * Math.sin(wrist), ez = GRIP_DZ * Math.cos(wrist), rb = Math.hypot(ex, ez), beta = Math.atan2(ez, ex);
+  const ex = FOREARM + PALM_DZ * Math.sin(wrist), ez = PALM_DZ * Math.cos(wrist), rb = Math.hypot(ex, ez), beta = Math.atan2(ez, ex);
   const dx = side * GRIP_DX, h = Math.hypot(d[0], d[2]), r = Math.sqrt(Math.max(1e-8, h * h - dx * dx));
   const L = Math.min(Math.hypot(r, d[1]), UPPER_ARM + rb - 0.001);
   const fold = Math.PI - Math.acos(Math.max(-1, Math.min(1, (UPPER_ARM * UPPER_ARM + rb * rb - L * L) / (2 * UPPER_ARM * rb))));
@@ -107,7 +114,7 @@ export function armPoints(side: 1 | -1, a: ArmPose, lean: number): { fist: V3; e
     q = rot([q[0] + side * SH_X, q[1] + SHOULDER_Y - HIP_Y, q[2]], lean);
     return [q[0], q[1] + HIP_Y - SHOULDER_Y, q[2]];
   };
-  const wy = ELBOW_Y - FOREARM, f = rot([0, 0, GRIP_DZ], a.wrist);
+  const wy = ELBOW_Y - FOREARM, f = rot([0, 0, PALM_DZ], a.wrist);
   return { fist: go([side * GRIP_DX, wy + f[1], f[2]], true), elbow: go([0, ELBOW_Y, 0], false), wrist: go([0, wy, 0], true) };
 }
 
@@ -115,7 +122,7 @@ const f = (v: number): string => v.toFixed(5), vec = (v: readonly number[]): str
 /** The same sums for the vertex shader: `agHoldAt` places the rifle, `agArmTo` solves an arm (x swing, y elbow, z turn, w wrist). */
 export const RIFLE_HOLD_GLSL = `
         vec3 agShAt(float side, float lean) { return vec3(side * ${f(SH_X)}, ${f(SHOULDER_Y - HIP_Y)} * (cos(lean) - 1.0), ${f(SHOULDER_Y - HIP_Y)} * sin(lean)); }
-        void agHoldAt(float knee, float prone, float v, float run, float lean, out vec3 g, out vec3 D, out vec3 U, out vec3 fore) {
+        void agHoldAt(float knee, float prone, float aim, float v, float run, float lean, out vec3 g, out vec3 D, out vec3 U, out vec3 fore) {
           float j1 = fract(v * 7.31 + 0.17) - 0.5, j2 = fract(v * 11.7 + 0.53) - 0.5, k = max(smoothstep(0.3, 0.7, v), run);
           vec3 sh = agShAt(1.0, lean), up0 = vec3(0.0, 1.0, 0.0);
           float p, yaw;
@@ -124,6 +131,7 @@ export const RIFLE_HOLD_GLSL = `
             g = mix(${vec(CARRY.low.g)}, ${vec(CARRY.high.g)}, k) + vec3(0.0, sh.y, sh.z);
             p = mix(${f(CARRY.low.p)}, ${f(CARRY.high.p)}, k) + ${f(JITTER.p)} * j1; yaw = mix(${f(CARRY.low.yaw)}, ${f(CARRY.high.yaw)}, k) + ${f(JITTER.yaw)} * j2;
           }
+          if (aim > 0.5) { g = ${vec(CARRY.aim.g)} + vec3(0.0, sh.y, sh.z); p = 0.0; yaw = ${f(CARRY.aim.yaw)}; }
           D = vec3(cos(p) * sin(yaw), sin(p), cos(p) * cos(yaw));
           if (prone > 0.5) { g = ${vec(CARRY.prone.g)}; D = normalize(vec3(0.0, 1.0, ${f(-PRONE_UP)})); up0 = vec3(0.0, 0.0, -1.0); }
           U = normalize(up0 - D * dot(up0, D));
@@ -131,7 +139,7 @@ export const RIFLE_HOLD_GLSL = `
           fore = g + D * min(${f(HANDS_APART)}, -b + sqrt(max(0.0, b * b - dot(q, q) + ${f(REACH * REACH)})));
         }
         vec4 agArm1(float side, vec3 d, float wr) {
-          float ex = ${f(FOREARM)} + ${f(GRIP_DZ)} * sin(wr), ez = ${f(GRIP_DZ)} * cos(wr), rb = length(vec2(ex, ez)), dx = side * ${f(GRIP_DX)};
+          float ex = ${f(FOREARM)} + ${f(PALM_DZ)} * sin(wr), ez = ${f(PALM_DZ)} * cos(wr), rb = length(vec2(ex, ez)), dx = side * ${f(GRIP_DX)};
           float r = sqrt(max(1e-8, dot(d.xz, d.xz) - dx * dx)), L = min(length(vec2(r, d.y)), ${f(UPPER_ARM)} + rb - 0.001);
           float fold = 3.14159265 - acos(clamp((${f(UPPER_ARM * UPPER_ARM)} + rb * rb - L * L) / (${f(2 * UPPER_ARM)} * rb), -1.0, 1.0));
           float al = acos(clamp((${f(UPPER_ARM * UPPER_ARM)} + L * L - rb * rb) / (${f(2 * UPPER_ARM)} * L), -1.0, 1.0));

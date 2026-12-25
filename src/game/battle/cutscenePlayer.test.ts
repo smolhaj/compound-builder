@@ -33,7 +33,7 @@ function siegeGame(): GameState {
 function fakeBattle() {
   const fb = {
     playing: false, time: 0, hold: false, cur: null as null | { duration: number },
-    actors: () => [], drainEvents: () => [],
+    actors: () => [], crewPostures: () => [], drainEvents: () => [],
     sync(dt: number) {
       const bs = useBattleStore.getState();
       if (bs.battle && bs.battle !== fb.cur) { fb.cur = bs.battle; fb.playing = true; fb.time = 0; }
