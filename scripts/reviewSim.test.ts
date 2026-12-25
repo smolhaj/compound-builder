@@ -2,6 +2,7 @@
  * Review harness (measurement only, off by default): long seeded games with yearly checkpoints, one JSON line per game.
  *
  *   LONGREV=72 LONGREV_YEARS=10 LONGREV_OUT=/tmp/long.jsonl [LONGREV_FROM=0] [LONGREV_SHARD=0/4] [LONGREV_STYLES=expert] [LONGREV_DIFFS=standard,hardcore] npx vitest run scripts/reviewSim.test.ts
+ * LONGREV_CURVE=1 adds the money / food / power curve (a point every 90 days) and the dead-stretch counters; HARNESS_RESUME / HARNESS_UNTIL play it in chunks (scripts/harnessResume.ts).
  * With one style in LONGREV_STYLES the same game index j gives the same region, lifestyle, disaster and seed for every style, so two styles can be compared on identical worlds.
  * The clock zero is the first era's hit (a later era replaces `disaster`, so `since` is taken from the first hit): fixed in the expert-bot pass; see docs/review/EXPERT_BOT.md.
  *
@@ -22,6 +23,10 @@ import type { GameState } from '../src/sim/state';
 import { planStructure, blueprintOf } from '../src/sim/construction';
 import { medicalBay } from '../src/sim/richSinks';
 import { levelFor } from '../src/sim/skills';
+import { whatToDo } from '../src/sim/whatToDo';
+import { idleCash } from '../src/sim/idleCash';
+import { isFinished } from '../src/sim/construction';
+import { doneKeys, timeUp } from './harnessResume';
 
 const N = Number(process.env.LONGREV ?? 0), FROM = Number(process.env.LONGREV_FROM ?? 0), YEARS = Number(process.env.LONGREV_YEARS ?? 10);
 const [SH, SHN] = (process.env.LONGREV_SHARD ?? '0/1').split('/').map(Number);
@@ -30,6 +35,9 @@ const ALL_STY: Record<string, Strategy> = { careless: 'careless', average: 'home
 /** LONGREV_STYLES=expert,walled picks the styles a game index cycles through (default: the four older bots, so old seeds keep their cells). */
 const STY: Array<[string, Strategy]> = (process.env.LONGREV_STYLES ?? 'careless,average,careful,walled').split(',').map(n => [n, ALL_STY[n]] as [string, Strategy]);
 const REGIONS = REGION_IDS.filter(r => PLAYABLE.has(r)) as RegionId[];
+
+/** One point of the money / food / power curve (LONGREV_CURVE=1): `d` days since the first hit (negative before it); the power and water shares cover the days since the last point. */
+export interface CurvePoint { d: number; cash: number; food: number; ppl: number; draw: number; short: number; own: number; grid: number; dryDays: number; hurt: number; built: number; open: number; idle: boolean; days: number }
 
 function runLong(j: number) {
   const r = mulberry32(j * 104729 + 7), seed = 9000 + j;
@@ -41,6 +49,26 @@ function runLong(j: number) {
   const alive = (s: GameState) => s.personState.filter(p => p.needs.died == null).length;
   const stanceCount: Record<string, number> = {}, firstStageDay: Record<string, number> = {}, firstStageYear: Record<string, number> = {};
   let hit0: number | null = null, peakPop = 0, startYearAtHit: number | null = null, gates = 0, raids = 0, gateDeaths = 0, firstRaidDay: number | null = null, lastYear = -1, maxStage = 'homestead', founded: number | null = null, established: number | null = null, richDays = 0, days = 0, yearT0 = Date.now(), yearGates = 0;
+  // LONGREV_CURVE=1: a point every 90 days, the longest dry spells with no decision, and how often "What to do now" has nothing to press
+  const curve: CurvePoint[] = [], acc = { draw: 0, short: 0, own: 0, grid: 0, dry: 0, days: 0 };
+  const dead = { runCards: 0, maxCards: 0, runAll: 0, maxAll: 0, maxAllAt: 0, samples: 0, noButton: 0, days: 0, spells30: 0 }; let lastAsk = '', sawCard = false;
+  const curveDay = (s: GameState) => {
+    const since = s.clock.t - (hit0 ?? s.disaster.hitAt), u = s.utilities.report;
+    acc.draw += u.drawKwh; acc.short += u.shortKwh; acc.grid += u.gridKwh; acc.own += u.solarKwh + (u.hydroKwh ?? 0) + (u.windKwh ?? 0) + u.genKwh; acc.dry += u.shortL > 0 ? 1 : 0; acc.days++;
+    if (acc.days >= 90) {
+      const live = s.personState.filter(p => p.needs.died == null), k = acc.days;
+      curve.push({ d: Math.round(since), cash: Math.round(s.money), food: Math.round(daysOfFood(s)), ppl: live.length, draw: +(acc.draw / k).toFixed(1), short: +(acc.short / k).toFixed(2), own: +(acc.own / k).toFixed(1), grid: +(acc.grid / k).toFixed(1), dryDays: acc.dry, hurt: live.filter(p => p.needs.hurt.length).length, built: s.structures.filter(isFinished).length, open: s.structures.filter(x => !isFinished(x)).length, idle: idleCash(s) !== null, days: k });
+      Object.assign(acc, { draw: 0, short: 0, own: 0, grid: 0, dry: 0, days: 0 });
+    }
+    const ask = s.weekly?.ask ? `w${s.weekly.ask.kind}@${s.weekly.ask.week}` : '', ch = s.lineage?.chain?.ask ? `c${s.lineage.chain.kind}@${s.lineage.chain.ask.due}` : '', key = ask + ch;
+    const card = sawCard || (key !== '' && key !== lastAsk); sawCard = false; if (key) lastAsk = key;
+    if (since < 0 || !alive(s)) return;
+    dead.days++;
+    if (card) dead.runCards = 0; else dead.maxCards = Math.max(dead.maxCards, ++dead.runCards);
+    const building = s.structures.some(x => !isFinished(x)) || s.orders.some(o => o.status === 'ordered');
+    if (card || building) dead.runAll = 0; else { if (++dead.runAll > dead.maxAll) { dead.maxAll = dead.runAll; dead.maxAllAt = Math.round(since); } if (dead.runAll === 30) dead.spells30++; }
+    if (dead.days % 14 === 0) { dead.samples++; if (!whatToDo(s).rows.some(x => x.act && !x.act.off)) dead.noButton++; }
+  };
   const stageDays: Record<string, number> = {}; const msYear: number[] = [];
   const wallAtRaid: Array<{ day: number; wall: string; result: string; dead: number; food: number; stage: string; size: number }> = [];
   let pend: { wall: string; food: number; stage: string; size: number } | null = null, lastB: unknown;
@@ -59,6 +87,7 @@ function runLong(j: number) {
     // (the first era's hit is the clock zero: a later era replaces `disaster`, and a `since` taken from it would go negative after the first era closes)
     if (hit0 === null && s.clock.t >= s.disaster.hitAt) hit0 = s.disaster.hitAt;
     const since = hit0 === null ? s.clock.t - s.disaster.hitAt : s.clock.t - hit0; days = Math.max(days, Math.floor(since));
+    if (process.env.LONGREV_CURVE) curveDay(s);
     const st = stageNow(s); if (since >= 0) stageDays[st] = (stageDays[st] ?? 0) + 1;
     if (startYearAtHit === null && since >= 0) startYearAtHit = Math.round(day / 365 * 100) / 100;
     if (st !== 'homestead' && firstStageDay[st] === undefined) { firstStageDay[st] = Math.round(since); firstStageYear[st] = Math.round(day / 365 * 100) / 100; }
@@ -80,7 +109,7 @@ function runLong(j: number) {
   const join: Record<string, number> = { offered: 0, offeredHeads: 0, taken: 0, takenHeads: 0, trial: 0, away: 0, parties: 0, partiesTaken: 0, partyHeads: 0 };
   const g0 = HOOKS.gate;
   HOOKS.gate = (s, e, stance, d) => {
-    g0?.(s, e, stance, d);
+    g0?.(s, e, stance, d); sawCard = true;
     if (process.env.LONGREV_GATELOG) appendFileSync(process.env.LONGREV_GATELOG, JSON.stringify({ j, day: Math.floor(s.clock.t - (hit0 ?? s.disaster.hitAt)), kind: e.kind, wave: e.wave ?? null, back: e.back ?? null, size: e.size, armed: e.armed, temper: e.temper, title: e.title, stance, grudge: e.grudge ?? null, ppl: alive(s), fighters: s.people.reduce((a, q, i) => a + (s.personState[i]?.needs.died == null && s.personState[i].task !== 'gone' && (!q.kid || q.age >= 15) ? 1 : 0), 0), opener: e.opener?.kind ?? null, scouted: e.scouted ?? null, dig: !!e.dig,  law: Math.round(s.disaster.tracks.law * 100) / 100 }) + '\n');
     if (e.stances?.includes('take_in') && ['arrival', 'kin', 'shelter', 'refugees'].includes(e.kind)) {
       join.offered++; join.offeredHeads += e.size;
@@ -100,6 +129,7 @@ function runLong(j: number) {
   return {
     j, seed, diff, style: styleName, region, life, kind, peace, years: YEARS, err, ending: res?.ending, wipeDay: s?.ending?.kind === 'wipe' ? days : null, daysPlayed: days,
     alive: s ? alive(s) : null, size0: s?.personState.length ?? null, causes: res?.causes, hungry: res?.hungry, grade: res?.grade, minMoney: res?.minMoney, peakMoney: res?.peakMoney, endMoney: res?.endMoney,
+    ...(process.env.LONGREV_CURVE ? { curve, dead: { maxCards: dead.maxCards, maxAll: dead.maxAll, maxAllAt: dead.maxAllAt, samples: dead.samples, noButton: dead.noButton, days: dead.days, spells30: dead.spells30 }, hitDay: hit0 } : {}),
     bayDays, bayMedicDays, drags, secondDrags, yearly, join, gates, raids, gateDeaths, firstRaidDay, wallAtRaid, maxStage, stageDays, founded, established, startYearAtHit, peakPop, firstStageDay, firstStageYear, stanceCount, def: DEF, richDays, msYear, ms: Date.now() - t0,
     cards: res?.cards, bugs: res?.bugs, cardBugs: res?.bugs?.filter(b => b.startsWith('cards:')), cardLog: { week: CARDS.weekAnswered, lapsed: CARDS.weekLapsedByBot, chainSeen: CARDS.chainSeen, chainAns: CARDS.chainAnswered, famine: CARDS.famineSeen, levers: CARDS.famineLevers, small: CARDS.smallSeen, seasonal: CARDS.seasonalPicked, govAired: CARDS.govAired, govTalks: CARDS.govTalks, govForms: CARDS.govForms, govSplit: CARDS.govSplitDays, govTensionMax: CARDS.govTensionMax, govRestlessMax: CARDS.govRestlessMax, govSplitDays: CARDS.govSplitDays, stuck: CARDS.stuck, grudgeMax: CARDS.grudgeMax, hostileDays: CARDS.hostileDays, swaps: CARDS.swaps, recipes: CARDS.recipes, routes: CARDS.routes },
     deaths: s?.personState.filter(ps => ps.needs.died != null).map(ps => ({ cause: ps.needs.cause ?? null, hurt: ps.needs.hurt.map(h => h.what).join('|'), day: Math.floor((ps.needs.died as number) - (hit0 ?? s.disaster.hitAt)) })),
@@ -111,8 +141,11 @@ describe.skipIf(!N)('review long runs', () => {
   it('plays them', () => {
     const out = process.env.LONGREV_OUT ?? '/tmp/long.jsonl'; let n = 0;
     const diffs = process.env.LONGREV_DIFFS?.split(',');
+    const done = doneKeys(out, (g: { j: number }) => g.j);
     let k = -1;   // (the shard counts only the games that pass the difficulty filter, so a one-difficulty run still spreads over every shard)
-    for (let j = FROM; j < FROM + N; j++) { if (diffs && !diffs.includes(DIFFS[j % 3])) continue; if (++k % SHN !== SH) continue; appendFileSync(out, JSON.stringify(runLong(j)) + '\n'); n++; }
+    // (LONGREV_IDS=0,1,2,12: exactly those game indices, in that order; N and FROM are then ignored)
+    const ids = process.env.LONGREV_IDS?.split(',').map(Number) ?? Array.from({ length: N }, (_, i) => FROM + i);
+    for (const j of ids) { if (diffs && !diffs.includes(DIFFS[j % 3])) continue; if (++k % SHN !== SH || timeUp()) continue; if (done.has(j)) { n++; continue; } appendFileSync(out, JSON.stringify(runLong(j)) + '\n'); n++; }
     expect(n).toBeGreaterThan(0);
   }, 24 * 3_600_000);
 });
