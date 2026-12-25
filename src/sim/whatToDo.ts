@@ -30,6 +30,7 @@ import { rotateAged } from './cardAge';
 import { bedRow } from './bedRow';
 import { infectionRow } from './infectionRow';
 import { kitUsd } from './homeAdvice';
+import { YEAR_OF_FOOD_DAYS } from './midGoals';
 import { OP_COVERED, operational, operationalCount } from './operational';
 
 export type TodoTone = 'bad' | 'warn' | 'info';
@@ -230,10 +231,10 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     if (m && !spendCheck(s.money, m.cost).below) goal.act = { ...fix({ type: 'order', lines: m.lines }, s, `Stock a month of staples (${usdShort(m.cost)})`)!, note: 'The pantry is falling: a month on the shelf buys time. The pantry page has the rest.' };
   }
 
-  // the same goal with cash sitting idle (UX 115: it led the card for 15 to 20 years with only "Open the pantry"): the row offers the buy, up to 90 days
+  // the same goal with cash sitting idle (UX 115: it led the card for 15 to 20 years with only "Open the pantry"): the row offers the buy, to 90 days, then a quarter at a time to the year
   if (goal && fh.current?.id === 'mid_year_food' && goal.act?.act.type === 'open' && !alarms.some(a => a.act?.act.type === 'order')) {
-    const m = staplesToDays(s, 90, foodDaysAhead(s));
-    if (m && s.money >= m.cost * 3 && !spendCheckCommitted(s.money, m.cost, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: m.lines }, s, `Stock to 90 days (about ${usdShort(m.cost)})`)!, note: 'Cash is sitting idle: staples to 90 days on the shelf, a start on the year. The pantry page has the rest.' };
+    const have = foodDaysAhead(s), to = have < 90 ? 90 : Math.min(YEAR_OF_FOOD_DAYS + 1, Math.floor(have) + 90), m = staplesToDays(s, to, have);
+    if (m && s.money >= m.cost * 3 && !spendCheckCommitted(s.money, m.cost, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: m.lines }, s, `Stock to ${to > YEAR_OF_FOOD_DAYS ? 'a year' : `${to} days`} (about ${usdShort(m.cost)})`)!, note: 'Cash is sitting idle: staples keep, and each quarter on the shelf is a start on the year. The pantry page has the rest.' };
   }
 
   // next steps: what the board says waits on the player, then the suggestions; while a goal is up only the urgent ones
@@ -247,8 +248,9 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     const r = suggestionRow(x, s);
     if (r) nextRows.push({ row: r, urgency: x.urgency });
   }
-  // people with no bed and the cash for one (sim/bedRow.ts): never left to the Shelter chip alone
-  { const b = goal?.id === 'goal:roof' ? null : bedRow(s); if (b) nextRows.push({ urgency: 96, row: { id: 'next:beds', kind: 'next', tone: 'warn', title: b.title, sub: b.sub, act: b.act.act.type === 'order' ? fix(b.act.act, s, b.act.label) : { label: b.act.label, act: b.act.act } } }); }
+  // people with no bed and the cash for one (sim/bedRow.ts): never left to the Shelter chip alone. Ahead of a later-tier goal (a year of food can wait for a bed), behind a first-hour one
+  let beds: TodoRow | null = null;
+  { const b = goal?.id === 'goal:roof' ? null : bedRow(s); if (b) beds = { id: 'next:beds', kind: 'next', tone: 'warn', title: b.title, sub: b.sub, act: b.act.act.type === 'order' ? fix(b.act.act, s, b.act.label) : { label: b.act.label, act: b.act.act } }; }
   // the middle years: a second open goal the bank can pay for today, when the tier has one
   if (middle && goal) {
     const g2 = tier.goals.filter(x => x.status === 'todo' && x.id !== fh.current?.id && x.act?.act.type === 'stake' && !x.act.off && s.money - kitUsd(s, x.act.act.kind) >= livingReserve(s.money))
@@ -281,12 +283,13 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     if (isHiddenNag(s, n, r)) return null;
     return { ...r, snooze: n };
   };
-  const all: TodoRow[] = [...lead.slice(0, 2), ...(goal ? [goal] : []), ...later, ...lead.slice(2), ...steps].flatMap(r => { const c = r.kind === 'goal' ? r : calm(r); return c ? [c] : []; });
+  const all: TodoRow[] = [...lead.slice(0, 2), ...(beds && tiered ? [beds] : []), ...(goal ? [goal] : []), ...(beds && !tiered ? [beds] : []), ...later, ...lead.slice(2), ...steps].flatMap(r => { const c = r.kind === 'goal' ? r : calm(r); return c ? [c] : []; });
   // (UX 120) the goal row already says "Pump has no power": the well-drilled nag keeps only the fact and its button, not the same sentence again
   if (goal && /pump has no power/i.test(`${goal.title} ${goal.sub ?? ''}`)) for (let i = 0; i < all.length; i++) if (all[i].id === 'next:hookups' && /^Well drilled: /.test(all[i].title)) all[i] = { ...all[i], title: 'Well drilled' };
   const seenIssue = new Set<string>(), seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
   let dropped = 0, orderRow = false;
   for (const r of all) {
+    if (beds && r.act?.act.type === 'stake' && r.id !== 'next:beds' && beds.act?.act.type === 'stake' && r.act.act.kind === beds.act.act.kind) continue;   // (the same home twice under two titles)
     if (ctx.hide?.has(issueOf(r.id))) continue;
     const k = actKey(r.act?.act), t = r.title.toLowerCase(), iss = r.kind === 'next' ? issueOf(r.id) : '';
     // one order row on the card: a second "order this" row (a different basket of the same shop run) is the same errand twice; a red alarm still shows
@@ -298,7 +301,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   }
   // at first sight: the lead row stays; the follow-ups prefer a one-tap action over a bare note; only the first snoozable row carries a Snooze link (the rest follow once it is put off)
   const tap = (r: TodoRow): boolean => !!r.act && !r.act.off;
-  const tail = rows.slice(1), ordered = rows.length > 1 ? [rows[0], ...tail.filter(r => r.kind !== 'next'), ...tail.filter(r => r.kind === 'next' && tap(r)), ...tail.filter(r => r.kind === 'next' && !tap(r))] : rows;
+  const tail = rows.slice(1), ordered = rows.length > 1 ? [rows[0], ...tail.filter(r => r.kind !== 'next' || r.id === 'next:beds'), ...tail.filter(r => r.kind === 'next' && r.id !== 'next:beds' && tap(r)), ...tail.filter(r => r.kind === 'next' && r.id !== 'next:beds' && !tap(r))] : rows;
   let snoozeShown = false;
   const capped = ordered.map(r => { if (!r.snooze) return r; if (snoozeShown) { const { snooze: _s, ...rest } = r; void _s; return rest as TodoRow; } snoozeShown = true; return r; });
   // two or more live alarms at once: one ranked list, red before amber, every alarm with its own click, nothing else ahead of them

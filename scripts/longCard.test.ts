@@ -2,10 +2,10 @@
  * What the "What to do now" card says over a long game (measurement only, off by default). A player who presses only the card's own one-tap
  * buttons (order, hire, stake, stock, treat) plays YEARS years; every ten days the card is read. Prints, per game: the longest spell with the same
  * card, the longest spell with people in no bed and no row for it, infections that lasted over 40 days, and the row ids by days shown.
- *   LONGCARD=1 [SEEDS=1,2] [DIFF=standard] [REGION=appalachia] [YEARS=20] [FLOOR=200000] [OUT=/tmp/lc.txt] npx vitest run scripts/longCard.test.ts
+ *   LONGCARD=1 [SEEDS=1,2] [DIFF=standard] [REGION=appalachia] [YEARS=20] [FLOOR=200000] [OUT=/tmp/lc.txt] [DUMP=/tmp/save DUMP_YEARS=6,12] npx vitest run scripts/longCard.test.ts
  */
 import { describe, it } from 'vitest';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { siteFor } from './playtest.test';
 import { newGame, dayIndex, type GameState } from '../src/sim/state';
 import { step } from '../src/sim/engine';
@@ -21,6 +21,7 @@ import { setAutopilot } from '../src/sim/autopilot';
 import { housingShortfall } from '../src/sim/housing';
 import { setPolicy } from '../src/sim/medical';
 import { resolve } from '../src/sim/encounters';
+import { layCloseRing } from '../src/sim/closeRing';
 import type { RegionId } from '../src/sim/regions';
 import type { Difficulty } from '../src/sim/disaster';
 
@@ -29,8 +30,8 @@ const E = process.env, OUT = E.OUT ?? '/tmp/longcard.txt', YEARS = Number(E.YEAR
 function stakeSomewhere(s: GameState, kind: string, n: number): boolean {
   if (planProblem(s, kind)) return false;
   const h = s.site.home, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2, R = Math.min(h.x1 - h.x0, h.z1 - h.z0) / 2 - 3;
-  for (let k = 0; k < 60; k++) {
-    const a = (n + k) * 2.4, r = Math.min(R, 6 + 2 * ((n + k) % 12)), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+  for (let k = 0; k < 400; k++) {
+    const a = (n + k) * 2.4, r = 5 + (R - 5) * ((n + k * 7) % 40) / 40, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     if (s.structures.some(t => Math.hypot(t.x - x, t.z - z) < 4)) continue;
     applyForPermit(s, planStructure(s, kind, x, z, 0)); return true;
   }
@@ -46,6 +47,7 @@ function press(s: GameState, r: TodoRow, n: { v: number }): boolean {
     case 'hookup': return orderHookup(s, a.what) === null;
     case 'rent': return startRental(s, a.kind) === null;
     case 'medPolicy': setPolicy(s, a.policy); return true;
+    case 'ringWall': return layCloseRing(s, {}) > 0;
     default: return false;
   }
 }
@@ -65,6 +67,7 @@ describe.skipIf(!E.LONGCARD)('the card over a long game', () => {
       const day = dayIndex(s.clock.t), live = new Set<string>();
       s.people.forEach((p, i) => { for (const h of s.personState[i]?.needs.hurt ?? []) if (h.med?.kind === 'infection' || /infected/.test(h.what)) { live.add(p.id); const e = inf.get(p.id) ?? { from: day, care: new Set<string>() }; e.care.add(`${h.what}/${h.med?.kind ?? '-'}/${(h.med?.care ?? '-').replace(/\d+/g, '#')}`); inf.set(p.id, e); } });
       for (const [k, e] of inf) if (!live.has(k)) { if (day - e.from > 40) infOut.push(`${k} d${e.from}+${day - e.from}: ${[...e.care].join('; ')}`); inf.delete(k); }
+      if (E.DUMP && (E.DUMP_YEARS ?? '6').split(',').some(y => d === Number(y) * 365)) writeFileSync(`${E.DUMP}-s${seed}-y${d / 365}.json`, JSON.stringify(s));   // (a save for the frame script)
       if (d % 10) continue;
       const w = whatToDo(s), ids = w.rows.map(r => r.id).join(' ');
       for (const r of w.rows) shown.set(r.id, (shown.get(r.id) ?? 0) + 10);

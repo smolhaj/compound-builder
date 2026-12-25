@@ -30,7 +30,12 @@ export function activeTier(s: GameState, first: FirstHour, chainUp: boolean, dis
   const elder = mid && !dismissed && elderOpen(s) && (!peace || peace.done >= peace.total - 2) ? elderGoals(s) : null;
   const tier = elder && !elder.complete ? elder : peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
   // the unmet basics stay in the rotation behind the tier's own goals (the count under the card is still the tier's)
-  return stuck && tier !== first ? { ...tier, goals: [...tier.goals, ...first.goals.filter(isOpen)] } : tier;
+  const more = stuck && tier !== first ? first.goals.filter(isOpen) : [];
+  // every open Settle-in goal has had its season and too few are done for the peace-year tier to open: its projects join the turn all the same, so the
+  // card has something new to say (when they open for points is unchanged, sim/peaceProjects.ts)
+  const calm = s.disaster.phase !== 'impact' && s.disaster.phase !== 'survival';
+  if (mid && tier === mid && !peace && calm && dayIndex(s.clock.t) >= FIRST_YEAR && mid.goals.filter(isOpen).every(g => goalAged(s, g.id))) more.unshift(...peaceGoals(s).goals.filter(isOpen));
+  return more.length ? { ...tier, goals: [...tier.goals, ...more] } : tier;
 }
 
 export const isTierHeading = (h: string | undefined): boolean => !!h && h !== 'Get operational';

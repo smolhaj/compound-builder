@@ -6,7 +6,7 @@ import { bedRow, DEAD_HOME_DAYS } from './bedRow';
 import { infectionRow } from './infectionRow';
 import { CARD_AGE_DAYS, CARD_KEY, noteCard, rotateAged } from './cardAge';
 import { activeTier, freshCurrent, GOAL_AGE_DAYS, GOAL_KEY, noteGoalAges } from './goalAge';
-import { firstHour } from './firstHour';
+import { firstHour, GOAL_IDS } from './firstHour';
 import { medicalDay, setPolicy } from './medical';
 import { placeOrder } from './economy';
 import { planStructure } from './construction';
@@ -21,6 +21,7 @@ const home = (g: GameState) => { const h = g.site.home; return [(h.x0 + h.x1) / 
 /** Year five, peace, a small house, and more people than beds. */
 function crowded(money = 180_000): GameState {
   const g = newGame(4); g.clock.t = 5 * 365; g.money = money; g.structures = [];
+  g.stock.staples = 2000; g.stock.meds = 3; g.personState.forEach(p => { p.needs.hurt = []; });
   const [x, z] = home(g); finish(g, 'guest_house', x, z);
   expect(homeBeds(g)).toBeLessThan(g.people.length);
   return g;
@@ -28,7 +29,9 @@ function crowded(money = 180_000): GameState {
 
 describe('people with no bed', () => {
   it('get an affordable home to stake on the card, whatever the first-hour goals remember', () => {
-    const g = crowded(), r = whatToDo(g).rows.find(x => x.id === 'next:beds');
+    // the HUD keeps a first-hour goal that was met once as done, so the roof goal does not come back when the family outgrows its beds
+    const g = crowded(), goalMem = { seen: [...GOAL_IDS], done: [...GOAL_IDS] }, w = whatToDo(g, { goalMem }), r = w.rows.find(x => x.id === 'next:beds');
+    expect(w.rows[0].id).toBe('next:beds');
     expect(r?.title).toMatch(/no bed/);
     expect(r!.act!.act.type).toBe('stake');
     const kind = (r!.act!.act as { kind: string }).kind;
