@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 161;
+export const SAVE_VERSION = 162;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';

@@ -37,6 +37,7 @@ import { VEG_NIGHT } from './trees/treeGeometry';
 import { weatherFogAerialScale } from './fog/aerialFog';
 import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from './post/oasisGrade';
 import { AERIAL_TINT, NO_HEIGHT_FOG, cloudDeckAerialScale, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
+import { installShadowEdgeFade } from './shadow/shadowEdge';
 
 export type Quality = 'high' | 'medium' | 'low';
 /** Low tier at night: how much of the light rig is taken off at full night (no post grade to darken it), and how much of the high-camera night lift it keeps. */
@@ -64,6 +65,7 @@ export interface WorldSite {
  * light haze instead of a fog sheet; on top of it the height fog (fog/heightFog.ts): valley banks and low cloud.
  */
 installHeightFogPatch();
+installShadowEdgeFade();
 
 /** Sky fill a fire front on the hills adds under its smoke, most at dusk (hemisphere intensity at full glow). */
 const FIRE_FILL = 0.9;

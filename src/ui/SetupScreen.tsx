@@ -16,6 +16,7 @@ import { RICH_START, RICH_STARTS, richFunds, type RichStart } from '../sim/richS
 import { compactUsd, richPriceLines } from '../sim/richStartCard';
 import { affordable, ANY_WISH, builtFacts, LIFESTYLE, landPriceRange, listings, siteFacts, type Acres, type LandWish, type Lifestyle, type Site } from '../sim/site';
 import { LotPlan, LotTerrain } from './LotTerrain';
+import { hasFarmPond } from '../sim/farmPond';
 import { PLAYABLE, REGION_IDS, REGIONS, type RegionDef, type RegionId, type StormKind } from '../sim/regions';
 import { pluralize } from '../sim/words';
 import { DIFFS, DIFF_MORE, MODES, PEACE } from '../sim/startModes';
@@ -60,7 +61,7 @@ function ListingCard({ l, on, pick, budget, seed }: { l: Site; seed: number; on:
       <div style={{ fontSize: 12, color: C.dim, marginTop: -6 }}>{l.name} · {usd(Math.round(l.price / l.acres))}/acre</div>
       <LotPlan site={l} seed={seed} />
       <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 3, fontSize: 12.5 }}>
-        {siteFacts(l).map(f => [
+        {siteFacts(l, hasFarmPond({ site: l, seed })).map(f => [
           <span key={f.label + 'l'} style={{ color: C.dim }}>{f.label}</span>,
           <span key={f.label + 'v'} style={{ color: f.tone === 'good' ? C.good : f.tone === 'bad' ? C.bad : '#eee' }}>{f.value}</span>,
         ])}
