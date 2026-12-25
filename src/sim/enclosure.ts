@@ -16,6 +16,7 @@ import { PERIMETER, PREDATOR_BLOCK, holdScale, peopleBlock, runFinished, runGrow
 import type { Rect } from './land';
 import type { GameState } from './state';
 import { GARAGE_HOLD, garageHolds } from './garage';
+import { once } from './readOnce';
 
 /** Closest approach of a point to a polyline, and how far along it that is. */
 export function nearest(pts: readonly Pt[], x: number, z: number): { d: number; s: number } {
@@ -97,7 +98,8 @@ function ringOf(rects: readonly Rect[]): { ring: Pt[]; cells: Map<number, Pt[]> 
   return ringMemo;
 }
 
-export function enclosure(s: GameState, t = s.clock.t, who: Against = 'people'): Enclosure {
+export const enclosure = (s: GameState, t = s.clock.t, who: Against = 'people'): Enclosure => once(s, `enclosure|${t}|${who}`, () => enclosureNow(s, t, who));
+function enclosureNow(s: GameState, t: number, who: Against): Enclosure {
   const { ring, cells } = ringOf(ownedRects(s));
   const openBelow = OPEN_BELOW[who];
   // a gate is shut unless somebody is at it (a crew at the gate, a raid): then it is a hole in the line for animals too

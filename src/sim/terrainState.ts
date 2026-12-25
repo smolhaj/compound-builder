@@ -8,7 +8,6 @@
  */
 import { pinSeed } from './lotSeed';
 import { ParcelTerrain } from '../game/parcel/parcelTerrain';
-import { attachCountyBed } from './roadState';
 import { analyzeTerrain, approachLanes, boreProblem, findBore, siteCandidates, type BoreStats, type Corridor, type GroundSource, type Lane, type SiteCandidate, type Terrain } from './terrain';
 import { PERIMETER, runFinished } from './perimeter';
 import type { GameState } from './state';
@@ -32,7 +31,7 @@ export function groundOf(s: GameState): GroundSource | null {
   let g = sources.get(k);
   if (!g) {
     const pt = new ParcelTerrain(pinSeed(s.site, s.seed), { creek: s.site.creek, timber: s.site.timber, region: s.site.region, lot: s.site.lot ?? null, home: s.site.home, layout: s.site.layout });
-    attachCountyBed(pt);
+    // (no county road bed: `naturalH` is the ground before any road, so grading one here was work nobody read)
     g = { h: (x, z) => pt.naturalH(x, z), creek: pt.creek, south: southOf(s.site) };
     sources.set(k, g);
   }
