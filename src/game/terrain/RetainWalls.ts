@@ -161,6 +161,32 @@ export function footAt(run: WallRun, ground: Ground, s: number, halfLen: number,
   return low;
 }
 
+/**
+ * How high a cut wall may stand at `s` so it holds the hill that is drawn behind it and no more: the higher of the ground at its back and a stride in, plus a low lip.
+ * The plan takes the top from the natural slope a hand behind the pad's edge, but the ground mesh climbs from the pad to that slope over a whole cell (10 ft), so on
+ * half the pads the hill behind the wall is drawn lower than its top and the wall stood up out of the grass as a loose row of blocks. Never above the plan's top;
+ * where the hill does not come up to that top within a cell either, it was dug away (a later pad) and the wall stands as it was built. Pure.
+ */
+export function hillTop(run: WallRun, ground: Ground, s: number, planTop: number, hMax = 0): number {
+  const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], [ox, oz] = run.pts[0], back = cutBack(hMax);
+  const at = (out: number): number => ground(ox + tx * s + nx * out, oz + tz * s + nz * out);
+  return at(back + HILL_REACH) < planTop - 0.1 ? planTop : Math.min(planTop, Math.max(at(back), at(back + 0.06)) + HILL_LIP);
+}
+/** The lip a cut wall's coping keeps over the grass behind it (u, 6 in). */
+const HILL_LIP = 0.025;
+/** How far behind the wall the drawn hill must have reached the plan's height (u): the largest near cell of the ground mesh and a bit. */
+const HILL_REACH = 0.6;
+
+/** A cut stair as drawn: it starts from the hill that is drawn at its head (see `hillTop`), so it has fewer steps where that is lower than the plan's; its foot lands the difference nearer the wall. */
+export function drawnStair(s: WallStair, ground: Ground): WallStair {
+  if (!s.cut) return s;
+  const g = Math.max(ground(s.x, s.z), ground(s.x - s.dx * 0.12, s.z - s.dz * 0.12)), topY = ground(s.x - s.dx * HILL_REACH, s.z - s.dz * HILL_REACH) < s.topY - 0.1 ? s.topY : Math.min(s.topY, g + HILL_LIP);
+  const steps = Math.max(1, Math.min(s.steps, Math.round((topY - s.footY) / RW.RISE)));
+  if (steps === s.steps || topY <= s.footY + 0.01) return s;
+  const len = steps * RW.RUN + RW.SKIRT;
+  return { ...s, topY, steps, len, walk: s.walk ? s.walk + s.len - len : s.walk };
+}
+
 /** One stretch of wall, near: courses of stones filling each gap between stairs. */
 function stretchNear(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, r: () => number, ground: Ground): void {
   const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], [ox, oz] = run.pts[0], yaw0 = Math.atan2(-tz, tx);
@@ -183,6 +209,8 @@ function stretchNear(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1:
   const backFill = fillBack(hMax), backCut = cutBack(hMax);
   /** The foot of the wall at s: the plan's, or lower where the ground is lower than it was planned (falling away outside a fill wall, or graded away since). */
   const bottomAt = (s: number, H: number, half = 0.05, cut = cutAt(s)): number => Math.min(planBot(H, cut), footAt(run, ground, s, half, planBot(H, cut) + EMBED, cut, hMax) - EMBED);
+  /** The top of the wall at s: the plan's, or the hill that is drawn behind a cut wall. */
+  const topAt = (s: number, H: number, cut: boolean): number => { const t = planBot(H, cut) + H + EMBED; return cut ? hillTop(run, ground, s, t, hMax) : t; };
   // segments between the stairs
   const gaps = stairGaps(run, plan.stairs).filter(g => g[1] > sA && g[0] < sB);
   const spans: Array<[number, number]> = [];
@@ -204,12 +232,12 @@ function stretchNear(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1:
       for (let q = 0; q < n0; q++) {
         const L = (b - a) * lens[q] / tot, sc = s + L / 2;
         s += L;
-        const cut = cutAt(sc), H = Hat(sc), bot = bottomAt(sc, H, L / 2, cut), top = bot + (planBot(H, cut) + H + EMBED - bot) * k;
+        const cut = cutAt(sc), H = Hat(sc), bot = bottomAt(sc, H, L / 2, cut), top = bot + (topAt(sc, H, cut) - bot) * k;
         const y0 = ref + base;
         if (y0 + ch <= bot + 0.01) { any = true; continue; }       // (this course is under the ground here: the next may not be)
-        if (y0 > top - ch * 0.55) continue;
+        if (y0 > top - ch * (cut ? 0.3 : 0.55)) continue;   // (a cut wall's top follows the grass behind it: a thinner last stone, so no coping slab spans a gap)
         const yb = y0 - ch < bot ? bot - EMBED : y0, hh = Math.min(y0 + ch - 0.004, top) - yb;
-        if (hh < ch * 0.4) continue;
+        if (hh < ch * (cut ? 0.28 : 0.4)) continue;
         any = true;
         // the face leans back with the batter; a stone may sit a little in from it, never proud of it
         const setback = (y0 - ref) * BATTER, face = cut ? setback : RW.SKIRT - setback;
@@ -226,7 +254,8 @@ function stretchNear(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1:
     // the coping: flat slabs along the top, a little proud of the face and the back
     const n1 = Math.max(1, Math.round((b - a) / 0.13));
     for (let q = 0; q < n1; q++) {
-      const s0 = a + (b - a) * q / n1, s1 = a + (b - a) * (q + 1) / n1, sc = (s0 + s1) / 2, cut = cutAt(sc), H = Hat(sc), top = planBot(H, cut) + H + EMBED;
+      const s0 = a + (b - a) * q / n1, s1 = a + (b - a) * (q + 1) / n1, sc = (s0 + s1) / 2, cut = cutAt(sc), H = Hat(sc), top = topAt(sc, H, cut);
+      if (top - planBot(H, cut) - EMBED < COURSE * 0.7) continue;     // (the hill is drawn down to the pad here: no wall, so no coping lying on the grass)
       const setback = (top - ref) * BATTER, face = cut ? setback : RW.SKIRT - setback;
       let dd = 0;   // (leaning back from the same base as the courses: from the plan's foot it would stand proud of them wherever the footing went deeper)
       const dc = cut ? (face - 0.015 + backCut) / 2 : (face + 0.015 + backFill) / 2;
@@ -269,11 +298,13 @@ function stretchFar(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1: 
   const c = new THREE.Color().setHSL(0.08, 0.08, 0.12 * LIFT), cc = new THREE.Color().setHSL(0.09, 0.09, 0.17);   // (the near coping's mean tone: a flat gray copy of it far away read as a pale ribbon)
   const gaps = stairGaps(run, plan.stairs), [ox, oz] = run.pts[0];
   const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
+  let hMax = 0; for (let i = i0; i <= i1; i++) hMax = Math.max(hMax, Math.abs(run.h[i]));
   const slabs = Array.from({ length: i1 - i0 }, (_, q) => {
     const i = i0 + q, sc = (i + 0.5) * seg;
     if (gaps.some(g => sc > g[0] - seg / 2 && sc < g[1] + seg / 2)) return null;
     const cut = run.h[i] + run.h[i + 1] > 0, H = (Math.abs(run.h[i]) + Math.abs(run.h[i + 1])) / 2, pb = (cut ? plan.y : plan.y - H) - EMBED;
-    const bot = Math.min(pb, footAt(run, ground, sc, seg / 2, pb + EMBED, cut) - EMBED), hh = (pb + H + EMBED - bot) * k;
+    const bot = Math.min(pb, footAt(run, ground, sc, seg / 2, pb + EMBED, cut) - EMBED), top = cut ? hillTop(run, ground, sc, pb + H + EMBED, hMax) : pb + H + EMBED, hh = (top - bot) * k;
+    if (top - pb - EMBED < COURSE * 0.7) return null;
     return { sc, cut, bot, hh };
   });
   const done = k > 0.999;
@@ -302,7 +333,7 @@ function wallParts(plan: PadPlan, k: number, ground: Ground, seed: number, detai
     if (detail === 'near') stretchNear(parts, plan, run, i0, i1, k, r, ground);
     else stretchFar(parts, plan, run, i0, i1, k, ground);
   }
-  if (k > 0.999) for (const s of plan.stairs) { stairParts(parts, s, ground, r); landingParts(parts, s, r); }
+  if (k > 0.999) for (const p of plan.stairs) { const s = drawnStair(p, ground); stairParts(parts, s, ground, r); landingParts(parts, s, r); }
   return parts;
 }
 
@@ -355,6 +386,7 @@ export function wallGroundSig(plan: PadPlan, ground: Ground): string {
     for (let i = 0; i < run.h.length; i++) {
       const cut = run.h[i] > 0;
       h = (h * 31 + Math.round(footAt(run, ground, i * seg, seg / 2, 1e3, cut, plan.maxH) * 200)) | 0;
+      if (cut) h = (h * 31 + Math.round(hillTop(run, ground, i * seg, Math.abs(run.h[i]) + plan.y, plan.maxH) * 200)) | 0;   // (and the hill a cut wall is topped to)
       n++;
     }
   }
