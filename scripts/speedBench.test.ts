@@ -51,7 +51,8 @@ describe.skipIf(!process.env.SPEED)('speed bench', () => {
       { const T = w.terrain as unknown as Record<string, (...x: unknown[]) => unknown>, f = T.refresh.bind(T); T.refresh = (...x) => { let r: unknown; (inner.terrainRefresh ??= []).push(cpu(() => { r = f(...x); })); return r; }; }
       const t: number[] = [];
       for (let k = 0; k < Number(process.env.SPEED_N ?? 9); k++) t.push(cpu(() => i._plant(q)));
-      const c = w.camp, one = cpu(() => w.addStructure({ id: 'bench_shed', kind: 'garden', x: Math.round(c.x) + 25, z: Math.round(c.z) + 20, rot: 0 }));
+      // five plots staked in a row, each with its pad graded (the first one warms the code up)
+      const c = w.camp, stakes = [0, 1, 2, 3, 4, 5].map(n => cpu(() => w.addStructure({ id: `bench_${n}`, kind: 'garden', x: Math.round(c.x) + 25 - n * 9, z: Math.round(c.z) + 20 + (n % 2) * 6, rot: 0 }))).slice(1), one = median(stakes);
       out[`replant ${q} ${label}`] = { plantMs: +median(t).toFixed(1), stakeMs: +one.toFixed(1), inner: Object.fromEntries(Object.entries(inner).map(([k, v]) => [k, +median(v).toFixed(1)])), sig: worldSig(w) };
       save();
     }

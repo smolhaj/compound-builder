@@ -33,7 +33,8 @@ describe('a replant from memory', () => {
     const t = w.treeSpecs[Math.floor(w.treeSpecs.length / 2)];
     w.addStructure({ id: 'cache_barn', kind: 'barn', x: Math.round(t.x), z: Math.round(t.z), rot: 0 }); check('a barn on a tree');
     w.syncStructures([]); check('the barn gone', false);
-    const run = planRun(a.g, 'stone_wall', [[t.x - 8, t.z], [t.x + 8, t.z]], []);
+    const u = w.treeSpecs.find(q => q.x > 4 && q.x < PARCEL_SIZE - 4 && q.z > 4 && q.z < PARCEL_SIZE - 4 && Math.hypot(q.x - t.x, q.z - t.z) > 12)!;
+    const run = planRun(a.g, 'stone_wall', [[u.x - 5, u.z], [u.x + 5, u.z]], []);
     run.done = run.hours; run.supplied = true; run.finishedAt = 0;
     w.syncPerimeter(a.g.perimeter, 0); check('a wall through the woods');
     w.setOwnedLand([{ x0: PARCEL_SIZE, z0: 0, x1: PARCEL_SIZE * 2, z1: PARCEL_SIZE }]); check('the next forty bought');
