@@ -16,6 +16,7 @@
 import { boreParts } from '../perimeter/boreGeometry';
 import { worldUV } from '../buildkit/shell';
 import * as THREE from 'three';
+import { drapeLine } from '../paths/pathGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRibbon } from '../../engine/world/roads/RoadRibbon';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
@@ -357,7 +358,10 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
   for (const [a, b] of runs) {
     let line = fr.slice(a, b + 1).map(f => [f.x, f.z] as [number, number]);
     if (o.built && b === n - 1 && o.endTaper) line = fineEnd(line, o.endTaper, 0.08);   // (the rounded end needs close stations)
-    const m = new THREE.Mesh(buildRibbon(line, w, ground, o.built ? 0.024 : 0.012, 4, o.built && b === n - 1 ? (o.endTaper ?? 0) : 0), o.built ? o.surface : o.track);
+    // (stations are added where the ground bulges between two of them: a two-track over lumpy ground dived under it and came up again, in torn pieces)
+    const lift = o.built ? 0.024 : 0.012;
+    line = drapeLine(line, ground, { half: line.map(() => w / 2), color: line.map(() => [1, 1, 1, 1] as const), lift }).line.map(q => [q[0], q[1]] as [number, number]);
+    const m = new THREE.Mesh(buildRibbon(line, w, ground, lift, 4, o.built && b === n - 1 ? (o.endTaper ?? 0) : 0), o.built ? o.surface : o.track);
     m.receiveShadow = true; group.add(m);
   }
   if (!o.built) return group;
