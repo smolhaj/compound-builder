@@ -53,20 +53,29 @@ Heap, `perfBudget` mountain at Medium, one run a side: 92.0 MB against 91.0 on m
 
 ## The first card on a loaded save
 
-`whatToDo` took seconds on its first call. The starter planner has no part in it. Measured on PR #861's code with this branch merged, on its two saves, `node` alone, old and new alternated 5 times, load average 13 to 15, medians:
+`whatToDo` took seconds on its first call. The starter planner has no part in it. Measured on the two saves of PR #861, `node` alone, main (with #861) and this branch alternated 5 times, load average 14 to 15, medians:
 
-| | first call, before | now | with the road already planned (as the world does at boot), before | now | later calls, before | now |
-|---|---|---|---|---|---|---|
-| save-s2-y12 | 3,274 ms | 958 ms | 2,873 ms | 439 ms | 6.2 ms | 4.8 ms |
-| save-s1-y18 | 659 ms | 480 ms | 333 ms | 193 ms | 9.0 ms | 5.3 ms |
+| | first call, main | now | later calls, main | now |
+|---|---|---|---|---|
+| save-s2-y12 | 2,944 ms | 737 ms | 4.3 ms | 3.7 ms |
+| save-s1-y18 | 580 ms | 484 ms | 9.0 ms | 2.6 ms |
 
-(Road-planned columns: 3 alternations, load 11. Later calls: median of 41 after 40 to warm the code up; the first few after a load are still slower, 20 to 40 ms, and the slowest of the 41 was 13 to 34 ms on this loaded box.) The rows are the same.
+(Later calls: the median of 41 after 40 to warm the code up; the slowest of the 41 was 10 to 21 ms on this loaded box, and the first few after a load take 20 to 40 ms.) With the road already planned, as the world does at boot, an earlier state of the branch took 439 and 193 ms against 2,873 and 333 (3 alternations, load 11). The rows are the same.
 
 - 2.2 of the 3 seconds was the rock-bore search behind the tunnel suggestion (`findBore`), run again whenever a new building moved the middle of the camp by 80 ft. It now turns a line down from its ends in, stops at lines that cannot win, and does its two passes in one.
 - `groundOf` graded the county road into a terrain whose graded ground nobody read. Dropped.
 - The road profile's sweeps (`limitGrade`) and the lot analysis lost repeated trigonometry and calls. Same bits.
 - One reading of the card worked `enclosure` out 18 times, `needsHookup` 12, `powerSummary` 3. `sim/readOnce.ts` keeps an answer for the length of one reading only.
 - What is left of a cold call: the road plan (100 to 200 ms, already done at boot in the game), the lot analysis (80 to 100), the bore search (about 100 to 200 on a big lot), terraces (30).
+
+## The card inside the sim (#861)
+
+Since #861 the sim reads the card every fifth day. In the `rawFloats` workload (three years in 11 regions, six buildings) the starter planner is never called. The cost was the card itself, about 11 percent of the step, on top of `firstHour`, which the day already worked out for the goal ages (15 percent, there before #861).
+
+- The day's goals and the card are one reading now, so the card reuses `firstHour`, `defenseReport`, `operational`, the hookups and the later tiers. `suggestions` was built twice a card with two filters: once now.
+- `enclosure` with no line built answers at once. `terrainOf` spells its key once (the heating asks every quarter hour).
+
+`npx vitest run src/sim/rawFloats.test.ts`, time in the test: before #861 73 s, main with it 92 s, this branch 70 and 72 s (load 8 to 10; the first two are one run each). Every region ends its three years in the same state on main and on this branch (hash of the whole game, 11 of 11).
 
 ## The battle camera
 
