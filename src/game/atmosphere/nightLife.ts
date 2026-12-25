@@ -37,6 +37,17 @@ export function awakeByHome(people: readonly NightPerson[], whereOf: (id: string
   return out;
 }
 
+/** People asleep in each home (the same beds as `awakeByHome`). */
+export function asleepByHome(people: readonly NightPerson[], whereOf: (id: string) => string | null): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const p of people) {
+    if (p.gone || p.task !== 'sleep') continue;
+    const w = whereOf(p.id);
+    if (w) out.set(w, (out.get(w) ?? 0) + 1);
+  }
+  return out;
+}
+
 /** Is it dark enough that a lamp goes on (dusk to dawn)? `night` 0–1 from the sky. */
 export const isDark = (night: number) => night > 0.25;
 
@@ -59,6 +70,8 @@ export interface WindowCtx {
   dark?: boolean;
   /** Someone on watch through the night (a lamp turned low for them). */
   watch: boolean;
+  /** People asleep in it, given only while times are ordinary (render only): the household leaves a lamp turned low for whoever gets up in the night. */
+  asleep?: number;
   /** The home has its rooms furnished (render only). */
   furnished?: boolean;
   /** 0-1 stable per building (hearth.ts `roomVariant` style hash): staggers the evening lamp so a village does not switch on at once. */
@@ -91,6 +104,7 @@ export function windowLight(c: WindowCtx): { kind: LampKind; room: number } {
     else if (c.awake > 0 || c.watch) room = 0.25;
   } else if (c.powered && c.hour >= 17 && c.hour < 21.5) room = 0.5;
   if (room <= 0) {
+    if (c.home && (c.asleep ?? 0) > 0 && !c.blackout) return { kind: 'dim', room: 0.06 };
     if (c.home && c.furnished && !c.blackout && emptyHomeLamp(c.hour, c.seed ?? 1)) return { kind: 'dim', room: 0.12 };
     return { kind: 'off', room: 0 };
   }

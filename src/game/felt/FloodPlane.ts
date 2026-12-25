@@ -48,7 +48,7 @@ export class FloodPlane {
           float rise = texture2D(uRise, vFl).r;
           if (rise > uLevel || uLevel < 0.004) discard;
           float depth = uLevel - rise; fDepth = depth;
-          diffuseColor.rgb = mix(vec3(0.40, 0.27, 0.12), diffuseColor.rgb, clamp(depth * 14.0, 0.0, 1.0)) * mix(1.0, 0.5, smoothstep(0.02, 0.3, depth)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.66;
+          diffuseColor.rgb = mix(vec3(0.40, 0.27, 0.12), vec3(0.235, 0.135, 0.052), clamp(depth * 14.0, 0.0, 1.0)) * mix(1.0, 0.72, smoothstep(0.02, 0.3, depth)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.66;
           // foam: a bright, broken line where the water meets the bank, and streaks that ride the current a little way out
           float fn = fNoise(vWxz * 9.0 + vec2(uTime * 0.5, 0.0)) * 0.6 + fNoise(vWxz * 23.0 - vec2(uTime * 0.8, uTime * 0.2)) * 0.4;
           float foam = smoothstep(0.14, 0.0, depth) * smoothstep(0.2, 0.62, fn + 0.25) + smoothstep(0.62, 0.86, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.3 * smoothstep(0.0, 0.2, depth);
@@ -65,15 +65,17 @@ export class FloodPlane {
             vec3 upv = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), tx = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), tz = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
             normal = normalize(upv + (tx * g.x + tz * g.y) * 0.55 * uSoft);
           }`)
-        // (the scene IBL mirrors the pale rain sky at a grazing angle with full strength; material.envMapIntensity does not scale the scene environment, so the flood takes the reflection down in the shader and the silt's brown shows)
-        .replace('#include <lights_fragment_end>', 'radiance *= mix(1.0, 0.3, uSoft);\n#include <lights_fragment_end>')
+        // (the scene IBL mirrors the pale rain sky at a grazing angle with full strength; material.envMapIntensity does not scale the scene environment, so the flood takes the reflection down in the shader and the silt's brown shows; the sun's glint goes down with it: hard white sparks on a rain-gray day)
+        .replace('#include <lights_fragment_end>', 'radiance *= mix(1.0, 0.3, uSoft);\n#include <lights_fragment_end>\nreflectedLight.directSpecular *= mix(1.0, 0.3, uSoft);')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           {
             // fresnel: at a grazing eye-level angle the flood mirrors the sky (and is bright where it is shallow and stirred up)
             float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
             // (under a gray rain sky the water only mirrored the cloud and read as flat gray: the sheen takes a muddy tint, and the silt's own brown glows through at any depth, deeper water a dark chocolate)
-            totalEmissiveRadiance += uSky * vec3(0.85, 0.78, 0.66) * fr * 0.18 * uSoft;
-            totalEmissiveRadiance += mix(vec3(0.15, 0.088, 0.03), vec3(0.055, 0.03, 0.012), smoothstep(0.0, 0.22, fDepth)) * uSoft;
+            totalEmissiveRadiance += uSky * vec3(0.92, 0.68, 0.44) * fr * 0.18 * uSoft;
+            // (the deep channel too: at a third of the shallows' glow the gray sky won over it and the flood read slate; the glow is daylight in the silt, so it follows the sky down at night)
+            float skyLum = clamp(dot(uSky, vec3(0.2126, 0.7152, 0.0722)) * 2.4, 0.08, 1.0);
+            totalEmissiveRadiance += mix(vec3(0.13, 0.076, 0.026), vec3(0.088, 0.046, 0.013), smoothstep(0.0, 0.3, fDepth)) * uSoft * skyLum;
           }`);
     };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), mat);
