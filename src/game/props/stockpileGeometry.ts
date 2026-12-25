@@ -16,13 +16,14 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number) =
 /** Local layout (yard frame: rows along x). Capped per kind so a huge order doesn't fill the parcel. */
 export function buildStockpile(stock: Stock): THREE.Group {
   const lumber: THREE.BufferGeometry[] = [], frame: THREE.BufferGeometry[] = [], stone: THREE.BufferGeometry[] = [], roof: THREE.BufferGeometry[] = [], crate: THREE.BufferGeometry[] = [], logs: THREE.BufferGeometry[] = [];
-  // Lumber: bundles 0.42 long, 4 per layer, stacked on stickers
+  // Lumber: bundles 0.42 long, 4 per layer, stacked on stickers, five layers (5.5 ft) to a stack: forty bundles in one stack stood 11 ft tall, over the family's heads
   const nL = Math.min(stock.lumber, 40);
   for (let i = 0; i < nL; i++) {
-    const layer = Math.floor(i / 4), col = i % 4;
+    const st = Math.floor(i / 20), layer = Math.floor((i % 20) / 4), col = i % 4, z = -0.47 * st;
     const y = 0.02 + layer * 0.055;
-    lumber.push(box(0.42, 0.045, 0.085, -0.5, y, col * 0.095));
-    if (col === 0) for (const sx of [-0.15, 0, 0.15]) frame.push(box(0.012, 0.01, 0.38, -0.5 + sx, y - 0.01, 0.14));
+    lumber.push(box(0.42, 0.045, 0.085, -0.5, y, z + col * 0.095));
+    if (col === 0) for (const sx of [-0.15, 0, 0.15]) frame.push(box(0.012, 0.01, 0.38, -0.5 + sx, y - 0.01, z + 0.14));
+    if (i % 20 === 0) for (const sx of [-0.18, 0, 0.18]) frame.push(box(0.03, 0.12, 0.38, -0.5 + sx, -0.105, z + 0.14));   // (bearers let into the ground: on a slope the low side showed daylight under the stack)
   }
   // Fieldstone: a pallet each with a mounded heap, two rows
   const nS = Math.min(stock.fieldstone, 16);

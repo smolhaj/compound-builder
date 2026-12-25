@@ -160,7 +160,7 @@ function Report() {
       {(r.damage?.length ?? 0) > 0 && row('Broken', r.damage.join(', '), true)}
       {(r.held?.length ?? 0) > 0 && row('Held at gunpoint', r.held!.join(', '))}
       {r.facts && r.facts.result !== 'repelled' && r.facts.result !== 'fled' && row('How far they got', r.facts.result === 'overrun' ? 'the houses fell' : 'the yard (the houses held)', true)}
-      {r.facts?.breach && r.facts.linePassed && row('The line broke', `${r.facts.breach.method === 'ram' ? 'a truck' : r.facts.breach.method === 'charge' ? 'a charge' : 'a ladder'} at ${r.facts.breach.where ? (r.facts.breach.where.gate ? 'the gate' : 'the ' + r.facts.breach.where.kind.replace(/_/g, ' ')) : 'the line'}`)}
+      {r.facts?.breach?.where && r.facts.linePassed && row('The line broke', `${r.facts.breach.method === 'ram' ? 'a truck' : r.facts.breach.method === 'charge' ? 'a charge' : 'a ladder'} at ${r.facts.breach.where.gate ? 'the gate' : 'the ' + r.facts.breach.where.kind.replace(/_/g, ' ')}`)}
       {r.facts && r.facts.loot.length > 0 && row('Carried off', lootLines(r.facts.loot).join(', '), true)}
       {r.facts && r.facts.fires.length > 0 && row('Fires set', pluralize(r.facts.fires.length, 'fire'), true)}
       {r.facts && r.facts.fires.length > 0 && <FireButton />}

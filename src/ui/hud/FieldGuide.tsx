@@ -69,7 +69,7 @@ export function FieldGuide() {
   </button>;
 
   return <div data-testid="field-guide" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-    <input data-testid="guide-search" type="search" value={q} placeholder="Search, or say what is wrong (try: well, gate, my water is bad)" aria-label="Search the manual"
+    <input data-testid="guide-search" type="search" value={q} placeholder="Search (try: well, gate, my water is bad)" aria-label="Search the manual"
       onChange={e => setQ(e.target.value)}
       onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (searchEsc(q) === 'clear') setQ(''); else { (e.target as HTMLElement).blur(); useDrawerStore.getState().close(); } } }}
       style={{ fontFamily: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', fontSize: tv.font('sm'), padding: '5px 8px', margin: '0 0 8px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.line}`, background: tv.color('control'), color: tv.color('text') }} />

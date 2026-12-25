@@ -43,9 +43,11 @@ export function DrawerPages({ drawer, alerts, always = false, children }: { draw
   });
   const seen = always ? null : filled;
   // (UX 120: nothing picked yet and a page wants attention: open on it, red before amber, not on the first page)
-// (read once, when the panel opens: a page that jumped whenever an alert came or went would take the player off what they are reading, or off the row they just fixed)
+  // (read once, when the panel opens: a page that jumped whenever an alert came or went would take the player off what they are reading, or off the row they just fixed)
   const [wanted] = useState(() => wantedPage(alerts));
   const active = pickPage(drawer, saved ?? wanted, seen ?? undefined);
+  // a page opens at its top: the drawer's scroll place belonged to the page (or the drawer) before it, and hid the weekly ask above the fold
+  useLayoutEffect(() => { const box = root.current?.parentElement; if (box) box.scrollTop = 0; }, [drawer, active]);
   const chips = visiblePages(drawer, seen);
   return <PageCtx.Provider value={{ drawer, active }}>
     {chips.length > 1 && <div data-testid="page-chips" role="group" aria-label={`${drawer} pages`} style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', flexWrap: 'wrap', gap: 4, padding: '2px 0 8px', marginBottom: 4, background: 'rgb(26,28,23)' }}>
@@ -61,6 +63,12 @@ export function DrawerPages({ drawer, alerts, always = false, children }: { draw
     </div>}
     <div ref={root}>{children}</div>
   </PageCtx.Provider>;
+}
+
+/** A body that mounts one page only (Supplies' farm views) asks the drawer which page is open: worked out a second time from live alerts it could differ from the open chip, and the drawer went blank. */
+export function OpenPage({ children }: { children: (id: string) => ReactNode }) {
+  const c = useContext(PageCtx);
+  return c?.active ? <>{children(c.active)}</> : null;
 }
 
 /** `DrawerPages` in layout A, nothing around the body in Classic. */

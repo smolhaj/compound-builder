@@ -5,6 +5,7 @@
  * Real emergencies (hunger already hurting, a raid) are never snoozable. Pure; the only saved state is `GameState.nagSnooze`
  * (nag id -> the game day it wakes again; optional, save v129).
  */
+import { pluralize } from './words';
 import { isHome } from './blueprints';
 import { isFinished } from './construction';
 import { onOrder } from './economy';
@@ -76,7 +77,7 @@ export function foodNagDay(s: GameState): void {
   // (said on the day the line really folds: with under 3 days on the shelf the card keeps asking, and the Log must not say it stopped)
   if (!m.folded && foodNagFolded(s)) {
     m.folded = true;
-    log(s, `The shelf is still thin (${Math.max(0, Math.floor(foodDaysAhead(s)))} days of food put by). The card stops asking; the Board and Supplies keep the count, and the shop has a month of staples whenever you want it.`);
+    log(s, `The shelf is still thin (${pluralize(Math.max(0, Math.floor(foodDaysAhead(s))), 'day')} of food put by). The card stops asking; the Board and Supplies keep the count, and the shop has a month of staples whenever you want it.`);
   }
 }
 
