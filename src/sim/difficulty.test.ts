@@ -4,6 +4,7 @@ import { newGame } from './state';
 import { newDisaster, priceFactor, tension, tracksAt } from './disaster';
 import { cadence, postureOf } from './encounters';
 import { reviewDays } from './paperwork';
+import { DIFFS } from './startModes';
 
 const LEVELS: Difficulty[] = ['cozy', 'standard', 'hardcore'];
 
@@ -78,7 +79,7 @@ describe('what the knobs do', () => {
 
 describe('the menu text', () => {
   it('Standard is the intended game; the others list what changes against it', () => {
-    expect(difficultySummary('standard')).toEqual(['after the first year crews are a little bigger against a well-defended place', 'raiders come in waves that grow over the collapse, with quiet weeks between', 'once each, a neighbor pulls a person back from hunger, thirst, cold or a wound that would have killed them, and leaves a sack of staples']);
+    expect(difficultySummary('standard')).toEqual(['after the first year crews are a little bigger against a well-defended place', 'raiders come in waves that grow over the collapse, with quiet weeks between', 'once each, a neighbor pulls a person back from hunger, thirst, cold or a wound that would have killed them, and leaves a sack of staples and a little medicine']);
     const hc = difficultySummary('hardcore').join('; ');
     expect(hc).toContain('size of raiding crews +70%');
     expect(hc).toContain('raids at the gate +82%');
@@ -92,7 +93,8 @@ describe('the menu text', () => {
     const cz = difficultySummary('cozy').join('; ');
     expect(cz).toContain('warning before the hit +60%');
     expect(cz).toContain('size of raiding crews -30%');
-    expect(cz).toContain('nobody dies for good');
+    expect(cz).toContain('months without food can still kill');   // (hunger kills on Cozy after four months: sim/starvation.ts)
+    for (const text of [cz, ...DIFFS.map(d => d[2])]) expect(text).not.toMatch(/nobody dies/);
   });
 });
 
