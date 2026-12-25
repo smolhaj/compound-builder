@@ -274,7 +274,7 @@ function buildAskBase(s: GameState, kind: AskKind, week: number): WeekAsk {
   switch (kind) {
     case 'ration':
       return { week, kind, title: 'The pantry this week',
-        text: 'The shelves are fine, but how you eat this week is yours to set.',
+        text: 'How well the family eats this week is yours to set.',
         options: [
           { id: 'lean', label: 'Eat lean', detail: `Stretches the stores about ${Math.round(LEAN_SAVES * 100)}%; mood ${MOOD.lean}.` },
           { id: 'treat', label: 'A good Sunday dinner', detail: `$${scaled(s, TREAT_USD)} of fresh meat and pie; mood +${MOOD.treat}.` },
@@ -387,7 +387,7 @@ function buildAskBase(s: GameState, kind: AskKind, week: number): WeekAsk {
  */
 export const ASK_VARIANTS: Partial<Record<AskKind, ReadonlyArray<(who: string, owed: number) => [string, string]>>> = {
   ration: [
-    () => ['What goes in the pot', 'The shelves are fine. How hungry the week is going to be is the family\'s to say.'],
+    () => ['What goes in the pot', 'How hungry the week is going to be is the family\'s to say.'],
     () => ['The larder, this Sunday', 'A hard week behind and a hard week ahead. Somebody has to decide how the table looks.'],
   ],
   repair: [

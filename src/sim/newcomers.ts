@@ -140,6 +140,8 @@ export interface Carry {
   levelWith: 'ok' | 'tight' | 'over';
   /** How many more mouths the stores and fields carry for six months. */
   headroom: number;
+  /** How many people they carry for six months at all: fewer than live here when the stores are thin. */
+  carries: number;
 }
 const HORIZON = 180;
 const levelOf = (days: number): Carry['level'] => (days >= 120 ? 'ok' : days >= 45 ? 'tight' : 'over');
@@ -156,8 +158,8 @@ export function carryOf(s: GameState, extra: readonly Pick<Person, 'kid' | 'age'
   const days = daysAt(need), daysWith = daysAt(need + extraNeed);
   const fromStores = s.disaster.tracks.stores > 0.5 && s.disaster.tracks.deliveries > 0.25;
   const avg = living.length ? need / living.length : 2200;
-  const headroom = Math.max(0, Math.floor((have / HORIZON + grown) / avg) - living.length);
-  return { people: living.length, extra: extra.length, need, extraNeed, have, grown, days, daysWith, fromStores, level: levelOf(days), levelWith: levelOf(daysWith), headroom };
+  const carries = Math.floor((have / HORIZON + grown) / avg), headroom = Math.max(0, carries - living.length);
+  return { people: living.length, extra: extra.length, need, extraNeed, have, grown, days, daysWith, fromStores, level: levelOf(days), levelWith: levelOf(daysWith), headroom, carries };
 }
 
 /** The readout lines (gate card and Family tab). */
@@ -166,7 +168,8 @@ export function carryLines(c: Carry): string[] {
   const out: string[] = [];
   const base = `Food on hand for ${c.people}: ${d(c.days)}`;
   out.push(c.extra > 0 ? `${base}; with ${c.extra === 1 ? 'them' : `the ${c.extra} of them`}, ${c.daysWith === Infinity ? 'still covered by the fields' : daysPhrase(c.daysWith)}.` : `${base}.`);
-  out.push(`Your food on hand and the fields carry ${pluralize(c.people + c.headroom, 'person')} for six months${c.headroom > 0 ? ` (${c.headroom} more than now)` : ' (no more than now)'}${c.fromStores ? '; the grocery stores are still open, what you hold is for the day they close' : ''}.`);
+  const who = c.carries < 1 ? 'would not carry even one person for six months' : `carry ${pluralize(c.carries, 'person')} for six months${c.headroom > 0 ? ` (${c.headroom} more than now)` : c.carries < c.people ? ` (${pluralize(c.people, 'person')} live${c.people === 1 ? 's' : ''} here now)` : ' (no more than now)'}`;
+  out.push(`Your food on hand and the fields ${who}${c.fromStores ? '; the grocery stores are still open, what you hold is for the day they close' : ''}.`);
   if (c.extra > 0 && c.levelWith === 'over' && c.level !== 'over') out.push(`That is more than you can feed: ${c.extra === 1 ? 'one more mouth takes' : `${c.extra} more mouths take`} your food supply below ${daysPhrase(c.daysWith)}.`);
   else if (c.level === 'over') out.push('The table is already past what your food supply can feed.');
   return out;

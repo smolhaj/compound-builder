@@ -31,6 +31,9 @@ export interface FeelStore {
   setGoals: (mem: GoalMemory, closed?: GoalsClosed) => void;
   /** Bumped by a goal's button to open the starter-compound proposal. */
   starterAsk: number;
+  /** Asks the proposal has answered; `takeStarterAsk` answers one that is waiting (true once per ask). */
+  starterTaken: number;
+  takeStarterAsk: () => boolean;
   askStarter: () => void;
   /** The title screen is up (the world behind it is paused). */
   title: boolean;
@@ -70,6 +73,8 @@ export const useFeelStore = create<FeelStore>((set, getS) => ({
   goalsClosed: null,
   setGoals: (goalMem, closed) => set(s => ({ goalMem, goalsClosed: closed === undefined ? s.goalsClosed : closed })),
   starterAsk: 0,
+  starterTaken: 0,
+  takeStarterAsk: () => { const s = getS(); if (s.starterTaken === s.starterAsk) return false; set({ starterTaken: s.starterAsk }); return true; },
   askStarter: () => set(s => ({ starterAsk: s.starterAsk + 1 })),
   title: false,
   hasSave: false,

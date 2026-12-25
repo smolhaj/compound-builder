@@ -23,6 +23,7 @@ import { KeysSheet } from './hud/KeysSheet';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
 import { MaybePages, Page } from './hud/SubPages';
+import { wantedPage } from './hud/subPages';
 import { FARM_VIEWS, type FarmView } from './hud/farmViews';
 import { drawerFrame, useDrawerKeys, useHintBottom, useWindowSize } from './hud/drawerHooks';
 import { cameraHint, goalChipOnly } from './hud/cameraHud';
@@ -328,13 +329,13 @@ export function Hud() {
   // layout A: one drawer at a time (hud/drawerRegistry.ts); the panel bodies below are the Classic tabs' bodies, so the open drawer picks the tab
   const A = w.layout === 'a';
   const dOpen = useDrawerStore(d => d.open);
-  const supPage = useDrawerStore(d => d.pages.supplies) ?? 'stores';
+  const supAlerts = weekAskAlert(g.game) ? { season: 'warn' as const } : undefined, supPage = useDrawerStore(d => d.pages.supplies) ?? wantedPage(supAlerts) ?? 'stores';
   const { vw: winW, vh: winH } = useWindowSize();
   useDrawerKeys(A);
   useCameraHud();
   // anything that asks for the Board (a chip, the menu, a link) opens its drawer in layout A
   useEffect(() => { if (A && boardOpen) { useDrawerStore.getState().show('board'); useWorldStore.getState().setBoardOpen(false); } }, [A, boardOpen]);
-  const wantTab = A ? dOpen : null, [lastWant, setLastWant] = useState(wantTab);
+  const wantTab = A ? dOpen : null, [lastWant, setLastWant] = useState<typeof wantTab>(null);
   if (wantTab !== lastWant) { setLastWant(wantTab); if (wantTab) { const h = hostOf(wantTab); if (h === 'left') setLeftTab(wantTab as 'build' | 'projects' | 'log'); else if (h === 'right') setRightTab(wantTab as RightTab); } }
   // a link elsewhere ("Show me", a chip, a board line) asked for a tab: open its drawer
   const seenFocus = useRef(g.hudFocus);
@@ -475,7 +476,7 @@ export function Hud() {
           .filter(([id]) => shownTabs.has(id) || id === rightTab).map(([id, label, alert]): [RightTab, string, Tone?, boolean?] => [id, label, alert, feel.fresh.includes(id) && id !== rightTab])} value={rightTab} set={setRightTab} />}
         {!A && feel.firstHourHud && <button data-testid="show-all-tabs" onClick={() => feel.setShowAll(!feel.showAll)} title={feel.showAll ? 'Hide the tabs that have nothing to show yet' : 'Tabs appear as they become useful. Show every tab now.'} style={{ alignSelf: 'flex-end', background: 'transparent', border: 0, color: DIM, cursor: 'pointer', fontSize: FS.fine, padding: '0 2px 4px', marginTop: -4, textDecoration: 'underline' }}>{feel.showAll ? 'Hide unused tabs' : 'Show all tabs'}</button>}
         <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}>
-          <MaybePages on={A} drawer={rightTab} always={rightTab === 'supplies'} alerts={rightTab === 'supplies' && weekAskAlert(game) ? { season: 'warn' } : undefined} key={rightTab}>
+          <MaybePages on={A} drawer={rightTab} always={rightTab === 'supplies'} alerts={rightTab === 'supplies' ? supAlerts : undefined} key={rightTab}>
           {rightTab === 'family' && <>
             <Page id="people">{game.people.map((p, i) => {
               const st = game.personState[i], n = st?.needs;
@@ -585,7 +586,7 @@ export function Hud() {
                 const lines = [{ material: 'staples' as MaterialId, qty: Math.max(1, Math.ceil(90 * perDay / KCAL.staples)) }];
                 const why = orderProblem(game, lines);
                 return <>
-                  <Row label="Food on hand" value={d === Infinity ? '—' : d >= 365 ? `${pluralize((d / 365).toFixed(1), 'year')}` : `${Math.floor(d)} ${Math.floor(d) === 1 ? 'day' : 'days'}`} tone={short ? 'warn' : undefined} />
+                  <Row label="Food on hand" value={d === Infinity ? '—' : d >= 365 ? `${pluralize((d / 365).toFixed(1), 'year')}` : d < 1 ? 'less than a day' : pluralize(Math.round(d), 'day')} tone={short ? 'warn' : undefined} />
                   {f.producedKcal > 0 && <Row label="Grown yesterday" value={`${caloriesText(f.producedKcal)}`} />}
                   {!f.fromStores && <Row label="Ate / needed" value={`${Math.round(f.ateKcal).toLocaleString('en-US')} / ${Math.round(f.needKcal).toLocaleString('en-US')}`} tone={f.ateKcal < f.needKcal * 0.95 ? 'bad' : undefined} />}
                   {f.fromStores && <Hint more="Stock canned food and bulk staples for when the stores close.">Groceries come from town for now.</Hint>}
