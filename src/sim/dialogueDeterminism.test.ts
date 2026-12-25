@@ -4,8 +4,9 @@
  * dialogue pass; they must stay equal. (Re-recorded 2026-12-10 with zero stock lines left out of the hash: the Cozy and Hardcore hashes came out identical on the #616 code and on main, so the Standard-only depth packs (first-aid kit in the starting stock, #603) moved only the Standard ones.) Wording is free to change; draws from the sim's random streams are not.
  *
  * What each hash covers. `fight/...`: the whole planned fight (`planBattle`: units, every event kind, time, number and flag, the raid facts) and, after `applyBattle`, the stock numbers, the head count and the count of log lines it returned, all with strings blanked. `year/...`: only the clock, the head count, each person's age and whether each is alive after 21 days; no stock, no log length, so an unrelated change that adds a daily log line or tunes an economy number does not trip it (a change that moves who lives or dies does, and then the cause should be looked at).
- * (Re-recorded 2026-12-25, raids 153, a rule change: crews come in from the county road's side, `sim/roadSide.ts`, no longer always from +z. 23 of the 28 fights moved; the five
- * in a container ring stayed, because there the road side is the +z side; both years stayed.)
+ * (Re-recorded 2026-12-25, raids 153, two rule changes; 23 of the 28 fights moved, both years stayed. 22: crews come in from the county road's side, `sim/roadSide.ts`, no longer
+ * always from +z; the six fights in a container ring, with or without gates, lie on lots where that side is +z, so the change did not reach them. `hardcore/container_gate/gang-hard/162`:
+ * the crew's terms are accepted, and the six raiders still up now walk off the lot (`offLot` in `sim/battle.ts`), 72 units out in place of 34; those six moves are its only difference.)
  *
  * To re-record (only when a rule change, not wording, moves them): `RECORD_DIALOGUE=1 npx vitest run src/sim/dialogueDeterminism.test.ts`.
  */
