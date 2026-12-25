@@ -22,22 +22,27 @@ describe('the daylight lead-in puts the crew in the picture, large, and varies i
     return { out, d };
   }
 
-  it('framing audit: by day every lead-in cut shows raiders at least 20 px tall (a 720-line picture), unblocked, with no fallback cut', { timeout: LONG_TEST_MS }, () => {
-    let n = 0;
-    for (let seed = 1; seed <= 20; seed++) for (let scene = 0; scene < 4; scene++) {
+  // (20 seeds x 4 scenes, one case per scene and block of five seeds: as one case it ran into the limit on a loaded box)
+  const BLOCKS = [1, 6, 11, 16].flatMap(from => [0, 1, 2, 3].map(scene => ({ scene, from, to: from + 4 })));
+  let cuts = 0, blocks = 0;
+  it.each(BLOCKS)('framing audit, scene $scene, seeds $from to $to: by day every lead-in cut shows raiders at least 20 px tall (a 720-line picture), unblocked, with no fallback cut', { timeout: LONG_TEST_MS }, ({ scene, from, to }) => {
+    for (let seed = from; seed <= to; seed++) {
       const { out, d } = leadCuts(seed, scene, false);
       expect(d.fallbacks, `seed ${seed} scene ${scene}`).toBe(0);
       expect(d.softened, `seed ${seed} scene ${scene}: the pixel rule had to be relaxed`).toBe(0);
       for (const { s, actors } of out) {
-        n++;
+        cuts++;
         const p = poseAt(s, s.since), au = auditPose(p.eye, p.look, p.fov, bx, actors, ground);
         expect(au.raiderPx, `seed ${seed} scene ${scene} ${s.kind}: crew size in the frame`).toBeGreaterThanOrEqual(20);
         expect(au.visible).toBeGreaterThan(0);
         expect(shotProblems(s, { boxes: bx, ground, actors: new Map(actors.map(a => [a.id, a])) })).toEqual([]);
       }
     }
-    expect(n).toBeGreaterThan(100);
-  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
+    blocks++;
+  });
+  it('framing audit: the seeds and scenes together make over a hundred cuts', () => {
+    if (blocks === BLOCKS.length) expect(cuts).toBeGreaterThan(100);   // (a run of one block by name has no total to check)
+  });
 
   it('the night lead-in has a pixel rule of its own, lower than the day one', () => {
     expect(minSubjectPx('wide', true)).toBeLessThan(minSubjectPx('wide', false));

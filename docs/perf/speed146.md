@@ -42,13 +42,34 @@ CPU milliseconds of the test process (`process.cpuUsage`) on the shared 4-core b
 
 (Replant: median of 9 `_plant` calls. Staked: median of 5 garden plots, each with its pad graded, its mesh built and the woods replanted.) Trees, tree lookup, shrubs, rocks and every instance matrix have the same signature in both checkouts in all 8 worlds.
 
-| Starter planner | main | now |
-|---|---|---|
-| 41 lots, 4 plans each (no `rev`: nothing remembered between plans) | 330.7 s | 10.2 s |
-| stall-fuzz seed 1002, whole run (`rev` given) | 95.3 s | 8.5 s |
+| Starter planner | main | now | runs (load average when each started) |
+|---|---|---|---|
+| 41 lots, 4 plans each (no `rev`: nothing remembered between plans) | 330.7 s, 272.6 s | 10.2 s, 9.8 s | 2 each (about 7 to 8; 2 to 7) |
+| stall-fuzz seed 1002, whole run (`rev` given) | 95.3 s, 86.9 s, 80.0 s | 8.5 s, 6.7 s | 3 and 2 (about 11; 2 to 7) |
 
-All 41 lots and the fuzz run have the same signatures.
+So 28 to 32 times on plans that share nothing, 11 to 13 times on the fuzz run. All 41 lots and the fuzz run have the same signatures. The replant and staking table is one run a side, load 9 to 11, each figure a median inside the run; a second set (two runs of main, one of this branch, load 2 to 7) gave replant 103 to 201 ms against 35 to 91, staked 146 to 289 ms against 62 to 98.
 
-HEAP
+Heap, `perfBudget` mountain at Medium, one run a side: 92.0 MB against 91.0 on main (limit 97; the script's run-to-run spread was 1.7 MB in boot14.md). The kept ground is under 0.9 MB (tested for the shrubs: under 0.7), so about +1 MB is what to expect. Calls 203 against 202, triangles 742,108 against 742,084. `loadMs` went over at load 11.9 (86.5 s) and under at load 6.2 on main (46.8 s): not comparable.
+
+## The first card on a loaded save
+
+`whatToDo` took seconds on its first call. The starter planner has no part in it. Measured on PR #861's code with this branch merged, on its two saves, `node` alone, old and new alternated 5 times, load average 13 to 15, medians:
+
+| | first call, before | now | with the road already planned (as the world does at boot), before | now | later calls, before | now |
+|---|---|---|---|---|---|---|
+| save-s2-y12 | 3,274 ms | 958 ms | 2,873 ms | 439 ms | 6.2 ms | 4.8 ms |
+| save-s1-y18 | 659 ms | 480 ms | 333 ms | 193 ms | 9.0 ms | 5.3 ms |
+
+(Road-planned columns: 3 alternations, load 11. Later calls: median of 41 after 40 to warm the code up; the first few after a load are still slower, 20 to 40 ms, and the slowest of the 41 was 13 to 34 ms on this loaded box.) The rows are the same.
+
+- 2.2 of the 3 seconds was the rock-bore search behind the tunnel suggestion (`findBore`), run again whenever a new building moved the middle of the camp by 80 ft. It now turns a line down from its ends in, stops at lines that cannot win, and does its two passes in one.
+- `groundOf` graded the county road into a terrain whose graded ground nobody read. Dropped.
+- The road profile's sweeps (`limitGrade`) and the lot analysis lost repeated trigonometry and calls. Same bits.
+- One reading of the card worked `enclosure` out 18 times, `needsHookup` 12, `powerSummary` 3. `sim/readOnce.ts` keeps an answer for the length of one reading only.
+- What is left of a cold call: the road plan (100 to 200 ms, already done at boot in the game), the lot analysis (80 to 100), the bore search (about 100 to 200 on a big lot), terraces (30).
+
+## The battle camera
+
+`flatDist` was two thirds of what choosing a cut costs. The plain gaps are asked first, the root only at a corner: the framing audit's 80 staged approaches went from 100.3 to 22.9 CPU seconds (one run each, load 11) with the same 722 cuts, bit for bit. The audit is now 16 cases (a scene and five seeds each) of the same seeds, scenes and limits.
 
 To repeat: `SPEED=1 SPEED_OUT=/tmp/a.json npx vitest run scripts/speedBench.test.ts` in both checkouts (`SPEED_PARTS=replant,planner,fuzz`).
