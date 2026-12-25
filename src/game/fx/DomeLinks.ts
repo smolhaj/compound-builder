@@ -17,7 +17,9 @@ export interface LinkFixtureInput {
   /** Where the airlock module stands for each dome end (the shell's door point and the outward direction), else null for a building or yard end. */
   ends: Array<{ x: number; z: number; angle: number } | null>;
 }
-export interface LinkFixtures { group: THREE.Group; key: string; setUnder(on: boolean): void; setView(v: 'full' | 'cutaway' | 'xray'): void; dispose(): void }
+/** The drawn ground the earth at a tunnel mouth lies on: its height, its woods share and its material (asked for afresh: a tier change makes a new one). */
+export interface LinkGround { at(x: number, z: number): number; forest(x: number, z: number): number; material(): THREE.Material | undefined }
+export interface LinkFixtures { /** Earth over the ground at a point (0 away from a tunnel mouth), and whether a point is under a portal's walls and floor. */ earthY(x: number, z: number): number; bare(x: number, z: number): boolean; group: THREE.Group; key: string; setUnder(on: boolean): void; setView(v: 'full' | 'cutaway' | 'xray'): void; dispose(): void }
 
 export const linksKey = (ins: readonly LinkFixtureInput[]): string => ins.map(i => `${i.link.id}:${i.state}:${i.link.kind}:${i.link.depthFt ?? 0}`).join('|');
 
@@ -48,7 +50,7 @@ const GASKET = 0x1c1f22;
 const CLAD: Record<'earthen' | 'geodesic' | 'glass' | 'arcology', { wall: number; roof: number; rib: number }> = {
   glass: { wall: 0xb4d2dc, roof: 0xa4c4d0, rib: 0x4a5058 }, geodesic: { wall: 0xdde5e8, roof: 0xcfd9dd, rib: 0xaab4ba }, arcology: { wall: 0x4a525a, roof: 0x3a4148, rib: 0x2a2e33 }, earthen: { wall: 0xb89b72, roof: 0x5f6b3a, rib: 0x8a7352 },
 };
-const TURF = 0x4f5a34, EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
+const PORTAL_LEN = 0.34, PORTAL_H = 0.2;
 /**
  * The earth-set mouth of a tunnel (docs/BACKLOG.md dome link portal): a concrete headwall across the far end of the cutting with a dark opening, and a long
  * spoil mound heaped over the buried run beyond it, so the line reads from a high angle as a place where the tunnel goes into the hill and not only as the
@@ -59,20 +61,50 @@ const TURF = 0x4f5a34, EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
 export function portalMound(w: number): { headW: number; headH: number; headT: number; openW: number; openH: number; mx: number; mLen: number; mHalfW: number; mH: number } {
   return { headW: w + 0.16, headH: 0.37, headT: 0.05, openW: w * 0.62, openH: 0.32, mx: PORTAL_LEN + 0.04 + 0.6, mLen: 0.6, mHalfW: w / 2 + 0.3, mH: 0.25 };
 }
-/** A heap of earth: a half-ellipsoid laid over the ground itself, vertex by vertex, so on a slope it neither hangs over the downhill side nor drowns on the uphill one. */
-function heap(out: THREE.BufferGeometry[], x: number, z: number, hw: number, h: number, hl: number, angle: number, color: number, ground: (x: number, z: number) => number): void {
-  let g: THREE.BufferGeometry = new THREE.SphereGeometry(1, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-  g.scale(hw, h, hl); g.rotateY(angle); g.translate(x, 0, z);
-  const p = g.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)) + p.getY(i) - 0.012);
-  g.computeVertexNormals();
-  g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
-  const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); out.push(g);
+const sm = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+/** Across the toe of the banked earth: from its shoulder down to the ground, a third longer than its height so the turf stays on it. */
+const BANK = 0.56;
+/**
+ * Height of the earth over the ground at a tunnel mouth, in the portal's own frame (a across, d outward from the airlock's outer face): a bank that rises
+ * along the outside of each wing wall, wraps the ends of the headwall and runs into one long mound over the buried run. It falls to nothing at the toe with no
+ * edge, and is nothing inside the cutting. Pure. (gfx155: it was three separate half-ellipsoids, brown and flat green, that met the ground at a hard rim.)
+ */
+export function earthProfile(a: number, d: number, w: number): number {
+  const m = portalMound(w), wall = PORTAL_LEN + 0.05, half = w / 2, aa = Math.abs(a);
+  if (d < wall && aa < half - 0.001) return 0;
+  const across = 1 - sm((aa - half) / BANK);
+  const run = m.mx + m.mLen;   // where the mound has run out
+  const h = d < wall ? 0.17 * sm((d + 0.3) / 0.5) : (0.17 + (m.mH - 0.17) * sm((d - wall) / 0.3)) * (1 - sm((d - wall - 0.25) / (run - wall - 0.25)));
+  const lump = 1 + 0.1 * Math.sin(a * 9.1 + d * 3.7) * Math.sin(d * 7.3 - a * 2.9);
+  return h * across * lump;
+}
+/** The banked earth of one portal as an indexed, smooth-shaded sheet on the drawn ground `at`, with the terrain material's own attributes (it is drawn as ground: same grass, same season, same snow). */
+export function portalEarth(x: number, z: number, angle: number, w: number, at: (x: number, z: number) => number, forest: (x: number, z: number) => number = () => 0): THREE.BufferGeometry {
+  const s = Math.sin(angle), c = Math.cos(angle), m = portalMound(w), wall = PORTAL_LEN + 0.05, half = w / 2, out = half + BANK, run = m.mx + m.mLen;
+  const as: number[] = []; for (let k = 0; k <= 7; k++) as.push(-out + BANK * k / 7); for (let k = 1; k < 4; k++) as.push(-half + w * k / 4); for (let k = 0; k <= 7; k++) as.push(half + BANK * k / 7);
+  const ds: number[] = []; for (let k = 0; k <= 7; k++) ds.push(-0.3 + (wall + 0.3) * k / 7); for (let k = 1; k <= 14; k++) ds.push(wall + (run - wall) * k / 14);
+  const na = as.length, pos: number[] = [], nrm: number[] = [], fo: number[] = [], idx: number[] = [];
+  const Y = (a: number, d: number): number => { const px = x + s * d + c * a, pz = z + c * d - s * a; return at(px, pz) + earthProfile(Math.abs(a) < half && d < wall ? half * Math.sign(a || 1) : a, d, w); };
+  for (const d of ds) for (const a of as) {
+    const px = x + s * d + c * a, pz = z + c * d - s * a, edge = Math.abs(a) > out - 1e-6 || d === ds[0] || d === ds[ds.length - 1];
+    pos.push(px, Y(a, d) - (edge ? 0.012 : -0.002), pz);
+    const e = 0.04, ga = (Y(a + e, d) - Y(a - e, d)) / (2 * e), gd = (Y(a, d + e) - Y(a, d - e)) / (2 * e), k = 0.72;   // (a touch flatter than the true slope: the ground shader turns a steep face to rock, and this is a mown bank)
+    const nx = -(ga * c + gd * s) * k, nz = -(-ga * s + gd * c) * k, l = Math.hypot(nx, 1, nz); nrm.push(nx / l, 1 / l, nz / l);
+    fo.push(forest(px, pz));
+  }
+  for (let j = 0; j < ds.length - 1; j++) for (let i = 0; i < na - 1; i++) {
+    if (ds[j + 1] <= wall + 1e-6 && as[i] >= -half - 1e-6 && as[i + 1] <= half + 1e-6) continue;   // the cutting is open
+    const p = j * na + i, q = p + 1, r = p + na, t = r + 1;
+    idx.push(p, r, q, q, r, t);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('aForest', new THREE.Float32BufferAttribute(fo, 1)); g.setAttribute('aField', new THREE.Float32BufferAttribute(new Array(fo.length).fill(0), 1));
+  g.setIndex(idx);
+  return g;
 }
 
-/** A tunnel portal from the airlock's outer face (x, z) outward along `angle`: wing walls, a ramp floor, earth berms outside the wings. Exported for tests. */
+/** A tunnel portal from the airlock's outer face (x, z) outward along `angle`: wing walls, a ramp floor, the headwall and its opening (the earth banked round them is `portalEarth`). Exported for tests. */
 export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle: number, w: number, ground: (x: number, z: number) => number): void {
   const s = Math.sin(angle), c = Math.cos(angle), mx = x + s * PORTAL_LEN / 2, mz = z + c * PORTAL_LEN / 2;
   const at = (a: number, d: number): [number, number] => [x + s * d + c * a, z + c * d - s * a];
@@ -81,15 +113,12 @@ export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle:
   for (const sg of [-1, 1]) {
     const [wx, wz] = at(sg * (w / 2 - 0.0175), PORTAL_LEN / 2);
     out.push(box(0.035, PORTAL_H, PORTAL_LEN, wx, lo + PORTAL_H / 2, wz, angle, CONC));
-    // the berm: a heap of earth outside the wing
-    heap(out, ...at(sg * (w / 2 + 0.2), PORTAL_LEN / 2 - 0.02), 0.19, PORTAL_H * 1.1, 0.3, angle, EARTH, ground);
   }
-  // the headwall across the cutting's far end (a dark opening in its face) and the spoil mound over the run beyond it
+  // the headwall across the cutting's far end (a dark opening in its face)
   const m = portalMound(w), [hx, hz] = at(0, PORTAL_LEN + 0.025);
   out.push(box(m.headW, m.headH, m.headT, hx, lo + m.headH / 2 - 0.01, hz, angle, CONC));
   const [ox, oz] = at(0, PORTAL_LEN - 0.004);   // (on the cutting's side: the way in from the airlock)
   out.push(box(m.openW, m.openH, 0.012, ox, lo + m.openH / 2, oz, angle, 0x0c0d0f));
-  heap(out, ...at(0, m.mx + 0.05), m.mHalfW, m.mH, m.mLen, angle, TURF, ground);
 }
 
 /** The link airlock module's length from the shell's door point (u), and how far its outer door stands in from its far face. */
@@ -101,9 +130,10 @@ export const LINK_RUN_PAD = LINK_MODULE_LEN - LINK_MODULE_DOOR_IN - 0.03;
 export const linkRunInside = (domes: ReadonlyArray<{ x: number; z: number; r: number }>) => (x: number, z: number): boolean => domes.some(d => Math.hypot(x - d.x, z - d.z) < d.r + LINK_RUN_PAD);
 
 /** World coordinates of the group are the sim's; `ground(x, z)` is the terrain height. */
-export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: number, z: number) => number): LinkFixtures {
+export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: number, z: number) => number, land?: LinkGround): LinkFixtures {
   const group = new THREE.Group(); group.name = 'dome_links';
   const owned: Array<{ dispose(): void }> = [];
+  const mouths: Array<{ x: number; z: number; s: number; c: number; w: number }> = [], earth: THREE.BufferGeometry[] = [];
   const surface: THREE.BufferGeometry[] = [], buried: THREE.BufferGeometry[] = [], lamps: Array<{ x: number; y: number; z: number; color: number }> = [];
   for (const { link, state, ends } of ins) {
     const lampColor = state === 'open' ? LAMP_OK : state === 'down' ? LAMP_BAD : LAMP_WARN;
@@ -139,9 +169,14 @@ export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: n
       const ox = e.x + s * (len - LINK_MODULE_DOOR_IN), oz = e.z + c * (len - LINK_MODULE_DOOR_IN);
       door(ox, oz);
       lamps.push({ x: ox + c * (w * 0.32), y: y(h * 0.9), z: oz - s * (w * 0.32), color: lampColor });
-      // a tunnel leaves the shell through a portal: an open concrete cutting beyond the airlock's outer door (two wing walls, a dark ramp floor between them) with an earth berm
-      // banked against each wing, so the mouth is readable from above. Low, merged into the airlock mesh (no new draw call or shadow caster).
-      if (link.kind === 'tunnel') portal(surface, e.x + s * (len - 0.03), e.z + c * (len - 0.03), e.angle, w, ground);
+      // a tunnel leaves the shell through a portal: an open concrete cutting beyond the airlock's outer door (two wing walls, a dark ramp floor between them) with earth
+      // banked round it and over the run beyond, so the mouth is readable from above. The walls are merged into the airlock mesh; the earth is one mesh in the ground's own material.
+      if (link.kind === 'tunnel') {
+        const px = e.x + s * (len - 0.03), pz = e.z + c * (len - 0.03);
+        portal(surface, px, pz, e.angle, w, ground);
+        mouths.push({ x: px, z: pz, s, c, w });
+        if (land) earth.push(portalEarth(px, pz, e.angle, w, land.at, land.forest));
+      }
       // buried: the sleeve through the footing (a fat concrete tube), a cable tray and a pipe along the line
       const depth = Math.max(4, link.depthFt ?? 8) / 20, sx = e.x + s * 0.0, sz = e.z + c * 0.0;
       const other = ends[1 - i] ?? null, ex = other ? other.x : link.ends[1 - i].x, ez = other ? other.z : link.ends[1 - i].z;
@@ -174,6 +209,12 @@ export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: n
     return m;
   };
   const surf = mk(surface, 'link_airlocks'), bur = mk(buried, 'link_buried', { transparent: true });
+  const land0 = land?.material();
+  if (earth.length && land0) {
+    const merged = mergeGeometries(earth, false), m = new THREE.Mesh(merged, land0); earth.forEach(g => g.dispose());   // (the ground's material is the terrain's: never disposed here)
+    m.name = 'link_earth'; m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = false;
+    group.add(m); owned.push(merged);
+  }
   if (bur) { bur.visible = false; bur.castShadow = false; }
   if (lamps.length) {
     const geo = new THREE.SphereGeometry(0.022, 8, 6), heads = new THREE.InstancedMesh(geo, kitMaterial('lamp'), lamps.length), m4 = new THREE.Matrix4();
@@ -183,5 +224,12 @@ export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: n
   }
   let under = false, view: 'full' | 'cutaway' | 'xray' = 'full';
   const apply = (): void => { if (bur) bur.visible = under || view !== 'full'; if (surf) { const m = surf.material as THREE.MeshStandardMaterial; m.transparent = under; m.opacity = under ? 0.45 : 1; m.needsUpdate = true; } };
-  return { group, key: linksKey(ins), setUnder: on => { under = on; apply(); }, setView: v => { view = v; apply(); }, dispose: () => { for (const o of owned) o.dispose(); } };
+  /** The mouth a point is at, in that portal's frame. */
+  const near = (x: number, z: number): { a: number; d: number; w: number } | null => {
+    for (const m of mouths) { const dx = x - m.x, dz = z - m.z; if (dx * dx + dz * dz > 4) continue; const d = dx * m.s + dz * m.c, a = dx * m.c - dz * m.s; if (d > -0.5 && d < 1.7 && Math.abs(a) < m.w / 2 + BANK) return { a, d, w: m.w }; }
+    return null;
+  };
+  const earthY = (x: number, z: number): number => { const n = near(x, z); return n ? earthProfile(n.a, n.d, n.w) : 0; };
+  const bare = (x: number, z: number): boolean => { const n = near(x, z); return !!n && n.d < PORTAL_LEN + 0.12 && Math.abs(n.a) < n.w / 2 + (n.d > PORTAL_LEN - 0.08 ? 0.14 : 0.06); };
+  return { group, earthY, bare, key: linksKey(ins), setUnder: on => { under = on; apply(); }, setView: v => { view = v; apply(); }, dispose: () => { for (const o of owned) o.dispose(); } };
 }

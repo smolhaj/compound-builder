@@ -42,8 +42,8 @@ export function addNightFill(mat: THREE.MeshStandardMaterial, night: { value: nu
   return mat;
 }
 
-/** The unbuilt drive's two-track (a thin dark-brown ribbon, albedo about 0.05) takes a multiple of the floor so it reads as a dark-brown track at night, not a black line. */
-export const TRACK_NIGHT_FILL = 4;
+/** The unbuilt drive's two-track (a thin brown ribbon) takes a multiple of the floor so it reads as a dirt track at night, not a black line. */
+export const TRACK_NIGHT_FILL = 2;
 /** Warm multipliers (r, g, b) on the floor for ground surfaces made of dirt and gravel; the track's is stronger (it is darker). */
 export const ROAD_NIGHT_TINT: readonly [number, number, number] = [1.7, 1.05, 0.55];
 export const TRACK_NIGHT_TINT: readonly [number, number, number] = [2.2, 1.1, 0.4];
