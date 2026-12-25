@@ -22,8 +22,7 @@ import { FieldGuide } from './hud/FieldGuide';
 import { KeysSheet } from './hud/KeysSheet';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
-import { MaybePages, Page } from './hud/SubPages';
-import { wantedPage } from './hud/subPages';
+import { MaybePages, OpenPage, Page } from './hud/SubPages';
 import { FARM_VIEWS, type FarmView } from './hud/farmViews';
 import { drawerFrame, useDrawerKeys, useHintBottom, useWindowSize } from './hud/drawerHooks';
 import { cameraHint, goalChipOnly } from './hud/cameraHud';
@@ -329,7 +328,7 @@ export function Hud() {
   // layout A: one drawer at a time (hud/drawerRegistry.ts); the panel bodies below are the Classic tabs' bodies, so the open drawer picks the tab
   const A = w.layout === 'a';
   const dOpen = useDrawerStore(d => d.open);
-  const supAlerts = weekAskAlert(g.game) ? { season: 'warn' as const } : undefined, supPage = useDrawerStore(d => d.pages.supplies) ?? wantedPage(supAlerts) ?? 'stores';
+  const supAlerts = weekAskAlert(g.game) ? { season: 'warn' as const } : undefined;
   const { vw: winW, vh: winH } = useWindowSize();
   useDrawerKeys(A);
   useCameraHud();
@@ -541,7 +540,7 @@ export function Hud() {
           {rightTab === 'supplies' && <>
             {!A && <Tabs tabs={[['stores', 'Stores', foodAlert], ['farm', 'Farm', farmAlert(game)]]} value={suppliesTab} set={setSuppliesTab} />}
             {!A && suppliesTab === 'farm' && <FarmTab game={game} />}
-            {A && FARM_VIEWS.has(supPage) && <Page id={supPage}><FarmTab game={game} view={supPage as FarmView} /></Page>}
+            {A && <OpenPage>{id => FARM_VIEWS.has(id) && <Page id={id}><FarmTab game={game} view={id as FarmView} /></Page>}</OpenPage>}
             {(A || suppliesTab === 'stores') && <>
             <Page id="stores"><PantryPanel game={game} /></Page>
             <Page id="stores"><ToolsPanel game={game} /></Page>
