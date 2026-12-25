@@ -174,11 +174,12 @@ function readSickSlot(g: THREE.BufferGeometry, ox: number, oz: number): SickSlot
  * Clip audit: a box added straight to the parts (not through `piece()`: shelves, rails, vigas, floor patches, a builder's own furniture) is recorded
  * as a solid too. Consecutive raw boxes between two pieces are one group (a rail's posts and its top board overlap by design).
  */
-/** Structure a builder draws itself (a tower's or dome's own walls, door leaves and chimneys (the studs inside a wall are not recorded); roofs and rafters are not recorded yet: BACKLOG): recorded as wall-like solids that furniture and raw interior boxes must not stand in. */
+/** Structure a builder draws itself (a tower's or dome's own walls, door leaves and chimneys (the studs inside a wall are not recorded)): recorded as wall-like solids that furniture and raw interior boxes must not stand in. */
 const STRUCT_LAYERS: ReadonlySet<string> = new Set(['walls', 'chimney', 'openings']);
 
+/** Roof sheets, ceilings, rafters and ridge: recorded while the audit runs (`CLIP.audit`), never in the game. */
 const ROOF_LAYERS: ReadonlySet<string> = new Set(['roof', 'rafters']);
-/** An open shell wider than this (u) may have things standing in it (a silo ring, a dome): not recorded. A thinner one is a pipe. */
+/** An open shell wider than this (u), or one that is not a plain tube, may have things standing in it (a silo ring, a dome): not recorded. A thinner tube is a pipe. */
 const SHELL_R = 0.03;
 
 function recordRaw(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer): void {
@@ -195,7 +196,7 @@ function recordRaw(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer)
   const s: Solid = { kind: roof ? 'roof' : structure ? 'wall' : 'item', owner: CLIP.owner, item: roof ? -4 : structure ? -3 : 1_000_000 + CLIP.item, tag: `raw:${layer}:${m}`, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, hx: (b.max.x - b.min.x) / 2, hz: (b.max.z - b.min.z) / 2, rot: 0, y0: b.min.y, y1: b.max.y, solid: true, layer, soft: true };
   if (!boxy) {
     const f = fitRound(pos, idx, g as unknown as { type: string });
-    if (!f || (f.hollow && Math.max(...f.cyl.map(c => c.r)) > SHELL_R)) { CLIP.missed.push(`${s.tag}|${g.type}|${f ? 'shell' : 'other'}`); return; }
+    if (!f || (f.hollow && (f.cyl.length > 1 || f.cyl[0].r > SHELL_R))) { CLIP.missed.push(`${s.tag}|${g.type}|${f ? 'shell' : 'other'}`); return; }
     s.round = roundOf(f.cyl, s); s.gap = true;
   } else { if (ob) s.obb = ob; if (roof) s.gap = true; }
   CLIP.solids.push(s);
@@ -639,11 +640,13 @@ export interface GabledSpec {
   /** Window high in a gable (loft window); `tall` = a great-room glass wall up into the front gable. */
   gableWindow?: { back?: boolean; front?: boolean; w: number; h: number; y: number; /** Glass that follows the roof pitch up into the peak (A-frame glass gable). */ rake?: boolean };
   /** Fieldstone chimney on the back gable at x, or a stovepipe through the roof at (x, z). */
-  chimney?: { kind: 'stone'; x: number } | { kind: 'pipe'; x: number; z: number };
+  chimney?: { kind: 'stone'; x: number } | { kind: 'pipe'; x: number; z: number; /** How far the pipe reaches down under the roof line, to meet the stove's flue (`flueUp`). */ drop?: number };
   /** Pine (or other) ceiling boards under the roof. */
   ceiling?: KitMaterialId;
   /** Openings cut in the main floor deck only (a stairwell over a basement stair); furniture and the furnishing sets keep clear of them. */
   floorHoles?: Array<{ x0: number; z0: number; x1: number; z1: number }>;
+  /** The right slope has no rafters or sheets from this z to the front, up to `z1`: another storey stands on the walls there. */
+  roofOpen?: { z0: number; z1: number };
   /** Tie beams across at these z (above the main floor). */
   tieBeams?: number[];
   /** Corner boards (lap siding) or crossed log ends (log walls). */
@@ -836,9 +839,14 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   // ── Rafters + ridge beam ──
   parts.layer = 'rafters';
   const rLen = Math.hypot(hw + s.eave, s.rise + s.eave * s.rise / hw);
-  parts.add('frame', box(0.02, 0.03, z1 - z0, 0, yE + s.rise - 0.02, (z0 + z1) / 2));
+  /** The lengths of the ridge under a full roof, and those with the left slope only (`roofOpen`): [from, to, open]. */
+  const ro = s.roofOpen, ridge: Array<[number, number, boolean]> = ro ? ([[z0, Math.max(z0, ro.z0), false], [Math.max(z0, ro.z0), Math.min(z1, ro.z1), true], [Math.min(z1, ro.z1), z1, false]] as Array<[number, number, boolean]>).filter(q => q[1] - q[0] > 1e-4) : [[z0, z1, false]];
+  /** A box along the ridge, `w` wide: its left half only where the right slope is open. */
+  const ridgeBox = (m: KitMaterialId, w: number, h: number, y: number): void => { for (const [a, b, open] of ridge) parts.add(m, box(open ? w / 2 : w, h, b - a, open ? -w / 4 : 0, y, (a + b) / 2)); };
+  ridgeBox('frame', 0.02, 0.03, yE + s.rise - 0.02);
   for (let z = z0 + 0.02; z <= z1 - 0.02; z += 0.11) {
     for (const s2 of [-1, 1]) {
+      if (s2 > 0 && ro && z > ro.z0 - 0.006 && z < ro.z1 + 0.006) continue;
       const g = new THREE.BoxGeometry(rLen, 0.018, 0.012);
       g.translate(s2 * rLen / 2, -0.009, 0);
       g.rotateZ(s2 * -pitch);
@@ -854,15 +862,19 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   const strips = Math.max(3, Math.round((z1 - z0) / 0.3)), sl = (z1 - z0) / strips;
   for (let i = 0; i < strips; i++) {
     for (const s2 of [-1, 1]) {
-      const g = new THREE.BoxGeometry(slopeLen, roofT, sl + 0.001);
-      g.translate(s2 * slopeLen / 2, roofT / 2, 0);
-      g.rotateZ(s2 * -pitch);
-      g.translate(0, yE + s.rise + 0.012, z0 + sl * (i + 0.5));
-      parts.add(s.roof, g);
+      const a = z0 + sl * i, b = a + sl;
+      for (const [c, d] of s2 > 0 && ro ? [[a, Math.min(b, ro.z0)], [Math.max(a, ro.z1), b]] : [[a, b]]) {
+        if (d - c < 1e-4) continue;
+        const g = new THREE.BoxGeometry(slopeLen, roofT, d - c + 0.001);
+        g.translate(s2 * slopeLen / 2, roofT / 2, 0);
+        g.rotateZ(s2 * -pitch);
+        g.translate(0, yE + s.rise + 0.012, (c + d) / 2);
+        parts.add(s.roof, g);
+      }
     }
   }
   if (parts.age >= 2) addRoofDecals(parts, s, { yE, pitch, slopeLen, z0, z1, roofT });
-  parts.add('chimney_cap', box(0.035, 0.02, z1 - z0, 0, yE + s.rise + 0.012, (z0 + z1) / 2));
+  ridgeBox('chimney_cap', 0.035, 0.02, yE + s.rise + 0.012);
   if (s.ceiling) {
     const cLen = Math.hypot(hw - T, s.rise * (hw - T) / hw);
     for (const s2 of [-1, 1]) {
@@ -1007,9 +1019,9 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
     chimneyTop = new THREE.Vector3(cx, chTop, -hd - 0.06);
     }
   } else if (s.chimney?.kind === 'pipe') {
-    const { x, z } = s.chimney;
+    const { x, z, drop = 0 } = s.chimney;
     const roofY = yE + s.rise * (1 - Math.abs(x) / hw);
-    parts.add('iron', new THREE.CylinderGeometry(0.014, 0.014, 0.14, 10).translate(x, roofY + 0.06, z));
+    parts.add('iron', new THREE.CylinderGeometry(0.014, 0.014, 0.14 + drop, 10).translate(x, roofY + 0.06 - drop / 2, z));
     if (!(look && pipeCapGeo(parts, look, x, z, roofY))) parts.add('iron', new THREE.ConeGeometry(0.03, 0.025, 10).translate(x, roofY + 0.14, z));
     pipeDetail(parts, x, z, roofY, x === 0 ? 0 : (x > 0 ? -pitch : pitch));
     chimneyTop = new THREE.Vector3(x, roofY + 0.15, z);

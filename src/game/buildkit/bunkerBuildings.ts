@@ -540,7 +540,7 @@ function corridor(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     c.pack([
       { len: 1.0 * M, dep: 0.35 * M, fn: a => pantryShelf(a, 1.0, 1.5), sides: ['left'] },
       { len: 1.0 * M, dep: 0.35 * M, fn: a => pantryShelf(a, 1.0, 1.5), sides: ['left'] },
-      { len: 2.0 * M, dep: 0.95 * M, along: true, fn: a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'), sides: ['right'] },
+      { len: 2.0 * M, dep: 0.95 * M, along: true, fn: a => Furniture.bunk(a, 'quilt_red', 'quilt_blue', 1.5), sides: ['right'] },
       { len: 1.2 * M, dep: 0.43 * M, fn: a => Furniture.bench(a, 1.2), sides: ['right', 'left'] },
     ]);
     c.hang(['left', 'right'], 1.0 * M, 0, a => Furniture.coatPegs(a, 1.0), 0.8);

@@ -1,6 +1,6 @@
 /**
  * Clip audit: every kit piece, built with the interior recorder on, has no solid standing in a wall, in another piece, outside its room,
- * in a doorway or in a stair landing. Fails on any violation not on the named allowlist (CLIP_OK, each with a reason).
+ * in a doorway, in a stair landing or in the roof (slabs, ceilings, rafters); round parts count by their own shape (cylinders). Fails on any violation not on the named allowlist (CLIP_OK, each with a reason).
  */
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -69,5 +69,14 @@ describe('clip audit', () => {
     console.log('CLIP-OWNERS', JSON.stringify(byOwner));
     if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.CLIP_DUMP) console.log(v.map(x => `${x.owner} ${x.kind} ${x.a} x ${x.b} ${x.depth.toFixed(3)}`).join('\n'));
     expect(v.slice(0, 20).map(x => `${x.owner} ${x.kind} ${x.a} x ${x.b} ${x.depth.toFixed(3)}`)).toEqual([]);
+  });
+
+  it('a hall stove and the chimney on its roof are one pipe', () => {
+    for (const id of ['schoolroom', 'trade_post', 'meeting_hall', 'clinic']) {
+      buildLayers(KIT[id], 1, {});
+      const stove = CLIP.solids.filter(s => s.tag === 'woodStove'), flue = stove.reduce((a, b) => (b.y1 > a.y1 ? b : a)), top = buildLayers(KIT[id], 1, {}).userData.chimneyTop as THREE.Vector3;
+      expect(Math.hypot(flue.cx - top.x, flue.cz - top.z), id).toBeLessThan(0.006);
+      expect(top.y - flue.y1, id).toBeGreaterThan(0.15); expect(top.y - flue.y1, id).toBeLessThan(0.25);   // (it ends inside the chimney's foot, under the sheets)
+    }
   });
 });

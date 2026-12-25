@@ -22,7 +22,7 @@ export const GH = { W: 3.6 * M, D: 7.3 * M, E: 1.65 * M, R: 2.45 * M, doorW: 0.8
 const BENCH_W = 0.75 * M, BENCH_Y = 0.8 * M, BENCH_X = GH.W / 2 - BENCH_W / 2 - 0.08 * M;
 const BENCH_Z0 = -GH.D / 2 + 0.3 * M, BENCH_Z1 = GH.D / 2 - 0.9 * M, LEFT_Z0 = -0.6 * M;
 const BED_Z0 = -GH.D / 2 + 0.035, BED_Z1 = -0.85 * M;
-const POT_Z0 = -GH.D / 2 + 0.012, POT_Z1 = POT_Z0 + 0.6 * M;
+const POT_Z0 = -GH.D / 2 + 0.024, POT_Z1 = POT_Z0 + 0.6 * M;
 /** Drip header (3/4" PVC) along the wall-side edge of each bench, just above the tray rims. */
 const HEAD_X = BENCH_X + BENCH_W / 2 - 0.03 * M, HEAD_Y = BENCH_Y + 0.09 * M, PVC = 0.02 * M, DRIP = 0.008 * M;
 /** Where the supply comes in from the rain barrel (right of the door) and runs along the front wall. */
@@ -214,7 +214,7 @@ function furnishGreenhouse(p: Parts): void {
   // ── water: rain barrel outside right of the door, through the wall to the valve and timer, round to both benches ──
   const fz = FRONT_Z, backZ = -hd + 0.02, floorY = 0.012;
   // the inlet through the gable and the riser: ball valve, battery timer, disc filter
-  add('enamel', pipe([INLET_X, INLET_Y, hd + 0.03], [INLET_X, INLET_Y, fz], PVC, 6));
+  add('enamel', pipe([INLET_X, INLET_Y, hd - 0.0005], [INLET_X, INLET_Y, fz], PVC, 6));
   add('enamel', pipe([INLET_X, INLET_Y, fz], [INLET_X, HEAD_Y, fz], PVC, 6));
   add('steel', cylY(0.032 * M, 0.06 * M, INLET_X, 0.088, fz, 8));
   add('paint_red', box(0.14 * M, 0.02 * M, 0.025 * M, INLET_X + 0.06 * M, 0.088 + 0.04 * M, fz - 0.03 * M));      // valve lever

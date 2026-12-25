@@ -422,12 +422,13 @@ function logHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     I({ x: right - 0.04, z: 0.02, rot: -Math.PI / 2 }, a => Furniture.washstand(a));
     I({ x: 0.25, z: LH.bedZ + 0.1 }, a => (o.plumbed && o.septic ? Furniture.flushToilet(a) : Furniture.toilet(a)));
     // the loft over the back: floor, beam, rail; bunks and a bed under the roof
-    const FW = right - left;
     addSlab(parts, { x0: left, x1: right, z0: back, z1: LH.loftZ }, yE, 0.025, [...breastHole(fpC), ...stairHole(stC)]);
     addBeam(parts, left, right, LH.loftZ - 0.02, yE - 0.065, 0.04, 0.04);
-    L({ x: -0.32, z: LH.loftZ - 0.01 }, a => Furniture.rail(a, (FW / 2 - 0.12) / M));
-    L({ x: 0.45, z: LH.loftZ - 0.01 }, a => Furniture.rail(a, 0.3 / M));
-    L({ x: -0.32, z: -0.85 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'));
+    // (full height as far as the slope allows, then a low rail under it: the long ones ran out through the roof)
+    L({ x: -0.2625, z: LH.loftZ - 0.01 }, a => Furniture.rail(a, 0.465 / M));
+    for (const sx of [-1, 1]) L({ x: sx * 0.552, z: LH.loftZ - 0.01 }, a => Furniture.rail(a, 0.085 / M, 0.45));
+    L({ x: 0.3975, z: LH.loftZ - 0.01 }, a => Furniture.rail(a, 0.195 / M));
+    L({ x: -0.29, z: -0.85 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue', 1.5));   // (low posts: it stands under the slope)
     L({ x: 0.32, z: -0.85 }, a => Furniture.single(a, 'quilt_blue'));
     L({ x: 0, z: back + 0.06 }, a => { Furniture.trunk(a); Furniture.oilLamp(a, 0, 0.5, 0); });
     L({ x: 0, z: -0.6 }, a => Furniture.rug(a, 1.6, 1.2));

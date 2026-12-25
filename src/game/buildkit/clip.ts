@@ -126,9 +126,12 @@ export function boxFill(pos: ArrayLike<number>, index: ArrayLike<number> | null,
   const nt = index ? Math.floor(index.length / 3) : Math.floor(pos.length / 9);
   let vol = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (let i = 0; i + 2 < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); y0 = Math.min(y0, pos[i + 1]); y1 = Math.max(y1, pos[i + 1]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); }
+  // (measured from the box's middle: for an open mesh, a half dome, the sum depends on the origin, and far from it the dome passed for a full box)
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = (z0 + z1) / 2;
   for (let t = 0; t < nt; t++) {
     const a = (index ? index[t * 3] : t * 3) * 3, b = (index ? index[t * 3 + 1] : t * 3 + 1) * 3, c = (index ? index[t * 3 + 2] : t * 3 + 2) * 3;
-    vol += (pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c])) / 6;
+    const ax = pos[a] - mx, ay = pos[a + 1] - my, az = pos[a + 2] - mz, bx = pos[b] - mx, by = pos[b + 1] - my, bz = pos[b + 2] - mz, cx = pos[c] - mx, cy = pos[c + 1] - my, cz = pos[c + 2] - mz;
+    vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
   }
   const box = obb ? 8 * obb.h[0] * obb.h[1] * obb.h[2] : (x1 - x0) * (y1 - y0) * (z1 - z0);
   return box > 0 ? Math.abs(vol) / box : 0;
@@ -202,6 +205,10 @@ export function fitRound(pos: ArrayLike<number>, index: ArrayLike<number> | null
   }
   const axes: V3[] = [[0, 1, 0], [1, 0, 0], [0, 0, 1], ...dirs], side = dirs.length > 1 ? unit(cross(dirs[0], dirs[1])) : null;
   if (side) axes.push(side);
+  // an open mesh (an edge with one face only) is a shell: a bowl, a bent sheet, a half dome
+  const edges = new Map<string, number>(), key = (v: V3): string => v.map(x => Math.round(x * 1e5)).join();
+  for (let t = 0; t < nt; t++) { const ks = [0, 1, 2].map(k => key(P(index ? index[t * 3 + k] : t * 3 + k))); if (ks[0] === ks[1] || ks[1] === ks[2] || ks[0] === ks[2]) continue; for (let k = 0; k < 3; k++) { const e = [ks[k], ks[(k + 1) % 3]].sort().join('|'); edges.set(e, (edges.get(e) ?? 0) + 1); } }
+  const open = [...edges.values()].some(c => c === 1);
   let best: Cyl[] | null = null, bestVol = Infinity;
   for (const u of axes) {
     const levels = new Map<number, Array<{ v: V3; r: number }>>();
@@ -219,12 +226,15 @@ export function fitRound(pos: ArrayLike<number>, index: ArrayLike<number> | null
     if (!round) continue;
     const out: Cyl[] = []; let v = 0;
     for (let i = 0; i + 1 < rs.length; i++) {
-      const h = (rs[i + 1].d - rs[i].d) / 2, r = (rs[i].r + rs[i + 1].r) / 2, d = (rs[i].d + rs[i + 1].d) / 2;
-      v += Math.PI * r * r * h * 2; if (r > 1e-4) out.push({ c: [mid[0] + u[0] * d, mid[1] + u[1] * d, mid[2] + u[2] * d], u, h, r });
+      // (a taper is cut in steps: a cone is four drums)
+      const a = rs[i], b = rs[i + 1], n = Math.abs(a.r - b.r) > 0.3 * Math.max(a.r, b.r) ? 4 : 1, h = (b.d - a.d) / 2 / n;
+      v += Math.PI * (a.r * a.r + a.r * b.r + b.r * b.r) / 3 * (b.d - a.d);
+      for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, r = a.r + (b.r - a.r) * t, d = a.d + (b.d - a.d) * t; if (r > 1e-4) out.push({ c: [mid[0] + u[0] * d, mid[1] + u[1] * d, mid[2] + u[2] * d], u, h, r }); }
     }
     if (out.length && v < bestVol) { best = out; bestVol = v; }
   }
-  return best ? { cyl: best, hollow: Math.abs(vol) < bestVol * 0.8 } : null;
+  // (more solid than its cylinders: not turned about that axis after all)
+  return best && (open || Math.abs(vol) < bestVol * 1.15) ? { cyl: best, hollow: open || Math.abs(vol) < bestVol * 0.8 } : null;
 }
 
 /** Cylinders with their centers as offsets from the solid's own center (the `Solid.round` form). */

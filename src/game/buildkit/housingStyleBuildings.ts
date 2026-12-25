@@ -701,7 +701,7 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
     back: [{ kind: 'window', at: -0.2, w: 0.2, h: 0.28, sill: 0.1 }, { kind: 'window', at: 0.2, w: 0.2, h: 0.28, sill: 0.1 }],
     left: [-0.75, -0.25, 0.25, 0.75].map(at => ({ kind: 'window' as const, at, w: 0.34, h: 0.3, sill: 0.08 })),
     right: [{ kind: 'window', at: -0.7, w: 0.34, h: 0.3, sill: 0.08 }, { kind: 'window', at: -0.1, w: 0.34, h: 0.3, sill: 0.08 }, { kind: 'door', at: 0.42, w: 0.16, h: 0.36 }],
-    corners: 'none', curtains: 'curtain_red',
+    corners: 'none', curtains: 'curtain_red', roofOpen: { z0: up.z0, z1: up.z1 },   // (the upper box stands on the lower one's walls: its roof sheets came up through the floor upstairs)
   }, (c: FurnishCtx) => furnishContainer(c, { f2, up }), new Parts(seed, opts), p => {
     // corner castings and the ribbed doors' end frames, the weld seams and the steel grade beam on the piers
     p.layer = 'walls';
@@ -804,7 +804,7 @@ function furnishContainer(c: FurnishCtx, o: { f2: number; up: Rect }): void {
   U({ x: cx, z: 0.15 }, a => Furniture.chair(a));
   U({ x: cx, z: 0.7 }, a => Furniture.rug(a, 1.6, 1.4));
   U({ x: up.x0 + 0.08, z: 1.0, rot: Math.PI / 2 }, a => Furniture.shelfUnit(a, 1.0, 1.6, 'books'));
-  U({ x: cx - 0.1, z: 1.2 }, a => Furniture.ladder(a, 2.7));
+  U({ x: cx - 0.1, z: 1.2 }, a => Furniture.ladder(a, 2.35));   // (under the ceiling: at 2.7 m its rails stood in the roof)
 }
 
 const SEATS_CONTAINER: Array<[number, number, number, number]> = [[-0.2, 0.46, -0.2, 0.62], [-0.2, 0.78, -0.2, 0.62], [-0.2, 0.18, -0.2, 0.0]];

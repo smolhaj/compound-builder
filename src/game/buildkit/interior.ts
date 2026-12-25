@@ -462,11 +462,11 @@ export const Furniture = {
     for (const sx of [-1, 1]) add('iron', box(0.04 * M, 0.52 * M, 0.52 * M, sx * 0.3 * M, 0, 0));
   },
 
-  /** Loft rail: posts and a rail along x, `lm` long, at the floor edge. */
-  rail(add: Add, lm: number): void {
+  /** Loft rail: posts and a rail along x, `lm` long and `hm` high, at the floor edge. */
+  rail(add: Add, lm: number, hm = 0.9): void {
     const l = lm * M;
-    add('wood_mid', box(l, 0.05 * M, 0.05 * M, 0, 0.9 * M, 0));
-    for (let x = -l / 2; x <= l / 2 + 1e-6; x += Math.max(0.15 * M, l / Math.max(1, Math.round(lm / 0.9)))) add('wood_dark', box(0.05 * M, 0.9 * M, 0.05 * M, x, 0, 0));
+    add('wood_mid', box(l, 0.05 * M, 0.05 * M, 0, hm * M, 0));
+    for (let x = -l / 2; x <= l / 2 + 1e-6; x += Math.max(0.15 * M, l / Math.max(1, Math.round(lm / 0.9)))) add('wood_dark', box(0.05 * M, hm * M, 0.05 * M, x, 0, 0));
   },
 
   // ── Workshop ──────────────────────────────────────────────────────────
@@ -752,10 +752,10 @@ export const Furniture = {
   /** Single bed (0.95 × 2 m) with a quilt. */
   single(add: Add, quilt: KitMaterialId = 'quilt_blue'): void { Furniture.bed(add, false, quilt); },
 
-  /** Bunk bed: two singles stacked on corner posts with a ladder. */
-  bunk(add: Add, q1: KitMaterialId = 'quilt_red', q2: KitMaterialId = 'quilt_blue'): void {
+  /** Bunk bed: two singles stacked on corner posts (`postM` tall; the top pillow is at 1.46 m) with a ladder. */
+  bunk(add: Add, q1: KitMaterialId = 'quilt_red', q2: KitMaterialId = 'quilt_blue', postM = 1.7): void {
     const w = 0.95 * M, l = 2.0 * M;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood_dark', box(0.07 * M, 1.7 * M, 0.07 * M, sx * w / 2, 0, sz * l / 2));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood_dark', box(0.07 * M, postM * M, 0.07 * M, sx * w / 2, 0, sz * l / 2));
     for (const [y, q] of [[0.2, q1], [1.1, q2]] as const) {
       add('wood_mid', box(w, 0.1 * M, l, 0, y * M, 0));
       add('linen', box(w - 0.05 * M, 0.16 * M, l - 0.06 * M, 0, (y + 0.1) * M, 0));

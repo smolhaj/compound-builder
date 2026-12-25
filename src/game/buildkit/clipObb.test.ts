@@ -29,6 +29,8 @@ describe('clip oriented boxes', () => {
     expect(fitObb(posOf(c), c.index!.array)).toBeNull();
     const box = new THREE.BoxGeometry(1, 0.1, 1);
     expect(boxFill(posOf(box), box.index!.array, null)).toBeCloseTo(1, 3);
+    // an open half dome standing away from the origin is no box, wherever it stands
+    for (const x of [0, 5]) { const dome = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, 3, x); expect(boxFill(posOf(dome), dome.index!.array, null)).toBeLessThan(0.7); }
   });
   it('a post beside a diagonal board is not flagged (its bounding box is, its true box is not)', () => {
     const board = tilted(1.2, 0.8);
@@ -63,7 +65,7 @@ describe('round parts as cylinders (the audit records them)', () => {
       expect(f.cyl[0].h).toBeCloseTo(0.5, 3); expect(f.cyl[0].r).toBeGreaterThan(0.095); expect(f.cyl[0].r).toBeLessThanOrEqual(0.1); expect(f.cyl[0].c[0]).toBeCloseTo(2, 3);
     }
     expect(fit(new THREE.CylinderGeometry(0.1, 0.1, 1, 12))!.hollow).toBe(false); expect(fit(new THREE.CylinderGeometry(0.1, 0.1, 1, 12, 1, true))!.hollow).toBe(true);
-    expect(fit(new THREE.SphereGeometry(0.2, 12, 8))!.cyl.length).toBeGreaterThan(4); expect(fit(new THREE.ConeGeometry(0.2, 0.4, 8))!.cyl.length).toBe(1);
+    expect(fit(new THREE.SphereGeometry(0.2, 12, 8))!.cyl.length).toBeGreaterThan(4); expect(fit(new THREE.ConeGeometry(0.2, 0.4, 8))!.cyl.length).toBe(4);
     expect(fit(new THREE.TorusGeometry(0.2, 0.02, 6, 10))!.cyl).toHaveLength(10);
     const bend = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [0, 1, 0], [1, 1, 0]].map(p => new THREE.Vector3(...p))), 6, 0.05, 5);
     expect(fit(bend)!.cyl).toHaveLength(6); expect(fit(new THREE.BoxGeometry(1, 0.2, 0.3))).toBeNull(); expect(fit(new THREE.BoxGeometry(1, 1, 1).rotateX(0.5))).toBeNull();
