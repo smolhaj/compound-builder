@@ -48,6 +48,8 @@ export const WAY = {
   FAR: 24,
   /** How far to the side of the drive a crew comes at the wall: the cap in units, and in radians close in. */
   SIDE: 2.5, SPREAD: 0.2,
+  /** Over open ground nothing holds them to a line: they come at the near side anywhere within this (radians; the spread every crew had before the road decided). */
+  OPEN: 0.4,
 } as const;
 
 /** The ways a vehicle can come at this place: the drive first, then the second gate's road where one stands. */
@@ -128,7 +130,28 @@ export function wayIn(a: Approach, c: { x: number; z: number }, runs: readonly P
     if (d < bd - 1e-6) { bd = d; leaveRd = rd; bp = p; }
     if (d <= WAY.HOUSE) break;
   }
-  return { approach: a, path: a.path, cross: null, leaveRd, far: bd > WAY.FAR, ang: bd > 0.5 ? Math.atan2(bp.z - c.z, bp.x - c.x) : bearingTo([c.x, c.z], a) };
+  const ang = bd > 0.5 ? Math.atan2(bp.z - c.z, bp.x - c.x) : bearingTo([c.x, c.z], a), far = bd > WAY.FAR;
+  return { approach: a, path: a.path, cross: null, leaveRd, far, ang: far ? squareOn(c, ang, runs) : ang };
+}
+/**
+ * A crew that comes over open ground (no drive, no gate to make for) goes at the wall square on, at the stretch of it that faces them, not at the corner that happens to
+ * lie on the straight line from the road: `ang` turned to the foot of the outermost solid stretch it meets (or its nearer end, where the foot is off it).
+ */
+function squareOn(c: { x: number; z: number }, ang: number, runs: readonly PerimeterRun[]): number {
+  const dx = Math.cos(ang), dz = Math.sin(ang);
+  let best = 0, out = ang;
+  for (const run of runs) {
+    if (!solidRun(run)) continue;
+    for (let i = 1; i < run.pts.length; i++) {
+      const [x0, z0] = run.pts[i - 1], ex = run.pts[i][0] - x0, ez = run.pts[i][1] - z0, den = dx * ez - dz * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const rx = x0 - c.x, rz = z0 - c.z, d = (rx * ez - rz * ex) / den, u = (rx * dz - rz * dx) / den;
+      if (d <= best || d > WAY.WALL_MAX || u < 0 || u > 1) continue;
+      const f = Math.max(0, Math.min(1, -(rx * ex + rz * ez) / (ex * ex + ez * ez)));
+      best = d; out = Math.atan2(rz + ez * f, rx + ex * f);
+    }
+  }
+  return out;
 }
 
 /**
@@ -149,7 +172,7 @@ export function onWay(w: Pick<WayIn, 'path'>, rd: number, lat = 0): { x: number;
 }
 
 /** A small angle to the side of the drive, from `u` (0-1): a crew does not walk in on the center line, and comes at the wall by the gate, not at the far end of it. */
-export const sideAngle = (w: WayIn, u: number): number => (u - 0.5) * 2 * Math.min(WAY.SPREAD, WAY.SIDE / Math.max(1, w.cross?.dist ?? 0));
+export const sideAngle = (w: WayIn, u: number): number => (u - 0.5) * 2 * (w.far ? WAY.OPEN : Math.min(WAY.SPREAD, WAY.SIDE / Math.max(1, w.cross?.dist ?? 0)));
 
 /** Where a crew that came by road left its pickup: on the road behind where it starts, pulled over a little, nose the way it was going. Null: it did not start on the road. */
 export function parkBehind(s: GameState, crew: ReadonlyArray<{ x: number; z: number }>): { x: number; z: number; rot: number } | null {

@@ -822,6 +822,8 @@ export function findClips(b: Battle, w: NavWorld, center?: Pt): Clip[] {
   return clips;
 }
 
+/** The room a pushed leg needs to either side (about 2 ft). */
+const ROOM = 0.1;
 /**
  * A spot the renderer pushes a raider to (out of a bush, off a neighbour) is only taken when the leg to it stays where the plan's leg was: a push that hops a wall, a
  * fence or a house beside an opening, or that turns the leg into a cut across a corner of the wall, would make the next straight step cross something solid.
@@ -839,10 +841,14 @@ export function keepPush(solid: (x: number, z: number) => boolean, from: Pt, to:
   // (a push that ends inside something solid, from open ground, is refused; so is one whose way there is not open all along)
   if (solid(to.x, to.z) && !solid(from.x, from.z)) return from;
   if (!open(from, to)) return from;
-  // (the plan's leg ran clear from where he stands to the planned spot: the pushed leg must too)
-  if (now && open(now, from) && !open(now, to)) return from;
-  // (and the leg on from the pushed spot to the plan's next waypoint, which ran clear from the planned spot)
-  if (next) { const ahead = openBy(next.solid); if (ahead(from, next.at) && !ahead(to, next.at)) return from; }
+  // (the leg from where he stands to the pushed spot, and the leg on from there to the plan's next waypoint, must both run clear, with a hand's breadth to either side: a man in
+  // a file is hurried on before he has quite reached a waypoint, so he walks a little beside the drawn leg. Where a wall or a door jamb is that near there is no room to push him)
+  const roomy = (sol: (x: number, z: number) => boolean) => (a: Pt, b: Pt) => {
+    const d = Math.hypot(b.x - a.x, b.z - a.z) || 1, ox = -(b.z - a.z) / d * ROOM, oz = (b.x - a.x) / d * ROOM, ok = openBy(sol);
+    return ok(a, b) && ok({ x: a.x + ox, z: a.z + oz }, { x: b.x + ox, z: b.z + oz }) && ok({ x: a.x - ox, z: a.z - oz }, { x: b.x - ox, z: b.z - oz });
+  };
+  if (now && !roomy(solid)(now, to)) return from;
+  if (next && !roomy(next.solid)(to, next.at)) return from;
   return to;
 }
 

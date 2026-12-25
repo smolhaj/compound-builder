@@ -423,6 +423,14 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const onRoute = (rd: number, lat: number) => onWay({ path: (way?.path ?? route)! }, rd, lat);
   /** Still on the lane or the drive (its last stretch is straight at the wall, or at the house). */
   const enRoute = (f: { rd?: number }, d: number, line: number) => f.rd !== undefined && f.rd > 0 && (way ? f.rd > way.leaveRd : d > line + 6);
+  /** Off the place altogether: a crew that was let go walks out by the drive and away along the county road, or straight on past the line. */
+  const offLot = (lat: number) => {
+    if (way) return onWay(way, way.approach.mouthRd + 14, lat * 0.2);
+    const h = s.site.home;
+    let d = 34;
+    while (d < 160) { const p = at(d, 0); if (p.x < h.x0 - 4 || p.x > h.x1 + 4 || p.z < h.z0 - 4 || p.z > h.z1 + 4) break; d += 2; }
+    return at(d, lat * 0.4);
+  };
   /** Where a crew that gives up runs to: back down the drive and away along the county road, or straight out. */
   const awayTo = (d: number, lat: number) => (way ? onWay(way, startRd(way, C, d, 12), lat * 0.4) : at(d, lat));
 
@@ -1379,7 +1387,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
           if (ok) {
             say(tt + 1.4, v(lead(), ['Okay. Okay. Take it and go.', 'Don\'t shoot. Let them take it and go.'], ['Terms accepted. Weapons down. They walk.']), lead());
             fled = true;
-            for (const f of rUp) { f.fled = true; const q = awayTo(34, (r() - 0.5) * 10); ev.push({ t: r2(tt + 2 + r()), kind: 'move', unit: f.id, x: r2(q.x), z: r2(q.z), walk: true }); }
+            for (const f of rUp) { f.fled = true; const q = offLot((r() - 0.5) * 10); ev.push({ t: r2(tt + 2 + r()), kind: 'move', unit: f.id, x: r2(q.x), z: r2(q.z), walk: true }); }
             parleyEnd = { kind: offer, at: tt, what: offer === 'tribute' ? 'tribute' : 'passage', units: rUp.map(f => f.id) };
             end = 'fled'; endT = tt + 9; break;
           }

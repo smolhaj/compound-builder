@@ -170,4 +170,12 @@ describe('the way in', () => {
     expect(approachesOf(g)).toHaveLength(1);
     expect(deg(roadBearing(g, [h.x, h.z]))).toBeLessThan(60);   // the front, +x, whatever the compass says
   });
+  it('a house far off the drive is come at over open ground, square on to the wall that faces the road and not at its corner', () => {
+    const g = lot({ facing: 'E' }), h = houseOf(g); h.x = 0; h.z = 0;   // (sixty units off its own drive, no gate to make for)
+    const pts: Pt[] = [[-15, -15], [15, -15], [15, 15], [-15, 15], [-15, -15]], r = planRun(g, 'stone_wall', pts); r.done = r.hours; r.finishedAt = 0;
+    const bare = wayIn(approachesOf(g)[0], h, []), w = wayIn(approachesOf(g)[0], h, [r]);
+    expect(bare.far && w.far).toBe(true);
+    const off = Math.min(...[0, 90, 180, 270].map(k => deg(w.ang - k * Math.PI / 180)));
+    expect(off).toBeLessThan(0.01); expect(deg(w.ang - bare.ang)).toBeLessThanOrEqual(45.01);
+  });
 });

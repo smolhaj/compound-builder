@@ -10,6 +10,8 @@ import { planBattle } from './battle';
 import type { Difficulty } from './difficulty';
 
 const SEEDS = 24;
+/** The ladder reads steps of 8 points, and 24 seeds a crew put 5 points of luck on every step; 160 put 2 (the bounds are the same). */
+const LADDER_SEEDS = 160;
 const SCALE: Record<Difficulty, number> = { cozy: 0.7, standard: 1, hardcore: 1.3 };
 interface Row { kept: number; held: number; dead: number; n: number }
 const cache = new Map<string, Row>();
@@ -30,10 +32,10 @@ const pct = (r: Row) => 100 * r.kept / r.n;
 describe('defense payoff', () => {
   for (const diff of ['standard', 'hardcore'] as Difficulty[]) {
     it(`${diff}: each tier up keeps the house more often, by a visible gap`, () => {
-      const p = TIER_NAMES.map(t => pct(run(diff, t, STD)));
+      const p = TIER_NAMES.map(t => pct(run(diff, t, STD, LADDER_SEEDS)));
       for (let i = 1; i < p.length; i++) expect(p[i], `${TIER_NAMES[i]} vs ${TIER_NAMES[i - 1]} (${p.map(x => x.toFixed(0)).join(', ')})`).toBeGreaterThanOrEqual(p[i - 1] + 8);
       expect(p[4] - p[0]).toBeGreaterThanOrEqual(45);
-    }, 120_000);
+    }, LONG_TEST_MS);
   }
   it('standard: the fortress keeps most standard raids and costs far fewer lives, but an overwhelming crew still beats it a good share of the time', () => {
     const bare = run('standard', 'none', STD), fort = run('standard', 'fortress', STD), over = run('standard', 'fortress', ['overwhelming18'], 160);

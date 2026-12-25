@@ -82,9 +82,19 @@ describe('whole scenes', () => {
   });
 
   it('two raids in a row do not open with the same words', () => {
+    // the test needs two long fights: a crew that is beaten off in the first minute leaves a dozen lines and nothing to compare (which seeds those are moves with any change to
+    // where a crew comes from). The first two seeds whose own scene has more than 20 spoken lines; and every pair in a row, long or short, opens with its own words
+    const spokenIn = (seed: number) => { resetRaidMemory(); return says(scenes(seed, 2.25, 'gang', 12, 'savage').battles).filter(e => e.who).length; };
+    const long = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(s => spokenIn(s) > 20);
+    expect(long.length).toBeGreaterThanOrEqual(2);
+    for (let s = 1; s < 5; s++) {
+      resetRaidMemory();
+      const one = new Set(says(scenes(s, 2.25, 'gang', 12, 'savage').battles).filter(e => e.who).map(e => e.text)), two = says(scenes(s + 1, 2.25, 'gang', 12, 'savage').battles).filter(e => e.who).map(e => e.text);
+      expect(two.filter(t => one.has(t)).length / two.length, `raids ${s} and ${s + 1}`).toBeLessThan(0.25);
+    }
     resetRaidMemory();
-    const a = scenes(3, 2.25, 'gang', 12, 'savage'), la = new Set(says(a.battles).filter(e => e.who).map(e => e.text));
-    const b = scenes(6, 2.25, 'gang', 12, 'savage'), lb = says(b.battles).filter(e => e.who).map(e => e.text);
+    const a = scenes(long[0], 2.25, 'gang', 12, 'savage'), la = new Set(says(a.battles).filter(e => e.who).map(e => e.text));
+    const b = scenes(long[1], 2.25, 'gang', 12, 'savage'), lb = says(b.battles).filter(e => e.who).map(e => e.text);
     expect(lb.length).toBeGreaterThan(20);
     const shared = lb.filter(t => la.has(t));
     // (a line of a one-off sim event may come back; the pools' lines do not, while they last)
