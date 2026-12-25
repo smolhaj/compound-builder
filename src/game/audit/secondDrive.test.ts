@@ -1,0 +1,46 @@
+/** A corner lot's second gate on real ground (docs/DECISIONS.md, "Gate 154"): opened in a built-up place, walked as drawn, and closed up again. */
+import { describe, expect, it } from 'vitest';
+import type { RegionId } from '../../sim/regions';
+import { CLASSIC, HOME_RECT, type Site } from '../../sim/site';
+import { LONG_TEST_MS } from '../../testTime';
+import { orderSecondGate, secondGateOptions, suggestedSide, closeSecondGate } from '../../sim/secondGate';
+import { cutRoadGates, ungatedCrossings } from '../../sim/roadGate';
+import { buildAuditWorld } from './harness';
+import { roadMoverHits } from './roadMovers';
+
+const CASES: Array<[RegionId, 'cornerL' | 'cornerR', 'bare' | 'built', number]> = [
+  ['plains', 'cornerL', 'built', 7], ['ozarks', 'cornerR', 'built', 5], ['new_england', 'cornerL', 'bare', 5], ['hill_country', 'cornerR', 'bare', 5], ['mountain_west', 'cornerL', 'bare', 3],
+];
+describe('the second drive on the ground', () => {
+  for (const [region, road, mode, seed] of CASES) it(`${region} ${road} (${mode})`, { timeout: LONG_TEST_MS }, () => {
+    const site: Site = { ...CLASSIC, region, acres: 40, home: HOME_RECT[40], creek: false, layout: { facing: 'E', road } };
+    const { world, g } = buildAuditWorld(site, seed, mode), before = world.groundAt(30, road === 'cornerL' ? 3 : 64), trees = world.treeSpecs.length;
+    g.money = 1e6;
+    const o = secondGateOptions(g), i = suggestedSide(o);
+    expect(i, JSON.stringify(o.map(q => q.problem))).toBeGreaterThanOrEqual(0);
+    expect(orderSecondGate(g, o[i].x)).toBeNull();
+    world.setSecondGate(g.site); expect(world.secondDrive).toBeNull();     // ordered: only the ground is spoken for
+    const mid = o[i].plan.plan.pts[6]; expect(world.onAccess(mid.x, mid.z)).toBe(true);
+    g.site.entrance2!.due = null; cutRoadGates(g, world.access.drive);
+    world.setSecondGate(g.site); world.syncPerimeter(g.perimeter, g.clock.t);
+    const d = world.secondDrive!, plan = o[i].plan.plan;
+    expect(ungatedCrossings(g, world.access.drive)).toEqual([]);
+    // the ground lies at the drive's level all the way, nothing solid stands on it, and every wall lets it through
+    const bad: string[] = [];
+    for (const p of plan.pts) {
+      const deck = plan.structures.some(x => (x.kind === 'bridge' || x.kind === 'bridge1' || x.kind === 'tunnel' || x.kind === 'ford' || x.kind === 'low_water') && p.s > x.s0 - 1 && p.s < x.s1 + 1);
+      if (!deck && Math.abs(world.groundAt(p.x, p.z) - p.y) > 0.12) bad.push(`the ground is ${(world.groundAt(p.x, p.z) - p.y).toFixed(2)} off the road at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      if (world.onBuilding(p.x, p.z, 0.28, false)) bad.push(`a building at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      if (world.treeSpecs.some(t => Math.hypot(t.x - p.x, t.z - p.z) < 0.4)) bad.push(`a tree at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      if (world.walls.blocks(p.x, p.z)) bad.push(`a retaining wall at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+    }
+    expect(bad).toEqual([]);
+    expect(roadMoverHits(world).filter(h => h.what.startsWith('truck'))).toEqual([]);
+    for (let k = 0; k < 20; k++) world.updateRoadLife(0.1, g, 1);
+    // and closed up again the ground, the woods and the walls are as they were
+    expect(closeSecondGate(g)).toBeNull();
+    world.setSecondGate(g.site);
+    expect(world.secondDrive).toBeNull(); expect(world.groundAt(30, road === 'cornerL' ? 3 : 64)).toBeCloseTo(before, 6); expect(world.treeSpecs.length).toBe(trees);
+    world.dispose();
+  });
+});
