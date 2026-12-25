@@ -6,7 +6,6 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 
 ## Raid look 158 (2026-12-25): seen in the after frames
-- [S] (raidlook158, `after/raid/f00002.jpg`: `scripts/cutSceneSet.mjs --angle --find probe --hour 2.25 --seek-ev 'at=3:22'`, seed 7) At 22 seconds of the assault the picture is the empty yard, nobody in frame, while the crew's leader says "Moving up on the left": the director holds a house shot with no figure in it.
 - [S] (raidlook158, `after/raid/f00000.jpg`) In the night lead-in one field on the right stays a saturated daylight green beside the dark meadow: the far field's color does not take the night grade as the ground does.
 - [S] (raidlook158, `rifles-*-night`) A raider's lantern light falls on the ground a step in front of him and blows out his own face on one knee; the flame itself is a flat diamond (`BattleRenderer` pips). A small lantern shape would read better up close.
 - [S] (raidlook158, `rifles-kneel`) Hands on the rifle are right in place but look white on the sunlit side (the figure rim light on skin): lower the rim on small parts.

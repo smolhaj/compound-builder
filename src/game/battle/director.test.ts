@@ -39,6 +39,21 @@ describe('the cutscene camera operator', () => {
     }
   });
 
+  it('a line said right after a cut is not lost: the lens goes to the speaker as soon as the shot may end', () => {
+    const d = new Director(5), first = d.update(0, cast(), [{ t: 0, kind: 'alarm', what: 'dog' }], house, ground);
+    expect(first.kind).toBe('house');
+    let s = d.update(1.5, cast(), [{ t: 1.5, kind: 'say', text: 'Moving up on the left.', who: 'r0' }], house, ground);
+    expect(s).toBe(first);
+    for (let t = 1.75; t <= 3.5; t += 0.25) s = d.update(t, cast(), [], house, ground);
+    expect(s.kind).toBe('close'); expect(s.subject).toBe('r0');
+  });
+  it('a family no angle can show (hemmed in by buildings) is no house shot: the crew is the picture, not the empty yard', () => {
+    const d = new Director(5), in3 = cast().filter(a => a.side === 'raider').concat({ id: 'h_c', side: 'home', post: 'open', x: 0, y: 0, z: 0, dead: false, gone: false });
+    d.setObstacles(([[-3, -3, 3, -1], [-3, 1, 3, 3], [-3, -3, -1, 3], [1, -3, 3, 3]] as const).map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1, h: 9, kind: 'building' }) as Box));
+    const s = d.update(0, in3, [{ t: 0, kind: 'alarm', what: 'dog' }], house, ground);
+    expect(s.kind).toBe('raiders');
+  });
+
   it('survives an empty field and is deterministic', () => {
     const a = new Director(9), b = new Director(9);
     const e = a.update(0, [], [], house, ground), f = b.update(0, [], [], house, ground);

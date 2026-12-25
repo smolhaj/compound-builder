@@ -18,6 +18,8 @@ export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'cl
 export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean; /** The lens walks with the tracked one (a captive led off): it never falls further than `d` units behind, `h` above the ground. */ follow?: { d: number; h: number } }
 
 const MIN_HOLD = 3.2;
+/** How long a spoken line stays worth a cut to the one who says it (battle seconds). */
+const SAID = 2.6;
 /** The vigil's subject while a grave is open: the pit itself (see `Director._grave`). */
 export const GRAVE_SUBJECT = '@grave';
 /** The questioning's lens must lie within this cosine of the line from the prisoner to his questioner (0.5 = within 60 degrees: a 3/4 front shot). */
@@ -468,6 +470,8 @@ export class Director {
   private _boxes: readonly Box[] = [];
   private _shells: readonly Shell[] = [];
   private _lastCheck = -99;
+  /** Somebody spoke while the last cut was still too fresh to leave: the lens goes to him as soon as it may, while the line is still on. */
+  private _said: { who: string; until: number } | null = null;
   /** The latest heavy-weapon strike on a dome's shell (sim/dome/heavyFire.ts): the next cut is to it. */
   private _strike: Extract<BattleEvent, { kind: 'heavy' }> | null = null;
   /** The arson being shown (its place): the camera cuts to the burning building a moment after it is lit. */
@@ -715,6 +719,13 @@ export class Director {
       }
     }
     const cur = this.shot;
+    if (want) this._said = !want.force && want.kind === 'close' && want.subject && cur && time - cur.since < MIN_HOLD && fresh.some(e => e.kind === 'say' && e.who === want!.subject) ? { who: want.subject, until: time + SAID } : null;
+    else if (this._said && (time > this._said.until || cur?.subject === this._said.who)) this._said = null;
+    else if (this._said && cur && time - cur.since >= MIN_HOLD) {
+      const u = byId.get(this._said.who);
+      if (u && !u.dead && !u.gone && !(cur.subjects?.includes(u.id))) want = { kind: 'close', subject: u.id, hold: 3.4 };
+      this._said = null;
+    }
     // the same cut twice running (a second close-up of the same person, a second wide) is no cut at all
     if (want && !want.force && cur && want.kind === cur.kind && want.subject === cur.subject) want = null;
     // a held beat is not cut away from by the next wound or line
@@ -986,6 +997,20 @@ export class Director {
       if (shot) return this._set(shot);
       kind = this.envoy && raiders.length ? 'raiders' : 'house';
     }
+    if (kind === 'house' && home.length) {
+      // the yard in front of the door: who falls back, who runs the kids inside
+      const lead = home.reduce((a, b) => (Math.hypot(b.x - house.x, b.z - house.z) < Math.hypot(a.x - house.x, a.z - house.z) ? b : a));
+      const who = home.filter(a => Math.hypot(a.x - lead.x, a.z - lead.z) < 3).slice(0, 6);
+      const c = centroid(who);
+      const look = at(c.x, c.z, 0.2);
+      const shot = this._search((rot, k, hb) => {
+        const o = rotate({ x: road.x * 2.6 + px * 0.9, z: road.z * 2.6 + pz * 0.9 }, rot, k);
+        return { ...base, kind: 'house', subjects: who.map(a => a.id), need: 0.7, minPx: minSubjectPx('house', this.night), eye: at(c.x + o.x, c.z + o.z, 0.35 + hb), look, fov: 58, drift: { x: -road.x * 0.025, y: 0, z: -road.z * 0.025 } };
+      }, ctx, raiders.length > 0);
+      // (no angle shows anybody of the family, they are indoors: the crew coming on, not an empty yard)
+      if (shot || !raiders.length) return this._set(shot);
+      kind = 'raiders';
+    }
     if (kind === 'raiders' && raiders.length) {
       // from the side of the approach, low: the crew coming on with the compound beyond
       const front = raiders.reduce((a, b) => (Math.hypot(b.x - house.x, b.z - house.z) < Math.hypot(a.x - house.x, a.z - house.z) ? b : a));
@@ -1006,17 +1031,6 @@ export class Director {
       return this._set(this._search((rot, k, hb) => {
         const o = rotate({ x: -road.x * 1.7 + px * 0.55, z: -road.z * 1.7 + pz * 0.55 }, rot, k);
         return { ...base, kind: 'gate', subject: front.id, subjects: crew.map(a => a.id), need: 0.5, ...(this.envoy ? { clearBrush: true } : {}), minPx: minSubjectPx('gate', this.night), eye: at(cc.x + o.x, cc.z + o.z, 0.15 + hb * 0.6), look, fov: 46, drift: { x: road.x * 0.03, y: 0, z: road.z * 0.03 } };
-      }, ctx));
-    }
-    if (kind === 'house' && home.length) {
-      // the yard in front of the door: who falls back, who runs the kids inside
-      const lead = home.reduce((a, b) => (Math.hypot(b.x - house.x, b.z - house.z) < Math.hypot(a.x - house.x, a.z - house.z) ? b : a));
-      const who = home.filter(a => Math.hypot(a.x - lead.x, a.z - lead.z) < 3).slice(0, 6);
-      const c = centroid(who);
-      const look = at(c.x, c.z, 0.2);
-      return this._set(this._search((rot, k, hb) => {
-        const o = rotate({ x: road.x * 2.6 + px * 0.9, z: road.z * 2.6 + pz * 0.9 }, rot, k);
-        return { ...base, kind: 'house', subjects: who.map(a => a.id), need: 0.7, minPx: minSubjectPx('house', this.night), eye: at(c.x + o.x, c.z + o.z, 0.35 + hb), look, fov: 58, drift: { x: -road.x * 0.025, y: 0, z: -road.z * 0.025 } };
       }, ctx));
     }
     // the daylight lead-in, and a fight still far from the house: the crew itself is the picture (a field of specks tells nothing),
