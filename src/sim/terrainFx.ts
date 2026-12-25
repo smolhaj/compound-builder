@@ -236,7 +236,7 @@ export function terrainCards(s: GameState): TerrainCard[] {
   const wet = undrained(s).sort((a, b) => (b.grade ?? 0) - (a.grade ?? 0));
   const line = wet.length ? drainLineFor(s, wet[0]) : null;
   if (wet.length && line && !s.perimeter.some(r => r.kind === 'drain_channel' && !runFinished(r))) {
-    out.push({ id: 'land_drain', title: `${wet.length} cut slope${wet.length > 1 ? 's' : ''} with no drainage`, why: `The ${wet.length > 1 ? 'buildings' : 'building'} cut into the hill ${wet.length > 1 ? 'shed' : 'sheds'} water onto the pad: in the thaw and in storms the work bogs down. A channel along the contour above it takes most of that away.`, urgency: wet.some(isFinished) ? 25 : 21, mode: 'water', drain: { a: line[0], b: line[1], count: wet.length } });
+    out.push({ id: 'land_drain', title: `${wet.length} cut slope${wet.length > 1 ? 's' : ''} with no drainage`, why: `The ${wet.length > 1 ? 'buildings' : 'building'} cut into the hill ${wet.length > 1 ? 'shed' : 'sheds'} water onto the pad: in the thaw and in storms the work bogs down. A channel along the contour above it takes most of that away.${wet.length > 1 ? ' One channel at a time, the steepest first.' : ''}`, urgency: wet.some(isFinished) ? 25 : 21, mode: 'water', drain: { a: line[0], b: line[1], count: wet.length } });
   }
   return out.sort((a, b) => b.urgency - a.urgency).slice(0, 1);
 }

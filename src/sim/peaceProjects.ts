@@ -9,7 +9,7 @@
  * heirloom seed pool (250), a neighbor alliance (500), a cache set aside for the next generation (1,000). Pure, seeded by nothing (no dice).
  */
 import type { FirstHour } from './firstHour';
-import { fin, stake, tierOf, midGoals, type Spec } from './midGoals';
+import { fin, goingUp, stake, tierOf, midGoals, type Spec } from './midGoals';
 import { award, chronicle } from './lineage';
 import { ringsHolding } from './rings';
 import { firewoodDays } from './heating';
@@ -68,11 +68,11 @@ function specs(s: GameState): Spec[] {
       why: 'A breach of the outer wall then costs the raiders a second fight, and the family a second chance to fall back. The Defense tab plans the inner ring.',
       reward: { title: 'Defense in depth', line: 'The neighbors have seen a place that holds.' }, act: { label: 'Open Defense', act: { type: 'open', right: 'defense' } } },
     { id: 'pp_fuel', short: 'Three winters of wood', title: `${FUEL_YEARS} years of firewood`, done: fuel.endless || fuel.days >= 365 * FUEL_YEARS,
-      line: `${pluralize(fuelDays, 'day')} of firewood stacked, ${365 * FUEL_YEARS} to go`,
+      line: `${pluralize(fuelDays, 'day')} of firewood stacked, ${365 * FUEL_YEARS} wanted`,
       why: 'Seasoned wood is the one fuel nobody can cut off. Three winters in the shed ride out a lost harvest, a sick year or a siege.',
       reward: { title: 'A long woodpile', line: 'Three winters stacked and dry.' }, act: { label: 'Open Supplies', act: { type: 'open', right: 'supplies' } } },
     { id: 'pp_food', short: 'Two years of food', title: `${FOOD_YEARS} years of food put by`, done: food >= 365 * FOOD_YEARS,
-      line: `${pluralize(food, 'day')} of food on hand, ${365 * FOOD_YEARS} to go`,
+      line: `${pluralize(food, 'day')} of food on hand, ${365 * FOOD_YEARS} wanted`,
       why: 'Past one year the pantry buys nothing but time, and time is what a long collapse takes. Two years outlasts most droughts.',
       reward: { title: 'Two years ahead', line: 'No single bad season can corner the family.' }, act: { label: 'Open the pantry', act: { type: 'open', right: 'supplies', supplies: 'stores' } } },
     { id: 'pp_school', short: 'A schoolroom', title: 'A schoolroom for the children', done: kids > 0 && (teacher || school),
@@ -104,7 +104,7 @@ function specs(s: GameState): Spec[] {
 
 /** The tier opens once "Settle in" is done, after the first full year and in peacetime. */
 export const peaceOpen = (s: GameState): boolean => dayIndex(s.clock.t) >= 365 && s.disaster.phase !== 'impact' && s.disaster.phase !== 'survival' && midGoals(s).done >= PEACE_OPENS_AT;
-export const peaceGoals = (s: GameState): FirstHour => tierOf(PEACE_HEADING, specs(s));
+export const peaceGoals = (s: GameState): FirstHour => tierOf(PEACE_HEADING, goingUp(s, specs(s)));
 
 // ---- dynasty tiers ----
 export interface DynastyTier { id: string; name: string; points: number; perk: string }

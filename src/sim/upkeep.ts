@@ -127,7 +127,10 @@ export function upkeepDay(s: GameState, demand: number, warm: boolean): string[]
 }
 
 /** Heavy loads the county keeps off its gravel roads in the thaw. */
-const HEAVY: readonly MaterialId[] = ['concrete', 'tank', 'container', 'septic_tank', 'excavator', 'drilling'];
+export const HEAVY: readonly MaterialId[] = ['concrete', 'tank', 'container', 'septic_tank', 'excavator', 'drilling'];
+
+/** Why a heavy load waits in the thaw. */
+export const MUD_WHY = 'mud season: the county road has weight limits until it firms up';
 
 /** Extra days on a delivery for snow on the drive and mud-season weight limits. */
 export function weatherDelay(s: GameState, materials: readonly MaterialId[]): { days: number; why: string | null } {
@@ -136,7 +139,7 @@ export function weatherDelay(s: GameState, materials: readonly MaterialId[]): { 
   // mud season: from about three weeks before the last frost until a couple of weeks after
   const [last] = R.frost;
   if (R.cold >= 0.9 && doy >= last - 20 && doy <= last + 14 && materials.some(m => HEAVY.includes(m)))
-    return { days: last + 15 - doy, why: 'mud season: the county road has weight limits until it firms up' };
+    return { days: last + 15 - doy, why: MUD_WHY };
   const shut = roadClosedFor(s);
   if (shut > 0) return { days: shut, why: `${ROAD_CLOSED_TEXT}: the truck waits` };
   // a low-water crossing is under the creek for the days of a flood; a one-lane bridge shuttles the heavy loads (sim/roadFx.ts)

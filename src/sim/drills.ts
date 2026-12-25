@@ -8,6 +8,8 @@
 import { dayIndex, calendarOf, type GameState } from './state';
 import { isStandard } from './schoolCore';
 import { isFinished } from './construction';
+import { isHome } from './blueprints';
+import { fireWaterAt } from './farmPond';
 import { log } from './economy';
 import { warningSigns } from './blackout';
 import { bestHand, bestLevel, practice, type Practiced } from './skills';
@@ -75,9 +77,10 @@ const medicOk = (s: GameState) => bestLevel(s, 'medic', ids(s)) >= CAN_RUN;
 export function findingsFor(s: GameState, id: DrillId): Finding[] {
   const out: Finding[] = [], heads = s.people.length;
   if (id === 'fire') {
+    const home = s.structures.find(st => isHome(st.kind) && isFinished(st));
     if (chimneyState(s) !== 'clean') out.push(F('fire_chimney', 'The chimney is dirty: the usual winter house fire.', 'Sweep the chimney.'));
     if (homeBeds(s) < heads) out.push(F('fire_beds', `Beds for ${homeBeds(s)} of ${heads}: the rest have no shelter.`, 'Add a bed or a home.'));
-    if (waterDaysStored(s) < 1) out.push(F('fire_water', 'Under a day of water stored: nothing to fight a fire.', 'Add a cistern or jugs.'));
+    if (waterDaysStored(s) < 1 && !(home && fireWaterAt(s, [home.x, home.z]) > 0)) out.push(F('fire_water', 'Under a day of water stored: nothing to fight a fire.', 'Add a cistern or jugs.'));
     if (!medicOk(s)) out.push(F('fire_burn', 'Nobody knows first aid for a burn.', 'A first-aid course.'));
   } else if (id === 'water') {
     const days = waterDaysStored(s);

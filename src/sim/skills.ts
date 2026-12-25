@@ -319,7 +319,8 @@ export function skillsDay(s: GameState): string[] {
   // running a household of five or more is practice in running things (a little, for the one who does)
   if (here_.length >= 5) { const lead = bestHand(s, 'leadership'); if (lead) practice(s, lead.id, 'leadership', 0.25); }
   // rust
-  for (const p of here_) for (const k of PRACTICED) {
+  // (one line a person a day: a joiner whose old trades all lapsed the same day wrote nine lines in a row)
+  for (const p of here_) { const slipped: string[] = []; for (const k of PRACTICED) {
     const lv = levelOf(s, p.id, k);
     if (lv < 1 || idleDays(s, p.id, k) <= RUST_GRACE[k]) continue;
     const peak = Math.max(L.peak[p.id]?.[k] ?? 0, Math.floor(lv));
@@ -329,12 +330,13 @@ export function skillsDay(s: GameState): string[] {
     const xp = (L.xp[p.id] ??= {});
     let x = (xp[k] ?? 0) - loss * hoursFor(lv), l = Math.floor(lv);
     if (x < 0) {
-      if (l > floor) { l--; x += hoursFor(l); if (!p.kid) out.push(`${p.first} is getting rusty at ${SKILL_NOUN[k]} (${SKILL_NAME[k].toLowerCase()} ${l}). It comes back fast with use.`); }
+      if (l > floor) { l--; x += hoursFor(l); if (!p.kid) slipped.push(`${SKILL_NOUN[k]} (${SKILL_NAME[k].toLowerCase()} ${l})`); }
       else x = 0;
     }
     if (isExtra(k)) (L.extra[p.id] ??= {})[k] = l; else p.skills[k] = l;
     xp[k] = x;
   }
+  if (slipped.length) out.push(`${p.first} is getting rusty at ${slipped.length > 1 ? `${slipped.slice(0, -1).join(', ')} and ${slipped[slipped.length - 1]}` : slipped[0]}. It comes back fast with use.`); }
   return out;
 }
 

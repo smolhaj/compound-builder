@@ -30,6 +30,9 @@ export interface GroundCoverConfig {
   /** The terrain's live grass colors (the cover tints from the same objects). */
   grass: THREE.Color;
   dryGrass: THREE.Color;
+  /** The terrain's live meadow season (rgb + share): spring flush and cured straw (season/meadowSeason.ts). */
+  flush: THREE.Vector4;
+  straw: THREE.Vector4;
   /** The terrain look's dry share 0..1. */
   terrainDry: number;
 }
@@ -57,6 +60,8 @@ uniform float uGcEver;
 uniform float uGcTerrDry;
 uniform vec3 uGcGrass;
 uniform vec3 uGcDry;
+uniform vec4 uGcFlush;
+uniform vec4 uGcStraw;
 uniform vec3 uGcStone;
 uniform float uGcGrid;
 varying vec2 vGcUv;
@@ -109,12 +114,13 @@ vec3 gcG = uGcGrass * (0.82 + 0.4 * aRand);
 gcG = mix(gcG, uGcDry * (0.85 + 0.25 * aRand), clamp(uGcTerrDry * 0.55 * (0.3 + aRand), 0.0, 0.9));
 gcG = mix(gcG, gcG * vec3(0.92, 1.16, 0.6), uSeaA.z * 0.6);
 gcG = mix(gcG, vec3(0.30, 0.22, 0.095) * gcKk * (0.85 + 0.3 * aRand), uSeaB.z * (0.4 + 0.6 * aRand) * 0.9);
-gcG = mix(gcG, vec3(0.30, 0.23, 0.10) * gcKk, gcFall * 0.5);
+gcG = mix(gcG, uGcFlush.rgb * (0.85 + 0.3 * aRand), uGcFlush.w * ( 1.0 - seDk ));
+gcG = mix(gcG, uGcStraw.rgb * (0.95 + 0.45 * aRand), uGcStraw.w * ( 1.0 - seDk ));   // (the blades cure with the meadow they stand on)
 gcG = mix(gcG, vec3(0.22, 0.19, 0.115) * gcKk * (0.93 + 0.14 * aRand), gcDor * 0.9);
 vec3 gcT = gcG;
 vGcFlag = 0.0; vGcFlower = aCol;
 if (gcIs(2.0)) gcT = vec3(0.34, 0.27, 0.13) * (0.75 + 0.5 * aRand) * mix(1.0, 0.8, uGcTerrDry * 0.0);
-else if (gcIs(3.0)) gcT = mix(vec3(0.065, 0.17, 0.047) * (0.8 + 0.4 * aRand), vec3(0.30, 0.14, 0.045), gcFall * (1.0 - uGcEver));   // (gfx116: was 0.05 / 0.14 / 0.035, a fixed dark green that printed 2 to 3 times darker than the lawn around it: black specks over every meadow at dusk, with the bramble below)
+else if (gcIs(3.0)) gcT = mix(vec3(0.065, 0.17, 0.047) * (0.8 + 0.4 * aRand), vec3(0.215, 0.125, 0.045), gcFall * (1.0 - uGcEver));   // (gfx116: was 0.05 / 0.14 / 0.035, a fixed dark green that printed 2 to 3 times darker than the lawn around it: black specks over every meadow at dusk, with the bramble below)
 else if (gcIs(4.0) || gcIs(5.0)) { gcT = gcG * 0.8; vGcFlag = 1.0; }
 else if (gcIs(6.0)) gcT = mix(vec3(0.13, 0.17, 0.095), uGcGrass * 0.55, 0.25) * (0.8 + 0.4 * aRand) * (1.0 - 0.12 * gcDor);
 else if (gcIs(7.0)) { gcT = vec3(0.075, 0.2, 0.075) * (0.85 + 0.3 * aRand); vGcFlag = 1.0; vGcFlower = aCol; }
@@ -225,6 +231,8 @@ export class GroundCover {
       uGcTerrDry: { value: 0 },
       uGcGrass: { value: new THREE.Color(0x557a3a) },
       uGcDry: { value: new THREE.Color(0x8c8152) },
+      uGcFlush: { value: new THREE.Vector4() },
+      uGcStraw: { value: new THREE.Vector4() },
       uGcStone: { value: new THREE.Color(0x7a7468) },
       uGcGrid: { value: ATLAS_GRID },
     };
@@ -249,6 +257,8 @@ export class GroundCover {
     // the colors are read live from the terrain's own uniforms
     (this._u.uGcGrass as { value: THREE.Color }).value = cfg.grass;
     (this._u.uGcDry as { value: THREE.Color }).value = cfg.dryGrass;
+    this._u.uGcFlush.value = cfg.flush;
+    this._u.uGcStraw.value = cfg.straw;
     this._u.uGcTerrDry.value = cfg.terrainDry;
     this._u.uGcEver.value = this._profile.evergreenFern ? 1 : 0;
     (this._u.uGcStone.value as THREE.Color).setRGB(...hexLinear(this._profile.stoneColor));

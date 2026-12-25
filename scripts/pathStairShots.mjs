@@ -19,7 +19,7 @@ page.setDefaultTimeout(300000);
 page.on('pageerror', e => console.error('PAGEERROR', e.message));
 const HILL = 'region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600';
 try {
-  await page.goto(`http://localhost:${port}/?lowrender&clean&seed=7&${HILL}`);
+  await page.goto(`http://localhost:${port}/?lowrender&looktier=high&clean&seed=7&${HILL}`);
   await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 300000 });
   await page.evaluate(() => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setQuality('high', true); store.getState().setTimeOfDay(14); store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); });
   const frame = async (n = 2) => { for (let i = 0; i < n; i++) await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(300); };

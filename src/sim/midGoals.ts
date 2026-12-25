@@ -30,6 +30,12 @@ export const stake = (s: GameState, kind: string, label: string): FirstHourGoal[
   return { label, act: { type: 'stake', kind }, ...(off ? { off } : {}) };
 };
 
+/** A goal whose building is already going up is under way: no second one is offered (the farm and forge rows kept saying "Stake a field" while one was being plowed). */
+export const goingUp = (s: GameState, list: Spec[]): Spec[] => list.map(x => {
+  const a = x.act?.act;
+  return !x.done && a?.type === 'stake' && staked(s, k => k === a.kind) ? { ...x, underway: true, act: undefined } : x;
+});
+
 function specs(s: GameState): Spec[] {
   const food = Math.round(Math.min(daysOfFood(s), 9999));
   const sources = fin(s, k => WATER_KINDS.includes(k)), waterStaked = staked(s, k => WATER_KINDS.includes(k));
@@ -43,7 +49,7 @@ function specs(s: GameState): Spec[] {
   const cellar = fin(s, k => k === 'root_cellar'), towers = fin(s, TOWERS);
   return [
     { id: 'mid_year_food', short: 'Year of food', title: 'A year of food put by', done: food >= YEAR_OF_FOOD_DAYS,
-      line: `${pluralize(food, 'day')} of food on hand, ${YEAR_OF_FOOD_DAYS} to go for a year`,
+      line: `${pluralize(food, 'day')} of food on hand, ${YEAR_OF_FOOD_DAYS} wanted for a year`,
       why: 'A bare shelf is the first thing that kills a household when the trucks stop. A year in the pantry rides out a bad harvest, a siege and a sick season.',
       reward: { title: 'A year of food', line: 'The family can sit out a hard year.' },
       act: { label: 'Open the pantry', act: { type: 'open', right: 'supplies', supplies: 'stores' } } },

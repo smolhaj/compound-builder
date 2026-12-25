@@ -13,6 +13,7 @@ import { dressEvenings } from './goodsDress';
 import { dressCozy } from './cozyDress';
 import { Equipment } from './utilityBuildings';
 import { box, buildGabled, Parts, type BuildOpts, type FurnishCtx } from './shell';
+import { roofPlan, roofRack } from './sunSide';
 
 /** The cottage's cookstove (local), its hearth height, and its stovepipe (offset, top above the hearth) from Furniture.cookstove. */
 const STOVE = { x: -0.22, z: 0.12 }, HEARTH = 0.05 * M, STOVE_PIPE = { x: -0.35 * M, z: -0.2 * M, top: 2.27 * M };
@@ -196,19 +197,26 @@ function garageShell(def: KitPieceDef, seed: number, opts: BuildOpts, solar: boo
     c.C({ x: -0.05, z: 0.6 }, a => Clutter.bucket(a), 0.6);
   }, new Parts(seed, opts), p => {
     if (!solar) return;
-    // 20 × 400 W panels (1.13 × 1.72 m, portrait up the slope) in two rows of 10 on the +x roof slope
+    // 20 × 400 W panels (1.13 × 1.72 m) on the slope that faces south: portrait up the slope in two rows of 10
+    const plan = roofPlan(opts.south);
     const pitch = Math.atan2(rise, hw);
     const pw = 1.13 * M, ph = 1.72 * M, gap = 0.02 * M;
     // the roof sheets sit 0.034 above the rafter line; the panels stand ≈ 10 cm off them on rails
     const roofY = (x: number) => yE + rise * (1 - x / hw) + 0.034 + 0.016;
     const cosP = Math.cos(pitch);
-    for (let row = 0; row < 2; row++) {
+    if (plan.kind === 'racks') {
+      // a gable end faces south: five rows of tilt-up frames across both slopes, two panels a side, leaning to that end
+      const y = (ax: number) => yE + rise * (1 - ax / hw) + 0.013 + 0.022 / cosP;
+      for (let row = 0; row < 5; row++) for (const side of [-1, 1] as const) roofRack(p, { y, pitch, side }, { zc: (row - 2) * 0.38, dir: plan.dir, tilt: 0.52, a: ph, b: pw, gap, s0: 0.06, n: 2 }, M);
+    }
+    const side = plan.kind === 'slope' ? plan.side : 1;
+    if (plan.kind === 'slope') for (let row = 0; row < 2; row++) {
       // distance down the slope from just below the ridge to the row center
       const s = 0.06 + (row + 0.5) * (ph + gap);
       const xc = s * cosP;
       for (let i = 0; i < 10; i++) {
         const zc = (i - 4.5) * (pw + gap);
-        const place = (g: THREE.BufferGeometry, up = 0) => g.rotateZ(-pitch).translate(xc, roofY(xc) + up, zc);
+        const place = (g: THREE.BufferGeometry, up = 0) => g.rotateZ(-pitch * side).translate(side * xc, roofY(xc) + up, zc);
         const cell = new THREE.PlaneGeometry(ph - 0.03 * M, pw - 0.03 * M).rotateX(-Math.PI / 2);
         cell.userData.keepUV = true;
         p.add('solar_cell', place(cell, 0.004), 'openings');
@@ -216,9 +224,9 @@ function garageShell(def: KitPieceDef, seed: number, opts: BuildOpts, solar: boo
       }
     }
     // two rails under the panels and the conduit down the gable to the combiner box
-    for (const s of [0.1, 0.42]) p.add('steel', box(0.02, 0.012, 10 * (pw + gap), 0, -0.012, 0).rotateZ(-pitch).translate(s * cosP, roofY(s * cosP), 0), 'openings');
-    p.add('iron', box(0.012, yE - 0.2, 0.012, hw + 0.01, 0.2, -D / 2 + 0.15), 'openings');
-    p.add('iron', box(0.03, 0.05, 0.08, hw + 0.02, 0.2, -D / 2 + 0.15), 'openings');
+    if (plan.kind === 'slope') for (const s of [0.1, 0.42]) p.add('steel', box(0.02, 0.012, 10 * (pw + gap), 0, -0.012, 0).rotateZ(-pitch * side).translate(side * s * cosP, roofY(s * cosP), 0), 'openings');
+    p.add('iron', box(0.012, yE - 0.2, 0.012, side * (hw + 0.01), 0.2, -D / 2 + 0.15), 'openings');
+    p.add('iron', box(0.03, 0.05, 0.08, side * (hw + 0.02), 0.2, -D / 2 + 0.15), 'openings');
   });
   return group;
 }
