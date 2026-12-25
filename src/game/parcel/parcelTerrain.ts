@@ -23,7 +23,7 @@
  * Pure (no three.js): one height/cover function the renderer, the camera
  * floor, placement and (later) water flow all share. 1 unit ≈ 6 m.
  */
-import { creekDist, creekOff, creekY, creekYNear, creekU, creekXZ, frameAt, type CreekFrame } from '../../sim/creekLine';
+import { CREEK_FAR_Y, creekDist, creekOff, creekY, creekYNear, creekU, creekXZ, frameAt, type CreekFrame } from '../../sim/creekLine';
 import { createNoise2D } from 'simplex-noise';
 import { RegionalField, TOWN_Y } from '../../engine/world/terrain/regionalLandscape';
 import { regionWorld, type Relief, type RegionWorld } from '../region/regionWorld';
@@ -275,7 +275,7 @@ export class ParcelTerrain {
         this.creek = { zAt: lc.zAt, waterY: (x: number) => TOWN_Y + lc.bedY(x) + 0.3 - CREEK_DEPTH + 0.12, halfWidth: lc.halfWidth, frame: lc.frame };
       } else {
         // no stream on the place: the channel sits far off the map
-        this.creek = { zAt: () => PARCEL_SIZE * 6, waterY: () => -50, halfWidth: CREEK_HALF };
+        this.creek = { zAt: () => PARCEL_SIZE * 6, waterY: () => CREEK_FAR_Y, halfWidth: CREEK_HALF };
       }
       return;
     }
@@ -840,10 +840,12 @@ export class ParcelTerrain {
 
   /** Is (x, z) in the creek channel (below its water line)? */
   isCreek(x: number, z: number): boolean {
-    const h = this.naturalH(x, z);
-    if (this.lot?.lake && h < TOWN_Y + this.lot.lake.y + 0.02) return true;
     if (this.pond && this.pondOff(x, z) < 0) return true;
-    return h < creekYNear(this.creek, x, z) - 0.01;
+    // (the height is most of the cost, and away from a creek there is nothing to hold it against: `creekYNear` gives CREEK_FAR_Y, under any ground)
+    const cy = creekYNear(this.creek, x, z), lake = this.lot?.lake;
+    if (!lake && cy <= CREEK_FAR_Y) return false;
+    const h = this.naturalH(x, z);
+    return (!!lake && h < TOWN_Y + lake.y + 0.02) || h < cy - 0.01;
   }
 
   /** Water with a drawn surface: the lake, the pond, or the creek's own channel within `pad` of its edge (a low pocket below the creek's level somewhere else is a dip, not water). */

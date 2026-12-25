@@ -28,7 +28,7 @@ import { airlockPieces } from './AirlockProps';
 import { airlockDims, airlockLoc } from '../../sim/dome/plantYard';
 import { detailTier } from '../buildkit/buildingDetail';
 
-export interface DomePlantFx { group: THREE.Group; key: string; /** Show the buried lines (the underground view). */ setUnder(on: boolean): void; /** The building view: in the cutaway and x-ray views the machinery turns see-through and the sealed passage shows. */ setView(v: 'full' | 'cutaway' | 'xray'): void; dispose(): void }
+export interface DomePlantFx { group: THREE.Group; key: string; /** Keep the lamp pools out of the scene while their shared material is off (by day: three.js draws nothing for it, but walks and counts the mesh). */ syncPools(): void; /** Show the buried lines (the underground view). */ setUnder(on: boolean): void; /** The building view: in the cutaway and x-ray views the machinery turns see-through and the sealed passage shows. */ setView(v: 'full' | 'cutaway' | 'xray'): void; dispose(): void }
 
 /** What the renderer needs of the plant's state: the loop, the spares, the dome's turn, which units are hurt, and whether the dome is dark. */
 /** A dome floor lamp's pool: its radius in pool units (the unit pool is 0.55 u across the radius) and the share of the spill strength it keeps (night frames inside the glass dome, docs/DECISIONS.md 2026-12-16). */
@@ -60,9 +60,12 @@ export function yardLevel(y: YardGeom | null | undefined, ground: (x: number, z:
   return m;
 }
 
+/** Leave out a box's underside (a wall's foot and its footing are bedded in the ground). */
+const noFoot = (g: THREE.BoxGeometry): THREE.BoxGeometry => { g.setIndex(Array.from(g.index!.array).filter((_, i) => i < 18 || i >= 24)); return g; };
+
 /** A dark footing strip around a wall run's foot (the contact cue: on a slope the downhill end read as floating, with no shade where it meets the ground). */
 function footing(q: PlantPart, bot: number, color: number): THREE.BufferGeometry {   // (`bot` is the lowest ground under the run: the strip straddles it)
-  let f: THREE.BufferGeometry = new THREE.BoxGeometry(q.w + 0.04, 0.15, q.d + 0.04);
+  let f: THREE.BufferGeometry = noFoot(new THREE.BoxGeometry(q.w + 0.04, 0.15, q.d + 0.04));
   f.translate(0, 0.0, 0); f.rotateY(q.rot); f.translate(q.x, bot, q.z);
   f = f.index ? f.toNonIndexed() : f; f.deleteAttribute('uv');
   const fc = new THREE.Color(color).multiplyScalar(0.38), nf = f.attributes.position.count, colf = new Float32Array(nf * 3);
@@ -75,7 +78,7 @@ function footing(q: PlantPart, bot: number, color: number): THREE.BufferGeometry
 /** How far a wall run's foot reaches below the lowest ground under it: the graded pad's edge falls away faster than the sampled ground, so a shallow foot showed as a gap under the downhill corner. */
 const WALL_DEEP = 0.4;
 
-function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, stem: number, color = q.color, level = 0, onFooting?: (f: THREE.BufferGeometry) => void): THREE.BufferGeometry {
+function partGeometry(q: PlantPart & { noTop?: boolean }, ground: (x: number, z: number) => number, stem: number, color = q.color, level = 0, onFooting?: (f: THREE.BufferGeometry) => void): THREE.BufferGeometry {
   if (q.wallTop !== undefined && q.shape === 'box') {
     // a wall run: from the lowest ground under it (less the embed y0) up to the yard's level top, so wall tops are level whatever the slope does
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot);
@@ -83,7 +86,7 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
     const gs: number[] = []; for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + Math.sin(q.rot) * (q.d * e + 0.3 * Math.sign(e)), q.z + sn * q.w * k + Math.cos(q.rot) * (q.d * e + 0.3 * Math.sign(e))));   // (0.3 u past each face too: the ground a viewer sees at the wall's foot, so the downhill corner does not read as floating)
     const gmin = Math.min(...gs) + q.y0, bot = gmin - WALL_DEEP, top = level + q.wallTop;
     const h = Math.max(0.02, top - bot);
-    let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
+    let g: THREE.BufferGeometry = noFoot(new THREE.BoxGeometry(q.w, h, q.d));
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
     g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
     const c0 = new THREE.Color(color), n0 = g.attributes.position.count, col0 = new Float32Array(n0 * 3);
@@ -98,7 +101,7 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [], out = q.plinth ? 0.04 : 0.6;
     for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + out * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + out * Math.sign(e))));      // (0.6 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
     const gmin = Math.min(...gs) + q.y0, top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = gmin - WALL_DEEP, h = Math.max(q.h, top - bot);
-    let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
+    let g: THREE.BufferGeometry = noFoot(new THREE.BoxGeometry(q.w, h, q.d));
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
     g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
     const c0 = new THREE.Color(color), n0 = g.attributes.position.count, col0 = new Float32Array(n0 * 3);
@@ -113,6 +116,7 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
   if (q.decal && q.shape === 'box' && canvasOk() && (DECAL_CELLS as readonly string[]).includes(q.decal.cell)) decalBox(g, q.decal.cell as DecalCell, q.decal.face as DecalFace, q.decal.flip);
   if (q.topOnly && q.shape === 'box' && q.soft === undefined) { const idx = g.index!.array as Uint16Array, keep: number[] = []; for (let k = 0; k < 6; k++) keep.push(idx[2 * 6 + k]); g.setIndex(keep); }
   if (q.shape === 'cyl' && !q.onShell && !q.lie && !q.high && q.y0 <= 0.001) noBottom(g as THREE.CylinderGeometry);
+  if (q.noTop && q.shape === 'cyl') noCap(g as THREE.CylinderGeometry, 1);   // (after the bottom: the groups name places in the whole index)
   if (q.shape === 'box' && !q.topOnly && q.soft === undefined && !q.onShell && !q.lie && !q.high && (q.y0 <= 0.001 || q.noBottom)) { const idx = g.index!.array as Uint16Array, keep: number[] = []; for (let f = 0; f < 6; f++) if (f !== 3) for (let k = 0; k < 6; k++) keep.push(idx[f * 6 + k]); g.setIndex(keep); }      // (a box standing on the floor: its underside is never seen)
   if (q.onShell) {
     const { theta, phi } = q.onShell;
@@ -160,8 +164,10 @@ function softFrame(w: number, h: number, d: number): THREE.BufferGeometry {
 }
 
 /** Leave out a cylinder's bottom cap (the last index group): a post standing on the floor never shows it. */
-function noBottom(g: THREE.CylinderGeometry): THREE.CylinderGeometry {
-  const grp = g.groups[2]; if (!grp) return g; const idx = g.index!.array, keep: number[] = [];
+const noBottom = (g: THREE.CylinderGeometry): THREE.CylinderGeometry => noCap(g, 2);
+/** Leave out a cylinder's top (1) or bottom (2) cap where something always covers it. */
+function noCap(g: THREE.CylinderGeometry, cap: 1 | 2): THREE.CylinderGeometry {
+  const grp = g.groups[cap]; if (!grp) return g; const idx = g.index!.array, keep: number[] = [];
   for (let i = 0; i < idx.length; i++) if (i < grp.start || i >= grp.start + grp.count) keep.push(idx[i]);
   g.setIndex(keep); return g;
 }
@@ -202,20 +208,22 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   for (const l of lampList) {
     if (l.ceil) continue;      // (a ceiling lamp is just its lit disc, below)
     const onPad = !!plant.yard && inYard(plant.yard, 0, 0, l.x, l.z);      // (a lamp on the yard's pad stands on its level plane)
-    geos.push(partGeometry({ shape: 'cyl', x: l.x, z: l.z, y0: 0, w: 0, h: l.y, d: 0, r: 0.014, rot: 0, color: 0x30343a, ...(onPad ? { lvl: true } : {}) }, ground, stem, undefined, level));
+    geos.push(partGeometry({ shape: 'cyl', x: l.x, z: l.z, y0: 0, w: 0, h: l.y, d: 0, r: 0.014, rot: 0, color: 0x30343a, noTop: detailTier() !== 'low', ...(onPad ? { lvl: true } : {}) }, ground, stem, undefined, level));
     // a real fixture: a flared base collar, a lantern housing (dark frame under the lens), a hooded cap and a ring. The lower tiers draw fewer of them: a Low lamp is its pole and one housing
-    // (the lit head and the pool of light are the instanced pair below); a lamp is 144 triangles whole and there are 65 of them in an arcology
+    // (the lit head and the pool of light are the instanced pair below); there are 65 of them in an arcology, so the caps that are always covered are left out (perf 156: the pole's top in the
+    // collar, the collar's under the lit head, the ring's under the hood)
     const gy = onPad ? level + 0.045 : ground(l.x, l.z), lt = detailTier(), sides = 8;
     if (lt === 'low') { geos.push(colorPart(new THREE.CylinderGeometry(0.03, 0.026, 0.07, 6), 0x23272c, l.x, gy + l.y + 0.012, l.z)); continue; }
     if (!onPad) geos.push(colorPart(new THREE.CircleGeometry(0.056, 6).rotateX(-Math.PI / 2), 0x1c2314, l.x, gy + 0.0012, l.z));   // (a dark contact patch around the base)
     geos.push(colorPart(noBottom(new THREE.CylinderGeometry(0.022, 0.03, 0.06, sides)), 0x23272c, l.x, gy + 0.03, l.z),
-      colorPart(new THREE.CylinderGeometry(0.03, 0.026, 0.014, sides), 0x23272c, l.x, gy + l.y + 0.006, l.z),
+      colorPart(noCap(new THREE.CylinderGeometry(0.03, 0.026, 0.014, sides), 1), 0x23272c, l.x, gy + l.y + 0.006, l.z),
       colorPart(new THREE.CylinderGeometry(0.014, 0.046, 0.026, sides), 0x2d3238, l.x, gy + l.y + 0.074, l.z));
-    geos.push(colorPart(new THREE.CylinderGeometry(0.044, 0.044, 0.006, 8), 0x23272c, l.x, gy + l.y + 0.057, l.z));
+    geos.push(colorPart(noCap(new THREE.CylinderGeometry(0.044, 0.044, 0.006, 8), 1), 0x23272c, l.x, gy + l.y + 0.057, l.z));
   }
   if (canvas) withDecalAttrs(geos); else geos.forEach(g => { g.deleteAttribute('aDec'); g.deleteAttribute('uv'); });
   const merged0 = geos.length ? mergeGeometries(geos, false) : null;
   geos.forEach(g => g.dispose());
+  geos.length = 0;   // (heap: a closure above holds the list for as long as the dome stands: 6,900 arcology pieces, 15 MB)
   const merged = merged0 ? worldUVs(merged0, WORK_TILE, canvas) : null;
   if (merged && merged0 !== merged) merged0!.dispose();
   if (merged) {
@@ -238,7 +246,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   let steelMesh: THREE.Mesh | null = null;
   if (steelGeos.length) {
     steelGeos.forEach(g => g.deleteAttribute('color'));
-    const sm0 = mergeGeometries(steelGeos, false); steelGeos.forEach(g => g.dispose());
+    const sm0 = mergeGeometries(steelGeos, false); steelGeos.forEach(g => g.dispose()); steelGeos.length = 0;
     if (sm0) {
       const sm = worldUV(sm0); if (sm !== sm0) sm0.dispose();
       // the same painted-steel textures as the dome, a lighter neutral tint and a little self-light so the inside reads (a clone of the shared material: no new texture, still one draw call)
@@ -249,6 +257,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     }
   }
   const glows = look.interior?.glows ?? [];
+  let poolMesh: THREE.InstancedMesh | null = null;
   /** A window-light pool never reaches farther than a lamp's: a log house's pool (1.5 half-widths and a bit) was 3 u across its radius, a whole yard of flat light. The grow light keeps its own size. */
   const rOf = (o: { r: number; tint?: string }) => o.tint === 'grow' ? o.r : Math.min(o.r, WINDOW_POOL_MAX);
   if (lampList.length && !look.dark) {
@@ -279,7 +288,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     }
     { const dim = new THREE.Color(HEAD_DAY_TINT, HEAD_DAY_TINT, HEAD_DAY_TINT); for (let i = 0; i < n; i++) heads.setColorAt(i, dim); if (heads.instanceColor) heads.instanceColor.needsUpdate = true; }      // (a duller lens by day; at night the emissive carries it)
     for (const m of [heads, pools]) { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; group.add(m); }
-    pools.renderOrder = 2;
+    pools.renderOrder = 2; pools.name = 'plant_pools'; poolMesh = pools;
     owned.push(headGeo, poolGeo);
   }
   // the buried lines: only in the underground view (U); each leaves the yard in a sealed sleeve through the footing. The sealed passage is its own mesh: it also
@@ -313,5 +322,5 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     if (machMat) { const see = view !== 'full' || under; machMat.transparent = see; machMat.opacity = see ? 0.5 : 1; machMat.depthWrite = !see; machMat.needsUpdate = true; }
   };
   group.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-  return { group, key: plantKey(tier, r, filtering, look), setUnder: on => { under = on; apply(); }, setView: v => { view = v; apply(); }, dispose: () => { for (const o of owned) o.dispose(); } };
+  return { group, key: plantKey(tier, r, filtering, look), setUnder: on => { under = on; apply(); }, setView: v => { view = v; apply(); }, syncPools: () => { if (poolMesh) poolMesh.visible = (poolMesh.material as THREE.Material).visible; }, dispose: () => { for (const o of owned) o.dispose(); } };
 }

@@ -786,6 +786,10 @@ const CROP_PLOTS: ReadonlySet<string> = new Set(['field', 'garden', 'orchard', '
 /** Pieces that stand in or at the water by design, or are too small to grade a pad of their own: they keep no dry margin (Overlap 102 extends the margin to every other graded surface piece). */
 const WET_BY_DESIGN = /^(boat_dock|marina|pond|reservoir|micro_hydro|aquaponics|well_|cistern|water_tower|septic|filtration|pump|outhouse|terrace_|fire_pit|helipad)/;
 /** Does this piece keep dry bank between its graded pad and the water? */
+/** Would the wall of dome `def` at (x, z) cut through this standing building? */
+const cutsThrough = (def: KitPieceDef, x: number, z: number, p: Placed): boolean => { const od = KIT[p.kind], l = levelOf(od); return l !== 'underground' && l !== 'cover' && rectVsCircle(domeCircle(def, x, z), footprint(od, p.x, p.z, p.rot, true)) === 'straddles'; };
+/** Would a dome here cut through any of them (`placementProblem` finds this last, after thousands of ground samples: a search for ground asks it first)? */
+export const domeCuts = (def: KitPieceDef, x: number, z: number, placed: readonly Placed[]): boolean => levelOf(def) === 'cover' && placed.some(p => cutsThrough(def, x, z, p));
 const keepsDryBank = (def: KitPieceDef): boolean => CROP_PLOTS.has(def.id) || (!def.waterside && !def.stilts && !WET_BY_DESIGN.test(def.id));
 
 /** Why a piece can't go here (null = it can). Underground pieces also need underground.ts's rules. */
@@ -907,7 +911,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     if (host && p.id === host.id) continue;
     const od = KIT[p.kind];
     // a dome's wall must not cut through a building (or a building's footprint through a dome's wall): inside and clear are both fine
-    if (cover && levelOf(od) !== 'underground' && levelOf(od) !== 'cover' && rectVsCircle(domeCircle(def, x, z), footprint(od, p.x, p.z, p.rot, true)) === 'straddles') return 'straddles_dome';
+    if (cover && cutsThrough(def, x, z, p)) return 'straddles_dome';
     if (levelOf(od) === 'cover' && !below && !cover && rectVsCircle(domeCircle(od, p.x, p.z), r) === 'straddles') return 'straddles_dome';
     if (!levelsMeet(def, od)) continue;
     const o = footprint(od, p.x, p.z, p.rot, levelOf(od) !== 'underground');
