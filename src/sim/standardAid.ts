@@ -4,8 +4,10 @@
  * Measured on the same 103 Standard bot games, a household's first year ended in a wipe 23 percent of the time, and most of those were slow deaths
  * (hunger after a raid stripped the pantry, an untreated infection, thirst, cold), not lost fights. When someone's health would reach zero from one of
  * those, once per person, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, sits the night, and leaves
- * a sack of staples (about three weeks of the household's food). The person is weak, not well: the cause is still there, so the family has the time it
- * takes to fix it, once each. Cozy never dies and Hardcore is permadeath; both read other rules and never reach this. Pure; the only state is `Needs.rescued`.
+ * a sack of staples (about three weeks of the household's food) and a little medicine: one course of antibiotics, a box of dressings and a packet of
+ * rehydration salts (2026-12-24: in the twelve expert games wiped in years two and three all but one of the people lost to a wound or an illness died with none
+ * of the three in the house, most of them within two months of this visit). The person is weak, not well: the cause is still there, so the family has the time it
+ * takes to fix it, once each. Cozy has its own floor (sim/starvation.ts) and Hardcore is permadeath; both read other rules and never reach this. Pure; the only state is `Needs.rescued`.
  */
 import type { GameState } from './state';
 import type { Needs } from './needs';
@@ -20,6 +22,8 @@ export const AID = {
   SEV: 40,
   /** Staples left on the porch, in stock units (80,000 kcal each: about ten days for two adults and two children, twenty with the stores they still have). */
   STAPLES: 2,
+  /** Medicine left with them, one of each: a course of antibiotics, a medical kit (about ten wound-days of dressings), rehydration salts. */
+  MEDICINE: { antibiotics: 1, meds: 1, ors: 1 },
 } as const;
 
 /** Whether the rule applies to this run (Standard only). */
@@ -36,6 +40,7 @@ export function standardPullThrough(s: GameState, p: { first: string }, n: Needs
   if ((n.chill ?? 0) > AID.CHILL) n.chill = AID.CHILL;
   for (const h of n.hurt) h.sev = Math.min(h.sev, AID.SEV);
   s.stock.staples += AID.STAPLES;
-  log(s, `${p.first} was past helping${why ? ` (${why})` : ''}. A neighbor came by with water, a hot meal and what medicine they could spare, left a sack of staples, and sat the night.`);
+  for (const [k, q] of Object.entries(AID.MEDICINE) as Array<[keyof typeof AID.MEDICINE, number]>) s.stock[k] = (s.stock[k] ?? 0) + q;
+  log(s, `${p.first} was past helping${why ? ` (${why})` : ''}. A neighbor came by with water, a hot meal and what medicine they could spare, sat the night, and left a sack of staples, a course of antibiotics, dressings and rehydration salts.`);
   return true;
 }

@@ -9,7 +9,7 @@ import { undrained } from './drainage';
 import { whatToDo } from './whatToDo';
 import { CARD_AGE_DAYS, noteCard, rotateAged } from './cardAge';
 
-/** Year three on a hillside, three finished sheds cut into the slope. */
+/** Year three on a hillside, a finished cottage and two barns cut into the slope. */
 function hillside(): GameState {
   for (let seed = 1; seed < 60; seed++) {
     const g = newGame(7); g.site = { ...makeLotSite({ kind: 'hillside', relief: 11, elevM: 1800, seed }), creek: false };
@@ -17,7 +17,7 @@ function hillside(): GameState {
     const lot = siteLot(g.site)!, h = g.site.home;
     for (let x = h.x0 + 6; x < h.x1 - 6 && g.structures.length < 3; x += 12) for (let z = h.z0 + 6; z < h.z1 - 6 && g.structures.length < 3; z += 12) {
       if (Math.hypot(lot.field.h(x + 1, z) - lot.field.h(x - 1, z), lot.field.h(x, z + 1) - lot.field.h(x, z - 1)) / 2 < 0.16) continue;
-      const st = planStructure(g, 'workshop', x, z, 0); st.stage = BLUEPRINTS.workshop.stages.length; st.finishedAt = 1000;
+      const kind = g.structures.length ? 'barn' : 'cottage', st = planStructure(g, kind, x, z, 0); st.stage = BLUEPRINTS[kind].stages.length; st.finishedAt = 1000;
     }
     if (undrained(g).length === 3) return g;
   }

@@ -4,4 +4,4 @@
  */
 import { KIT } from '../game/buildkit/kit';
 
-export const sentenceName = (kind: string): string => { const n = KIT[kind]?.name ?? kind.replace(/_/g, ' '); return n.charAt(0).toLowerCase() + n.slice(1); };
+export const sentenceName = (kind: string): string => { const n = KIT[kind]?.name ?? kind.replace(/_/g, ' '); return /^[A-Z]{2}/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); };   // (an acronym keeps its letters: "the RV (Class C)")

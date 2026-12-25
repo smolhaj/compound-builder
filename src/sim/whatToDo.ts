@@ -267,7 +267,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const etaUp = homeEta(s) !== null;   // (a project held for the county permit is not a problem to act on once the card says when the house is ready)
   for (const x of board.decisions) { if (x.id === 'held' && etaUp && /county permit/.test(x.text)) continue; if (x.id === 'held' || x.id === 'hookups' || (x.id === 'stalled' && x.tone === 'warn')) { const r = waiting(x, s); if (r) nextRows.push({ row: r, urgency: x.id === 'hookups' ? 55 : 62 }); } }
   const skip = goalUp ? new Set([...OP_COVERED, 'house_crew', 'road_pile']) : OP_COVERED;
-  for (const x of suggestions(s, middle ? 14 : 6, skip)) {
+  for (const x of suggestions(s, dayIndex(s.clock.t) >= MIDDLE_YEARS_DAY ? 14 : 6, skip)) {
     if (x.id === 'stalled') continue;   // (an alarm above)
     if (goalUp && x.urgency < GUIDED_URGENT && x.tone !== 'alarm' && !(middle && x.urgency >= FILL_URGENT && x.acts?.length !== 0 && DOES.has(x.acts?.[0].act.type ?? 'stake'))) continue;
     const r = suggestionRow(x, s);
