@@ -68,6 +68,7 @@ export function useDrawerKeys(active: boolean): void {
         if (top === 'drawer') { ds.close(); (document.activeElement as HTMLElement | null)?.blur?.(); }   // (and drop the focus ring left on the bar button that opened it)
         else if (top === 'view') w.setViewOpen(false);
         else if (top === 'overlay' && useGameStore.getState().welcome) useGameStore.getState().setWelcome(false);
+        else if (top === 'overlay' && ds.open && useGameStore.getState().game.gate.pending) ds.close();   // (a decision at the gate never closes on Esc: the drawer docked beside it does, or the key would do nothing)
         return;   // every other layer closes itself, and nothing underneath it closes on this press
       }
       if (!e.repeat && e.code === 'F1' && !busy() && !blockingUp()) { e.preventDefault(); ds.toggle('guide'); return; }   // F1 opens the Field Guide

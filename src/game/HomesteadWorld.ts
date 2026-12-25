@@ -196,6 +196,7 @@ import type { VehicleKind } from '../sim/vehicles';
 import { setTruckNight } from './props/truckGeometry';
 import { parkedCars } from '../sim/guards';
 import { buildStockpile } from './props/stockpileGeometry';
+import { roofOf } from './props/structureDamage';
 import { DeliveryTruck } from './DeliveryTruck';
 import { RoadTraffic } from './RoadTraffic';
 import { DustTrailFx } from '../engine/world/fx/DustTrailFx';
@@ -399,7 +400,7 @@ export class HomesteadWorld {
   /** Current building view (cutaway / x-ray toggle). */
   private _view: BuildingView = 'full';
   /** Atmosphere for the frame (set by the canvas before tick). */
-  readonly air = { hour: 12, wind: 0.2, daylight: 1, ash: 0, viewportH: 800 };
+  readonly air = { hour: 12, wind: 0.2, daylight: 1, /** How much of the day's light a disaster's sky lets through (ash, smoke). */ dim: 1, ash: 0, viewportH: 800 };
   /** Neighboring farmsteads (seeded). */
   readonly farms: Farmstead[];
   /** The family's camp (until a home stands; it stays as the work yard). */
@@ -1491,6 +1492,7 @@ export class HomesteadWorld {
       roadX: z => this.county.x(z), roadHalf: ROAD_W / 2, gateZ: this._truckRoute()[0][1],
       creekPt: (u, lat = 0) => creekXZ(this.parcel.creek, u, this.parcel.creek.zAt(u) + lat), creekNear: (x, z) => creekNear(this.parcel.creek, x, z), creekWaterY: (x, z) => creekY(this.parcel.creek, x, z), creekFar: this.parcel.creek.frame ? (x, z) => creekDist(this.parcel.creek, x, z) : undefined,
       farms: this.farms,
+      roofOf: id => { const b = this._built.get(id); return b ? roofOf(b.group) : null; },
       boxOf: id => {
         const b = this._built.get(id); if (!b) return undefined;
         const b3 = new THREE.Box3().setFromObject(b.group);
@@ -3870,7 +3872,7 @@ export class HomesteadWorld {
       c.box(g.position.x, g.position.y, g.position.z, this._cN, sz.w / 2, sz.l / 2, g.rotation.y, 1);
     }
     const dt = this.truck.contactPose;
-    if (dt) { this._cN.set(0, 1, 0); c.box(dt.x, dt.y, dt.z, groundNormal(this.groundAt, dt.x, dt.z, this._cN), dt.hw, dt.hl, dt.rot, 1); }
+    if (dt) { this._cN.set(0, 1, 0).applyQuaternion(dt.q); c.box(dt.x, dt.y, dt.z, this._cN, dt.hw, dt.hl, dt.rot, 1); }
     c.end();
     if (this._view !== 'full' || this._under) c.mesh.visible = false;
   }
@@ -4546,7 +4548,7 @@ export class HomesteadWorld {
     this._updateBuildingBatch(dt);
     this.walls.update(this._ws.camera.position, this._quality ?? 'medium', this.groundAt, dt);
     if (this.walls.version !== this._wallVer) { this._wallVer = this.walls.version; this.paths.invalidate(); }
-    for (const { smoke, finished } of this._built.values()) smoke?.update(this._clock, finished ? fire : 0, wx, wz, a.daylight, a.viewportH);
+    for (const { smoke, finished } of this._built.values()) smoke?.update(this._clock, finished ? fire : 0, wx, wz, a.daylight * a.dim, a.viewportH);
     if (seasonState.plants !== this._plantSeason) {
       this._plantSeason = seasonState.plants;
       this.stream.setSeason(this._plantSeason);
