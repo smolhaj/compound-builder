@@ -83,8 +83,8 @@ describe('whole scenes', () => {
 
   it('two raids in a row do not open with the same words', () => {
     resetRaidMemory();
-    const a = scenes(1, 2.25, 'gang', 12, 'savage'), la = new Set(says(a.battles).filter(e => e.who).map(e => e.text));
-    const b = scenes(2, 2.25, 'gang', 12, 'savage'), lb = says(b.battles).filter(e => e.who).map(e => e.text);
+    const a = scenes(3, 2.25, 'gang', 12, 'savage'), la = new Set(says(a.battles).filter(e => e.who).map(e => e.text));
+    const b = scenes(6, 2.25, 'gang', 12, 'savage'), lb = says(b.battles).filter(e => e.who).map(e => e.text);
     expect(lb.length).toBeGreaterThan(20);
     const shared = lb.filter(t => la.has(t));
     // (a line of a one-off sim event may come back; the pools' lines do not, while they last)

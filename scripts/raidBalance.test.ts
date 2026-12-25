@@ -3,12 +3,13 @@
  *   RAID_BALANCE=40 [RAID_LAYERS=1] [RAID_DIFFS=standard] RAID_BALANCE_OUT=/path/out.json npx vitest run scripts/raidBalance.test.ts
  *   RAID_AT=camp puts the farmhouse at the place's own camp, on the real drive, with a gate in every wall where the drive crosses it (a different lot, facing and
  *   shape of road for each seed); without it the house stands on bare ground off the drive and the walls have no gate.
+ *   RAID_KIT (with RAID_AT=camp): nogate = the wall runs on across the drive; gatetower = the tower stands just inside the drive's gate; bollards = the gate has bollards.
  */
 import { describe, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { newGame, type GameState } from '../src/sim/state';
 import { planRun, type PerimeterKind } from '../src/sim/perimeter';
-import { autoRoadGates } from '../src/sim/roadGate';
+import { autoRoadGates, crossings } from '../src/sim/roadGate';
 import { parcelFor, roadPlanOf } from '../src/sim/roadState';
 import { pickCamp } from '../src/game/parcel/campSpot';
 import type { RegionId } from '../src/sim/regions';
@@ -28,7 +29,7 @@ let at: [number, number] = [0, 0];
 /** A square wall round the house; at the camp the drive has its gate in it. */
 const square = (g: GameState, kind: PerimeterKind, half: number) => {
   const pts = ([[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]] as Array<[number, number]>).map(([x, z]) => [x + at[0], z + at[1]] as [number, number]);
-  const r = planRun(g, kind, pts, process.env.RAID_AT === 'camp' ? autoRoadGates(kind, pts, [], roadPlanOf(g).pts.map(p => [p.x, p.z])).gates : []);
+  const r = planRun(g, kind, pts, process.env.RAID_AT === 'camp' && process.env.RAID_KIT !== 'nogate' ? autoRoadGates(kind, pts, [], roadPlanOf(g).pts.map(p => [p.x, p.z])).gates : []);
   r.done = r.hours; r.supplied = true; r.finishedAt = 0;
 };
 function afterHit(seed: number, diff: Difficulty): GameState {
@@ -43,7 +44,14 @@ function afterHit(seed: number, diff: Difficulty): GameState {
 }
 const arm = (g: GameState) => { for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 6; } g.armory.ammo['556'] = 2000; };
 const wall = (g: GameState, kind: 'container_wall' | 'chain_link') => square(g, kind, 15);
-const tower = (g: GameState) => { g.structures.push({ id: 'tw', kind: 'watchtower_wood', x: at[0] + 6, z: at[1] + 9, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 3; };
+/** Just inside the gate the drive comes to first (`gatetower`), else to the side of the house. */
+const towerAt = (g: GameState): [number, number] => {
+  const c = process.env.RAID_KIT === 'gatetower' ? crossings(g.perimeter[0].pts, roadPlanOf(g).pts.map(p => [p.x, p.z])).sort((a, b) => a.driveArc - b.driveArc)[0] : undefined;
+  if (!c) return [at[0] + 6, at[1] + 9];
+  const dx = at[0] - c.x, dz = at[1] - c.z, l = Math.hypot(dx, dz) || 1;
+  return [c.x + dx / l * 2.2 - dz / l * 2, c.z + dz / l * 2.2 + dx / l * 2];
+};
+const tower = (g: GameState) => { if (process.env.RAID_KIT === 'bollards') g.stock.bollards = 1; const [tx, tz] = towerAt(g); g.structures.push({ id: 'tw', kind: 'watchtower_wood', x: tx, z: tz, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 3; };
 // layered defense (RAID_LAYERS=1 adds the rows): a second manned ring, more towers, trained guard dogs, contract guards
 const ring2 = (g: GameState, kind: 'container_wall' | 'chain_link' = 'container_wall') => square(g, kind, 8);
 const tower2 = (g: GameState) => { g.structures.push({ id: 'tw2', kind: 'watchtower_wood', x: at[0] - 9, z: at[1] - 6, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 6; };
@@ -59,7 +67,7 @@ const LAYERS: Record<string, (g: GameState) => void> = {
   'layered(all)': g => { base(g); tower2(g); dogs(g); guards(g); ring2(g); },
 };
 const SITES: Record<string, (g: GameState) => void> = {
-  bare: () => {}, armed: arm, 'armed+chainlink': g => { arm(g); wall(g, 'chain_link'); }, 'armed+container': g => { arm(g); wall(g, 'container_wall'); }, 'armed+container+tower': g => { arm(g); wall(g, 'container_wall'); tower(g); },
+  bare: () => {}, armed: arm, 'armed+chainlink': g => { arm(g); wall(g, 'chain_link'); }, 'armed+container': g => { arm(g); wall(g, 'container_wall'); if (process.env.RAID_KIT === 'bollards') g.stock.bollards = 1; }, 'armed+container+tower': g => { arm(g); wall(g, 'container_wall'); tower(g); },
   ...(process.env.RAID_LAYERS ? LAYERS : {}),
 };
 const CREWS: Record<string, { n: number; o: BattleOptions }> = {
@@ -75,7 +83,7 @@ describe.skipIf(!N)('raid balance', () => {
     // QA: RAID_HC=odds,truck,satchel overrides the Hardcore means row (to try a softer Hardcore)
     if (process.env.RAID_HC) { const [o, t, c] = process.env.RAID_HC.split(',').map(Number); Object.assign(MEANS_DIFF.hardcore, { odds: o, truck: t, satchel: c }); }
     const out: Record<string, Record<string, number>> = {};
-    for (const diff of (process.env.RAID_DIFFS?.split(',') ?? ['cozy', 'standard', 'hardcore']) as Difficulty[]) for (const [sn, site] of Object.entries(SITES)) for (const [cn, crew] of Object.entries(CREWS)) {
+    for (const diff of (process.env.RAID_DIFFS?.split(',') ?? ['cozy', 'standard', 'hardcore']) as Difficulty[]) for (const [sn, site] of Object.entries(SITES).filter(([k]) => !process.env.RAID_SITES || process.env.RAID_SITES.split(',').includes(k))) for (const [cn, crew] of Object.entries(CREWS)) {
       const c: Record<string, number> = { repelled: 0, fled: 0, breached: 0, overrun: 0, homeDead: 0, homeWounded: 0 };
       for (let i = 0; i < N; i++) {
         const g = afterHit(1 + (i % (process.env.RAID_AT === 'camp' ? 40 : 8)), diff); site(g);
