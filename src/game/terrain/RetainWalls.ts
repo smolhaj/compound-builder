@@ -172,6 +172,11 @@ export function hillTop(run: WallRun, ground: Ground, s: number, planTop: number
   const at = (out: number): number => ground(ox + tx * s + nx * out, oz + tz * s + nz * out);
   return at(back + HILL_REACH) < planTop - 0.1 ? planTop : Math.min(planTop, Math.max(at(back), at(back + 0.06)) + HILL_LIP);
 }
+/** How much of a cut wall's face stands clear of the ground on the pad's side (u): on a coarse mesh the bank can run up over the apron and bury it, and a wall with no face left was a row of slabs lying in the grass. */
+function faceShown(run: WallRun, ground: Ground, s: number, top: number): number {
+  const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], [ox, oz] = run.pts[0];
+  return top - ground(ox + tx * s - nx * 0.05, oz + tz * s - nz * 0.05);
+}
 /** The lip a cut wall's coping keeps over the grass behind it (u, 6 in). */
 const HILL_LIP = 0.025;
 /** How far behind the wall the drawn hill must have reached the plan's height (u): the largest near cell of the ground mesh and a bit. */
@@ -235,6 +240,7 @@ function stretchNear(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1:
         const cut = cutAt(sc), H = Hat(sc), bot = bottomAt(sc, H, L / 2, cut), top = bot + (topAt(sc, H, cut) - bot) * k;
         const y0 = ref + base;
         if (y0 + ch <= bot + 0.01) { any = true; continue; }       // (this course is under the ground here: the next may not be)
+        if (cut && faceShown(run, ground, sc, top) < COURSE * 0.7) { any = true; continue; }
         if (y0 > top - ch * (cut ? 0.3 : 0.55)) continue;   // (a cut wall's top follows the grass behind it: a thinner last stone, so no coping slab spans a gap)
         const yb = y0 - ch < bot ? bot - EMBED : y0, hh = Math.min(y0 + ch - 0.004, top) - yb;
         if (hh < ch * (cut ? 0.28 : 0.4)) continue;
@@ -255,7 +261,7 @@ function stretchNear(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1:
     const n1 = Math.max(1, Math.round((b - a) / 0.13));
     for (let q = 0; q < n1; q++) {
       const s0 = a + (b - a) * q / n1, s1 = a + (b - a) * (q + 1) / n1, sc = (s0 + s1) / 2, cut = cutAt(sc), H = Hat(sc), top = topAt(sc, H, cut);
-      if (top - planBot(H, cut) - EMBED < COURSE * 0.7) continue;     // (the hill is drawn down to the pad here: no wall, so no coping lying on the grass)
+      if (cut && Math.min(top - planBot(H, cut) - EMBED, faceShown(run, ground, sc, top)) < COURSE * 0.7) continue;     // (the hill is drawn down to the pad here, or the bank over the wall's face: no wall to see, so no coping lying on the grass)
       const setback = (top - ref) * BATTER, face = cut ? setback : RW.SKIRT - setback;
       let dd = 0;   // (leaning back from the same base as the courses: from the plan's foot it would stand proud of them wherever the footing went deeper)
       const dc = cut ? (face - 0.015 + backCut) / 2 : (face + 0.015 + backFill) / 2;
@@ -304,7 +310,7 @@ function stretchFar(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1: 
     if (gaps.some(g => sc > g[0] - seg / 2 && sc < g[1] + seg / 2)) return null;
     const cut = run.h[i] + run.h[i + 1] > 0, H = (Math.abs(run.h[i]) + Math.abs(run.h[i + 1])) / 2, pb = (cut ? plan.y : plan.y - H) - EMBED;
     const bot = Math.min(pb, footAt(run, ground, sc, seg / 2, pb + EMBED, cut) - EMBED), top = cut ? hillTop(run, ground, sc, pb + H + EMBED, hMax) : pb + H + EMBED, hh = (top - bot) * k;
-    if (top - pb - EMBED < COURSE * 0.7) return null;
+    if (cut && Math.min(top - pb - EMBED, faceShown(run, ground, sc, top)) < COURSE * 0.7) return null;
     return { sc, cut, bot, hh };
   });
   const done = k > 0.999;
