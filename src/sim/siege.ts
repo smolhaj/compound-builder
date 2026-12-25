@@ -535,9 +535,11 @@ export function probeBattle(s: GameState, kind: SceneKind, size: number, seed: n
   for (const u of b.units) if (u.side === 'raider') events.push({ t: r2(end - 3), kind: 'flee', unit: u.id });
   events.push({ t: end, kind: 'end', result: 'fled' });
   events.sort((a, c) => a.t - c.t);
+  // (a pair testing the line stays low: down on a knee whenever they are not on the move)
+  const units = kind === 'probe' ? b.units.map(u => (u.side === 'raider' ? { ...u, low: true } : u)) : b.units;
   const spent: PlannedSpent = {};
   for (const [cal, k] of Object.entries(b.spent) as Array<[string, number]>) spent[cal] = Math.round(k * (end / Math.max(1, b.duration)));
-  return { night: b.night, units: b.units, events, duration: end, spent };
+  return { night: b.night, units, events, duration: end, spent };
 }
 export type PlannedSpent = Record<string, number>;
 

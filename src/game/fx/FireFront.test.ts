@@ -43,3 +43,18 @@ describe('wildfire embers', () => {
     for (let t = 0; t < 60; t += 0.7) { const p = emberAt(e, t, [0, -1]); expect(p.glow).toBeGreaterThanOrEqual(-1e-9); expect(p.glow).toBeLessThanOrEqual(1); }
   });
 });
+
+import * as THREE from 'three';
+import { FireFront, FLAME_RAMP } from './FireFront';
+describe('wildfire flames keep their color (polish 152)', () => {
+  it('cover what is behind them instead of adding to it, and no color in the ramp is near white', () => {
+    const f = new FireFront(), flame = f.group.children.find(o => o instanceof THREE.Points && (o.material as THREE.ShaderMaterial).uniforms?.uFlame) as THREE.Points;
+    expect((flame.material as THREE.ShaderMaterial).blending).toBe(THREE.NormalBlending);
+    for (const [r, g, b] of Object.values(FLAME_RAMP)) { expect(r).toBeLessThanOrEqual(1); expect(b).toBeLessThan(0.25 * r); expect(g).toBeLessThan(0.7 * r); }
+    f.update(7, Math.PI, 10, 20, 1, 3, () => 2);
+    const pos = flame.geometry.getAttribute('position'), n = pos.count / 2;
+    expect(flame.geometry.drawRange.count).toBe(pos.count);
+    for (let i = n; i < 2 * n; i++) expect(pos.getY(i)).toBeGreaterThan(2);   // (over the ground it stands on)
+    f.dispose();
+  });
+});

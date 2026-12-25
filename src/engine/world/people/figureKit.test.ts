@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { FigureLayer, FIG_POSE, FIG_SCALE } from './figureKit';
+import { ANKLE_Y, CROUCH_LEGS, HIP_Y, SHIN, THIGH } from './figureDims';
 
 /** Where a point of the figure (figure units) ends up in the world for instance i. */
 function place(layer: FigureLayer, i: number, p: THREE.Vector3): THREE.Vector3 {
@@ -125,5 +126,17 @@ describe('figure life: people look toward and talk to their neighbors (render-si
     const p = [{ x: 0, z: 0 }, { x: 0.2, z: 0.05 }, { x: 0.6, z: 0.3 }];
     const a = make(p, 17.3), b = make(p, 17.3);
     for (let i = 0; i < 3; i++) expect(hint(a, i)).toEqual(hint(b, i));
+  });
+});
+
+describe('one knee (CROUCH)', () => {
+  it('the front foot is flat on the ground, the back knee and toes touch it, and the hip is about half way down', () => {
+    const { hip, backA, backK, frontA, frontK } = CROUCH_LEGS;
+    const knee = (a: number) => hip - THIGH * Math.cos(a), ankle = (a: number, k: number) => knee(a) - SHIN * Math.cos(a + k);
+    expect(Math.abs(ankle(frontA, frontK) - ANKLE_Y)).toBeLessThan(0.004);   // the sole at y = 0
+    expect(Math.abs(frontA + frontK)).toBeLessThan(0.15);                    // an upright shin
+    expect(knee(backA)).toBeGreaterThan(0.012); expect(knee(backA)).toBeLessThan(0.03);   // a knee's radius off the ground
+    expect(ankle(backA, backK)).toBeGreaterThan(knee(backA));                // the heel up, the toes under it
+    expect(hip).toBeLessThan(HIP_Y * 0.6);
   });
 });

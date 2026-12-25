@@ -4,6 +4,12 @@
 
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
+
+## Polish 152 (2026-12-25): seen in the after frames
+- [S] (polish152, `after/raid/f00000.jpg`: `scripts/cutSceneSet.mjs --angle --find probe --hour 21 --seek-ev 'at=0:-3'`, seed 7, Medium) The night horizon behind the raid's lead-in has dark flat-topped slabs with square steps on the right, like cut-out blocks, with a straight vertical end and a gap beside it. Not traced; most likely the far ridge ring seen at eye level at night. Soften its top edge and fade it into the sky.
+- [S] (polish152, `slope-day-low`, PNW hillside) The pale yellow-green patch in the saddle at the foot of a pad's downhill wall is still there, softer now that the slope around it is soil and broken rock: find what makes it pale (the grass tint of a sunlit steep face, most likely; the cliff rims have the same tone).
+- [S] (polish152, `fire-*-eye`) The dark puffs at the foot of the wildfire's smoke read as balls at eye level; they are fainter and larger now, but a stretched, torn sprite for the first few puffs would do it.
+- [S] (polish152, `raid-front`) A rifle at port arms is held near its fore end with the stock low, standing or on one knee; on one knee the stock lies across the front thigh. The rig's port arms want a proper two-hand grip (`figureKit` `agRifle`).
 ## Visuals and graphics
 - [S] (done 2026-12-21, claude/regionpaint79: the source was the terrain shader far-canopy tint `fo` painting the forest mask where no crowns stand, now weak and tight-edged near and mid range; open: a faint shade oval remains left-low in the Hill Country noon aerial) (region sweep 76, ranked 1) Hill Country aerials: large dark oval shade blobs on open ground with no tree under them (noon and dusk aerial, left third); find which far-tree shadow or ground-shade decal draws them and cull it where no crown stands
 - [S] (done 2026-12-21, claude/regionpaint79: same `fo` tint for the desert stains, the pivot circle now has soft sectors, blotches and dry-grass warmth in `TerrainRenderer.ts`) (region sweep 76, ranked 1b) Desert and Plains: see docs/graphics/regions76.md; open: Plains pivot still reads fairly green and bright in the farm frame
@@ -697,12 +703,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (raids135) The low sage near the lens at eye level shows its smooth inner ball (`dry_old/day-groundsun`: a green sphere under the leaves) and dithered leaf edges: thicken the skirt or drop the core on the near tier.
 
 ## Regress 142 (2026-12-24): main after 18 merges (frames in `/tmp/claude-0/regress142/`)
-- [M, OWNER QUESTION] (regress142, Great Plains Standard, first day) Orders with heavy goods placed in mud season wait until about May 17 in the cold regions (`upkeep.weatherDelay`), and the game starts on April 12: the starter compound's first order arrives in 37 days and one permit-free garden waits with it. The toast now says why, but the first month of a Plains or Mountain West start has little to do. Split the light goods off such an order, or let the first order through?
-- [S] (regress142, `mw-y3` Oct 12) A joiner who loses practice writes one Log line a skill the same day ("Opal is getting rusty at wiring", then at animals, the kitchen, the radio ... nine in a row): fold them into one line a person.
-- [S] (regress142, `mw-y3` Nov 13) "The pantry is thinning: you are eating from the back of the shelf" was offered with 111 days of food on hand (Cozy, 11 people): test the shelf, not only the stores being shut.
-- [S] (regress142, `oz-y3`, `desert-y3` raid scene 1) "Two men at the edge of the field, crouched, looking at the line" shows one man lying flat and one standing upright with his rifle at port: give the second man a crouch, or change the caption.
-- [S] (regress142, `mw-y3/*-hit*`) From above, the wildfire front on the ridge is a row of blown-out white and yellow discs; the flame sprites need a cap on how far they stack when the camera looks down on them.
-- [S] (regress142, wizard) The land step's list and wish chips are fine at 1280x800, but the parcel cards start below the fold: a newcomer sees only filters and Next (the default lot is named in the footer).
 - [S] (regress142) New England's painted field walls (`TerrainRenderer` `uStoneWalls`) are darker and broken now, but from 200 ft up they are still soft pale lines: near the camera they want real stones (`region/lineFences` has the geometry), or a fade within about 150 ft.
 
 ## Verify 141 (2026-12-24): live-frame check of the week's merged visuals (frames in `/tmp/claude-0/verify141/`)
