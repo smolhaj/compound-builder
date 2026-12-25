@@ -37,8 +37,11 @@ export function stepOk(ground: (x: number, z: number) => number, a: Pt, b: Pt, l
 /** A route point may carry a deck height (a tunnel or a bridge deck): [x, z, y?]. */
 type Wp3 = readonly [number, number, number?, ...unknown[]];
 
-/** A drive graded to the very limit is drawn in facets a hair steeper here and there: that much is no reason to stop (half a percent of grade). */
-const FACET = 0.005;
+/**
+ * The drawn ground is facets: a drive graded to the limit is a point or two steeper in one of them, more so on the Low tier's coarse mesh, and the hill regions build their own
+ * roads at up to 14 percent. That much is no reason for the truck to stop in summer (it unloaded at the mouth of an Ozark drive); in snow the limit is the limit.
+ */
+const FACET = 0.02;
 /**
  * How much of a vehicle route is drivable: the route cut at the foot of the first stretch steeper than the limit (`vehicleCan`), with the
  * distance to it. Ground legs are checked, sampled every `every` u; a deck leg (a tunnel or a bridge, [x, z, y]) is the corridor's own design and is not. `ok` when the whole route is.
@@ -54,7 +57,7 @@ export function drivablePrefix<P extends Wp3>(route: readonly P[], ground: (x: n
     let px = a[0], pz = a[1], py = ground(a[0], a[1]);
     for (let k = 1; k <= n; k++) {
       const t = k / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = ground(x, z), d = Math.hypot(x - px, z - pz);
-      if (d > 1e-6 && !vehicleCan(Math.max(0, Math.abs(y - py) / d - FACET), hardWinter)) {
+      if (d > 1e-6 && !vehicleCan(Math.max(0, Math.abs(y - py) / d - (hardWinter ? 0 : FACET)), hardWinter)) {
         if (Math.hypot(px - out[out.length - 1][0], pz - out[out.length - 1][1]) > 1e-6) out.push([px, pz] as unknown as P);
         return { route: out, ok: false, dist };
       }
