@@ -14,6 +14,7 @@ vi.resetModules();
 afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
 const { buildLayers } = await import('./buildings');
 const { KIT } = await import('./kit');
+const { FACES_SUN } = await import('./sunSide');
 const { CLIP, checkRecorded, namedClip } = await import('./clipAudit');
 const { cozyFrom } = await import('./cozy');
 const setDefs = await import('../../sim/furnishSetDefs');
@@ -28,6 +29,8 @@ const VARIANTS: Array<[string, (d: KitPieceDef) => Record<string, unknown> | nul
   ['full', d => (d.category === 'bunker' ? null : { plumbed: true, wired: true, septic: true, home: true, furnish: [...ALL_FURNISH], cozy: SETTLED })],
   // each furnishing set alone in every home (so each one is placed, not squeezed out by the others)
   ...ALL_FURNISH.map((set): [string, (d: KitPieceDef) => Record<string, unknown> | null] => [`set-${set}`, d => (d.sleeps > 0 ? { plumbed: true, wired: true, home: true, furnish: [set] } : null)]),
+  // solar pieces are laid out differently for each side the sun can be on (sunSide.ts)
+  ...[0, 1, 2, 3].map((south): [string, (d: KitPieceDef) => Record<string, unknown> | null] => [`south-${south}`, d => (FACES_SUN.has(d.id) ? { south } : null)]),
   ['bunker', d => (d.category === 'bunker' ? { depth: 0.8, air: true, power: true, harden: { door: 2, walls: 2 }, morale: { games: true, music: true, books: true } } : null)],
 ];
 

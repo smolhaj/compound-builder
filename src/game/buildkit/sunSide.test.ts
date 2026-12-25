@@ -17,9 +17,9 @@ const meshOf = (g: THREE.Group, mat: string, layer?: string) => g.children.filte
 function panels(g: THREE.Group): Array<{ c: THREE.Vector3; n: THREE.Vector3; box: THREE.Box3 }> {
   const out: Array<{ c: THREE.Vector3; n: THREE.Vector3; box: THREE.Box3 }> = [];
   for (const m of meshOf(g, 'solar_cell')) {
-    const p = m.geometry.getAttribute('position'), ix = m.geometry.index!;
-    for (let i = 0; i < ix.count; i += 6) {
-      const v = [0, 1, 2, 3, 4, 5].map(k => new THREE.Vector3().fromBufferAttribute(p, ix.getX(i + k))), box = new THREE.Box3().setFromPoints(v);
+    const p = m.geometry.getAttribute('position'), ix = m.geometry.index, n = ix ? ix.count : p.count;
+    for (let i = 0; i < n; i += 6) {
+      const v = [0, 1, 2, 3, 4, 5].map(k => new THREE.Vector3().fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k)), box = new THREE.Box3().setFromPoints(v);
       out.push({ c: box.getCenter(new THREE.Vector3()), n: v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize(), box });
     }
   }
