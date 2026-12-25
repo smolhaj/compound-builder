@@ -252,7 +252,7 @@ export interface GameState {
   /** Runs to town for fetched orders: hours still owed and the tallies (sim/deliveryTrips.ts, save v136). Absent until the first run. */
   errand?: import('./deliveryTrips').ErrandState;
   /** Projects waiting on materials: key (sim/stalls.ts) -> the day first seen waiting, and whether the stuck line was already said. Absent on a save from before v83. */
-  stalls?: Record<string, { since: number; said?: boolean; /** Last day it was seen waiting (a wait that breaks for a day because a unit arrived and was used is the same wait). Optional: no migration. */ seen?: number }>;
+  stalls?: Record<string, { since: number; said?: boolean; /** Last day it was seen waiting (a wait that breaks for a day because a unit arrived and was used is the same wait). Optional: no migration. */ seen?: number; /** The food nag only: the Log has said that its line folded away. Optional: no migration. */ folded?: true }>;
   people: Person[];
   personState: PersonState[];
   structures: Structure[];
