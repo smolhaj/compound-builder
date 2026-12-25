@@ -67,7 +67,8 @@ describe('first-hour goals', () => {
     const g = fresh(25_000);
     for (const k of ['cottage', 'well_drilled', 'garden', 'solar_array']) planStructure(g, k, 0, 0, 0);
     g.orders.push({ id: 'o1', lines: [{ material: 'staples', qty: 6 }], cost: 0, placedAt: 0, dueAt: 2, status: 'ordered' });
-    for (const st of g.structures) st.supplied = true;
+    for (const k of Object.keys(g.stock) as Array<keyof typeof g.stock>) g.stock[k] = 500;   // (nothing to order: the home, the well and the garden are only waiting on hands)
+    g.stock.staples = 0; g.stock.canned = 0; g.stock.fresh = 0; g.stock.frozen = 0;
     const usd = driveQuote(g.site.improvements, g.site, g.seed).usd;
     g.money = usd + 300;   // enough to press it, nothing left to live on
     const f = firstHour(g);
