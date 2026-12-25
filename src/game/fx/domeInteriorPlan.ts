@@ -155,7 +155,7 @@ export function interiorPlan(tier: string, r: number, angles: readonly number[],
 /** How far off a slab, a curb or a prop's foot a leaf stays (u, 14 in): a plant is about this wide, so none hangs over the paving. */
 export const PLANT_CLEAR = 0.06;
 /** A planted border: it starts this far off the curb (a mown edge) and is this deep (u, 1 ft and 5 ft). */
-export const BED = { off: 0.09, deep: 0.26 } as const;
+export const BED = { off: 0.1, deep: 0.26 } as const;
 
 /** What the floor plan leaves for plants, read by the ground cover (dome's own frame). */
 export interface PlantRoom {
@@ -171,7 +171,7 @@ const boxOff = (x: number, z: number, b: { x: number; z: number; rot: number }, 
   return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - across), Math.max(0, Math.abs(dx * s + dz * c) - along));
 };
 
-/** Pure. The borders come in drifts (`BED_DRIFT` of the path's length), so a path runs through open lawn between them and its mouths stay clear. */
+/** Pure. The borders come in drifts (`BED_DRIFT`), so a path runs through open lawn between them and its mouths stay clear. */
 export function plantRoom(plan: InteriorPlan): PlantRoom {
   const cb = plan.control, blocks = cb ? obstaclesOf(cb) : [], hy = plan.hydro;
   const pipes = cb ? cb.pipes.flatMap(p => p.pts.slice(1).map((q, i) => ({ x: (q[0] + p.pts[i][0]) / 2, z: (q[1] + p.pts[i][1]) / 2, rot: Math.atan2(q[0] - p.pts[i][0], q[1] - p.pts[i][1]), len: Math.hypot(q[0] - p.pts[i][0], q[1] - p.pts[i][1]) }))) : [];
@@ -196,7 +196,8 @@ export function plantRoom(plan: InteriorPlan): PlantRoom {
   };
   return { free, bed };
 }
-const BED_DRIFT = 0.5;
+/** (under half the paths' length carries a border) */
+const BED_DRIFT = 0.45;
 /** Smooth 0..1 noise about 1.4 u a cell: where along a path a border runs. */
 function drift(x: number, z: number): number {
   const u = x / 1.4, v = z / 1.4, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, sa = a * a * (3 - 2 * a), sb = b * b * (3 - 2 * b), h = (p: number, q: number): number => hash(p * 7919 + q * 104729 + 17);

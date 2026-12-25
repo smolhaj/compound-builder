@@ -293,6 +293,43 @@ function stretchFar(parts: Part[], plan: PadPlan, run: WallRun, i0: number, i1: 
   });
 }
 
+/** The level a fill stretch's courses are counted from (its lowest footing) and lean back from. */
+function courseBase(plan: PadPlan, run: WallRun, i0: number, i1: number, ground: Ground): number {
+  const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]), hMax = Math.max(...run.h.slice(i0, i1 + 1).map(Math.abs));
+  let ref = Infinity;
+  for (let i = i0; i <= i1; i++) { const foot = plan.y - Math.abs(run.h[i]); ref = Math.min(ref, footAt(run, ground, i * seg, seg / 2, foot, run.h[i] > 0, hMax) - EMBED); }
+  return ref;
+}
+
+/**
+ * The corner stones of a fill wall: each side's courses stop at the pad's corner, which left an open notch as deep as the wall is thick where two sides meet (dome159).
+ * One squared stone a course and a coping flag, set to the face of both sides; far away one block. Only where both sides carry a wall to the corner.
+ */
+function cornerParts(parts: Part[], plan: PadPlan, ground: Ground, seed: number, detail: 'near' | 'far'): void {
+  const r = mulberry32(seed ^ 0x51ab7);   // (its own stream: the stones beside it stay the ones they were)
+  for (let q = 0; q < plan.runs.length; q++) {
+    const a = plan.runs[q], b = plan.runs.find(o => o.side === (a.side + 1) % 4);
+    if (!b) continue;
+    const sa = wallStretches(a).find(w => w[1] === a.h.length - 1), sb = wallStretches(b).find(w => w[0] === 0);
+    if (!sa || !sb || a.h[sa[1]] > 0 || b.h[0] > 0) continue;
+    const [cx, cz] = b.pts[0], [ux, uz] = NOR[a.side], [vx, vz] = NOR[b.side];
+    const ra = courseBase(plan, a, sa[0], sa[1], ground), rb = courseBase(plan, b, sb[0], sb[1], ground);
+    let low = plan.y - Math.max(-a.h[sa[1]], -b.h[0]);
+    for (const [i, j] of [[0, 0], [RW.SKIRT, 0], [0, RW.SKIRT], [RW.SKIRT, RW.SKIRT], [RW.SKIRT + FOOT_OUT, RW.SKIRT + FOOT_OUT]]) low = Math.min(low, ground(cx + ux * i + vx * j, cz + uz * i + vz * j));
+    low -= EMBED;
+    /** A stone from y0 to y1 with its outer faces `out` past the two walls'. */
+    const lay = (y0: number, y1: number, out: number, c: THREE.Color): void => {
+      const fa = RW.SKIRT - (y0 - ra) * BATTER + out, fb = RW.SKIRT - (y0 - rb) * BATTER + out;
+      if (fa < 0.03 || fb < 0.03) return;
+      const [ex, ez] = [ux * fa + vx * fb, uz * fa + vz * fb];
+      box(parts, cx + ex / 2, (y0 + y1) / 2, cz + ez / 2, Math.abs(ex) - 0.004, y1 - y0, Math.abs(ez) - 0.004, 0, c);
+    };
+    if (detail === 'far') lay(low, plan.y, 0, new THREE.Color().setHSL(0.08, 0.08, 0.12 * LIFT));
+    else for (let y1 = plan.y; y1 > low + 0.01; y1 -= COURSE) lay(Math.max(low, y1 - COURSE + 0.004), y1, -0.002, stone(r, Math.max(0, 1 - (y1 - low) / 0.12)));
+    lay(plan.y, plan.y + COPING_T - 0.002, 0.015, detail === 'far' ? new THREE.Color().setHSL(0.09, 0.09, 0.17) : treadColor(r));
+  }
+}
+
 /** Everything one wall is made of, in the order it is laid. k is how far up it has been built (0..1). */
 function wallParts(plan: PadPlan, k: number, ground: Ground, seed: number, detail: 'near' | 'far'): Part[] {
   const parts: Part[] = [];
@@ -302,6 +339,7 @@ function wallParts(plan: PadPlan, k: number, ground: Ground, seed: number, detai
     if (detail === 'near') stretchNear(parts, plan, run, i0, i1, k, r, ground);
     else stretchFar(parts, plan, run, i0, i1, k, ground);
   }
+  if (k > 0.999) cornerParts(parts, plan, ground, seed, detail);
   if (k > 0.999) for (const s of plan.stairs) { stairParts(parts, s, ground, r); landingParts(parts, s, r); }
   return parts;
 }

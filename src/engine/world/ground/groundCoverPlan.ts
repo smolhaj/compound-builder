@@ -275,13 +275,13 @@ export interface PlanOptions {
 const LAWN: Weights = [[CARD.TUFT, 0.8], [CARD.CLOVER, 0.2]];
 export const LAWN_DENSITY = 0.16;
 /** A planted border: candidates per square unit, and the plants by row, low in front to tall behind. One kind holds a stretch of its row, so it reads as planted and not as weeds. */
-export const BED_DENSITY: Record<Quality, number> = { high: 95, medium: 60, low: 28 };
+export const BED_DENSITY: Record<Quality, number> = { high: 170, medium: 105, low: 45 };
 const BED_ROWS: ReadonlyArray<ReadonlyArray<readonly [number, number, number]>> = [   // (tile, width, height)
   [[CARD.LOW, 0.1, 0.045], [CARD.CLOVER, 0.09, 0.035], [CARD.DAISY, 0.075, 0.05]],
   [[CARD.DAISY, 0.1, 0.085], [CARD.SPIKE, 0.085, 0.1], [CARD.TUFT, 0.11, 0.08], [CARD.FERN, 0.12, 0.08]],
   [[CARD.SPIKE, 0.1, 0.135], [CARD.TALL, 0.125, 0.135], [CARD.FERN, 0.15, 0.11]],
 ];
-const BED_FLOWERS = [0x7d6fd0, 0xf2efe6, 0xe58f86, 0xe9c32a].map(hexLinear), BED_SOIL = hexLinear(0x3b2c1e);
+const BED_FLOWERS = [0x7d6fd0, 0xc9c2b4, 0xd07a72, 0xd9b02a].map(hexLinear), BED_SOIL = hexLinear(0x332a1e);
 
 /**
  * Plan one chunk (CHUNK × CHUNK world units, origin at (ix, iz) × CHUNK): the
@@ -354,7 +354,7 @@ export function planChunk(ix: number, iz: number, profile: GroundProfile, qualit
       const [tile, w, h] = kinds[Math.floor(cell * kinds.length)], sc = 0.85 + 0.35 * rs, y = sampler.height(x, z);
       const fl = tile === CARD.DAISY || tile === CARD.SPIKE, fc = fl ? BED_FLOWERS[Math.floor(hash2(Math.floor(x * 1.1), Math.floor(z * 1.1), 53 + row) * BED_FLOWERS.length)] : [1, 1, 1];
       cards.push(x, y - 0.004, z, ra * 6.2832, w * sc, h * sc, tile, rj, fc[0], fc[1], fc[2]);
-      if (i % 2 === 0) litter.push(x, y + 0.0035, z, ra * 6.2832, 0.15 + 0.07 * rs, LIT.SCUFF, rj, BED_SOIL[0] * (0.8 + 0.4 * rj), BED_SOIL[1] * (0.8 + 0.4 * rj), BED_SOIL[2] * (0.8 + 0.4 * rj), 0, 0);
+      if (t > 0.1 && t < 0.92) litter.push(x, y + 0.0035, z, ra * 6.2832, 0.17 + 0.05 * rs, LIT.SCUFF, rj, BED_SOIL[0] * (0.8 + 0.4 * rj), BED_SOIL[1] * (0.8 + 0.4 * rj), BED_SOIL[2] * (0.8 + 0.4 * rj), 0, 0);
     }
   }
 
