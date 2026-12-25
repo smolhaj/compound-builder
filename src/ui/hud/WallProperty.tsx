@@ -14,6 +14,7 @@ import { RING_SHAPES, type RingShape } from '../../sim/ringShape';
 import { costPer100m, perimeterNote, perimeterTiers, plansNeedLines } from '../../sim/guidance';
 import { eta, paceOf, slowHint, totalHoursLeft, weeksFor } from '../../sim/pace';
 import { billText } from '../../sim/materials';
+import { GateBollards } from './GateBollards';
 import { Note } from './common';
 import { btn, DIM, LINE, usd } from './style';
 import { lengthText, perHundredFeet } from '../../sim/units';
@@ -59,6 +60,7 @@ export function WallProperty() {
     {laid ? <>
       <Note tone="good">Laid out. The family builds it as the materials come in; the Defense tab's "Property line" check turns green when it is done.</Note>
       {need.length > 0 && <PlansOrderButton lines={need} />}
+      <GateBollards />
     </> : <>
       <Note>One wall type for the whole line, or around a compound of the shape you pick. Pick it; the plan below updates.</Note>
       <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center', padding: '2px 0 4px' }}>

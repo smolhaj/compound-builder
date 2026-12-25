@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
-import { GATE_SEC, arrivalAmbush, arrivalAmbushP, fitGate, fitGateProblem, gateLines, gatePosture, hasGateMotor, hasIntercom, hasSallyGate, intercomLive } from './gateSecurity';
+import { GATE_SEC, bollardAdvice, arrivalAmbush, arrivalAmbushP, fitGate, fitGateProblem, gateLines, gatePosture, hasGateMotor, hasIntercom, hasSallyGate, intercomLive } from './gateSecurity';
 import { gearPosture } from './gear';
 import { postureOf } from './encounters';
 import { HARDEN_LAYERS, LAYERS, houseBarrier, layerTier, upgradeLayer, upgradeQuote } from './houseHardening';
 import { roadHome, marketOf } from './market';
 import { mulberry32 } from './rng';
 import { MATERIALS } from './materials';
+import { planRun } from './perimeter';
+import { BOLLARD } from './breachMeans';
 
 const game = (seed = 7): GameState => { const g = newGame(seed); g.site = { ...g.site, creek: false }; return g; };
 const on = (g: GameState) => { g.utilities.grid = true; g.disaster.tracks.grid = 1; g.utilities.lit = []; };
@@ -138,5 +140,23 @@ describe('inner security gates (the house)', () => {
     const g = game(); g.stock.steel_door = 2; g.stock.window_bars = 1;
     const before = houseBarrier(g); g.stock.trellis_gates = 1;
     expect(houseBarrier(g)).toBeGreaterThan(before);
+  });
+});
+
+describe('the bollard line where a wall gets its road gate', () => {
+  it('shows once there is a vehicle gate in a wall, says why it cannot be bought, and goes when they are in', () => {
+    const g = game(); g.money = 100_000;
+    expect(bollardAdvice(g)).toBeNull();
+    planRun(g, 'split_rail', [[0, 0], [10, 0]], [{ at: 5, w: 0.6 }]);
+    expect(bollardAdvice(g)).toBeNull();                       // a rail fence stops nobody: no truck needs its gate
+    planRun(g, 'concrete_wall', [[0, 5], [10, 5]], [{ at: 5, w: 0.3 }]);
+    expect(bollardAdvice(g)).toBeNull();                       // a man-door
+    planRun(g, 'concrete_wall', [[0, 9], [10, 9]], [{ at: 5, w: 0.6 }]);
+    const a = bollardAdvice(g)!;
+    expect(a).toMatchObject({ price: MATERIALS.bollards.price, problem: null });
+    expect(a.line).toMatch(new RegExp(`${Math.round((1 - BOLLARD.gate) * 10)} such trucks in 10`));
+    expect(bollardAdvice({ ...g, money: 10 })!.problem).toMatch(/money/);
+    expect(fitGate(g, 'bollards', a.price)).toBeNull();
+    expect(bollardAdvice(g)).toBeNull();
   });
 });
