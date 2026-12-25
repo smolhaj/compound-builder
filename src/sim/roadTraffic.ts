@@ -245,6 +245,8 @@ const rngOf = (a: number, b: number, c = 0) => mulberry32((Math.imul(a | 0, 2654
 
 /** Lane centre: right-hand traffic (northbound keeps to the west side's far lane: sign matches the delivery truck's lanes). */
 export const LANE = 0.17;
+/** Where a car pulled off onto the shoulder stands: clear of the one going by in the lane. */
+export const SHOULDER = 0.5;
 
 /** Typical speed of each kind (world units a second at 1x). */
 export const SPEED: Record<MemberKind, number> = {
@@ -378,7 +380,7 @@ export function stalledCars(seed: number, count: number, zMin: number, zMax: num
     const kind = weighted<MemberKind>(r, [['sedan', 4], ['pickup', 4], ['suv', 2], ['van', 1.2], ['semi', 0.7]]);
     const side = r() < 0.5 ? -1 : 1;
     const parked = r() < 0.55;   // pulled onto the shoulder, else dead in the lane
-    out.push({ id: `s${i}`, kind, z, lat: side * (parked ? 0.42 : LANE), yaw: (side > 0 ? 0 : Math.PI) + (parked ? 0.12 : 0.04) * (r() - 0.5) * 2, tint: r() });
+    out.push({ id: `s${i}`, kind, z, lat: side * (parked ? SHOULDER : LANE), yaw: (side > 0 ? 0 : Math.PI) + (parked ? 0.12 : 0.04) * (r() - 0.5) * 2, tint: r() });
   }
   return out;
 }

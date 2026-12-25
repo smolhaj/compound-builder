@@ -11,7 +11,8 @@ import type { Encounter } from '../sim/encounters';
 import type { RoadLay } from '../sim/layout';
 import type { RegionId } from '../sim/regions';
 import { LEAD, LENGTH, partyForEncounter, type MemberKind, type RoadParty } from '../sim/roadTraffic';
-import { freshRoad } from '../sim/roadPassers';
+import { leadMinutes } from '../sim/roadLead';
+import { freshRoad, passesOfDay } from '../sim/roadPassers';
 import { CLASSIC } from '../sim/site';
 import { newGame, type GameState } from '../sim/state';
 import { installFakeDom } from './audit/fakeDom';
@@ -158,6 +159,16 @@ describe('people with business at the gate', () => {
       for (let i = 0; i < 60; i++) { r.step(0.5); check(r, `${kind} leaving`); }
       live.length = 0;
     }
+  });
+  it('the sim sends the same people past, and gives the same lead time, whichever way the road lies (a dead end is as busy: docs/BACKLOG.md)', () => {
+    const day = (road: RoadLay | undefined): string => {
+      const g = rig('ozarks', road).g;
+      Object.assign(g.disaster, { kind: 'lawless', phase: 'collapse', hitAt: 1 });
+      return JSON.stringify([...Array(12).keys()].map(d => passesOfDay(g, 5 + d)).concat([leadMinutes(enc('refugees', 9), g.seed)] as never));
+    };
+    const old = day(undefined);
+    expect(JSON.parse(old).flat().length).toBeGreaterThan(5);
+    for (const road of ROADS.slice(1)) expect(day(road), road).toBe(old);
   });
   it('a party turned back at the roadblock goes home in its own lane', () => {
     for (const r of rigs(['ozarks'])) {

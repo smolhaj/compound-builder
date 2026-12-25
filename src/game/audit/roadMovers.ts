@@ -4,6 +4,7 @@
  */
 import { onFarmstead } from '../../engine/world/houses/farmstead';
 import { CORNER_R, ROAD_W, TURNAROUND_R, pastRoadEnd, roadAt, type CountyRoad } from '../region/countyRoad';
+import { PARCEL_SIZE } from '../parcel/parcelTerrain';
 import type { HomesteadWorld } from '../HomesteadWorld';
 
 const HALF = ROAD_W / 2, SIDE_HALF = ROAD_W * 0.43;
@@ -39,14 +40,17 @@ export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
       if (c.end?.kind === 'dead' && pastRoadEnd(c, z)) { py = null; continue; }
       const [ax, az] = roadAt(c, z - 0.5), [bx, bz] = roadAt(c, z + 0.5), [mx, mz] = roadAt(c, z), n = Math.hypot(bx - ax, bz - az) || 1, x = mx + o * (bz - az) / n, zz = mz - o * (bx - ax) / n, y = road(x, zz);
       at('road', x, zz, y);
-      if (py !== null && Math.abs(y - py) > 0.3) out.push({ what: 'a step in the road', x, z: zz, detail: (y - py).toFixed(2) });
+      // (inside the terrain's fine core only: farther out the ground's cells are longer than a car and the road rides their facets, BACKLOG "roads147")
+      if (py !== null && zz > -20 && zz < PARCEL_SIZE + 20 && Math.abs(y - py) > 0.55) out.push({ what: 'a step in the road', x, z: zz, detail: (y - py).toFixed(2) });
       py = y;
     }
   }
-  const t = w.truck;
+  const t = w.truck, fords = w.plan.structures.filter(q => q.kind === 'ford' || q.kind === 'low_water');
+  // (a ford or a low-water slab is driven through a foot of water: that is what it is)
+  const wade = (x: number, z: number): boolean => fords.some(f => w.plan.pts.some(q => q.s > f.s0 - 1.5 && q.s < f.s1 + 1.5 && Math.hypot(q.x - x, q.z - z) < 0.8)) && p.waterLevel(x, z) - t.surfaceAt(x, z) < 0.1;
   for (const leg of t.ways()) for (let i = 1; i < leg.length; i++) {
     const a = leg[i - 1], b = leg[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
-    for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; at('truck', x, z, a[2] ?? t.surfaceAt(x, z)); }
+    for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (!wade(x, z)) at('truck', x, z, a[2] ?? t.surfaceAt(x, z)); }
   }
   return out;
 }

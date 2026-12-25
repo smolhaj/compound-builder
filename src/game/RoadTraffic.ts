@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { compactGeometry } from '../engine/world/geometry/compactGeometry';
 import { buildTrafficGeometries, CLOTHES, PAINT, RAIDER_PAINT, TINTED } from './props/trafficGeometry';
 import {
-  APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SLOT, WINDOW, partyForEncounter, spawnFor, stalledCars, trafficLevel,
+  APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SHOULDER, SLOT, WINDOW, partyForEncounter, spawnFor, stalledCars, trafficLevel,
   type Member, type MemberKind, type RoadParty, type StalledCar, type TrafficCtx, type TrafficLevel, approachDistance,
 } from '../sim/roadTraffic';
 import { hourOf, type GameState } from '../sim/state';
@@ -387,7 +387,7 @@ export class RoadTraffic {
         if (pastRoadEnd(this._deadEnd, z)) return;   // (each by itself: the tail of a convoy starting out from a dead end is not yet on the road)
         const kind = m.kind;
         let lat = m.lat;
-        if (parked) lat = kind === 'walker' || kind === 'cart' ? -0.46 + (m.lat > 0 ? 0 : 0.02) * 0 + ((i % 3) - 1) * 0.07 : -0.5;   // (a car pulls right off the lane: at 0.36 the passing traffic went through its side)
+        if (parked) lat = kind === 'walker' || kind === 'cart' ? -0.46 + (m.lat > 0 ? 0 : 0.02) * 0 + ((i % 3) - 1) * 0.07 : -SHOULDER;   // (a car pulls right off the lane: at 0.36 the passing traffic went through its side)
         else lat += this._swerve(z, lat, kind);
         const a = this._at(z, lat);
         if (!near(a.x, a.z)) return;
