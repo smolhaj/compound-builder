@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { planStructure } from './construction';
 import { emptyStock } from './materials';
+import { driveQuote } from './improvements';
 import { EMPTY_MEMORY, clockNote, firstHour, firstRaidDays, watchItems } from './firstHour';
 
 const fresh = (money = 400_000): GameState => {
@@ -61,6 +62,17 @@ describe('first-hour goals', () => {
     const roof = firstHour(g).goals.find(x => x.id === 'roof')!;
     expect(roof.money).toMatch(/\$1,500/);
     expect(roof.money).toMatch(/Tents|build smaller/);
+  });
+  it('the drive never leads with the last of the cash while roof, water and food are missing (regress160)', () => {
+    const g = fresh(25_000);
+    for (const k of ['cottage', 'well_drilled', 'garden', 'solar_array']) planStructure(g, k, 0, 0, 0);
+    g.orders.push({ id: 'o1', lines: [{ material: 'staples', qty: 6 }], cost: 0, placedAt: 0, dueAt: 2, status: 'ordered' });
+    for (const st of g.structures) st.supplied = true;
+    const usd = driveQuote(g.site.improvements, g.site, g.seed).usd;
+    g.money = usd + 300;   // enough to press it, nothing left to live on
+    const f = firstHour(g);
+    expect(f.goals.find(x => x.id === 'drive')!.act?.off).toBeUndefined();
+    expect(f.current!.id).not.toBe('drive');
   });
   it('says where the roof stands and when the family moves in as two sentences (regress160)', () => {
     const g = fresh(900_000); finish(g, 'well_drilled'); finish(g, 'garden');

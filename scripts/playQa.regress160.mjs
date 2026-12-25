@@ -67,10 +67,11 @@ export async function play(A) {
 
   if (LEG === 'start') {
     note('PLACE ' + JSON.stringify(await page.evaluate(() => { const g = window.__cb.game.getState().game, w = window.__cb.world; return { name: g.site.name, layout: g.site.layout, acres: g.site.acres, lot: g.site.lot?.kind, camp: w.camp, gate: w.access.gate, pond: w.parcel?.pond, startDoy: g.clock.startDoy }; })));
+    note('SEASON at the start ' + await page.evaluate(() => JSON.stringify(window.__cb.qa.season?.() ?? null).slice(0, 500)));
     await shot('welcome'); for (let i = 0; i < 5; i++) { const nx = page.locator('[data-testid=welcome-next], [data-testid=welcome-skip]'); if (!(await nx.count())) break; note('WELCOME ' + (await text('[role=dialog]')).slice(0, 400).replace(/\n+/g, ' | ')); await nx.first().click().catch(() => {}); await wait(300); }
     await click(/^Start( the clock)?$/); await speed(0);
     await look('camp', 70, 1.0); await frames(20); await shot('place-aerial', true); await look('gate', 22, 0.6, 1.2); await shot('gate', true); if (await page.evaluate(() => !!window.__cb.world.parcel?.pond)) { await look('pond', 20, 0.5); await shot('pond', true); }
-    if (E.PLACE_ONLY) { await hour(0.25); await look('camp', 60, 0.9); await frames(10); await shot('noon', true); await look('gate', 14, 0.5, 1.2); await shot('gate-noon', true); await eye(); await shot('eye-noon', true); return; }
+    if (E.PLACE_ONLY) { await hour(0.25); await look('camp', 60, 0.9); await frames(10); await shot('noon', true); await look('gate', 14, 0.5, 1.2); await shot('gate-noon', true); await eye(); await shot('eye-noon', true); const sea = () => page.evaluate(() => JSON.stringify(window.__cb.qa.season?.() ?? null).slice(0, 500)); note('SEASON ' + await sea()); await page.evaluate(() => window.__cb.game.getState().advance(5)); await hour(0.25); await look('camp', 60, 0.9); await frames(30); note('SEASON +5 days ' + await sea()); await shot('noon-5-days-on', true); return; }
     if (!E.NOSWEEP) await sweep('d0', 'all');
     // food and lumber in one basket, by the shop's own cards
     await page.keyboard.press('s'); await wait(400); note('SUPPLIES ' + (await dtext()).slice(0, 700).replace(/\n+/g, ' | '));
