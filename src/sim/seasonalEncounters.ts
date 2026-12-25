@@ -317,7 +317,8 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
       });
     }
     case 'bee_swarm': {
-      return base('A swarm in the orchard', ['A hanging beard of bees the size of a football on a low apple limb, humming like a dynamo. A swarm has left somebody\'s hive and decided it likes your orchard.', 'It will not stay long. A box and a sheet and a calm hand would do.'], 1, {
+      const trees = s.structures.some(x => x.kind.startsWith('orchard') && x.finishedAt !== null);   // (no orchard yet: they settle by the lane)
+      return base(trees ? 'A swarm in the orchard' : 'A swarm by the lane', [`A hanging beard of bees the size of a football on a low ${trees ? 'apple limb' : 'limb by the lane'}, humming like a dynamo. A swarm has left somebody's hive and decided it likes your ${trees ? 'orchard' : 'place'}.`, 'It will not stay long. A box and a sheet and a calm hand would do.'], 1, {
         kicker: 'Late spring, a loud cloud',
         opts: [
           ['Box it and hive it', 'Costs an afternoon and a cardboard box. Gets a nucleus colony of bees (free).'],
@@ -932,6 +933,6 @@ export const SEASONAL_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['Frost tonight', 'Fall, before the first hard freeze.', 'Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come.'],
   ['A fiddle and a banjo on the road', 'Deep winter, most often in the hills.', 'A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on.'],
   ['A truck buried to the axles', 'Late winter, in the north and the mountains, in mud season.', 'Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it.'],
-  ['Visitors in the quiet years', 'Cozy and Standard, from the second month of peace, a few times a year, before the warning signs.', 'The friendly ones only (a peddler, a smith, hands for the harvest, a canning bee, woodcutters, fiddlers, a truck in the mud, a swarm, ice, a frost) come up the county road, about three or four a year, each with its cost stated and a free way to decline. Hunters, strangers on foot and neighbor chains wait for the collapse. Hardcore has none.'],
+  ['Visitors in the quiet years', 'Every difficulty, from the second month of peace, before the warning signs.', 'The friendly ones only (a peddler, a smith, hands for the harvest, a canning bee, woodcutters, fiddlers, a truck in the mud, a swarm, ice, a frost) come up the county road, about four or five a year and never more than about three and a half months apart, each with its cost stated and a free way to decline. They keep clear of a week when a relative or a neighbor has just called. Hunters, strangers on foot and neighbor chains wait for the collapse.'],
   ['Cards that come back', 'A season or a year later.', 'The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell.'],
 ];
