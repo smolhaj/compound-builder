@@ -5,6 +5,7 @@
  *   BALANCE=200 BALANCE_OUT=/tmp/balance.jsonl npx vitest run scripts/balance.test.ts
  *   (BALANCE_IDS=file replays exactly the listed game indices; BALANCE_SHARD=0/2 and BALANCE_SHARD=1/2 in two shells to use two cores; BALANCE_FROM=0 to start at another index;
  *    BALANCE_STYLES=passive,average BALANCE_DIFFS=hardcore to narrow a cell; BALANCE_DAYS=365 to cap a game's days after the hit.)
+ *   (HARNESS_RESUME=1 and HARNESS_UNTIL=<epoch ms> play a sweep in chunks: scripts/harnessResume.ts.)
  *   (BALANCE_ODDS=1 also records the gate card's win / lose-someone odds for every wave: slower, about twice the time.)
  *   node scripts/balanceReport.mjs /tmp/balance.jsonl > REPORT.md
  *
@@ -25,6 +26,7 @@ import { crewQuote } from '../src/sim/crews';
 import { mulberry32 } from '../src/sim/rng';
 import type { GameState } from '../src/sim/state';
 import type { PlannedBattle } from '../src/sim/battle';
+import { doneKeys, timeUp } from './harnessResume';
 
 export const STYLES: Record<string, Strategy> = { passive: 'passive', careless: 'careless', average: 'homestead', careful: 'prepper', walled: 'fortress', expert: 'expert' };
 /** The styles a game index cycles through: the five older bots by default (so old seeds keep their cells); BALANCE_STYLE_LIST=expert,careful,walled to choose (docs/review/EXPERT_BOT.md). */
@@ -63,7 +65,9 @@ function runGame(i: number): GameRecord {
     if (day === 0) rec.size0 = s.personState.length;
     for (const d of [0, 30, 90, 180, 365]) if (day === d) cash['d' + d] = Math.round(s.money);
     const sinceHit = s.clock.t - s.disaster.hitAt;
-    rec.lastDay = Math.max(0, Math.floor(sinceHit));
+    // (the largest day seen: when the first era closes inside the year the next disaster replaces `disaster`, `sinceHit` turns negative and a plain read gave endDay 0,
+    //  so every report that dropped `endDay 0` as "never hit" dropped survivors: docs/review/balance-main.md section 2)
+    rec.lastDay = Math.max(rec.lastDay, Math.floor(sinceHit));
     const homes = s.structures.filter(x => isHome(x.kind) && !x.unplaced);
     if (rec.homeDay === null && homes.some(isFinished)) rec.homeDay = day;
     const open = homes.find(h => !isFinished(h));
@@ -112,8 +116,10 @@ describe.skipIf(!N)('balance harness', () => {
     let n = 0;
     // (BALANCE_IDS=<file of comma or newline separated game indices>: play exactly those games, e.g. the indices of an earlier run, to re-measure on the same seeds; N is ignored)
     const ids = process.env.BALANCE_IDS ? readFileSync(process.env.BALANCE_IDS, 'utf8').split(/[\s,]+/).filter(Boolean).map(Number) : null;
-    for (let k = 0; k < (ids ? ids.length : N); k++) {
+    const done = doneKeys(out, (g: GameRecord) => g.i);
+    for (let k = 0; k < (ids ? ids.length : N) && !timeUp(); k++) {
       const i = ids ? ids[k] : FROM + k;
+      if (done.has(i)) { n++; continue; }
       if ((ids ? k : i) % SHN !== SH) continue;
       if (diffs && !diffs.includes(DIFFS[i % 3])) continue;
       if (styles && !styles.includes(STYLE_LIST[Math.floor(i / 3) % STYLE_LIST.length])) continue;
