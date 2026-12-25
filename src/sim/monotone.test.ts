@@ -71,7 +71,7 @@ const notWorse = (without: number, withEl: number) => {
   expect(withEl).toBeLessThanOrEqual(without + 2 * sd + 1e-9);
 };
 
-/** A finished moat ring round the camp (half-width `h` from (30,30)), and a finished covered bridge across its south side. */
+/** A finished moat ring around the camp (half-width `h` from (30,30)), and a finished covered bridge across its south side. */
 function moat(g: GameState, h = 14): void {
   const r = planRun(g, 'moat', [[30 - h, 30 - h], [30 + h, 30 - h], [30 + h, 30 + h], [30 - h, 30 + h], [30 - h, 30 - h]] as Pt[]);
   r.finishedAt = 0; r.done = r.hours; r.supplied = true;

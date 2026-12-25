@@ -1071,7 +1071,7 @@ export function choresDay(s: GameState, r: () => number): string[] {
 
 /** A chore's "falling behind" line shows at most this often (days). */
 export const BEHIND_NAG_DAYS = 21;
-/** Some lines are not worth repeating that often (the empty dog bowl comes round again every few weeks otherwise). */
+/** Some lines are not worth repeating that often (the empty dog bowl comes around again every few weeks otherwise). */
 const BEHIND_NAG_OVERRIDE: Partial<Record<ChoreId, number>> = { pets: 75 };
 
 const BEHIND_LINE: Record<ChoreId, string> = {

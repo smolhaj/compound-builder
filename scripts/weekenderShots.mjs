@@ -102,6 +102,24 @@ try {
   if (!only || only === 'family') {
     await goTo(21, 20);
     await frames(2);
+    // open the Family drawer and bring the 'Two homes' section (with the empty-place exposure rows) into view
+    await page.getByRole('button', { name: /^Family/ }).first().click().catch(() => {});
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: 'Kin & guests', exact: true }).first().click().catch(() => {});   // the Two homes section lives on the Kin & guests sub-tab
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { const h = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && e.textContent?.trim() === 'Two homes'); h?.scrollIntoView({ block: 'start' }); });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${out}/06a-family-two-homes.png` });
+    await page.evaluate(() => { const h = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && /Empty-place exposure/.test(e.textContent ?? '')); h?.scrollIntoView({ block: 'center' }); });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${out}/06b-family-exposure-rows.png` });
+    // a weekday morning (the place is empty) and a Saturday (people home) for the 'none: people are home' row
+    await goTo(21, 11); await frames(2); await page.waitForTimeout(500);
+    await page.evaluate(() => { const h = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && /Empty-place exposure/.test(e.textContent ?? '')); h?.scrollIntoView({ block: 'center' }); });
+    await page.screenshot({ path: `${out}/06c-family-exposure-empty-monday.png` });
+    await goTo(26, 11); await frames(2); await page.waitForTimeout(500);
+    await page.evaluate(() => { const h = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && /Empty-place exposure/.test(e.textContent ?? '')); h?.scrollIntoView({ block: 'center' }); });
+    await page.screenshot({ path: `${out}/06d-family-exposure-home-saturday.png` });
     await page.screenshot({ path: `${out}/06-family-tab-in-town.png` });
     lap('family');
   }

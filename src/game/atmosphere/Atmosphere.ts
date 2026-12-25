@@ -360,7 +360,7 @@ export class Atmosphere {
     }
   }
 
-  /** The built fire pits (kit `fire_pit`): a flame and a pool of light by the evening, the household assumed out round it; nothing is made until one is finished. */
+  /** The built fire pits (kit `fire_pit`): a flame and a pool of light by the evening, the household assumed out around it; nothing is made until one is finished. */
   private _syncBuiltFires(built: readonly AtmosBuilding[], f: AtmosFrame, lit: number): void {
     const pits = built.filter(b => b.kind === 'fire_pit' && b.finished && !b.under);
     for (const [id, p] of this._pits) if (!pits.some(b => b.id === id && b.group === p.group)) { releaseBuiltFire(p.fx); this._pits.delete(id); }

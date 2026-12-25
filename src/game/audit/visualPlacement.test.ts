@@ -5,6 +5,7 @@
  * food are proposed, or a stated reason is given) and fully BUILDABLE (every piece passes the same site rules the player's hand placement does,
  * nothing overlaps, the planner's drawn fence is a closed loop except at its gates, and it stays on the lot and off the water).
  */
+import { creekOff } from '../../sim/creekLine';
 import { describe, expect, it } from 'vitest';
 import { corpus, makeScene, layStarterCompound, pointMemo, sceneProblems } from '../../sim/sceneAudit';
 import { REGION_IDS } from '../../sim/regions';
@@ -38,7 +39,7 @@ describe('visual placement gate: seeds the scene audit does not use', () => {
         const sc = makeScene(spec.site, spec.seed, spec.label);
         sc.g.money = 600_000;
         sc.query = pointMemo(sc.query);   // (the proposal, the checks below and layStarterCompound ask the same points)
-        const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
+        const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth, roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
         // the proposal itself (before anything is laid)
         const plan = planStarter(sc.g, { query: sc.query, geo });
         if (plan.problem) bad.push(`${spec.label}: no proposal: ${plan.problem}`);

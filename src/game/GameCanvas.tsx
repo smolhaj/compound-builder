@@ -1,3 +1,6 @@
+import { creekOff } from '../sim/creekLine';
+import { bearingOf, homeYaw, northUpYaw, quarterTurns, southOf } from '../sim/compass';
+import { compassBus } from '../ui/hud/compassBus';
 import { escOnPointerRelease, escTopOf } from '../ui/hud/escStack';
 import { escSnapshot } from '../ui/hud/drawerHooks';
 import { moatStates } from '../sim/waterWorks';
@@ -135,6 +138,7 @@ export function GameCanvas() {
     const canvas = ref.current!;
     bootMark('start');
     const ws = new WorldScene(canvas, { antialias: useWorldStore.getState().quality === 'low' });
+    ws.setCompass(quarterTurns(useGameStore.getState().game.site));   // (the sun keeps to the real sky: sim/compass.ts)
     bootMark('worldScene');
     const world = new HomesteadWorld(ws, useGameStore.getState().game.seed, useGameStore.getState().game.site);
     world.setBridgeDown(useGameStore.getState().game.roadBridge?.down ?? false);   // (the bridge on the way in, brought down on purpose or standing)
@@ -206,6 +210,11 @@ export function GameCanvas() {
     const valley = new ValleyFog();
     let fogPlace: ReturnType<typeof fogPlaceOf> | null = null, fogPlaceAt = -9, fogCampY = 0;
     const cam = new DioramaCamera(canvas);
+    cam.yaw = homeYaw(useGameStore.getState().game.site);   // (north stays up and to the right; the road comes in from whichever side it is on)
+    // the HUD compass (ui/hud/Compass.tsx): a click eases the orbit camera round to north up
+    let northT = 0;
+    const lookDir = new THREE.Vector3();
+    compassBus.faceNorth = () => { if (useWorldStore.getState().cameraMode === 'diorama') northT = 1.2; };
     cam.groundAt = world.groundAt;
     cam.solidAt = world.crownAt;
     const occluders = new CameraOccluders(ws.scene, () => []);   // the diorama camera keeps its own ground clearance
@@ -364,10 +373,11 @@ export function GameCanvas() {
       water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => world.onCamp(x, z) || world.onAccess(x, z, 0.1) || world.onRoadBed(x, z),
       lat: REGION_LAT[useGameStore.getState().game.site.region],
+      south: southOf(useGameStore.getState().game.site),
     };
     // open water for the fortress planners: the lake, or the creek's channel (a low dry pocket is not water); the same test the placement sweep holds walls to
-    const openWater = (x: number, z: number): boolean => world.parcel.isCreek(x, z) && (!!world.parcel.lakeY || Math.abs(z - world.parcel.creek.zAt(x)) < world.parcel.creek.halfWidth + 0.6);
-    useWorldStore.getState().setSiteGeo({ creekZ: x => world.parcel.creek.zAt(x), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), water: openWater, bedDelta: (x, z) => { const n = world.parcel.natural(x, z).h, b = world.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; }, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h, site: { ...siteQ, lot: !!world.parcel.lot } });
+    const openWater = (x: number, z: number): boolean => world.parcel.openWater(x, z);
+    useWorldStore.getState().setSiteGeo({ creekZ: (x: number) => world.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(world.parcel.creek, x, z), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), water: openWater, bedDelta: (x, z) => { const n = world.parcel.natural(x, z).h, b = world.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; }, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h, site: { ...siteQ, lot: !!world.parcel.lot } });
     useWorldStore.getState().setSiteQuery(siteQ);
     const starter = new StarterPreview(ws.scene, world);
     world.setBurnedFarms(burnedFarms(useGameStore.getState().game));
@@ -420,7 +430,7 @@ export function GameCanvas() {
       useGameStore.subscribe(s => `${s.game.structures.length}|${s.game.forestry.cleared.length}|${s.game.forestry.jobs.length}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? 'p' : 'f') + Math.round((r.brush ?? 0) * 4)).join()}`, () => { if (useWorldStore.getState().weakView) showWeak(); }),
       useWorldStore.subscribe(s => s.blueprint, showBlueprint),
       useGameStore.subscribe(s => `${s.game.structures.map(x => x.id + x.stage + x.kind).join()}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? 'p' : 'f') + r.gates.length).join()}`, refreshBlueprint),
-      // wildfire weather: measure the fuel round every building (what cleared ground there is decides what burns)
+      // wildfire weather: measure the fuel around every building (what cleared ground there is decides what burns)
       useGameStore.subscribe(s => s.game.disaster.phase, ph => { const g = useGameStore.getState().game; if (g.disaster.kind === 'wildfire' && ph === 'warning' && !g.disaster.fuel) useGameStore.getState().setFuel(world.fuelNear(g.structures)); }),
       useGameStore.subscribe(s => s.game.land, () => { world.setOwnedLand(ownedRects(useGameStore.getState().game)); rebuildBoundary(); }),
       useWorldStore.subscribe(s => s.showBoundary, showBoundary),
@@ -493,8 +503,8 @@ export function GameCanvas() {
       if (!run) return 0;
       let best = 0, bd = Infinity;
       for (let i = 1; i < run.pts.length; i++) {
-        const [ax, az] = run.pts[i - 1], [bx, bz] = run.pts[i], dd = Math.hypot((ax + bx) / 2 - d.x, (az + bz) / 2 - d.z);
-        if (dd < bd) { bd = dd; best = -Math.atan2(bz - az, bx - ax); }
+        const [ax, az] = run.pts[i - 1], [bx, bz] = run.pts[i], ex = bx - ax, ez = bz - az, u = Math.max(0, Math.min(1, ((d.x - ax) * ex + (d.z - az) * ez) / (ex * ex + ez * ez || 1))), dd = Math.hypot(ax + ex * u - d.x, az + ez * u - d.z);   // (the stretch it is ON, not the one whose middle is nearest: near a corner that was the next wall round, and the stumps stood across the line)
+        if (dd < bd) { bd = dd; best = -Math.atan2(ez, ex); }
       }
       return best;
     });
@@ -506,6 +516,7 @@ export function GameCanvas() {
       const domes = domesOf(g);
       damageView.setLive(open.flatMap(x => { const d = domes.find(q => q.id === x.runId.slice(5)); if (!d) return []; const p = shellPointAt(d, x.at); if (d.airlocks.some(a => Math.hypot(a.x - p.x, a.z - p.z) < 0.4)) return []; return [{ id: `live:${x.runId}:${x.at.toFixed(2)}`, kind: 'panel' as const, x: p.x, z: p.z, structure: d.id, day: 0, hours: 1, done: 0, supplied: true, bill: {} }]; }));
     };
+    damageView.solid = (x, z, r) => world.walkBlocked(x, z, r) || [0, 1, 2, 3, 4, 5, 6, 7].some(i => world.walkBlocked(x + Math.cos(i * Math.PI / 4) * r * 0.6, z + Math.sin(i * Math.PI / 4) * r * 0.6, 0.02));
     const syncDamage = () => damageView.sync(useGameStore.getState().game.raidDamage, glassHomes());
     syncDamage();
     const portals = new DomePortals(ws.scene, world.groundAt);
@@ -889,6 +900,10 @@ export function GameCanvas() {
         ws.setShadowFocus(p.x, p.z, 6);
       } else {
         cam.step(dt, shiftDown);
+        if (northT > 0) {
+          const d = northUpYaw(useGameStore.getState().game.site) - cam.yaw, dy = Math.atan2(Math.sin(d), Math.cos(d)), k = Math.min(0.1, dt);
+          cam.yaw += dy * Math.min(1, k * 7); northT = Math.abs(dy) < 0.003 ? 0 : northT - k;
+        }
         cam.stepGlide(dt);
         // the hit moment's camera nudge (FL1 beats carry a bearing): turn up to 25 degrees toward it, then ease back (FL2)
         {
@@ -911,11 +926,13 @@ export function GameCanvas() {
           if (q.x !== p.x || q.z !== p.z) { p.x = q.x; p.z = q.z; ws.camera.lookAt(cam.target.x, cam.target.y, cam.target.z); }
         }
         // looking down, fit the shadows to the ground actually on screen (the far edge of the view
-        // lies well beyond the target); low views keep the tight fit round the target for sharp shadows
+        // lies well beyond the target); low views keep the tight fit around the target for sharp shadows
         const foot = cam.pitch > 0.75 ? viewFootprint(ws.camera, cam.target.y, cam.radius * 3) : null;
         if (foot) ws.setShadowFocus(foot.x, foot.z, foot.r / 1.1);
         else ws.setShadowFocus(cam.target.x, cam.target.z, cam.radius);
       }
+      ws.camera.getWorldDirection(lookDir);
+      if (lookDir.x * lookDir.x + lookDir.z * lookDir.z > 1e-6) compassBus.set(bearingOf(useGameStore.getState().game.site, lookDir.x, lookDir.z));
       // first names (and status pips) over the defenders' heads while the scenes play
       {
         const live = cine && battle.playing && cs?.offer == null && useCutsceneView.getState().view?.seg !== 'gap' && battle.battle?.scene?.kind !== 'questioning';   // (the questioning is its own picture: no name tags over the yard or the HUD chips)
@@ -1124,7 +1141,7 @@ export function GameCanvas() {
       ws.dispose();
     };
     })();
-    return () => { cancelled = true; stop(); clearDomeMask(); setPhotoCapturer(null); useWorldStore.getState().setBoot(null); };
+    return () => { cancelled = true; compassBus.faceNorth = null; stop(); clearDomeMask(); setPhotoCapturer(null); useWorldStore.getState().setBoot(null); };
   }, []);
 
   return <><canvas ref={ref} style={{ width: '100%', height: '100%' }} /><WorldQuickTask /></>;

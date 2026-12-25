@@ -50,8 +50,6 @@ export function checkRecorded(owner: string, solids: readonly Solid[] = CLIP.sol
  * A raw box is a part a builder adds straight to the shell (tag `raw:<layer>:<material>`); the oriented boxes make every other check exact.
  */
 export const CLIP_OK: Record<string, string> = {
-  'raw:loft:deck': 'the loft floor slab is 0.8 to 1 in thick and stands in the top of the ground-floor partitions that run up to the ceiling, in the chimney breast and under the stair top (no stairwell hole is cut): all hidden inside solid mass',
-  'raw:loft:wood_dark': 'loft floor beam ends bear into the wall: hidden inside the wall',
 };
 
 /** Is this report on the named allowlist? */

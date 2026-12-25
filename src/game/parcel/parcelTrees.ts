@@ -11,6 +11,7 @@
  * Northwest, oak–maple woodlots in the Upper Midwest, cottonwoods on the
  * Plains creeks.
  */
+import { creekDist, creekYNear } from '../../sim/creekLine';
 import type { ForestTreeSpec } from '../../engine/world/trees/ForestRenderer';
 import { PARCEL_SIZE, type ParcelTerrain } from './parcelTerrain';
 
@@ -52,6 +53,8 @@ export const crownRadius = (t: Pick<ForestTreeSpec, 'kind' | 'scale' | 'sx'>): n
 /** How far a crown may reach over a building before the tree is not planted: its centre stands at least this fraction of the radius off the footprint. */
 export const CROWN_OVER = 0.65;
 
+const inOrchard = (b: ParcelTerrain['orchard'], x: number, z: number): boolean => !!b && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
+
 export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[] {
   const rnd = mulberry32(t.seed * 7919 + 17 + (o.idBase ?? 0));
   const out: ParcelTree[] = [];
@@ -62,17 +65,26 @@ export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[]
   for (let gz = z0; gz < z1; gz += CELL) {
     for (let gx = x0; gx < x1; gx += CELL) {
       cell++;
-      const x = gx + rnd() * CELL, z = gz + rnd() * CELL;
+      let x = gx + rnd() * CELL, z = gz + rnd() * CELL;
       const roll = rnd(), kindRoll = rnd(), sRoll = rnd();
       const cr: [number, number, number, number] = [rnd(), rnd(), rnd(), rnd()];
       const rotY = rnd() * Math.PI * 2, sxR = rnd(), syR = rnd();
+      // an old orchard: standards on the square, 34 ft apart, a few gaps where one has died
+      const row = inOrchard(t.orchard, gx + CELL / 2, gz + CELL / 2);
+      if (row) { x = gx + CELL / 2 + (x - gx - CELL / 2) * 0.08; z = gz + CELL / 2 + (z - gz - CELL / 2) * 0.08; }
       const s = t.sample(x, z);
+      if (row) {
+        if (roll > 0.93 || s.forest < 0.2 || o.blocked?.(x, z) || creekDist(t.creek, x, z) < t.creek.halfWidth + 1.5 || s.h < creekYNear(t.creek, x, z) + 0.08) continue;
+        out.push({ id: (o.idBase ?? 0) + cell, x, y: s.h, z, kind: 'broad', scale: 0.4 + sRoll * 0.13, sx: 1.05 + sxR * 0.2, sy: 0.82 + syR * 0.14, rotY, cr });
+        continue;
+      }
+      if (inOrchard(t.orchard, x, z)) continue;
       if (s.forest < 0.25 || roll > Math.pow(s.forest, 1.3) * density) continue;
       if (o.blocked?.(x, z)) continue;
       // keep trunks out of the creek and off its cut bank
-      const dz = Math.abs(z - t.creek.zAt(x));
+      const dz = creekDist(t.creek, x, z);
       if (dz < t.creek.halfWidth + 0.45) continue;
-      const wy = t.creek.waterY(x);
+      const wy = creekYNear(t.creek, x, z);
       if (s.h < wy + 0.08) continue;
       const riparian = dz < 6.5 && s.forest < 0.85;
       let kind: ForestTreeSpec['kind'];
@@ -131,7 +143,7 @@ export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[]
  * stems at the timber's edge). On a half-cell offset grid with its own random
  * stream and id range (500,000 + cell), so the canopy trees and their ids
  * are untouched: young firs under the canopy in thick timber, aspen suckers
- * round the edge.
+ * around the edge.
  */
 export function planUnderstory(t: ParcelTerrain, o: PlantOptions): ParcelTree[] {
   const rnd = mulberry32(t.seed * 4513 + 101 + (o.idBase ?? 0));
@@ -152,8 +164,8 @@ export function planUnderstory(t: ParcelTerrain, o: PlantOptions): ParcelTree[] 
       if (!thick && !edge) continue;
       if (roll > (thick ? 0.6 : 0.4) * density) continue;
       if (o.blocked?.(x, z)) continue;
-      const dz = Math.abs(z - t.creek.zAt(x));
-      if (dz < t.creek.halfWidth + 1.2 || s.h < t.creek.waterY(x) + 0.08) continue;
+      const dz = creekDist(t.creek, x, z);
+      if (dz < t.creek.halfWidth + 1.2 || s.h < creekYNear(t.creek, x, z) + 0.08) continue;
       const under = t.world.trees.under;
       const kind: ForestTreeSpec['kind'] | null = t.relief === 'benches' ? (thick ? 'conifer' : 'oval') : thick ? under.thick : under.edge;
       if (!kind) continue;

@@ -263,7 +263,7 @@ export function chainsDay(s: GameState, settled: boolean, say: (kind: 'threat', 
     if (day < c.askDay) return out;
     if (c.kind === 'warlord' && domeImmune(s, 'raid')) { s.lineage.chain = null; return out; }
     if (c.stage === 2 && settled) {
-      const t = c.kind === 'warlord' ? `${c.who} was never heard from again: the county got on its feet and he found easier country.` : c.kind === 'trade_turn' ? `${cap(neighbor(s, c)?.name ?? 'The neighbor')} came round on his own after the road opened up again.` : `${CHAIN_NAME[c.kind]} did not come back: the county has found its feet.`;
+      const t = c.kind === 'warlord' ? `${c.who} was never heard from again: the county got on its feet and he found easier country.` : c.kind === 'trade_turn' ? `${cap(neighbor(s, c)?.name ?? 'The neighbor')} came around on his own after the road opened up again.` : `${CHAIN_NAME[c.kind]} did not come back: the county has found its feet.`;
       say('threat', t); out.push(t); s.lineage.chain = null; return out;
     }
     c.ask = { stage: c.stage, due: day + ASK_DAYS };

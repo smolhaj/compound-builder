@@ -1,7 +1,7 @@
 /**
  * The civil work under a dome (owner request 2026-11-18): a dome is not set on the grass, it goes into a hole. The crater is dug (benched sides, a haul
- * road, spoil), the utilities and the airlock sleeves are laid across the floor of the pit, the buried skirt is formed and poured round the perimeter at
- * the tier's depth, the pit is backfilled round it, and only then does the shell go up and get sealed. This module is the pure model of that sequence:
+ * road, spoil), the utilities and the airlock sleeves are laid across the floor of the pit, the buried skirt is formed and poured around the perimeter at
+ * the tier's depth, the pit is backfilled around it, and only then does the shell go up and get sealed. This module is the pure model of that sequence:
  *
  *   - how the five blueprint stages (site, foundation, frame, roof, finish) split the dome's hours, and what is happening in each (`digState`);
  *   - how deep the pit is at any moment (`pitDepthFt`: down to the skirt's depth, held through the pour, then back to nothing as it is backfilled);
@@ -46,7 +46,7 @@ export interface DigState {
   depthFt: number; fullFt: number;
   /** Share of the full depth dug (0..1), and share of the pit filled back (0..1). */
   dug: number; filled: number;
-  /** Utilities and sleeves laid (0..1), rebar cage and forms set round the ring (0..1), skirt concrete poured round the ring (0..1), the stem wall poured (0..1). */
+  /** Utilities and sleeves laid (0..1), rebar cage and forms set around the ring (0..1), skirt concrete poured around the ring (0..1), the stem wall poured (0..1). */
   utilities: number; rebar: number; poured: number; stem: number;
   /** Is there an open hole in the ground (anything dug and not yet filled)? */
   open: boolean;
@@ -108,8 +108,8 @@ export function digLabel(_tier: DomeTier, st: DigState, volumeCy?: { done: numbe
     case 'layout': return 'Staking the circle and surveying it';
     case 'excavation': return `Excavating the crater: ${Math.round(st.depthFt)} of ${st.fullFt} ft down${volumeCy ? ` (${Math.round(volumeCy.done).toLocaleString('en-US')} of ${Math.round(volumeCy.total).toLocaleString('en-US')} cu yd)` : ''}`;
     case 'utilities': return 'Laying the utilities and airlock sleeves across the pit floor';
-    case 'skirt': return st.poured <= 0 ? 'Setting the rebar cage and forms for the buried skirt' : `Pouring the buried skirt: ${pct(st.poured)} round the ring`;
-    case 'backfill': return `Backfilling round the skirt: ${pct(st.filled)}`;
+    case 'skirt': return st.poured <= 0 ? 'Setting the rebar cage and forms for the buried skirt' : `Pouring the buried skirt: ${pct(st.poured)} around the ring`;
+    case 'backfill': return `Backfilling around the skirt: ${pct(st.filled)}`;
     case 'shell': return 'Raising the shell';
     case 'seal': return 'Sealing the panels and joints';
     case 'commission': return 'Fitting the airlocks and commissioning the plant and interior';
@@ -205,7 +205,7 @@ export interface SkirtParams {
   rIn: number; rOut: number; depthU: number; thickU: number;
   /** The footing's flare at the bottom: how far it stands out (inward and outward) and how tall it is (units). */
   toeU: number; toeH: number;
-  /** Radial segments round the ring. */
+  /** Radial segments around the ring. */
   segments: number;
 }
 export function skirtParams(tier: DomeTier, cells: number): SkirtParams {

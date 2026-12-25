@@ -153,7 +153,7 @@ describe('night ground cover', () => {
 });
 
 describe('the embankment under a dome is ground to the shot camera', () => {
-  it('raises the ground round the foot of a dome, out to the embankment\'s reach, and nowhere else', () => {
+  it('raises the ground around the foot of a dome, out to the embankment\'s reach, and nowhere else', () => {
     const flat = () => 0, g = domeShotGround(flat, [{ x: 0, z: 0, r: 5, tier: 'arcology' }]);
     expect(g(5.2, 0)).toBeGreaterThan(0.05);       // just outside the shell: up to the stem wall's top
     expect(g(5.2, 0)).toBeGreaterThan(g(9, 0));      // and sloping away

@@ -101,7 +101,7 @@ export function windowLight(c: WindowCtx): { kind: LampKind; room: number } {
 /** The fire level of a cookfire left to burn down (coals and a faint flame). */
 export const FIRE_EMBERS = 0.18;
 /**
- * The fire pit burns when people sit out round it in the evening (not in the
+ * The fire pit burns when people sit out around it in the evening (not in the
  * rain, nor on a deep-winter night), and as the camp's cookfire before a
  * house stands (meals and cold days). With blackout curtains drawn after the
  * collapse there's no fire after dark: it shows for miles.

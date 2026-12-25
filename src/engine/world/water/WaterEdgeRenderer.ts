@@ -422,13 +422,15 @@ export class WaterEdgeRenderer {
     rocks: Array<{ x: number; z: number; r: number }>;
     /** Ground height and what may not be planted on (structures, paths). */
     site: EdgeSite;
-    waterY: number;
+    /** The water's level: one number for a pond, or by the point (a creek falls along its course: one level for all of it left the reeds upstream under water and those downstream in the air). */
+    waterY: number | ((x: number, z: number) => number);
     quality: Quality;
     season: string;
     seed: number;
   }): void {
     this.clear();
-    const { bounds, shore, depth, speed, site, waterY, quality, season } = o;
+    const { bounds, shore, depth, speed, site, quality, season } = o;
+    const level = o.waterY, wy = typeof level === 'number' ? () => level : level;
     const r = rng(o.seed);
     const reeds: Inst[] = [], rushes: Inst[] = [], lilies: Inst[] = [], liliesF: Inst[] = [], stones: Inst[] = [], willows: Inst[] = [];
     const tints = REED_TINT[season] ?? REED_TINT.summer;
@@ -449,7 +451,7 @@ export class WaterEdgeRenderer {
         if (s > 0.5 && s < 0.7 && sp < 0.09 && stand > 0.38 && r() < 0.8 * thin) {
           if (free(jx, jz, 0.3)) {
             const h = (0.3 + 0.12 * r()) * (0.8 + 0.4 * stand);
-            reeds.push({ x: jx, y: waterY - 0.03, z: jz, s: 0.34 + 0.16 * r(), sy: h, rot: r() * Math.PI * 2, ...this._pal(tints, r) });
+            reeds.push({ x: jx, y: wy(jx, jz) - 0.03, z: jz, s: 0.34 + 0.16 * r(), sy: h, rot: r() * Math.PI * 2, ...this._pal(tints, r) });
           }
           continue;
         }
@@ -466,7 +468,7 @@ export class WaterEdgeRenderer {
             const k = 0.05 + 0.07 * r();
             const g = 0.42 + 0.25 * r();
             const col = new THREE.Color(g, g * 0.97, g * 0.92).getHex();
-            stones.push({ x: jx, y: Math.max(ground(jx, jz), waterY - 0.02), z: jz, s: k, sy: k, rot: r() * Math.PI * 2, color: col });
+            stones.push({ x: jx, y: Math.max(ground(jx, jz), wy(jx, jz) - 0.02), z: jz, s: k, sy: k, rot: r() * Math.PI * 2, color: col });
           }
           continue;
         }
@@ -478,7 +480,7 @@ export class WaterEdgeRenderer {
             const k = 0.12 + 0.1 * r();
             const v = r();
             const list = flower ? liliesF : lilies;
-            list.push({ x: jx, y: waterY + 0.004 + r() * 0.002, z: jz, s: k, sy: 1, rot: r() * Math.PI * 2, color: lilyColor(season, v), pal: v });
+            list.push({ x: jx, y: wy(jx, jz) + 0.004 + r() * 0.002, z: jz, s: k, sy: 1, rot: r() * Math.PI * 2, color: lilyColor(season, v), pal: v });
           }
           continue;
         }
@@ -498,11 +500,11 @@ export class WaterEdgeRenderer {
       willows.push({ x, y: ground(x, z) - 0.02, z, s: h * (1.05 + 0.15 * r()), sy: h, rot: r() * Math.PI * 2, color: WILLOW_TINT[season] ?? WILLOW_TINT.summer });
       site.reserveTree?.(x, z, 1.3);
     }
-    // Mid-stream boulders from the flow field (white water already foams round them)
+    // Mid-stream boulders from the flow field (white water already foams around them)
     for (const rk of o.rocks) {
       if (!free(rk.x, rk.z, rk.r * 0.6)) continue;
       const g = 0.38 + 0.2 * r();
-      stones.push({ x: rk.x, y: waterY - 0.04, z: rk.z, s: rk.r * 1.6, sy: rk.r * 1.1, rot: r() * Math.PI * 2, color: new THREE.Color(g, g, g * 0.95).getHex() });
+      stones.push({ x: rk.x, y: wy(rk.x, rk.z) - 0.04, z: rk.z, s: rk.r * 1.6, sy: rk.r * 1.1, rot: r() * Math.PI * 2, color: new THREE.Color(g, g, g * 0.95).getHex() });
     }
     this._emit(reeds, rushes, lilies, liliesF, stones, willows, quality);
     if (season === 'winter') this.setSeason(season);
@@ -548,6 +550,20 @@ export class WaterEdgeRenderer {
       }
     }
     this._emit(reeds, [], [], [], [], [], o.quality, true);
+  }
+
+  /** Cattails along part of a small pond's margin (the rest is trodden open by stock), and a colony of lily pads. */
+  buildPond(o: { x: number; z: number; r: number; y: number; off: (x: number, z: number) => number; quality: Quality; season: string }): void {
+    this.clear();
+    const r = rng(Math.round(o.x * 31 + o.z * 17) + 9), reeds: Inst[] = [], lilies: Inst[] = [], tints = REED_TINT[o.season] ?? REED_TINT.summer;
+    const n = o.quality === 'high' ? 420 : o.quality === 'medium' ? 280 : 120, side = r() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const a = r() * 6.283, k = 0.72 + 0.3 * r(), x = o.x + Math.cos(a) * o.r * k, z = o.z + Math.sin(a) * o.r * k, d = o.off(x, z);
+      const stand = 0.55 + 0.45 * Math.cos(a - side);
+      if (d < 0.05 && d > -0.5 && vnoise(x * 0.8, z * 0.8) < stand) reeds.push({ x, y: o.y - 0.03, z, s: 0.34 + 0.16 * r(), sy: 0.26 + 0.12 * r(), rot: r() * 6.28, ...this._pal(tints, r) });
+      else if (o.season !== 'winter' && d < -0.7 && d > -1.7 && Math.cos(a - side - 0.9) > 0.75 && r() < 0.8) lilies.push({ x, y: o.y + 0.006, z, s: 0.12 + 0.1 * r(), sy: 1, rot: r() * 6.28, color: lilyColor(o.season, r()) });
+    }
+    this._emit(reeds, [], lilies, [], [], [], o.quality);
   }
 
   private _emit(reeds: Inst[], rushes: Inst[], lilies: Inst[], liliesF: Inst[], stones: Inst[], willows: Inst[], quality: Quality, far = false): void {

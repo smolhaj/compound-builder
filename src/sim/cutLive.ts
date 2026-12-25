@@ -4,7 +4,7 @@
  * `house_door` shut after `close` until the next `open` / successful `kick`, `shoot` or `charge`, and a `gap` carving the wall from its moment.
  */
 import type { Battle, BattleEvent } from './battleTypes';
-import { stepHeightAt, type StepSeg } from './standingSurfaces';
+import { STEP_FAR, stepAt, type StepSeg } from './standingSurfaces';
 import { routeBattle, type Barrier, type Carve, type NavWorld, type Pt } from './cutNav';
 
 const DOOR_HALF = 0.12, DOOR_DEPTH = 0.08;
@@ -95,10 +95,10 @@ export function elevateOnProps(b: Battle, steps: readonly StepSeg[], solid: (x: 
   for (const e of [...b.events].sort((a, c) => a.t - c.t)) {
     if (e.kind === 'move' && (e.y ?? 0) > 0.05 && !e.via && !e.near) {
       const raider = side.get(e.unit) === 'raider';
-      const stepY = raider ? null : stepHeightAt(steps, e.x, e.z);
+      const on = raider ? null : stepAt(steps, e.x, e.z), stepY = on ? on.seg.y : null;
       if (raider || (stepY !== null && Math.abs(stepY - (e.y ?? 0)) < 0.06)) {
-        // a raider's ladder leans on the OUTSIDE of the wall; a defender's on the inside of the step
-        const dir = raider ? unit(1, { x: e.x - C.x, z: e.z - C.z }) : unit(1, { x: C.x - e.x, z: C.z - e.z });
+        // a raider's ladder leans on the OUTSIDE of the wall; a defender's stands in the yard and leans on the open edge of the step, square to it
+        const dir = raider ? unit(1, { x: e.x - C.x, z: e.z - C.z }) : { x: on!.seg.nx, z: on!.seg.nz };
         // (several climbers at one place get a ladder each, side by side)
         const used = made.filter(m => Math.hypot(m.x - e.x, m.z - e.z) < 0.35 && Math.abs(m.t - e.t) < 8).length;
         const lat = used === 0 ? 0 : 0.14 * Math.ceil(used / 2) * (used % 2 ? 1 : -1);
@@ -107,15 +107,15 @@ export function elevateOnProps(b: Battle, steps: readonly StepSeg[], solid: (x: 
         made.push({ x: e.x, z: e.z, t: e.t });
         // (the ladder leans on the wall's face: from the sim's point, out until the ground is open with a hand to spare, and its foot another 30 cm on)
         const free = (d: number) => !solid(base.x + dir.x * d, base.z + dir.z * d) && !solid(base.x + dir.x * (d + 0.06), base.z + dir.z * (d + 0.06));
-        let d0 = raider ? 0.12 : 0.04;
-        while (d0 < 1 && !free(d0)) d0 += 0.03;
+        let d0 = raider ? 0.12 : STEP_FAR - on!.d + 0.03;   // (3 cm proud of the planks' edge: the rails stand in front of the platform, not up through it)
+        while (d0 < 1.3 && !free(d0)) d0 += 0.03;
         let d1 = d0 + 0.3;
         while (d1 < d0 + 0.9 && !free(d1)) d1 += 0.03;
         const topAt = { x: base.x + dir.x * d0, z: base.z + dir.z * d0 };
         const foot = { x: base.x + dir.x * d1, z: base.z + dir.z * d1 };
         const r2 = (n: number) => Math.round(n * 100) / 100;
         out.push({ t: Math.max(0, r2(e.t - 1.5)), kind: 'ladder', x: r2(topAt.x), z: r2(topAt.z), h: r2(e.y!), fx: r2(foot.x), fz: r2(foot.z), unit: e.unit });
-        out.push({ ...e, ...(raider ? { y: r2(e.y! * 0.82) } : {}), x: r2(raider || lat ? topAt.x : e.x), z: r2(raider || lat ? topAt.z : e.z), via: { x: r2(foot.x), z: r2(foot.z) } });   // (a raider's feet stop on a rung just under the crown: he looks over the top, he does not stand on it)
+        out.push({ ...e, ...(raider ? { y: r2(e.y! * 0.82) } : {}), x: r2(raider ? topAt.x : base.x), z: r2(raider ? topAt.z : base.z), via: { x: r2(foot.x), z: r2(foot.z) }, ...(raider ? {} : { top: { x: r2(topAt.x), z: r2(topAt.z) } }) });   // (a raider's feet stop on a rung just under the crown: he looks over the top, he does not stand on it)
         changed = true;
         continue;
       }

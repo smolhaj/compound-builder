@@ -1,3 +1,4 @@
+import { creekDist } from '../../sim/creekLine';
 import { describe, expect, it } from 'vitest';
 import { PARCEL_SIZE, ParcelTerrain } from './parcelTerrain';
 import { REGION_IDS } from '../../sim/regions';
@@ -18,7 +19,7 @@ describe('ParcelTerrain', () => {
       // sample away from the creek
       let z = 2, best = -1;
       for (let zz = 2; zz <= PARCEL_SIZE - 2; zz++) {
-        const d = Math.min(Math.abs(zz - t.creek.zAt(4)), Math.abs(zz - t.creek.zAt(PARCEL_SIZE - 4)));
+        const d = Math.min(creekDist(t.creek, 4, zz), Math.abs(zz - t.creek.zAt(PARCEL_SIZE - 4)));
         if (d > best) { best = d; z = zz; }
       }
       const west = t.height(4, z), east = t.height(PARCEL_SIZE - 4, z);

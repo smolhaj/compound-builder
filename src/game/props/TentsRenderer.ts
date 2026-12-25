@@ -12,7 +12,7 @@ import { nightFilled } from '../buildkit/materials';
 const FLY = [0xc4692a, 0x4f6a42, 0x4a6a86, 0xc2a23a, 0x9a4a30];
 export const TENT = { w: 0.4, d: 0.4, h: 0.22 } as const;
 
-/** Ring slots round the camp, nearest first: [distance from the camp center, angle]. The door of each faces the fire. */
+/** Ring slots around the camp, nearest first: [distance from the camp center, angle]. The door of each faces the fire. */
 const RING: ReadonlyArray<[number, number]> = [
   [1.55, 0.5], [1.55, 2.2], [1.75, 3.9], [1.55, 5.4], [2.05, 1.3], [2.05, 3.1], [2.05, 4.7], [2.35, 0.1], [2.35, 2.6], [2.35, 4.2], [2.6, 5.8], [2.6, 1.8],
 ];
@@ -90,7 +90,7 @@ export class TentsRenderer {
       t.position.set(s.x, groundAt(s.x, s.z), s.z);
       t.rotation.y = s.rot;
       this.group.add(t);
-      // on a graded platform: a low dry-stack edge round it (the downhill side is the one that shows)
+      // on a graded platform: a low dry-stack edge around it (the downhill side is the one that shows)
       if (platforms[i] !== null && platforms[i] !== undefined) {
         const rim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.016, 5, 20).rotateX(Math.PI / 2), parts().rim);
         rim.position.set(s.x, groundAt(s.x, s.z) + 0.008, s.z);

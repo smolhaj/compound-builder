@@ -3,7 +3,7 @@ import { newGame } from './state';
 import { planRun, PERIMETER, PERIMETER_ORDER, UPGRADE_NEXT, holdScale, type PerimeterKind } from './perimeter';
 import { postureOf } from './encounters';
 
-/** A closed ring of 100 units of one kind, finished, round the compound. */
+/** A closed ring of 100 units of one kind, finished, around the compound. */
 function ring(kind: PerimeterKind, units = 100) {
   const g = newGame(5, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
   const h = g.site.home, c = [(h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2], q = units / 8;

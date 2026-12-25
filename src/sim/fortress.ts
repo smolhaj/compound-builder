@@ -31,7 +31,8 @@ import { ownedRects } from './enclosure';
 import { buildingRects } from './obstacles';
 import { planPropertyWall, regionFromRects, type GateSpot, type PropertyGeometry, type WallPlan } from './propertyWall';
 import { cornersOf, outlineCuts, regionFromPolygon, ringPolygon, type Region, type RingShape } from './ringShape';
-import { CELL, KIT, footprint, type Placed, type SiteQuery } from '../game/buildkit/kit';
+import { CELL } from '../game/buildkit/cell';
+import { KIT, footprint, type Placed, type SiteQuery } from '../game/buildkit/kit';
 import { DRIVE_W, distToLine } from '../game/region/access';
 import { siteProblem } from '../game/buildkit/underground';
 import { gentlePadClash, padClash } from '../game/buildkit/padRules';
@@ -47,7 +48,7 @@ export const RING_TOWER_KINDS: readonly TowerKind[] = ['rise_lookout', 'watchtow
 /** The core compound's side: ≈ 144 m, about five acres (a 12 × 12 block of 12 m tiles). */
 export const CORE_SIDE = 24;
 
-/** Where the ring goes: a core compound round the family's buildings (the default), or the whole property line. */
+/** Where the ring goes: a core compound around the family's buildings (the default), or the whole property line. */
 export type FortressScope = 'core' | 'full';
 
 export interface FortressOptions {
@@ -114,7 +115,7 @@ const GARAGE_D = GARAGE_CELLS_Z * CELL;
 /** The area a ring of this shape encloses in the core compound (or in `rect`): the outline is cut flat at the gate. */
 export function compoundRegion(s: GameState, geo: PropertyGeometry, shape: RingShape, gateW: number, rect: Rect = coreRect(s, geo)): Region {
   const avoid = buildingRects(s, { domes: true }).filter(b => b.x1 > rect.x0 - 1 && b.x0 < rect.x1 + 1 && b.z1 > rect.z0 - 1 && b.z0 < rect.z1 + 1);
-  // a square wall stays the plain rectangle (the fast path) unless it would cut a building: then it is an outline that bends round it
+  // a square wall stays the plain rectangle (the fast path) unless it would cut a building: then it is an outline that bends around it
   if (shape === 'square') {
     const poly = ringPolygon('square', rect, { gateW, seed: s.seed, avoid });
     return poly.length === 4 ? regionFromRects([rect]) : regionFromPolygon(poly);
@@ -140,7 +141,7 @@ const towerInset = (kind: TowerKind) => TOWERS[kind].cells * CELL / 2 + 0.2 + 0.
 
 /** Is a tower or garage footprint at (x, z) clear of what is already standing or staked (surface structures)? */
 function clearOf(s: GameState, x: number, z: number, half: number): boolean {
-  // on a lot with relief every building stands on its own graded pad (a flat apron and a skirt round it, up to 1.2 u): a piece set closer than that
+  // on a lot with relief every building stands on its own graded pad (a flat apron and a skirt around it, up to 1.2 u): a piece set closer than that
   // lands half on the neighbour's pad at a different level
   const m = s.site.lot ? 1.5 : 0.8;
   return s.structures.every(o => {
@@ -268,7 +269,7 @@ export function siteWhy(s: GameState, geo: PropertyGeometry, kind: string, x: nu
   // (the drive is graded at its own grade, and where it cuts into a rise or runs on a fill the bench moves the ground a floor would stand on: the garage hovered up to 12 ft over its own lane. The pad cannot fix that, the site must.)
   let laneY: number | undefined;
   if (geo.ground && onDriveKind) {
-    // the lane is levelled under the garage and the court (sitePad, ParcelTerrain `lane`): the floor takes the level of the drive under the middle, and the natural hill round it is cut or filled to it, so only a very deep cut or fill (22 ft) is refused
+    // the lane is levelled under the garage and the court (sitePad, ParcelTerrain `lane`): the floor takes the level of the drive under the middle, and the natural hill around it is cut or filled to it, so only a very deep cut or fill (22 ft) is refused
     const f = footprint(def, x, z, rot), cx = (f.x0 + f.x1) / 2, cz = (f.z0 + f.z1) / 2;
     laneY = geo.ground(cx, cz) - (geo.bedDelta?.(cx, cz) ?? 0);
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) if (Math.abs(geo.ground(f.x0 + (f.x1 - f.x0) * i / 4, f.z0 + (f.z1 - f.z0) * j / 4) - laneY) > LANE_CUT) return 'road_bench';
@@ -317,7 +318,7 @@ export function planFortress(s: GameState, geo: PropertyGeometry = {}, opts: Par
   const coreIsFull = ownedRects(s).length === 1 && (core.x1 - core.x0) * (core.z1 - core.z0) >= 0.9 * (home.x1 - home.x0) * (home.z1 - home.z0);
   const rects: Rect[] = options.scope === 'core' && !coreIsFull ? [core] : ownedRects(s);
   // a shaped ring is cut inside the core rectangle; the whole property line follows the land, so it keeps its own outline
-  // (a square ring is the plain rectangle unless it would cut a building: then it takes the same path and bends round it)
+  // (a square ring is the plain rectangle unless it would cut a building: then it takes the same path and bends around it)
   const shaped = (options.shape !== 'square' || rects.length === 1) && (options.scope === 'core' || coreIsFull);
   const wallKind = RING_WALLS.includes(options.wall) ? options.wall : 'container_wall';
   const baseRect = coreIsFull && options.scope === 'full' ? home : core;

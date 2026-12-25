@@ -25,7 +25,7 @@ const KINDS: readonly FoldKind[] = [
   // The first line and the "found another supplier" line (a different text) always stand alone.
   { key: 'routeshort', test: /^You were short for ([^:]+): /, back: 60, days: SEASON_DAYS, span: SEASON },
   // measured on seeded 6-year runs (docs/logdigest/log_digest.md): the lines that came back most with nothing new in them. Each folds per season, the latest numbers
-  // shown, and the line moves to the bottom with the new day when it comes round again, so a fresh frost warning is still the newest thing in the log.
+  // shown, and the line moves to the bottom with the new day when it comes around again, so a fresh frost warning is still the newest thing in the log.
   { key: 'frost', test: /^Frost likely tonight /, back: 60, days: SEASON_DAYS, span: SEASON },
   { key: 'sowhold', test: /^The sowing waits: the outlook shows a frost/, back: 60, days: SEASON_DAYS, span: SEASON },
   { key: 'carriedin', test: /^Carried the last of the delivery in from the road\.$/, back: 60, days: SEASON_DAYS, span: SEASON },

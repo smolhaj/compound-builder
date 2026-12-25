@@ -46,7 +46,7 @@ export const cards: TechCard[] = [
     due: s => s.disaster.kind === 'cyberattack' && daysSince(s) >= 3 && s.clock.t >= s.disaster.hitAt,
     answer: (s, o, r) => {
       const h = hear(s, RUMOR_PLAN[0]);
-      if (o === 'stay') return outcome('You stay', 'You hear the next day that it was ' + (h.truth ? 'real: the line went round the fairground.' : 'a trap.'), h.truth ? 'mixed' : 'good');
+      if (o === 'stay') return outcome('You stay', 'You hear the next day that it was ' + (h.truth ? 'real: the line went around the fairground.' : 'a trap.'), h.truth ? 'mixed' : 'good');
       if (o === 'verify') {
         h.status = h.truth ? 'confirmed' : 'false';
         return h.truth ? outcome('Confirmed', 'The county net says the fairgrounds are real. You drive out and fill a cart.', 'good', ['Confirmed on the net.', 'You come back with two cases of canned food.']) : outcome('False', 'Three stations on the net say there is nothing at the fairgrounds. A forged alert.', 'good');

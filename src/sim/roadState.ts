@@ -5,23 +5,25 @@
  * one plan. Like sim/terrainState.ts this builds the very ground the world
  * draws (`ParcelTerrain`), headless.
  */
+import { creekDist, creekY } from './creekLine';
 import { ParcelTerrain, PARCEL_SIZE } from '../game/parcel/parcelTerrain';
 import { pickCamp } from '../game/parcel/campSpot';
-import { countyRoad, ROAD_W } from '../game/region/countyRoad';
+import { countyRoad, pastRoadEnd, ROAD_W, TURNAROUND_R, type RoadEnd } from '../game/region/countyRoad';
 import { mulberry32 } from './rng';
 import { pinSeed } from './lotSeed';
 import { findCountyGaps, deckY, onGap, type CountyGap } from './countyCrossings';
-import { countyProfile, countyBedOf, COUNTY_Z0, COUNTY_Z1 } from './countyBed';
+import { countyProfile, countyBedOf, COUNTY_HALF, COUNTY_REACH, COUNTY_Z0, COUNTY_Z1 } from './countyBed';
+import { RoadBed } from './roadBed';
 import { planRoad, type RoadGround, type RoadPlan } from './roadPlan';
 import type { Site } from './site';
 import type { GameState } from './state';
 
-type SiteKey = Pick<Site, 'region' | 'home' | 'lot' | 'creek' | 'timber' | 'listed' | 'entrance'>;
+type SiteKey = Pick<Site, 'region' | 'home' | 'lot' | 'creek' | 'timber' | 'listed' | 'entrance'> & Partial<Pick<Site, 'layout'>>;
 
 const parcels = new Map<string, ParcelTerrain>();
 const plans = new Map<string, RoadPlan>();
 
-const keyOf = (site: SiteKey, seed: number) => `${pinSeed(site, seed)}|${site.region}|${site.creek ? 1 : 0}|${site.timber}|${JSON.stringify(site.lot ?? null)}|${site.entrance ?? ''}|${site.home.x0},${site.home.z0},${site.home.x1},${site.home.z1}`;
+const keyOf = (site: SiteKey, seed: number) => `${pinSeed(site, seed)}|${site.region}|${site.creek ? 1 : 0}|${site.timber}|${JSON.stringify(site.lot ?? null)}|${JSON.stringify(site.layout ?? null)}|${site.entrance ?? ''}|${site.home.x0},${site.home.z0},${site.home.x1},${site.home.z1}`;
 
 /** The seed a listing's road is planned with before there is a game: the lot's own, which the game then keeps for a listed lot (sim/lotSeed.ts), else a fixed one. */
 export const listingSeed = (site: Pick<Site, 'lot'>): number => site.lot?.seed ?? 1;
@@ -33,7 +35,7 @@ export function parcelFor(site: SiteKey, gameSeed: number): ParcelTerrain {
   let p = parcels.get(k);
   if (!p) {
     if (parcels.size > 12) parcels.clear();
-    p = new ParcelTerrain(seed, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home });
+    p = new ParcelTerrain(seed, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home, layout: site.layout });
     attachCountyBed(p);
     parcels.set(k, p);
   }
@@ -53,6 +55,7 @@ export function roadGroundOf(p: ParcelTerrain): RoadGround {
     sample: (x, z) => { const n = p.natural(x, z); return { h: p.county ? p.county.apply(x, z, n.h).h : n.h, forest: n.forest }; },
     creek,
     lakeY: p.lakeY,
+    still: p.pond ? (x, z) => p.pondOff(x, z) < 1.0 : undefined,
     rock: lot ? (x, z) => lot.rock(x, z) : undefined,
     cover: (x, z) => p.natural(x, z).forest,
   };
@@ -87,7 +90,7 @@ export function roadPlanFor(site: SiteKey, gameSeed: number, parcel?: ParcelTerr
   const p = parcel ?? parcelFor(site, seed), h = site.home;
   const camp = pickCamp(p, h);
   const yard: [number, number] = [camp.x + 2.2, camp.z + 1.2];
-  const county = countyRoad(site.region, seed);
+  const county = countyRoad(site.region, seed, site.layout);
   const fx = Math.min(h.x1, PARCEL_SIZE);
   const [zLo, zHi] = entranceRange(site), causeway = !!p.lot?.causeway;
   const chosen = !causeway && site.entrance != null ? Math.max(zLo, Math.min(zHi, site.entrance)) : null;
@@ -113,18 +116,18 @@ export const listingRoad = (site: SiteKey): RoadPlan => roadPlanFor(site, listin
 export function clearRoadCaches(): void { parcels.clear(); plans.clear(); }
 
 /** Where the county road bridges a creek, a ravine or a gorge on this ground (the world and the headless audit read the same). */
-export function countyGapsFor(p: ParcelTerrain, county: { x(z: number): number }): CountyGap[] {
+export function countyGapsFor(p: ParcelTerrain, county: { x(z: number): number; end?: RoadEnd | null }): CountyGap[] {
   const cz = p.hasStream ? p.creek : null, ly = p.lakeY;
   const h = (z: number) => p.natural(county.x(z), z).h;
-  const wet = (z: number) => (!!cz && Math.abs(cz.zAt(county.x(z)) - z) < cz.halfWidth + 0.5) || (ly !== null && h(z) < ly + 0.05);
-  return findCountyGaps(h, wet, -250, PARCEL_SIZE + 250);
+  const wet = (z: number) => (!!cz && creekDist(cz, county.x(z), z) < cz.halfWidth + 0.5) || (ly !== null && h(z) < ly + 0.05);
+  return findCountyGaps(h, wet, -250, PARCEL_SIZE + 250).filter(g => !pastRoadEnd(county, g.z0) && !pastRoadEnd(county, g.z1));
 }
 
 
 /** The height of a county-road deck over `g` at z (the water's surface plus clearance where it spans water). */
 export function countyDeckY(p: ParcelTerrain, county: { x(z: number): number }, g: CountyGap, z: number): number {
   const cz = p.hasStream ? p.creek : null, ly = p.lakeY;
-  const water = Math.max(cz ? cz.waterY(county.x(z)) : -Infinity, ly ?? -Infinity);
+  const water = Math.max(cz ? creekY(cz, county.x(z), z) : -Infinity, ly ?? -Infinity);
   return deckY(g, z, g.wet ? water + 0.35 : -Infinity);
 }
 
@@ -133,7 +136,17 @@ export function countyDeckY(p: ParcelTerrain, county: { x(z: number): number }, 
  * terrain the parcel returns. Everything that builds a ParcelTerrain for a place calls this before it reads the ground.
  */
 export function attachCountyBed(p: ParcelTerrain): void {
-  const county = countyRoad(p.regionId, p.seed), gaps = countyGapsFor(p, county);
+  const county = countyRoad(p.regionId, p.seed, p.layout), gaps = countyGapsFor(p, county);
   const profile = countyProfile(z => p.natural(county.x(z), z).h, z => { const g = onGap(gaps, z); return g ? countyDeckY(p, county, g, z) : null; }, COUNTY_Z0, COUNTY_Z1);
-  p.setCountyBed(countyBedOf(profile, county.x, gaps), profile);
+  // (a road that ends has no bench past its turnaround)
+  const e = county.end, over = TURNAROUND_R + 0.5, none: CountyGap[] = e ? [{ z0: e.dir < 0 ? -1e6 : e.z + over, z1: e.dir < 0 ? e.z - over : 1e6 } as CountyGap] : [];
+  p.setCountyBed(countyBedOf(profile, county.x, none.length ? [...gaps, ...none] : gaps, e?.kind === 'dead' ? z => (Math.abs(z - e.z) < TURNAROUND_R + 0.4 ? TURNAROUND_R + 0.35 : COUNTY_HALF) : undefined), profile);
+  const sd = county.side;
+  if (sd) {
+    // the second road (a corner lot's, a T junction's) is graded the same way and meets the first at its own level
+    const jx = e?.kind === 'tee' ? county.x(e.z) : sd.x0 > PARCEL_SIZE ? sd.x0 : sd.x1, join = p.countyProfileY(sd.z(jx)), z = (x: number) => sd.z(x);
+    const pr = countyProfile(x => p.natural(x, z(x)).h, x => (join !== null && Math.abs(x - jx) < 1.5 ? join : null), sd.x0, Math.floor(sd.x1));
+    const pts = Array.from(pr.y, (y, i) => ({ x: pr.z0 + i * pr.step, z: z(pr.z0 + i * pr.step), y, half: COUNTY_HALF, reach: COUNTY_REACH }));
+    p.setSideBed(new RoadBed(pts, pts.map(() => false)));
+  }
 }

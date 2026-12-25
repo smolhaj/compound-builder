@@ -223,8 +223,8 @@ export function patchGeometry(cx: number, cz: number, r: number, ground: Ground,
 export interface SkirtRect { x0: number; z0: number; x1: number; z1: number }
 
 /**
- * The bare earth round a building's foot: where the eaves drip and the boots
- * come and go the grass gives up. A ring round the rectangle, `margin` wide,
+ * The bare earth around a building's foot: where the eaves drip and the boots
+ * come and go the grass gives up. A ring around the rectangle, `margin` wide,
  * solid at the wall and fading to nothing at the outer edge, draped on the
  * ground; ragged by noise so it is no neat frame. UVs are planar world
  * coordinates (a repeating speckle).

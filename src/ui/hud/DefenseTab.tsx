@@ -190,7 +190,7 @@ export function DefenseTab() {
       </div>}
       <WallProperty />
       <FortifyRing />
-      {d.gaps.length > 0 && <Note tone="warn">Open ground on the line, e.g. on the {spotsText(d.gaps, game.site.home)}. Turn on the property line to see it.</Note>}
+      {d.gaps.length > 0 && <Note tone="warn">Open ground on the line, e.g. on the {spotsText(d.gaps, game.site.home, 3, game.site)}. Turn on the property line to see it.</Note>}
     </Section>
     <Section title="Upgrade the walls">
       {game.perimeter.filter(r => runFinished(r) && UPGRADE_NEXT[r.kind]).length === 0 && <Hint more="A finished fence or wall can be upgraded in place to the next tier: the old one stands until the new one is up, and half its materials come back.">Nothing to upgrade yet.</Hint>}
@@ -309,9 +309,9 @@ export function DefenseTab() {
     <Page id="houses">
     <HouseHardening />
     <Group id="def-houses" title="The houses" extra={exposed.length ? `${exposed.length} exposed` : undefined} defaultOpen={false}>
-      {d.homes.length === 0 && <Note>No house finished yet.</Note>}
+      {d.homes.length === 0 && <Note>No house is finished yet. Once one stands it is listed here, with whether the line and the walls cover it.</Note>}
       {d.homes.map(h => <CheckRow key={h.id} c={{ id: h.id, label: h.name, ok: h.covered, tone: h.covered ? 'good' : 'bad', detail: h.how }} />)}
-      {exposed.length > 0 && <Note tone="bad">{exposed.length} home{exposed.length > 1 ? 's are' : ' is'} exposed: close the property line (and bar the creek) or wall a ring round {exposed.length > 1 ? 'them' : 'it'}.</Note>}
+      {exposed.length > 0 && <Note tone="bad">{exposed.length} home{exposed.length > 1 ? 's are' : ' is'} exposed: close the property line (and bar the creek) or wall a ring around {exposed.length > 1 ? 'them' : 'it'}.</Note>}
     </Group>
     </Page>
     <Page id="ground">

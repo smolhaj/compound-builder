@@ -4,6 +4,8 @@
  * ditches are earthworks in the terrain itself (ParcelTerrain.setEarthworks);
  * here they get only their gate posts. Sizes follow scale.test.ts (1 m = 1/6).
  */
+import { creekDist, type CreekFrame } from '../../sim/creekLine';
+import { walkTube } from './walkTube';
 import { MOAT, breakHalf, waterBed, waterHalf, type MoatChannel } from './moatChannel';
 import { deckGrade } from './bridgeDeck';
 import * as THREE from 'three';
@@ -113,7 +115,7 @@ export function offsetPts(pts: readonly Pt[], d: number): Pt[] {
  * `under` says whether a point is under a building: pipe and cable trenches
  * stop at its wall and their marker posts stand outside it.
  */
-export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** A rock tunnel's mouths opened in cuttings (game/terrain/portalCuts.ts). */ cut?: BoreCut | null; /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; /** A moat piece cut off at a rock face: [its start, its end] is a cut, so the water closes in a rounded pool there instead of a square end. */ caps?: readonly [boolean, boolean]; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
+export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** A rock tunnel's mouths opened in cuttings (game/terrain/portalCuts.ts). */ cut?: BoreCut | null; /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number; frame?: CreekFrame | null }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; /** A moat piece cut off at a rock face: [its start, its end] is a cut, so the water closes in a rounded pool there instead of a square end. */ caps?: readonly [boolean, boolean]; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
   const lit = opts.lit ?? true;
   // an upgrade of a finished run is drawn beside the old tier (not on top of it) until it is done and the old one comes down
   const run = run0.replaces ? { ...run0, pts: offsetPts(run0.pts, (run0.replacesKind === 'container_wall' || run0.replacesKind === 'container_stack') ? 0.36 : UPGRADE_OFFSET) } : run0;
@@ -332,7 +334,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       // polycarbonate in an aluminum frame with triangulated braces, armored panels in a dark space frame with a solid armored band, or an earth-covered adobe box under sod.
       // A plank deck, structural ribs every bay, a lit interior. No open mesh, no timber roof.
       const tier = run.kind.slice(10) as 'earthen' | 'geodesic' | 'glass' | 'arcology';
-      const big = tier === 'arcology', H = (big ? 3.4 : 2.9) * M, iw = (big ? 2.7 : 2.3) * M, FLH = 0.5 * M, hw2 = iw / 2 + 0.07 * M;
+      const big = tier === 'arcology', { H, iw, FLH } = walkTube(tier), hw2 = iw / 2 + 0.07 * M;
       const panel: KitMaterialId = tier === 'glass' ? 'glass' : tier === 'geodesic' ? 'polycarb' : tier === 'arcology' ? 'arcology' : 'adobe';
       const frame: KitMaterialId = tier === 'geodesic' ? 'aluminum' : tier === 'earthen' ? 'plaster' : 'steel';
       const solid = tier === 'earthen';
@@ -363,6 +365,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
             beam(A.x, A.z, B.x, B.z, FLH + H * 0.55, 0.04 * M, 0.52 * M, frame);                     // a plaster course line
           }
         }
+        // the footing skirt: a low concrete band down each side from the floor to a little under the ground, so the tube sits on the ground and no daylight shows under it
+        for (const u of [-hw2, hw2]) { const A = side(u, a), B = side(u, b); beam(A.x, A.z, B.x, B.z, -0.04, FLH + 0.04, 0.05 * M, 'concrete'); }
         // the roof: a closed panel across the span, with a rib over it (an earth-covered corridor takes a deep sod roof)
         const span = iw + 0.2 * M;
         beam(a.x, a.z, b.x, b.z, FLH + H, 0.03 * M, span, panel);
@@ -423,7 +427,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.075 * M, 10, 7).scale(1, 0.8, 1).translate(mid.x, ground(mid.x, mid.z) + floorY + H - 0.42 * M, mid.z));
         void i;
       });
-      // a bend: the two straight bays leave a notch on the outside of the turn (and overlap inside), so each side wall is carried round the mitre point,
+      // a bend: the two straight bays leave a notch on the outside of the turn (and overlap inside), so each side wall is carried around the mitre point,
       // and the floor and the roof are a wedge to it; a column stands on the mitre
       for (const { at: o, from: f } of turns()) {
         const nA: [number, number] = [-f.dz, f.dx], nB: [number, number] = [-o.dz, o.dx];
@@ -606,7 +610,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         }
         // a landing plate and a gate-width apron at the foot
         add('concrete', new THREE.BoxGeometry(1.4 * M, 0.04 * M, 1.4 * M).rotateY(-Math.atan2(q.dz, q.dx)).translate(gx(qa, uIn + run1 + 0.5 * M), base + 0.02 * M, gz(qa, uIn + run1 + 0.5 * M)));
-        // a lamp post at the foot, on the landing beside the stair rail: a pole and a lamp head, and its pool on the landing and the ground round it
+        // a lamp post at the foot, on the landing beside the stair rail: a pole and a lamp head, and its pool on the landing and the ground around it
         const lpu = uIn + run1 + 0.55 * M, lpx = gx(qa, lpu) + q.dx * 0.62 * M, lpz = gz(qa, lpu) + q.dz * 0.62 * M;
         add('steel', new THREE.CylinderGeometry(0.012, 0.012, 1.9 * M, 5).translate(lpx, base + 0.04 * M + 0.95 * M, lpz));
         add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.06 * M, 8, 6).scale(1, 0.7, 1).translate(lpx, base + 0.04 * M + 1.95 * M, lpz));
@@ -733,7 +737,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       for (let i = 0; i < n && builtL > 0.05; i++) {
         const s0 = builtL * i / n, s1 = builtL * (i + 1) / n, p = v3(s0), q = v3(s1);
         tube(p, q, R, 'container_rust');
-        // a rib ring round the tube at the bay joint, proud of the skin
+        // a rib ring around the tube at the bay joint, proud of the skin
         tube(p.clone().lerp(q, 0.02), p.clone().lerp(q, 0.1), R * 1.05, 'iron');
         if (spanKind) {
           // trusses down to the ground at every other joint where the gap is more than a step: two legs and a cross brace, a concrete foot under each leg
@@ -755,12 +759,12 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           }
         }
       }
-      // the ends: a concrete portal (a frame round the opening), a pair of closed steel doors, an abutment under it, a lamp; drawn once the run is far enough built
+      // the ends: a concrete portal (a frame around the opening), a pair of closed steel doors, an abutment under it, a lamp; drawn once the run is far enough built
       const end = (s_: number, sign: number) => {
         const p = v3(s_), d = along(run.pts, s_), yaw = -Math.atan2(d.dz, d.dx);
         const place = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(p.x + d.dx * sign * 0.05, 0, p.z + d.dz * sign * 0.05);
         const gy = ground(p.x, p.z);
-        add('concrete', place(new THREE.BoxGeometry(0.5 * M, R * 2.4 + 0.1 * M, 0.9 * M).translate(0, p.y - R + (R * 2.4) / 2 + 0.02, 0)));      // portal block (the frame is the thick face round the doors)
+        add('concrete', place(new THREE.BoxGeometry(0.5 * M, R * 2.4 + 0.1 * M, 0.9 * M).translate(0, p.y - R + (R * 2.4) / 2 + 0.02, 0)));      // portal block (the frame is the thick face around the doors)
         // the two door leaves, each hinged at the tube's wall (a swinging leaf; the world opens them: game/perimeter/CorridorDoors)
         for (const sg of [-1, 1]) {
           const leaf = new THREE.Group();
@@ -894,7 +898,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         for (const s of stations) {
           const q = along(run.pts, s), y = yAt(s), yc = waterBed(ch, s) + MOAT.crest;   // (the crest the terrain is graded to, game/perimeter/moatChannel)
           // where the line meets the creek, the creek is the moat: no second ribbon over its water or banks
-          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); continue; }
+          if (opts.creek && creekDist(opts.creek, q.x, q.z) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); continue; }
           const cf = capF(s), lw = (hw + 0.06) * cf;
           pos.push(q.x + q.dz * lw, y, q.z - q.dx * lw, q.x - q.dz * lw, y, q.z + q.dx * lw);
           for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
@@ -926,7 +930,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       const place = (g: THREE.BufferGeometry) => g.translate(0, -deckY, 0).rotateZ(pitch).translate(0, deckY, 0).rotateY(yaw).translate(mx, 0, mz);
       const bx = (l: number, h: number, w: number, x: number, y: number, z: number, m: KitMaterialId) => add(m, place(new THREE.BoxGeometry(l, h, w).translate(x, y + h / 2, z)));
       const Lw = Lb * frac, x0 = -Lb / 2;
-      // abutments: a stone block under each end of the deck, down below the lowest ground round its footprint and up to just under the deck there, so it stands in the bank
+      // abutments: a stone block under each end of the deck, down below the lowest ground around its footprint and up to just under the deck there, so it stands in the bank
       // (the road is benched to the deck's end) and shows no pit: tall enough to meet the highest ground across the width
       const ux = dx / Lb, uz = dz / Lb, nx = -uz, nz = ux;
       for (const sg of [-1, 1]) {
@@ -1194,7 +1198,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           add('paint_yellow', new THREE.BoxGeometry(0.5 * M, 0.14 * M, 0.056 * M).rotateY(yaw).translate(sx, by + 0.18 * M, sz));
         }
         if (K.motor) {
-          // the cage round the motor, on the hinge side just inside the wall, long side along the drive, sunk into the ground where it slopes
+          // the cage around the motor, on the hinge side just inside the wall, long side along the drive, sunk into the ground where it slopes
           const [cx, cz] = lay.motor, gy = ground(cx, cz);
           add('steel', new THREE.BoxGeometry(0.62 * M, 0.5 * M + 0.03, 0.34 * M).rotateY(yawOf(T)).translate(cx, gy + 0.25 * M - 0.015, cz));
           add('paint_yellow', new THREE.BoxGeometry(0.64 * M, 0.06 * M, 0.36 * M).rotateY(yawOf(T)).translate(cx, gy + 0.5 * M, cz));  // its hazard stripe

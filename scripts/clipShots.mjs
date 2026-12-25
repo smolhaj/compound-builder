@@ -19,8 +19,9 @@ const SETS = [
   ['clinic-school', ['clinic', 'schoolroom'], [['cutaway-high', 'cutaway', 7, 0.95, 0.3], ['cutaway-low', 'cutaway', 4.5, 0.5, 0.5]]],
   ['timber_cabin', ['timber_cabin'], [['cutaway-high', 'cutaway', 4.5, 0.95, 0.3], ['cutaway-low', 'cutaway', 3.2, 0.5, 0.4]]],
   ['farmhouse', ['farmhouse'], [['cutaway-high', 'cutaway', 5, 0.95, 0.3], ['cutaway-low', 'cutaway', 3.5, 0.5, 0.4]]],
-  ['lodge', ['lodge'], [['cutaway-high', 'cutaway', 7, 0.95, 0.3], ['cutaway-low', 'cutaway', 5, 0.5, 0.4], ['deck', 'full', 6, 0.55, 0.9]]],
+  ['lodge', ['lodge'], [['cutaway-high', 'cutaway', 7, 0.95, 0.3], ['cutaway-low', 'cutaway', 5, 0.5, 0.4], ['deck', 'full', 6, 0.55, 0.9], ['dormer-e', 'full', 3.4, 0.3, 1.57], ['dormer-w', 'full', 3.4, 0.3, 4.71], ['roof-above', 'full', 4.5, 1.1, 0.8]]],
   ['stone_house', ['stone_house'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3]]],
+  ['timber_frame', ['timber_frame'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3], ['cutaway-low', 'cutaway', 4, 0.5, 0.4]]],
   ['container_house', ['container_house'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3]]],
   ['adobe_house', ['adobe_house'], [['cutaway-high', 'cutaway', 5, 0.95, 0.3]]],
   ['meeting_hall', ['meeting_hall'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3], ['cutaway-stage', 'cutaway', 3.2, 0.55, 3.3]]],
@@ -41,14 +42,14 @@ try {
   const settle = async () => { for (let i = 0; i < 3; i++) await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(200); };
   for (const [name, kinds, views] of SETS) {
     if (only && !only.some(k => name.includes(k))) continue;
-    await page.evaluate(([q, kinds]) => {
+    await page.evaluate(([q, kinds, name]) => {
       const cb = window.__cb, G = cb.game; G.getState().setSpeed(0); cb.store.getState().setQuality(q);
       const c = cb.world.camp, g = structuredClone(G.getState().game);
-      g.structures = kinds.map((kind, i) => ({ id: 'h' + i, kind, x: c.x - 3 + i * 3.2, z: c.z - 4, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }));
+      g.structures = kinds.map((kind, i) => ({ id: `h${name}${i}`, kind, x: c.x - 3 + i * 3.2, z: c.z - 4, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }));
       g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.speed = 0;
       G.setState({ game: g });
       window.__h = { x: c.x - 3 + (kinds.length - 1) * 1.6, z: c.z - 4 };
-    }, [q, kinds]);
+    }, [q, kinds, name]);
     await settle(); await settle(); await settle();   // (a new kind takes a few frames to build; a stale building from the last set would be shot otherwise)
     for (const [suffix, view, r, pitch, yaw] of views) {
       await page.evaluate(([view, r, pitch, yaw]) => {

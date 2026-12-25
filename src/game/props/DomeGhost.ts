@@ -1,7 +1,7 @@
 /**
  * The dome's placing ghost (the diameter handle): not the finished building (a 360 ft arcology rebuilt at every wheel click would stall the frame) but what the
  * player needs to judge a circle: a pale shell cap, the footprint ring and the shell ring draped on the ground, a soft disc, red where the ring is off the
- * family's land, a red outline round each building the wall would cut, an orange ring on each tree it would clear. Green when the spot is good, red when not.
+ * family's land, a red outline around each building the wall would cut, an orange ring on each tree it would clear. Green when the spot is good, red when not.
  * Scale: 1 unit = 20 ft. One group, rebuilt only when the spot, the size or the verdict changes.
  */
 import * as THREE from 'three';
@@ -28,7 +28,7 @@ export interface GhostSpec {
   /** Shell radius and footprint (shell plus berm) radius, world units. */
   shellR: number; footR: number; height: number;
   ok: boolean;
-  /** For each of N points round the footprint: on the family's land? */
+  /** For each of N points around the footprint: on the family's land? */
   ringOwned: boolean[];
   /** Outlines of buildings the wall would cut, as [x0, z0, x1, z1]. */
   straddles: Array<[number, number, number, number]>;

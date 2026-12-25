@@ -8,6 +8,7 @@
  * where each stands and what it does is wildlifeAI (graze, wander, lift the head, bolt from people
  * and dogs). Sizes are SCALE v2: a person is 0.28, a deer 0.17 at the shoulder.
  */
+import { creekDist, creekY, creekXZ, type CreekFrame } from '../../sim/creekLine';
 import * as THREE from 'three';
 import { SPECIES, count, wildlifeView, type SpeciesId } from '../../sim/wildlife';
 import { ownedRects } from '../../sim/enclosure';
@@ -31,7 +32,7 @@ export interface WildlifeCtx {
   /** A building, the camp, a gate: animals keep off it. */
   blocked: (x: number, z: number) => boolean;
   /** The creek through the place, if any. */
-  creek: { zAt: (x: number) => number; halfWidth: number; waterY: (x: number) => number } | null;
+  creek: { zAt: (x: number) => number; halfWidth: number; waterY: (x: number) => number; frame?: CreekFrame | null } | null;
   /** What this species cannot cross on foot: a wall, a building, the creek, ground steeper than it climbs (game/paths/groundMovers CLIMB). Absent: nothing. */
   hard?: (x: number, z: number, sp: SpeciesId) => boolean;
   /** Where people and dogs are (animals bolt from them). */
@@ -115,10 +116,10 @@ export class WildlifeRenderer {
   private _allowed(c: WildlifeCtx) {
     return (x: number, z: number, b: Beast): boolean => {
       const sd = SPECIES[b.sp];
-      if (b.sp === 'waterfowl' && c.creek) return Math.abs(z - c.creek.zAt(x)) < c.creek.halfWidth * 0.8 && this._nearRects(x, z, 2);
+      if (b.sp === 'waterfowl' && c.creek) return creekDist(c.creek, x, z) < c.creek.halfWidth * 0.8 && this._nearRects(x, z, 2);
       if (c.blocked(x, z)) return false;
       if (c.hard && c.hard(x, z, b.sp)) return false;
-      if (c.creek && sd.kind !== 'bird' && Math.abs(z - c.creek.zAt(x)) < c.creek.halfWidth * 0.9) return false;
+      if (c.creek && sd.kind !== 'bird' && creekDist(c.creek, x, z) < c.creek.halfWidth * 0.9) return false;
       if (b.side === 'in') return this._inRects(x, z, 0.5);
       if (b.side === 'out') return !this._inRects(x, z, -0.4) && this._nearRects(x, z, 10);
       return this._nearRects(x, z, 12);
@@ -136,7 +137,7 @@ export class WildlifeRenderer {
       const rc = rects[Math.floor(gr() * rects.length) % rects.length];
       const reach = side === 'out' ? 8 : side === 'in' ? 0 : 6;
       let ax = rc.x0 - reach + gr() * (rc.x1 - rc.x0 + reach * 2), az = rc.z0 - reach + gr() * (rc.z1 - rc.z0 + reach * 2);
-      if (sp === 'waterfowl' && c.creek) { ax = rc.x0 + gr() * (rc.x1 - rc.x0); az = c.creek.zAt(ax) + (gr() - 0.5) * c.creek.halfWidth; }
+      if (sp === 'waterfowl' && c.creek) { const u = rc.x0 + gr() * (rc.x1 - rc.x0); [ax, az] = creekXZ(c.creek, u, c.creek.zAt(u) + (gr() - 0.5) * c.creek.halfWidth); }
       const x = ax + (r() - 0.5) * 1.2, z = az + (r() - 0.5) * 1.2;
       if (ok(x, z, probe)) { probe.x = probe.hx = probe.tx = x; probe.z = probe.hz = probe.tz = z; return probe; }
     }
@@ -169,7 +170,7 @@ export class WildlifeRenderer {
     this._budget = 3;
     const ctx: StepCtx = {
       threats: c.threats, allowed: this._allowed(c), rnd: this._rnd, speedK,
-      // round a wall, a cliff or a building the way a person goes (the same search), never over it
+      // around a wall, a cliff or a building the way a person goes (the same search), never over it
       route: c.hard ? (b, tx, tz) => {
         const h = (x: number, z: number) => c.hard!(x, z, b.sp);
         if (b.sp === 'waterfowl' || !crossesHard(h, [b.x, b.z], [tx, tz], 0.05, 0.25)) return [];
@@ -270,8 +271,8 @@ export class WildlifeRenderer {
       if (b.vis < 0.02) continue;
       if (cam && Math.abs(b.x - cam.x) + Math.abs(b.z - cam.z) > DRAW_RANGE * 1.42) continue;
       let gy = b.y ?? c.ground(b.x, b.z);
-      const wet = b.sp === 'waterfowl' && c.creek && Math.abs(b.z - c.creek.zAt(b.x)) < c.creek.halfWidth;
-      if (wet) gy = Math.max(gy, c.creek!.waterY(b.x)) - 0.004;
+      const wet = b.sp === 'waterfowl' && c.creek && creekDist(c.creek, b.x, b.z) < c.creek.halfWidth;
+      if (wet) gy = Math.max(gy, creekY(c.creek!, b.x, b.z)) - 0.004;
       const d = cam ? Math.hypot(b.x - cam.x, gy - (cam.y ?? gy + 8), b.z - cam.z) : 0, li = d < tier.at[0] ? 0 : d < tier.at[1] ? 1 : 2;
       const p = drawPlan(b, this._region, this._doy, antlerGrowth(this._doy), wet ? 1 : 0);
       B.put({

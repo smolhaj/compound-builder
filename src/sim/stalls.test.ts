@@ -207,6 +207,14 @@ describe('waiting on logs (not for sale)', () => {
     expect(act.type).toBe('markTrees');
     if (act.type === 'markTrees') expect(act.logs).toBe(w.need);
   });
+  it('on open ground a home waiting on logs also offers a modular home (the mark button finds no pines there)', () => {
+    const g = logHouse();
+    g.site = { ...g.site, timber: 0.2 };
+    const labels = suggestions(g, 12).find(x => x.id === 'logs')!.acts!.map(a => a.label);
+    expect(labels).toContain('Stake a modular home instead');
+    g.site = { ...g.site, timber: 1 };
+    expect(suggestions(g, 12).find(x => x.id === 'logs')!.acts!.map(a => a.label)).not.toContain('Stake a modular home instead');
+  });
   it('once enough pines are marked the card changes to a waiting note, and a crew is named as idle', async () => {
     const g = logHouse();
     const { markTree } = await import('./forestry');
