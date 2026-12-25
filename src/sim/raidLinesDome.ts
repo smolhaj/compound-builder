@@ -177,10 +177,10 @@ export const DOME_LINES: Record<'raider' | 'defender', Partial<Record<DomeCtx, V
   },
   defender: {
     dome_watch: {
-      any: ['Two at the east door.', 'One with a sledge. Left side.', 'They are spreading out.', 'I count ten. Maybe eleven.', 'Nobody has a way up.', 'Stay back from the wall.'],
+      any: ['Two at the side door.', 'One with a sledge. Left side.', 'They are spreading out.', 'I count ten. Maybe eleven.', 'Nobody has a way up.', 'Stay back from the wall.'],
     },
     dome_fire: {
-      any: ['I have the left one.', 'Contact, east side.', 'Taking the one with the sledge.', 'Reloading. Cover me.', 'Wait for a clear shot.'],
+      any: ['I have the left one.', 'Contact, near side.', 'Taking the one with the sledge.', 'Reloading. Cover me.', 'Wait for a clear shot.'],
     },
     dome_holds: {
       any: ['It is holding.', 'Not a crack.', 'Barely felt that.', 'The inner door is shut.', 'They cannot get in. Stay calm.'],
@@ -201,7 +201,7 @@ export const DOME_LINES: Record<'raider' | 'defender', Partial<Record<DomeCtx, V
       any: ['Still at it.', 'They are not getting anywhere.', 'Look at him. Same spot again.', 'How long are they going to do this?', 'He is going to hurt his hands.', 'Nothing is happening. Good.'],
       kid: ['Are they still there?', 'He hit it again!', 'Can I see?', 'They look so small.'],
       civ: ['Pour me another. Long night.', 'Seven now. No, eight.', 'Does not even scratch it.', 'Look at that one. Sat down already.', 'Told you it would hold.'],
-      vet: ['Keep an eye on the east side.', 'They are tired. Look how they stand.'],
+      vet: ['Keep an eye on the far side.', 'They are tired. Look how they stand.'],
       elder: ['Poor fools. All that work.', 'Let them wear themselves out.'],
     },
     dome_react_limp: {
@@ -216,7 +216,7 @@ export const DOME_LINES: Record<'raider' | 'defender', Partial<Record<DomeCtx, V
       any: ['That one was louder.', 'Stay back from the glass.', 'It is okay. It is okay.', 'Nothing moved. Look.', 'Are they still out there?', 'Same as before. It is holding.'],
       kid: ['That was loud.', 'Did it hurt the glass?', 'Mom, did you feel that?'],
       civ: ['Pour the tea. They will tire.', 'Keep eating. It is fine.', 'Hear that? Nothing. Not a sound inside.'],
-      vet: ['It is holding. Same as before.', 'Eyes on the east side.'],
+      vet: ['It is holding. Same as before.', 'Eyes on the far side.'],
       elder: ['Lord, give them sense.', 'Let them wear themselves out.'],
     },
     dome_taunt: {

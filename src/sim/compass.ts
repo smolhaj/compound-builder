@@ -47,6 +47,8 @@ const EIGHTHS = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest',
 const IDX = new Map(EIGHTHS.map((w, i) => [w, i]));
 /** A bearing as a word: "northeast". */
 export const bearingWord = (deg: number): string => EIGHTHS[(Math.round(deg / 45) + 6) % 8];
+/** A bearing as one of the four sides of a place: "north". */
+export const cardinalWord = (deg: number): string => ['north', 'east', 'south', 'west'][Math.round(((deg % 360) + 360) % 360 / 90) % 4];
 /** The compass words of a text written in the frame ("the north forty", "south-east corner") as they are on this place. */
 export function turnWords(text: string, site: Placed): string {
   const q = quarterTurns(site);
