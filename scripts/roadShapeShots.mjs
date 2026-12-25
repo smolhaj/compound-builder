@@ -35,7 +35,7 @@ try {
   const at = await page.evaluate(async what => {
     const { world: w, game: G } = window.__cb, rl = w.roadLife, gz = w.access.drive[0][1];
     const C = await import('/src/game/region/countyRoad.ts'), T = await import('/src/sim/roadTraffic.ts');
-    const M = (kind, dir, gap = 0, tint = 0.3) => ({ kind, gap, lat: -dir * 0.17, tint, riders: 0, loaded: true });
+    const M = (kind, dir, gap = 0, tint = 0.3) => ({ kind, gap, lat: -dir * 0.25, tint, riders: 0, loaded: true });
     const car = (kind, dir, z, tint) => ({ spec: { id: `q${z}`, cls: 'traffic', dir, speed: 0, members: [M(kind, dir, 0, tint)], lights: false, heads: 1 }, z });
     const enc = (kind, size) => ({ id: 'q_' + kind, kind, size, armed: true, day: 3, title: '', dossier: [], strength: 1, wants: {}, stances: ['defend'] });
     const spot = z => { const [x, zz] = C.roadAt(w.county, z), [bx, bz] = C.roadAt(w.county, z + 1); return [x, zz, Math.atan2(bx - x, bz - zz)]; };
@@ -43,7 +43,7 @@ try {
     if (what === 'tee') { const e = w.county.end, z = e.z - e.dir * 0.4; rl.qaSet([car('semi', e.dir, z, 0.2), car('sedan', -e.dir, z + e.dir * 3.4, 0.1), car('pickup', e.dir, z - e.dir * 5, 0.5), car('suv', -e.dir, z + e.dir * 6, 0.8)]); return spot(z); }
     if (what === 'dead') { rl.freeze(true); set(g => { g.gate.pending = null; g.gate.incoming = { e: enc('gang', 9), from: g.clock.t - 0.38, at: g.clock.t + 0.02 }; }); return spot(gz - w.county.end.dir * 5); }
     if (what === 'bend') { const z = 67 + 40; rl.qaSet([{ spec: { id: 'c', cls: 'convoy', dir: -1, speed: 0, lights: true, heads: 6, members: [M('suv', -1), M('military', -1, 1.9), M('military', -1, 3.8)] }, z }, car('bus', 1, z + 3)]); return spot(z); }
-    if (what === 'truck') { w.truck.qaHold([{ material: 'lumber', qty: 4 }], 149); return spot(gz); }
+    if (what === 'truck') { w.truck.qaHold([{ material: 'lumber', qty: 4 }], w.truck.inLength - w.truck.driveLength - 1.2); return spot(gz); }
     void T;
     rl.qaSet([]); rl.freeze(false); set(g => { g.gate.pending = enc('trader', 1); });
     return spot(gz);

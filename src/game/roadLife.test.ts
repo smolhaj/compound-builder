@@ -10,7 +10,7 @@ import { FACINGS } from '../sim/compass';
 import type { Encounter } from '../sim/encounters';
 import type { RoadLay } from '../sim/layout';
 import type { RegionId } from '../sim/regions';
-import { LEAD, LENGTH, partyForEncounter, type MemberKind, type RoadParty } from '../sim/roadTraffic';
+import { LANE, LEAD, LENGTH, partyForEncounter, type MemberKind, type RoadParty } from '../sim/roadTraffic';
 import { leadMinutes } from '../sim/roadLead';
 import { freshRoad, passesOfDay } from '../sim/roadPassers';
 import { CLASSIC } from '../sim/site';
@@ -51,12 +51,13 @@ function check(r: Rig, when: string): void {
   }
 }
 type Drawn = ReturnType<RoadTraffic['drawnNow']>[number];
-/** Do two vehicles stand in each other (their bodies, 5 ft 6 in wide)? */
+/** Do two vehicles stand in each other (their bodies as drawn, mirrors in)? */
+const HALF_W: Partial<Record<string, number>> = { bus: 0.21, semi: 0.2, flatbed: 0.24, military: 0.18, rv: 0.18, raider: 0.18, pickup: 0.18 };
 function overlap(a: Drawn, b: Drawn): boolean {
-  const la = LENGTH[a.kind as MemberKind] / 2 - 0.03, lb = LENGTH[b.kind as MemberKind] / 2 - 0.03, W = 0.138, dx = b.x - a.x, dz = b.z - a.z;
+  const la = LENGTH[a.kind as MemberKind] / 2 - 0.03, lb = LENGTH[b.kind as MemberKind] / 2 - 0.03, W = (d: Drawn): number => HALF_W[d.kind] ?? 0.155, dx = b.x - a.x, dz = b.z - a.z;
   if (Math.hypot(dx, dz) > la + lb + 0.4) return false;
   const ax = (y: number): Array<[number, number]> => [[Math.sin(y), Math.cos(y)], [Math.cos(y), -Math.sin(y)]], A = ax(a.yaw), B = ax(b.yaw);
-  return [...A, ...B].every(([ux, uz]) => { const ext = (F: Array<[number, number]>, l: number): number => l * Math.abs(F[0][0] * ux + F[0][1] * uz) + W * Math.abs(F[1][0] * ux + F[1][1] * uz); return Math.abs(dx * ux + dz * uz) < ext(A, la) + ext(B, lb); });
+  return [...A, ...B].every(([ux, uz]) => { const ext = (F: Array<[number, number]>, l: number, w: number): number => l * Math.abs(F[0][0] * ux + F[0][1] * uz) + w * Math.abs(F[1][0] * ux + F[1][1] * uz); return Math.abs(dx * ux + dz * uz) < ext(A, la, W(a)) + ext(B, lb, W(b)); });
 }
 function crashes(r: Rig, when: string): void {
   const cars = r.rl.drawnNow().filter(d => !afoot(d.kind));
@@ -110,12 +111,11 @@ describe('ambient traffic', () => {
   it('a rig and the traffic it meets do not share the corner of a T', () => {
     for (const road of ['teeL', 'teeR'] as const) for (const lead of [-4, 0, 4]) for (const rigDir of [1, -1]) {
       const r = rig('ozarks', road), T = r.c.end!, cam = { x: r.c.x(T.z), z: T.z };
-      const put = (kind: MemberKind, dir: 1 | -1, back: number): number => (r.rl as unknown as { _live: unknown[] })._live.push({ spec: { id: kind, cls: 'qa', dir, speed: 4.5, lights: true, heads: 1, members: [{ kind, gap: 0, lat: -dir * 0.17, tint: 0.3, riders: 0, loaded: false }] }, z: T.z - dir * back, speed: 4.5, t: 0, fade: 1 });
+      const put = (kind: MemberKind, dir: 1 | -1, back: number): number => (r.rl as unknown as { _live: unknown[] })._live.push({ spec: { id: kind, cls: 'qa', dir, speed: 4.5, lights: true, heads: 1, members: [{ kind, gap: 0, lat: -dir * LANE, tint: 0.3, riders: 0, loaded: false }] }, z: T.z - dir * back, speed: 4.5, t: 0, fade: 1 });
       r.g.clock.t = 0.8; r.step(0.01); expect(r.rl.stats.parties).toBe(0);   // (the first frame of a game clears the road)
       put('semi', rigDir as 1 | -1, 14); put('sedan', -rigDir as 1 | -1, 14 + lead);
       const seen = new Set<string>();
-      for (let i = 0; i < 160; i++) { r.rl.update(0.05, r.g, 1, cam, 0); crashes(r, `rig ${rigDir}, the car ${lead} behind, step ${i}`); }
-      for (const l of (r.rl as unknown as { _live: Array<{ spec: RoadParty; z: number }> })._live) if ((l.z - T.z) * l.spec.dir > 5) seen.add(l.spec.id);
+      for (let i = 0; i < 160; i++) { r.rl.update(0.05, r.g, 1, cam, 0); crashes(r, `rig ${rigDir}, the car ${lead} behind, step ${i}`); for (const l of (r.rl as unknown as { _live: Array<{ spec: RoadParty; z: number }> })._live) if ((l.z - T.z) * l.spec.dir > 5) seen.add(l.spec.id); }
       expect([...seen].sort(), `${road} ${lead} ${rigDir}: both got round`).toEqual(expect.arrayContaining(['sedan', 'semi']));
       r.rl.dispose();
     }
@@ -126,7 +126,7 @@ describe('ambient traffic', () => {
       Object.assign(r.g.disaster.tracks, { fuel: 0, law: 0, grid: 0, deliveries: 0 });
       r.g.clock.t = 20; r.rl.freeze(true); r.step();
       for (let z = GATE - 90; z <= GATE + 90; z += 0.25) {
-        r.rl.qaSet([{ spec: { id: 'q', cls: 'traffic', dir, speed: 5, lights: true, heads: 1, members: [{ kind: 'sedan', gap: 0, lat: -dir * 0.17, tint: 0.3, riders: 0, loaded: false }] }, z }]);
+        r.rl.qaSet([{ spec: { id: 'q', cls: 'traffic', dir, speed: 5, lights: true, heads: 1, members: [{ kind: 'sedan', gap: 0, lat: -dir * LANE, tint: 0.3, riders: 0, loaded: false }] }, z }]);
         r.step(0.01); crashes(r, `dir ${dir}`);
       }
       r.rl.dispose();
@@ -139,7 +139,7 @@ describe('ambient traffic', () => {
       r.g.clock.t = 20; r.step();
       const cars = r.rl.stalledAt();
       expect(cars.length, r.tag).toBeGreaterThan(3);
-      for (const p of cars) { expect(offPavement(r.c, p.x, p.z), r.tag).toBeLessThan(0.1); expect(Math.hypot(p.x - r.c.x(GATE), p.z - GATE), r.tag).toBeGreaterThan(3); }
+      for (const p of cars) { expect(offPavement(r.c, p.x, p.z), r.tag).toBeLessThan(0.3); expect(Math.hypot(p.x - r.c.x(GATE), p.z - GATE), r.tag).toBeGreaterThan(3); }
       r.rl.dispose();
     }
   });
@@ -186,7 +186,7 @@ describe('people with business at the gate', () => {
   it('a party turned back at the roadblock goes home in its own lane', () => {
     for (const r of rigs(['ozarks'])) {
       const dir = r.c.end?.kind === 'dead' ? r.c.end.dir : 1, base = partyForEncounter(enc('trader', 1), 1);
-      const party = { ...base, id: 'p1', dir, members: base.members.map(m => ({ ...m, lat: -dir * 0.17 })) } as RoadParty;
+      const party = { ...base, id: 'p1', dir, members: base.members.map(m => ({ ...m, lat: -dir * LANE })) } as RoadParty;
       r.g.road = { ...freshRoad(), day: 9e9, passes: [{ id: 'p1', at: 5, party, done: true, fate: 'turned' }] } as never;
       r.rl.freeze(true);
       for (const [t, way] of [[5 - LEAD * 0.2, dir], [5 + LEAD * 0.2, -dir]] as const) {

@@ -244,9 +244,11 @@ const hash = (a: number, b: number, c = 0): number => mulberry32((Math.imul(a | 
 const rngOf = (a: number, b: number, c = 0) => mulberry32((Math.imul(a | 0, 2654435761) ^ Math.imul(b | 0, 40503) ^ Math.imul(c | 0, 69069) ^ 0x9e3779b9) >>> 0);
 
 /** Lane centre: right-hand traffic (northbound keeps to the west side's far lane: sign matches the delivery truck's lanes). */
-export const LANE = 0.17;
+export const LANE = 0.25;   // (0.17 let a bus and an army truck, 9 ft wide with their mirrors, pass through each other's sides; the delivery truck's lane is the same 0.25)
 /** Where a car pulled off onto the shoulder stands: clear of the one going by in the lane. */
-export const SHOULDER = 0.5;
+export const SHOULDER = 0.72;
+/** Where people on foot keep, off the edge of the road, and cyclists, on it. */
+export const VERGE = 0.62, EDGE = 0.56;
 
 /** Typical speed of each kind (world units a second at 1x). */
 export const SPEED: Record<MemberKind, number> = {
@@ -295,7 +297,7 @@ function convoyParty(r: () => number, id: string, dir: 1 | -1, kind: 'military' 
 function wanderParty(r: () => number, id: string, dir: 1 | -1): RoadParty {
   const roll = r();
   const members: Member[] = [];
-  const side = dir * 0.42;   // they keep to the verge
+  const side = dir * VERGE;   // they keep to the verge
   if (roll < 0.34) members.push(mem('walker', 0, side, r(), 0, true));
   else if (roll < 0.62) { const n = 2 + Math.floor(r() * 2); for (let i = 0; i < n; i++) members.push(mem('walker', i * 0.22, side + (i % 2) * 0.08, r(), 0, i !== 1)); }
   else if (roll < 0.9) { members.push(mem('cart', 0, side, r(), 0, true)); const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) members.push(mem('walker', 0.2 + i * 0.2, side + (i % 2 ? 0.1 : -0.06), r(), 0, i % 2 === 0)); }
@@ -315,7 +317,7 @@ function raiderParty(r: () => number, id: string, dir: 1 | -1): RoadParty {
 
 function cyclistParty(r: () => number, id: string, dir: 1 | -1): RoadParty {
   const two = r() < 0.2;
-  const side = -dir * 0.4;   // (with the traffic, at the edge: people on foot face it)
+  const side = -dir * EDGE;   // (with the traffic, at the edge: people on foot face it)
   const members: Member[] = [mem('bicycle', 0, side, r())];
   if (two) members.push(mem('bicycle', 0.4, side, r()));
   return { id, cls: 'cycle', dir, speed: SPEED.bicycle * (0.85 + 0.3 * r()), members, lights: false, heads: members.length };
@@ -430,7 +432,7 @@ export function partyForEncounter(e: EncounterLike, seed: number): RoadParty {
     case 'militia': return trucks('military', 4, 3, 4, true, 'convoy');
     case 'requisition': { members.push(mem('military', 0, lane, 0.3, 0, false), mem('pickup', 1.7, lane, 0.5, 2, false)); return { id: `e:${e.id}`, cls: 'convoy', dir, speed: 3.8, members, lights: true, heads: Math.min(size, 6), encounter: e.id }; }
     case 'patrol': { members.push(mem('military', 0, lane, 0.2, 1, true), mem('military', 1.8, lane, 0.6, 3, false)); return { id: `e:${e.id}`, cls: 'convoy', dir, speed: 3.6, members, lights: true, heads: Math.min(size, 6), encounter: e.id }; }
-    case 'trader': { members.push(mem('flatbed', 0, lane, 0.5, 0, true), mem('cart', 1.5, lane, 0.5, 0, true)); return { id: `e:${e.id}`, cls: 'traffic', dir, speed: 3.4, members, lights: true, heads: 1, encounter: e.id }; }
+    case 'trader': { members.push(mem('flatbed', 0, lane, 0.5, 0, true), mem('cart', 0.9, lane, 0.5, 0, true)); return { id: `e:${e.id}`, cls: 'traffic', dir, speed: 3.4, members, lights: true, heads: 1, encounter: e.id }; }
     default: break;
   }
   if (!ON_FOOT.has(e.kind) && !(e.kind === 'seasonal' && e.seasonal?.foot)) { members.push(mem('sedan', 0, lane, r(), 0, false)); return { id: `e:${e.id}`, cls: 'encounter', dir, speed: 4.2, members, lights: true, heads: Math.min(size, 4), encounter: e.id }; }
@@ -444,7 +446,7 @@ export function partyForEncounter(e: EncounterLike, seed: number): RoadParty {
     walkers = shown - ride;
     if (walkers <= 0) return { id: `e:${e.id}`, cls: 'encounter', dir, speed: 3.8, members, lights: true, heads: shown, encounter: e.id };
   }
-  const side = dir * 0.42, g0 = members.length ? 2.2 : 0;
+  const side = dir * VERGE, g0 = members.length ? 2.2 : 0;
   const carts = e.kind === 'refugees' || e.kind === 'horde' ? 0 : size >= 5 ? 1 : 0;
   const cartN = e.kind === 'refugees' ? Math.max(0, Math.floor(walkers / 5)) : carts;
   for (let i = 0; i < cartN; i++) members.push(mem('cart', g0 + i * 0.7, side - 0.1, r(), 0, true));

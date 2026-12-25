@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { compactGeometry } from '../engine/world/geometry/compactGeometry';
 import { buildTrafficGeometries, CLOTHES, PAINT, RAIDER_PAINT, TINTED } from './props/trafficGeometry';
 import {
-  APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SHOULDER, SLOT, WINDOW, partyForEncounter, spawnFor, stalledCars, trafficLevel,
+  APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SHOULDER, SLOT, VERGE, WINDOW, LANE, partyForEncounter, spawnFor, stalledCars, trafficLevel,
   type Member, type MemberKind, type RoadParty, type StalledCar, type TrafficCtx, type TrafficLevel, approachDistance,
 } from '../sim/roadTraffic';
 import { hourOf, type GameState } from '../sim/state';
@@ -141,7 +141,7 @@ export class RoadTraffic {
   setGate(z: number): void { this._gateZ = z; }
   /** QA: a car moving along the road from z in direction dir (it obeys the other traffic and the animals on the road). */
   qaDrive(kind: MemberKind, z: number, dir: 1 | -1, speed = 1.6): void {
-    const member: Member = { kind, gap: 0, lat: dir * 0.17, tint: 0.3, riders: 0, loaded: false };
+    const member: Member = { kind, gap: 0, lat: -dir * LANE, tint: 0.3, riders: 0, loaded: false };
     this._live.push({ spec: { id: `qa:${this._live.length}`, cls: 'traffic', dir, speed, members: [member], lights: false, heads: 1 }, z, speed, t: 0, fade: 1 });
   }
   /** QA: stop spawning and moving (the parties already on the road stay where they are). */
@@ -399,7 +399,7 @@ export class RoadTraffic {
         if (pastRoadEnd(this._deadEnd, z)) return;   // (each by itself: the tail of a convoy starting out from a dead end is not yet on the road)
         const kind = m.kind;
         let lat = m.lat;
-        if (parked) lat = kind === 'walker' || kind === 'cart' ? -0.46 + (m.lat > 0 ? 0 : 0.02) * 0 + ((i % 3) - 1) * 0.07 : -SHOULDER;   // (a car pulls right off the lane: at 0.36 the passing traffic went through its side)
+        if (parked) lat = kind === 'walker' || kind === 'cart' ? -VERGE + (m.lat > 0 ? 0 : 0.02) * 0 + ((i % 3) - 1) * 0.07 : -SHOULDER;   // (a car pulls right off the lane: nearer in the passing traffic went through its side)
         else lat += this._swerve(z, lat, kind);
         const a = this._at(z, lat);
         if (!near(a.x, a.z)) return;
@@ -466,7 +466,7 @@ export class RoadTraffic {
       const clear = (LENGTH[c.kind] + LENGTH[kind]) / 2 + 0.15, d = Math.max(0, Math.abs(z - c.z) - clear) / 1.8;
       if (d < 1) best = Math.max(best, 1 - d * d * (3 - 2 * d));
     }
-    return -Math.sign(lat) * 0.42 * best;
+    return -Math.sign(lat) * 0.48 * best;
   }
 
   private _color(kind: MemberKind, s: RoadParty, m: Member): number {

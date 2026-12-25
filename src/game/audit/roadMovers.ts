@@ -6,6 +6,7 @@ import { onFarmstead } from '../../engine/world/houses/farmstead';
 import { CORNER_R, ROAD_W, TURNAROUND_R, pastRoadEnd, roadAt, type CountyRoad } from '../region/countyRoad';
 import { fitVehiclePose, wheelBase } from '../props/vehiclePose';
 import { PARCEL_SIZE } from '../parcel/parcelTerrain';
+import { LANE } from '../../sim/roadTraffic';
 import type { HomesteadWorld } from '../HomesteadWorld';
 
 const HALF = ROAD_W / 2, SIDE_HALF = ROAD_W * 0.43;
@@ -35,7 +36,7 @@ export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
     if (w.treeSpecs.some(t => Math.abs(t.x - x) < 0.24 && Math.abs(t.z - z) < 0.24)) out.push({ what: `${what} through a tree`, x, z, detail: '' });
     if (p.openWater(x, z) && y < p.waterLevel(x, z)) out.push({ what: `${what} under water`, x, z, detail: `${(p.waterLevel(x, z) - y).toFixed(2)} deep` });
   };
-  for (const o of [-0.17, 0.17]) {
+  for (const o of [-LANE, LANE]) {
     let py: number | null = null;
     for (let z = gz - reach; z <= gz + reach; z += 0.5) {
       if (c.end?.kind === 'dead' && pastRoadEnd(c, z)) { py = null; continue; }
@@ -60,7 +61,7 @@ export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
 export function teeWheelGap(w: HomesteadWorld, length: number): number {
   const c = w.county, T = c.end!;
   let worst = 0;
-  for (let k = -4; k <= 4; k += 0.25) for (const o of [-0.17, 0.17]) {
+  for (let k = -4; k <= 4; k += 0.25) for (const o of [-LANE, LANE]) {
     const z = T.z + k, [ax, az] = roadAt(c, z - 0.5), [bx, bz] = roadAt(c, z + 0.5), [mx, mz] = roadAt(c, z), n = Math.hypot(bx - ax, bz - az) || 1, b = wheelBase(0.31, length);
     worst = Math.max(worst, fitVehiclePose(w.groundAt, mx + o * (bz - az) / n, mz - o * (bx - ax) / n, Math.atan2(bx - ax, bz - az), b.hx, b.hz, 0.5).hover);
   }
