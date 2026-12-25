@@ -20,3 +20,11 @@ fish take. The pond's chance is cut so that pond and creek together never pass w
 
 **Not done on purpose.** The pond is not drinking water and does not water the garden: the dug `pond` from the Build menu, with its liner and
 standpipe, does that. A hauled bucket still comes from the creek. The listing price does not move.
+
+## Measured
+Balance harness, Standard and Hardcore, a year after the hit, the same lots, families and dice (`LOTPOND=1` against `LOTPOND=0`, ordinary lots of
+20 acres or more). People alive: 128 of 217 without the pond and 123 of 214 with it over 56 pairs; 55 pairs ended the same and one game (43) lost
+its family. In that game the lighter Livestock chore frees an hour, the day's schedule changes, and the last raids of the year fall out differently:
+any factor of 0.88 or less for the chore forks it, 0.92 and up does not. The creek's share of the two rules, over 21 creek pairs: 18 the same, one
+better, two worse, and 15 of 15 the same on the later main. Whole games are chaotic, so "never worse" is a property of each rule on the same day
+and dice (the property test), not of a year played on from there.
