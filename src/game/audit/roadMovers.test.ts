@@ -31,6 +31,8 @@ describe('what drives the county road', () => {
   for (const [name, site, seed] of PLACES) it(`${name}: a clear way for the traffic and the truck`, { timeout: LONG_TEST_MS }, () => {
     const w = buildAuditWorld(site, seed, 'bare').world, by = new Map<string, string>();
     for (const h of roadMoverHits(w)) if (!by.has(h.what)) by.set(h.what, `${h.what} at (${h.x.toFixed(1)}, ${h.z.toFixed(1)}) ${h.detail}`);
+    const [wayIn] = w.truck.ways(), stop = wayIn[wayIn.length - 1], [gx, gz] = w.access.drive[0];
+    expect(Math.min(Math.hypot(stop[0] - gx, stop[1] - gz), stop[0] < gx ? 0 : Infinity), 'the truck gets to the mouth of the drive at the least').toBeLessThan(2);
     expect([...by.values()].filter(v => !KNOWN[name] || !v.startsWith(KNOWN[name]))).toEqual([]);
   });
   it('a rig and a car keep their wheels on the road round the corner of a T', { timeout: LONG_TEST_MS }, () => {

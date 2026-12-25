@@ -137,8 +137,9 @@ export class DeliveryTruck {
   private _short = false;
 
   private _lay(): void {
-    const full: Wp[] = [...this._south, ...this._driveWay, ...this._tail];
-    const dp = drivablePrefix(full, this._ground, this._winter);
+    // the grade limit is for the place's own drive: the county road is the county's to keep open, whatever its hills (judged with the drive, one steep facet of the
+    // coarse ground beyond the lot stopped the truck, and unloaded it, as much as 2,500 ft short of the gate)
+    const own = drivablePrefix([...this._driveWay, ...this._tail], this._ground, this._winter), dp = { ok: own.ok, route: [...this._south, ...own.route] };
     this._short = !dp.ok;
     this._in = this._solid ? parkClear(dp.route, this._solid) : dp.route;
     const onYard = dp.route.slice(this._south.length);
