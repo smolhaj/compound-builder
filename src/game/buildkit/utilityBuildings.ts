@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { CELL, type KitPieceDef } from './kit';
 import { Furniture, M, pipe, tube, type Add } from './interior';
-import { box, buildGabled, Parts, type FurnishCtx } from './shell';
+import { box, buildGabled, Parts, type BuildOpts, type FurnishCtx } from './shell';
+import { rackSide, sunFrame } from './sunSide';
 import { Clutter } from './clutter';
 
 const cyl = (r: number, h: number, x: number, y: number, z: number, seg = 14) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
@@ -372,9 +373,11 @@ function waterTower(_def: KitPieceDef, seed = 1): THREE.Group {
   return g;
 }
 
-function solarArray(def: KitPieceDef, seed = 1): THREE.Group {
-  const p = new Parts(seed);
-  const W = def.cellsX * CELL, D = def.cellsZ * CELL;
+function solarArray(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
+  const p = new Parts(seed, opts);
+  // the rows are laid out in a frame whose +z is true south, whichever way the piece and the place are turned (sunSide.ts): when that is across the plot, three short rows instead of two long ones
+  const q = rackSide(opts.south), across = q % 2 === 1, sun = sunFrame(p, q);
+  const W = (across ? def.cellsZ : def.cellsX) * CELL, D = (across ? def.cellsX : def.cellsZ) * CELL;
   // 400 W panels (1.13 × 1.72 m, portrait), tilted ≈ 34° toward +z; low edge ≈ 0.8 m off the ground
   const pw = 1.13 * M, ph = 1.72 * M, tilt = 0.6, low = 0.8 * M;
   const sinT = Math.sin(tilt), cosT = Math.cos(tilt);
@@ -383,41 +386,41 @@ function solarArray(def: KitPieceDef, seed = 1): THREE.Group {
   const slab = (w: number, t: number, len: number, s: number, up: number, x: number, rz: number) =>
     box(w, t, len, 0, -t / 2, 0).rotateX(tilt).translate(x, hy(s) + up, rz + hz(s));
   p.layer = 'stakes';
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('trim', box(0.012, 0.09, 0.012, sx * (W / 2 - 0.05), -0.02, sz * (D / 2 - 0.05)));
-  const rows = [-0.24, 0.25], perRow = 6;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) sun.add('trim', box(0.012, 0.09, 0.012, sx * (W / 2 - 0.05), -0.02, sz * (D / 2 - 0.05)));
+  const rows = across ? [-0.5, 0, 0.5] : [-0.24, 0.25], perRow = across ? 4 : 6, posts = across ? 2 : 3, bz = across ? 0.25 : 0.05;
   for (const rz of rows) {
     const half = (perRow * pw) / 2;
     const fs = ph / 2 - 0.12 * M, bs = -ph / 2 + 0.12 * M;     // front / rear post positions along the slope
     // trestles: front and rear posts on concrete footings, a sloped rafter, a diagonal brace
-    for (let i = 0; i <= 3; i++) {
-      const x = -half + 0.1 * M + i * (2 * half - 0.2 * M) / 3;
+    for (let i = 0; i <= posts; i++) {
+      const x = -half + 0.1 * M + i * (2 * half - 0.2 * M) / posts;
       for (const s of [fs, bs]) {
-        p.add('concrete', box(0.3 * M, 0.25 * M, 0.3 * M, x, -0.1 * M, rz + hz(s)), 'foundation');
-        p.add('steel', box(0.09 * M, hy(s) - 0.32 * M, 0.09 * M, x, 0.1 * M, rz + hz(s)), 'frame');
+        sun.add('concrete', box(0.3 * M, 0.25 * M, 0.3 * M, x, -0.1 * M, rz + hz(s)), 'foundation');
+        sun.add('steel', box(0.09 * M, hy(s) - 0.32 * M, 0.09 * M, x, 0.1 * M, rz + hz(s)), 'frame');
       }
-      p.add('steel', slab(0.08 * M, 0.12 * M, ph, 0, -0.16 * M, x, rz), 'frame');
+      sun.add('steel', slab(0.08 * M, 0.12 * M, ph, 0, -0.16 * M, x, rz), 'frame');
       const dy = hy(bs) - 0.3 * M, dz = hz(bs) - hz(fs);
       const br = new THREE.BoxGeometry(0.05 * M, 0.05 * M, Math.hypot(dy, dz)).rotateX(Math.atan2(dy, -dz)).translate(x, 0.3 * M + dy / 2, rz + hz(fs) + dz / 2);
-      p.add('steel', br, 'frame');
+      sun.add('steel', br, 'frame');
     }
     // two purlins (rails) the length of the row, under the panels
-    for (const s of [ph * 0.28, -ph * 0.28]) p.add('steel', slab(2 * half + 0.1 * M, 0.06 * M, 0.06 * M, s, -0.07 * M, 0, rz), 'frame');
+    for (const s of [ph * 0.28, -ph * 0.28]) sun.add('steel', slab(2 * half + 0.1 * M, 0.06 * M, 0.06 * M, s, -0.07 * M, 0, rz), 'frame');
     // panels: cells on top, an aluminum frame around each, a pale backsheet underneath
     for (let i = 0; i < perRow; i++) {
       const x = -half + (i + 0.5) * pw;
       const g = new THREE.PlaneGeometry(pw - 0.03 * M, ph - 0.03 * M).rotateX(-Math.PI / 2 + tilt).translate(x, hy(0) + 0.002, rz);
       g.userData.keepUV = true;
-      p.add('solar_cell', g, 'roof');
-      p.add('trim', slab(pw - 0.02 * M, 0.035 * M, ph - 0.02 * M, 0, -0.02 * M, x, rz), 'roof');                           // backsheet
-      for (const s of [ph / 2 - 0.01 * M, -ph / 2 + 0.01 * M]) p.add('steel', slab(pw - 0.01 * M, 0.04 * M, 0.025 * M, s, 0.012 * M, x, rz), 'roof');
-      for (const dx of [-1, 1]) p.add('steel', slab(0.025 * M, 0.04 * M, ph, 0, 0.012 * M, x + dx * (pw / 2 - 0.0125 * M), rz), 'roof');
+      sun.add('solar_cell', g, 'roof');
+      sun.add('trim', slab(pw - 0.02 * M, 0.035 * M, ph - 0.02 * M, 0, -0.02 * M, x, rz), 'roof');                           // backsheet
+      for (const s of [ph / 2 - 0.01 * M, -ph / 2 + 0.01 * M]) sun.add('steel', slab(pw - 0.01 * M, 0.04 * M, 0.025 * M, s, 0.012 * M, x, rz), 'roof');
+      for (const dx of [-1, 1]) sun.add('steel', slab(0.025 * M, 0.04 * M, ph, 0, 0.012 * M, x + dx * (pw / 2 - 0.0125 * M), rz), 'roof');
     }
-    p.collide({ x0: -half, z0: rz - 0.15, x1: half, z1: rz + 0.15 });
+    sun.collide({ x0: -half, z0: rz - 0.15, x1: half, z1: rz + 0.15 });
   }
   // combiner box on a post and a conduit to the ground (the cable trench leaves from here)
-  p.add('steel', box(0.06 * M, 1.1 * M, 0.06 * M, W / 2 - 0.1, 0, 0.05), 'openings');
-  p.add('iron', box(0.4 * M, 0.5 * M, 0.18 * M, W / 2 - 0.1, 0.7 * M, 0.05 + 0.06 * M), 'openings');
-  p.add('paint_red', box(0.06 * M, 0.06 * M, 0.02 * M, W / 2 - 0.1 + 0.1 * M, 0.95 * M, 0.05 + 0.16 * M), 'openings');
+  sun.add('steel', box(0.06 * M, 1.1 * M, 0.06 * M, W / 2 - 0.1, 0, bz), 'openings');
+  sun.add('iron', box(0.4 * M, 0.5 * M, 0.18 * M, W / 2 - 0.1, 0.7 * M, bz + 0.06 * M), 'openings');
+  sun.add('paint_red', box(0.06 * M, 0.06 * M, 0.02 * M, W / 2 - 0.1 + 0.1 * M, 0.95 * M, bz + 0.16 * M), 'openings');
   const g = p.finish();
   g.userData.keep = ['frame', 'rafters'];
   g.userData.chimneyTop = null;
@@ -441,7 +444,7 @@ function septic(def: KitPieceDef, seed = 1): THREE.Group {
   return g;
 }
 
-export const UTILITY_BUILDERS: Record<string, (def: KitPieceDef, seed?: number) => THREE.Group> = {
+export const UTILITY_BUILDERS: Record<string, (def: KitPieceDef, seed?: number, opts?: BuildOpts) => THREE.Group> = {
   well_hand: wellHand, well_drilled: wellDrilled, filtration_shed: filtrationShed, cistern, water_tower: waterTower,
   solar_array: solarArray, battery_shed: batteryShed, generator_shed: generatorShed, septic,
 };

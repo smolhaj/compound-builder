@@ -604,8 +604,8 @@ function addFooting(g: THREE.Group, def: KitPieceDef, ground: (lx: number, lz: n
 }
 
 /** The finished piece as a placement ghost (shell only, no interior). */
-export function buildGhost(def: KitPieceDef): THREE.Group {
-  const g = buildLayers(def);
+export function buildGhost(def: KitPieceDef, south?: number): THREE.Group {
+  const g = buildLayers(def, 1, south === undefined ? {} : { south });
   showStage(g, 5, 0);
   for (const m of [...g.children]) if (!m.visible || ['cutwalls', 'interior', 'decor', 'loft'].includes(m.userData.layer)) { g.remove(m); (m as THREE.Mesh).geometry?.dispose(); }
   return g;
