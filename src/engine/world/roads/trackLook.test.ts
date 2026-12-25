@@ -31,7 +31,7 @@ describe('the turnaround at the end of a drive (dome159)', () => {
   it('covers the lane\'s end with whole gravel, fades to nothing at a ragged edge, lies on the ground and faces up, whichever way the drive runs', () => {
     for (const dir of [[1, 0], [0, -1], [-0.6, 0.8]] as Array<[number, number]>) {
       const slope = (x: number, z: number): number => 3 + 0.1 * x - 0.05 * z, g = buildTurnaround([5, 7], dir, half, slope), p = g.attributes.position, c = g.attributes.color, n = g.attributes.normal;
-      expect(g.index!.count / 3).toBeLessThan(420);
+      expect(g.index!.count / 3).toBeLessThan(240);
       let rim = 0;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x - 5, z - 7);
@@ -39,7 +39,7 @@ describe('the turnaround at the end of a drive (dome159)', () => {
         if (d < half * 0.9) expect(c.getW(i)).toBeGreaterThan(0.9);
         if (c.getW(i) === 0) { rim++; expect(d).toBeGreaterThan(0.38); }
       }
-      expect(rim).toBe(40);
+      expect(rim).toBe(32);
     }
   });
 });

@@ -118,15 +118,15 @@ export function turnReach(th: number, half: number): number {
 
 /**
  * The worn, round turnaround where a drive ends in the yard: the gravel is whole in the middle, thins out over the last third and stops at a ragged line, with the loop the truck's
- * wheels have pressed a little darker. `end` is the end of the drive, `dir` the unit way it runs. One mesh of about 400 triangles, draped on the ground.
+ * wheels have pressed a little darker. `end` is the end of the drive, `dir` the unit way it runs. One mesh of 224 triangles, draped on the ground.
  */
 export function buildTurnaround(end: Pt, dir: Pt, half: number, ground: (x: number, z: number) => number, lift = 0.026): THREE.BufferGeometry {
-  const N = 40, F = [0, 0.3, 0.5, 0.66, 0.82, 1], A = [1, 1, 1, 0.95, 0.45, 0], W = [1, 0.96, 0.84, 0.9, 1, 1];
+  const N = 32, F = [0, 0.46, 0.66, 0.82, 1], A = [1, 1, 0.95, 0.45, 0], W = [1, 0.85, 0.92, 1, 1];
   const [dx, dz] = dir, cx = end[0] - dx * TURN.BACK, cz = end[1] - dz * TURN.BACK;
   const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
   const rag = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7 + end[0] * 17.3 + end[1] * 9.1) * 43758.5453; return s - Math.floor(s) - 0.5; };
   for (let k = 0; k < F.length; k++) for (let i = 0; i < N; i++) {
-    const th = i / N * Math.PI * 2, r = turnReach(th, half) * F[k] * (1 + (k > 2 ? 0.2 : k > 0 ? 0.05 : 0) * rag(i, k));
+    const th = i / N * Math.PI * 2, r = turnReach(th, half) * F[k] * (1 + (k > 1 ? 0.2 : k > 0 ? 0.05 : 0) * rag(i, k));
     const b = Math.cos(th) * r, a = Math.sin(th) * r, x = cx - dx * b - dz * a, z = cz - dz * b + dx * a;
     pos.push(x, ground(x, z) + lift * (k === F.length - 1 ? 0.3 : 1), z);
     uv.push(x, z); col.push(W[k], W[k] * 0.99, W[k] * 0.97, A[k]);

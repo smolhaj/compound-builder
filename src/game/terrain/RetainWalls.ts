@@ -303,7 +303,7 @@ function courseBase(plan: PadPlan, run: WallRun, i0: number, i1: number, ground:
 
 /**
  * The corner stones of a fill wall: each side's courses stop at the pad's corner, which left an open notch as deep as the wall is thick where two sides meet (dome159).
- * One squared stone a course and a coping flag, set to the face of both sides; far away one block. Only where both sides carry a wall to the corner.
+ * One squared stone every two courses and a coping flag, set to the face of both sides; far away one block. Only where both sides carry a wall to the corner.
  */
 function cornerParts(parts: Part[], plan: PadPlan, ground: Ground, seed: number, detail: 'near' | 'far'): void {
   const r = mulberry32(seed ^ 0x51ab7);   // (its own stream: the stones beside it stay the ones they were)
@@ -325,7 +325,7 @@ function cornerParts(parts: Part[], plan: PadPlan, ground: Ground, seed: number,
       box(parts, cx + ex / 2, (y0 + y1) / 2, cz + ez / 2, Math.abs(ex) - 0.004, y1 - y0, Math.abs(ez) - 0.004, 0, c);
     };
     if (detail === 'far') lay(low, plan.y, 0, new THREE.Color().setHSL(0.08, 0.08, 0.12 * LIFT));
-    else for (let y1 = plan.y; y1 > low + 0.01; y1 -= COURSE) lay(Math.max(low, y1 - COURSE + 0.004), y1, -0.002, stone(r, Math.max(0, 1 - (y1 - low) / 0.12)));
+    else for (let y1 = plan.y; y1 > low + 0.01; y1 -= 2 * COURSE) lay(Math.max(low, y1 - 2 * COURSE + 0.004), y1, -0.002, stone(r, Math.max(0, 1 - (y1 - low) / 0.12)));
     lay(plan.y, plan.y + COPING_T - 0.002, 0.015, detail === 'far' ? new THREE.Color().setHSL(0.09, 0.09, 0.17) : treadColor(r));
   }
 }

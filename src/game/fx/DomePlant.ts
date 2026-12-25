@@ -172,6 +172,8 @@ function noCap(g: THREE.CylinderGeometry, cap: 1 | 2): THREE.CylinderGeometry {
   g.setIndex(keep); return g;
 }
 
+/** The crops in the grow hall are drawn from this near (u, 320 ft): anywhere under the shell, and not from the hill outside. */
+export const CROP_NEAR = 16;
 /** `r`: shell radius (world units); `ground(lx, lz)`: terrain height in the dome's local frame. */
 export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, ground: (lx: number, lz: number) => number, look: PlantLook = {}): DomePlantFx {
   const plant = plantLayout(tier, r, filtering, { loop: look.loop, spares: look.spares, rot: look.rot, roof: look.roof, airlock: look.airlock, geo: look.geo, control: look.control }), stem = STEM[tier] ?? 0.1, hurt = look.hurt ?? {};
@@ -220,6 +222,9 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
       colorPart(new THREE.CylinderGeometry(0.014, 0.046, 0.026, sides), 0x2d3238, l.x, gy + l.y + 0.074, l.z));
     geos.push(colorPart(noCap(new THREE.CylinderGeometry(0.044, 0.044, 0.006, 8), 1), 0x23272c, l.x, gy + l.y + 0.057, l.z));
   }
+  // the grow hall's leaves (17,000 triangles, a leaf 11 in long) go last in the mesh, so the draw stops short of them from afar: same mesh, same draw call
+  const crops = geos.filter(g => g.userData.crop), cropVerts = crops.reduce((n, g) => n + g.getAttribute('position').count, 0);
+  if (crops.length) { const rest = geos.filter(g => !g.userData.crop); geos.length = 0; for (const g of rest) geos.push(g); for (const g of crops) geos.push(g); }
   if (canvas) withDecalAttrs(geos); else geos.forEach(g => { g.deleteAttribute('aDec'); g.deleteAttribute('uv'); });
   const merged0 = geos.length ? mergeGeometries(geos, false) : null;
   geos.forEach(g => g.dispose());
@@ -239,6 +244,11 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     if (wt) patchDecalMaterial(mat, decalAtlas());
     const mesh = new THREE.Mesh(merged, mat);
     mesh.name = 'plant_machinery'; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    if (cropVerts && look.interior?.hydro) {
+      const hy = look.interior.hydro, all = merged.getAttribute('position').count, at = new THREE.Vector3();
+      merged.setDrawRange(0, all - cropVerts);
+      mesh.onBeforeRender = (_r, _s, cam) => { merged.setDrawRange(0, at.set(hy.x, 0, hy.z).add(group.position).setY(cam.position.y).distanceTo(cam.position) < CROP_NEAR ? all : all - cropVerts); };
+    }
     group.add(mesh); owned.push(merged, mat);
   }
   // the yard's armored walls and the service airlock's walls and leaves: the dome's own panel steel (the shared kit material: same texture, normal map, tint and scale as the dome's
