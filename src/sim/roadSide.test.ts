@@ -69,6 +69,11 @@ describe('where the road side is', () => {
       const gate = driveGate(g, run), ram = b.events.find(e => e.kind === 'ram');
       if (!ram || !('x' in ram)) { bad.push(`${name}: no truck at the wall`); continue; }
       if (Math.hypot(ram.x - gate[0], ram.z - gate[1]) > 0.5) bad.push(`${name}: the truck goes for a wall ${Math.hypot(ram.x - gate[0], ram.z - gate[1]).toFixed(1)} u from the gate`);
+      // the driver is on foot at the gate from then on: he does not turn up on the road again until he runs
+      if (ram.kind === 'ram' && ram.driver) {
+        const h = houseOf(g), far = Math.hypot(gate[0] - h.x, gate[1] - h.z) + 6, gone = b.events.find(e => e.kind === 'flee' && e.unit === ram.driver)?.t ?? Infinity;
+        for (const e of b.events) if (e.kind === 'move' && e.unit === ram.driver && e.t > ram.secs && e.t < gone && Math.hypot(e.x - h.x, e.z - h.z) > far) { bad.push(`${name}: the driver is back on the road at ${e.t} s`); break; }
+      }
       // and nobody walks through the wall to get there: until it opens the crew is outside it
       const open = Math.min(...b.events.filter(e => e.kind === 'breach' || e.kind === 'gap').map(e => e.t), Infinity), xs = run.pts.map(p => p[0]), zs = run.pts.map(p => p[1]);
       for (const e of b.events) if (e.kind === 'move' && e.t < open && e.unit.startsWith('r') && e.x > Math.min(...xs) + 1.6 && e.x < Math.max(...xs) - 1.6 && e.z > Math.min(...zs) + 1.6 && e.z < Math.max(...zs) - 1.6) { bad.push(`${name}: ${e.unit} is inside the wall at ${e.t} s`); break; }

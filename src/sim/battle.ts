@@ -1129,14 +1129,14 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       if (breached) tk.done = true;
       else if (dr.out || dr.dead) {
         // the driver is hit: the truck coasts a little and stops short of the wall
-        tk.done = true; dr.veh = false; dr.cover = 0.4;
+        tk.done = true; dr.veh = false; dr.cover = 0.4; dr.rd = undefined;
         const stop = { x: tk.from.x + (tk.to.x - tk.from.x) * Math.min(0.96, u + 0.05), z: tk.from.z + (tk.to.z - tk.from.z) * Math.min(0.96, u + 0.05) };
         dr.x = stop.x; dr.z = stop.z;
         ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(t + 1.2), ok: false, why: 'driver_down', stopX: r2(stop.x), stopZ: r2(stop.z), driver: dr.id });
         attempts.push({ how: 'ram', ok: false, why: 'driver_down', t, odds: tk.odds });
         say(t + 0.3, pick(['Driver\'s hit. Truck\'s dead in the road.', 'He got the driver. It\'s stopping.']), lead());
       } else if (t >= tk.arriveT) {
-        tk.done = true; dr.veh = false; dr.cover = 0.4; dr.x = tk.to.x; dr.z = tk.to.z;
+        tk.done = true; dr.veh = false; dr.cover = 0.4; dr.rd = undefined; dr.x = tk.to.x; dr.z = tk.to.z;
         const ok = mr() < tk.odds, why = ok ? 'ok' : whyRamFailed(countersOf(s, target!, C, target!.runId), target!.gate);
         ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(tk.arriveT), ...(ok ? {} : { ok: false, why, stopX: r2(at0.x), stopZ: r2(at0.z) }), driver: dr.id });
         attempts.push({ how: 'ram', ok, why, t, odds: tk.odds });
