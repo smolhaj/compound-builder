@@ -4,6 +4,7 @@
  */
 import { onFarmstead } from '../../engine/world/houses/farmstead';
 import { CORNER_R, ROAD_W, TURNAROUND_R, pastRoadEnd, roadAt, type CountyRoad } from '../region/countyRoad';
+import { fitVehiclePose, wheelBase } from '../props/vehiclePose';
 import { PARCEL_SIZE } from '../parcel/parcelTerrain';
 import type { HomesteadWorld } from '../HomesteadWorld';
 
@@ -53,4 +54,15 @@ export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
     for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (!wade(x, z)) at('truck', x, z, a[2] ?? t.surfaceAt(x, z)); }
   }
   return out;
+}
+
+/** The worst gap (u) under a wheel of a 60 ft rig and of a car taking the corner of a T, on the ground as drawn. */
+export function teeWheelGap(w: HomesteadWorld, length: number): number {
+  const c = w.county, T = c.end!;
+  let worst = 0;
+  for (let k = -4; k <= 4; k += 0.25) for (const o of [-0.17, 0.17]) {
+    const z = T.z + k, [ax, az] = roadAt(c, z - 0.5), [bx, bz] = roadAt(c, z + 0.5), [mx, mz] = roadAt(c, z), n = Math.hypot(bx - ax, bz - az) || 1, b = wheelBase(0.31, length);
+    worst = Math.max(worst, fitVehiclePose(w.groundAt, mx + o * (bz - az) / n, mz - o * (bx - ax) / n, Math.atan2(bx - ax, bz - az), b.hx, b.hz, 0.5).hover);
+  }
+  return worst;
 }

@@ -111,8 +111,9 @@ describe('ambient traffic', () => {
     for (const road of ['teeL', 'teeR'] as const) for (const lead of [-4, 0, 4]) for (const rigDir of [1, -1]) {
       const r = rig('ozarks', road), T = r.c.end!, cam = { x: r.c.x(T.z), z: T.z };
       const put = (kind: MemberKind, dir: 1 | -1, back: number): number => (r.rl as unknown as { _live: unknown[] })._live.push({ spec: { id: kind, cls: 'qa', dir, speed: 4.5, lights: true, heads: 1, members: [{ kind, gap: 0, lat: -dir * 0.17, tint: 0.3, riders: 0, loaded: false }] }, z: T.z - dir * back, speed: 4.5, t: 0, fade: 1 });
+      r.g.clock.t = 0.8; r.step(0.01); expect(r.rl.stats.parties).toBe(0);   // (the first frame of a game clears the road)
       put('semi', rigDir as 1 | -1, 14); put('sedan', -rigDir as 1 | -1, 14 + lead);
-      r.g.clock.t = 0.8; const seen = new Set<string>();
+      const seen = new Set<string>();
       for (let i = 0; i < 160; i++) { r.rl.update(0.05, r.g, 1, cam, 0); crashes(r, `rig ${rigDir}, the car ${lead} behind, step ${i}`); }
       for (const l of (r.rl as unknown as { _live: Array<{ spec: RoadParty; z: number }> })._live) if ((l.z - T.z) * l.spec.dir > 5) seen.add(l.spec.id);
       expect([...seen].sort(), `${road} ${lead} ${rigDir}: both got round`).toEqual(expect.arrayContaining(['sedan', 'semi']));

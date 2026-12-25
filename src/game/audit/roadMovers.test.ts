@@ -6,7 +6,7 @@ import type { RegionId } from '../../sim/regions';
 import { CLASSIC, type Site } from '../../sim/site';
 import { LONG_TEST_MS } from '../../testTime';
 import { buildAuditWorld } from './harness';
-import { roadMoverHits } from './roadMovers';
+import { roadMoverHits, teeWheelGap } from './roadMovers';
 
 const flat = (region: RegionId, layout: SiteLayout | undefined, creek = false): Site => ({ ...CLASSIC, region, creek, layout });
 const PLACES: Array<[string, Site, number]> = [
@@ -32,5 +32,11 @@ describe('what drives the county road', () => {
     const w = buildAuditWorld(site, seed, 'bare').world, by = new Map<string, string>();
     for (const h of roadMoverHits(w)) if (!by.has(h.what)) by.set(h.what, `${h.what} at (${h.x.toFixed(1)}, ${h.z.toFixed(1)}) ${h.detail}`);
     expect([...by.values()].filter(v => !KNOWN[name] || !v.startsWith(KNOWN[name]))).toEqual([]);
+  });
+  it('a rig and a car keep their wheels on the road round the corner of a T', { timeout: LONG_TEST_MS }, () => {
+    for (const [name, site, seed] of PLACES.filter(p => p[0].startsWith('tee'))) {
+      const w = buildAuditWorld(site, seed, 'bare').world;
+      expect(teeWheelGap(w, 3), `${name}: 60 ft rig`).toBeLessThan(0.05); expect(teeWheelGap(w, 0.8), `${name}: car`).toBeLessThan(0.05);
+    }
   });
 });

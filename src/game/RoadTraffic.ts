@@ -17,6 +17,7 @@ import {
 import { hourOf, type GameState } from '../sim/state';
 import { REAL_CLASSES, simHandles, trafficCtx } from '../sim/roadPassers';
 import { hasCutscene } from '../sim/siege';
+import { fitVehiclePose, wheelBase, type VehiclePose } from './props/vehiclePose';
 import { yieldSpeed } from './wildlife/roadCrossing';
 
 type Quality = 'high' | 'medium' | 'low';
@@ -160,6 +161,8 @@ export class RoadTraffic {
     const x = mx + lat * tz, zz = mz - lat * tx;
     return { x, z: zz, y: this._roadY(x, zz), yaw: Math.atan2(tx, tz), pitch: -Math.atan2(this._roadY(mx + 0.3 * tx, mz + 0.3 * tz) - this._roadY(mx - 0.3 * tx, mz - 0.3 * tz), 0.6) };
   }
+
+  private _pose(kind: MemberKind, x: number, z: number, yaw: number): VehiclePose { const b = wheelBase(0.31, LENGTH[kind]); return fitVehiclePose(this._roadY, x, z, yaw, b.hx, b.hz, 0.5); }
 
   update(dt: number, game: GameState, speedK: number, cam: { x: number; z: number }, dark: number): void {
     if (game.seed !== this._seed) { this._seed = game.seed; this._live.length = 0; this._slot = 0; this._acc = 0; this._incoming = this._tableau = this._hail = null; this._passes.clear(); this._incomingId = this._tableauId = ''; }
@@ -410,7 +413,10 @@ export class RoadTraffic {
         if (fade <= 0.01) return;
         const col = this._color(kind, s, m);
         const real: Kind = kind === 'walker' && m.loaded ? 'walkerPack' : kind;
-        if (!put(real, a.x, a.y + bob, a.z, yaw, pitch, col, roll, fade < 1 ? fade : 1)) return;
+        // (four wheels on the road as it is drawn: a rig 60 ft long pitched by the slope at its middle stood with its tail in the air)
+        const four = !walking && kind !== 'bicycle' && kind !== 'motorcycle' ? this._pose(kind, a.x, a.z, yaw) : null;
+        if (four) a.y = four.y;
+        if (!put(real, a.x, a.y + bob, a.z, yaw, four ? four.pitch : pitch, col, four ? four.roll : roll, fade < 1 ? fade : 1)) return;
         // people riding in the bed
         if (m.riders > 0 && kind !== 'military' && kind !== 'bus') {
           for (let r = 0; r < m.riders; r++) {
@@ -439,7 +445,8 @@ export class RoadTraffic {
     for (const c of this._stalled) {
       const a = this._at(c.z, c.lat);
       if (!near(a.x, a.z)) continue;
-      put(c.kind, a.x, a.y, a.z, a.yaw + c.yaw, Math.cos(c.yaw) < 0 ? -a.pitch : a.pitch, TINTED.has(c.kind) ? (c.kind === 'semi' ? 0xffffff : PAINT[Math.floor(c.tint * PAINT.length) % PAINT.length]) : 0xffffff);
+      const f = this._pose(c.kind, a.x, a.z, a.yaw + c.yaw);
+      put(c.kind, a.x, f.y, a.z, a.yaw + c.yaw, f.pitch, TINTED.has(c.kind) ? (c.kind === 'semi' ? 0xffffff : PAINT[Math.floor(c.tint * PAINT.length) % PAINT.length]) : 0xffffff, f.roll);
     }
     this._lastUsed = used;
     this._batch.visible = shown > 0;
