@@ -32,7 +32,7 @@ window.__sheet = (cells, cols, cw, ch, zoom = 1) => {
     const small = q.kind === 'mesquite' || q.kind === 'paloverde', c = climateFor(q.region);
     if (built !== q.kind) {
       built = q.kind;
-      const at = [[0, 0], [-2.6, -2.2], [3.1, -2.8], [0.4, -5.5]];
+      const at = [[0.11, 0.03], [-2.6, -2.2], [3.1, -2.8], [0.4, -5.5]];
       forest.build(at.map(([x, z], k) => ({ x: x + 40 * k * 0, y: 0, z, kind: q.kind, scale: 1.1, sx: 1, sy: q.kind === 'oval' ? 1.25 : 1, rotY: k * 1.7, cr: [0.2 + k * 0.2, 0.5, 0.5, 0.5] })), 'medium');
     }
     writeSeasonUniforms(seasonTargets(c, dayOf(c, q.day)), c);

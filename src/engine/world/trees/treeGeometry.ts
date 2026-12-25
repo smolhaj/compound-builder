@@ -108,6 +108,9 @@ export const CARD_SHELL = 0.5;
 /** r21: conifer bough / tip-sprig card kinds live in [CARD_BOUGH, CARD_BOUGH + 1). */
 export const CARD_BOUGH = 2;
 
+/** aCard u of a stem in the foliage color (palo verde, saguaro): not a leaf, so no season touches it. */
+export const CARD_STEM = 9;
+
 /** Give a part a constant aCard (unless it already has one). */
 function ensureCard(g: THREE.BufferGeometry, kind = 0): THREE.BufferGeometry {
   if (g.getAttribute('aCard')) return g;
@@ -352,7 +355,14 @@ function makeLimb(
   const dir = b.clone().sub(a).normalize();
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
   g.translate(a.x, a.y, a.z);
-  return finalize(g, leaf, leaf ? new THREE.Vector3(a.x, 0, a.z) : b, (p) => { const s = shade(p); return [s, s, s]; });
+  const out = finalize(g, leaf, leaf ? new THREE.Vector3(a.x, 0, a.z) : b, (p) => { const s = shade(p); return [s, s, s]; });
+  if (leaf) {
+    // a green stem (u = CARD_STEM): the foliage color, but it neither falls, turns, blossoms nor thins with the leaves
+    ensureCard(out);
+    const c = out.getAttribute('aCard') as THREE.BufferAttribute;
+    for (let i = 0; i < c.count; i++) c.setX(i, CARD_STEM);
+  }
+  return out;
 }
 
 // ── Broadleaf trees ───────────────────────────────────────────────────────────
@@ -551,7 +561,7 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
       const trunkTop = new THREE.Vector3(lean.x, crownC.y + 0.05, lean.z);
       const trunkMid = new THREE.Vector3(lean.x * 0.35, bottom * 0.55, lean.z * 0.35);
       limb(base, trunkMid, trunkR, 0.082, sides);
-      limb(trunkMid, trunkTop, 0.082, 0.024, sides);
+      limb(trunkMid, trunkTop, 0.082, 0.014, sides);
     }
   }
 
@@ -573,7 +583,7 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
         const L = lobes[1 + (i % Math.max(1, lobes.length - 1))];
         for (let j = 0; j < 4; j++) {
           const s0 = from.clone().lerp(to, 0.55 + j * 0.14), a = (j + rng() * 0.8) * 1.9 + i;
-          limb(s0, new THREE.Vector3(L.c.x + Math.cos(a) * L.r * 0.75, L.c.y + L.r * (0.15 + rng() * 0.6), L.c.z + Math.sin(a) * L.r * 0.75), 0.013, 0.004, 3);
+          limb(s0, new THREE.Vector3(L.c.x + Math.cos(a) * L.r * 0.55, L.c.y + L.r * (0.1 + rng() * 0.5), L.c.z + Math.sin(a) * L.r * 0.55), 0.013, 0.004, 3);
         }
       }
       // side twigs off the outer half of the scaffold
@@ -592,6 +602,7 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
         const from = new THREE.Vector3(lean.x * 0.5, bottom * 0.62, lean.z * 0.5);
         const to = new THREE.Vector3(Math.cos(a) * crownR * 0.62, bottom + 0.3, Math.sin(a) * crownR * 0.62);
         limb(from, to, 0.042, 0.012, 4);
+        if (near && detail === 'low') for (const da of [-0.5, 0.35]) limb(from.clone().lerp(to, 0.8), new THREE.Vector3(Math.cos(a + da) * crownR * 0.8, bottom + 0.42, Math.sin(a + da) * crownR * 0.8), 0.013, 0.004, 3);
       }
     }
   }
@@ -1478,7 +1489,7 @@ float vegLeafMask(vec2 uv, float sd, float fw) {
 // bare 0 = the summer card, 1 = twigs only. Line widths never fall below about a pixel, so the spray holds together out to the mid LOD.
 float vegSprayMask(vec2 uv, float sd, float fw, float bare) {
   float m = bare < 0.4 ? vegLeafMask(uv, sd, fw) - smoothstep(0.0, 0.4, bare) * 1.1 : -1.0;
-  float px = fw * 0.22;
+  float px = fw * 0.28;
   vec2 c = uv - 0.5;
   float r = length(c) * 2.0;
   // small leaves: one to a cell, there while the cell's draw is under the leaf share
@@ -1605,7 +1616,7 @@ float vegBlossomMask(vec2 uv, bool fruit, float fw) {
 /** Vertex: crown thinning (winter / seasonal leaf drop), wind sway, leaf flutter. */
 const VEG_BEGIN_VERTEX = `#include <begin_vertex>
       // Winter / sparse crowns: pull foliage toward its lobe center
-      transformed = mix(transformed, aLobe + (transformed - aLobe) * (uLeafFill * (1.0 - 0.22 * seaBare)), aLeaf);
+      transformed = mix(transformed, aLobe + (transformed - aLobe) * (uLeafFill * (1.0 - 0.22 * seaBare)), aLeaf * step(aCard.x, 5.0));
       float wHash = 0.0;
       #ifdef USE_INSTANCING
         wHash = fract(instanceMatrix[3].x * 0.12731 + instanceMatrix[3].z * 0.25113);
@@ -1669,7 +1680,12 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
       if (vLeaf > 0.5 && vSeaBare > 0.05 && abs(vCard.z) <= 0.25 && vegNoise(vLeafP * 2.7 + 5.0) < vSeaBare * 0.97) discard;
 #endif
       // r10: a bare crown keeps a denser twig haze (gray-brown mass, not a sieve)
-      float vegFill = uLeafFill * (1.0 - 0.3 * vSeaBare);
+      // trees165: the holes open early in the drop (a half-bare mid-distance crown was a solid ball beside see-through near ones);
+      // the near shell and cards cut their own leaves and twigs above, and a green stem is no leaf
+      float vegFill = uLeafFill * (1.0 - 0.3 * smoothstep(0.0, 0.7, vSeaBare));
+#ifdef SEA_DECID
+      if (vCard.x > 5.0 || abs(vCard.z) > 0.25) vegFill = max(vegFill, step(0.999, uLeafFill));
+#endif
       if (vegFill < 0.999 && vLeaf > 0.5) {
         // Bare crowns: finer holes so what is left reads as a twig lattice
         float wn = mix(vegNoise(vLeafP * 1.7) * 0.65 + vegNoise(vLeafP * 4.1 + 3.0) * 0.35,
@@ -1746,7 +1762,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       vColor.rgb *= color;
       #ifdef USE_INSTANCING_COLOR
         #ifdef SEA_DECID
-          vColor.rgb *= mix(uBarkColor, seaLeafPart(instanceColor.rgb, seaH, step(0.45, aCard.z) * step(aCard.z, 2.0)), aLeaf);
+          vColor.rgb *= mix(uBarkColor, aCard.x > 5.0 ? instanceColor.rgb : seaLeafPart(instanceColor.rgb, seaH, step(0.45, aCard.z) * step(aCard.z, 2.0)), aLeaf);
         #else
           vColor.rgb *= mix(uBarkColor * ( 1.0 - 0.5 * uRuinT.w * ( 1.0 - seaDomeKv ) ), seaRuinLeaf(instanceColor.rgb, seaH), aLeaf);
         #endif
