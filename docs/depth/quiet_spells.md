@@ -68,7 +68,7 @@ Nothing after the hit was touched: no raid, wave, dilemma or decision-card rule.
 "alive" is alive at the horizon. "3 y peace" games have the hit fixed at day 1,095 (a harness slip made the first sweep run so; before and after are alike), "surprise" rolls it between
 3 and 6 years. Free-build games keep a cash floor ($250k Standard, $100k Hardcore) as in #861; the others have none.
 
-**Reading.** 50 spells over 120 days before, none after; the longest is 105 days. The busiest month averaged 8.6 cards before and 8.7 after (up by 1 or 2 in seven games, down in four; Free build
+**Reading.** 50 spells over 120 days before, none after; the longest is 105 days. The busiest month averaged 8.6 cards before and 8.7 after (up by 1 or 2 in five games, down in three; Free build
 rose from 2 to 3 or 4). Nothing after the hit was edited: those games differ because an earlier card moves later dice. Wiped games: Cozy 1 of 2 both times, Standard 8 then 9 of 12, Hardcore 9 then
 7 of 12; mean length 4,230 / 4,233, 3,221 / 3,204 and 1,932 / 2,003 days. Mean cash at year 3 (about the hit): Cozy $18.0k / $17.1k, Standard $25.7k / $25.2k, Hardcore $13.1k / $13.9k. At
 year 5: Standard $42k / $46k, Hardcore $9.3k / $9.2k. Year 10: Standard $101k / $92k (3 games). Year 20, Free build: $437k / $475k and $958k / $797k. Food on hand at year 3 (8 games with the figure):
