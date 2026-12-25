@@ -102,7 +102,8 @@ export function analyzeTerrain(src: GroundSource, rect: Rect, opts: { step?: num
   const H = (i: number, j: number) => h[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
   const hAt = (x: number, z: number) => {
     const fx = clamp((x - x0) / step, 0, nx - 1.001), fz = clamp((z - z0) / step, 0, nz - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
-    return H(i, j) * (1 - u) * (1 - v) + H(i + 1, j) * u * (1 - v) + H(i, j + 1) * (1 - u) * v + H(i + 1, j + 1) * u * v;
+    const k = j * nx + i;   // (never past the last cell but one: the clamps above)
+    return h[k] * (1 - u) * (1 - v) + h[k + 1] * u * (1 - v) + h[k + nx] * (1 - u) * v + h[k + nx + 1] * u * v;
   };
   const creek = src.creek ?? null;
   const inCreek = (x: number, z: number) => !!creek && creekDist(creek, x, z) < creek.halfWidth && hAt(x, z) < creekY(creek, x, z) + 0.05;
@@ -124,12 +125,12 @@ export function analyzeTerrain(src: GroundSource, rect: Rect, opts: { step?: num
     sun[k] = clamp(1 + 0.8 * Math.min(0.4, m) * (src.south ? fall[k * 2] * src.south[0] + fall[k * 2 + 1] * src.south[1] : fall[k * 2 + 1]) * 1.0, 0.75, 1.25);
   }
   // visibility: march 16 rays out; a ray ends where the ground rises above the line from the eye (1.8 m = 0.3 u above the cell)
-  const RAYS = 16;
+  const RAYS = 16, rayC = Array.from({ length: RAYS }, (_, q) => Math.cos(q * 2 * Math.PI / RAYS)), rayS = Array.from({ length: RAYS }, (_, q) => Math.sin(q * 2 * Math.PI / RAYS));
   if (!lite) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, eye = h[k] + 0.3;
     let total = 0;
     for (let q = 0; q < RAYS; q++) {
-      const c = Math.cos(q * 2 * Math.PI / RAYS), s = Math.sin(q * 2 * Math.PI / RAYS);
+      const c = rayC[q], s = rayS[q];
       let seen: number = T.SIGHT, maxTan = -Infinity, dPeak = 1;
       for (let d = 1; d <= T.SIGHT; d++) {
         const x = x0 + i * step + c * d * step, z = z0 + j * step + s * d * step;
@@ -610,6 +611,20 @@ export function boreStats(h: (x: number, z: number) => number, a: Pt, b: Pt): Bo
   return { lenU, grade: lenU > 0 ? Math.abs(yb - ya) / lenU : 0, minCover: Number.isFinite(minCover) ? minCover : 0, peakCover, openA, openB, ya, yb };
 }
 
+/** Can a bore with these numbers be driven? The same limits as `boreProblemOf`, without the words. */
+const drivable = (s: BoreStats): boolean => s.lenU >= BORE.MIN_LEN && s.lenU <= BORE.MAX_LEN && s.grade <= BORE.MAX_GRADE && s.peakCover >= BORE.MIN_PEAK && s.openA <= BORE.MAX_OPEN && s.openB <= BORE.MAX_OPEN && s.minCover >= BORE.MIN_COVER;
+
+/**
+ * Does the ground close over a bore soon enough at both ends (`BoreStats.openA`, `openB` within the limit)? Reads the same samples as `boreStats` but only from the ends in, so
+ * a line over open country, nearly every line there is, is turned down after a few heights.
+ */
+function closesOver(h: (x: number, z: number) => number, a: Pt, b: Pt, lenU: number, ya: number, yb: number): boolean {
+  const n = Math.max(2, Math.ceil(lenU / 0.5));
+  const under = (i: number): boolean => { const f = i / n; return h(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f) - (ya + (yb - ya) * f + BORE.CROWN) < 0.1; };
+  for (const from of [0, 1]) for (let k = 0; under(from ? n - k : k); k++) if (Math.min(lenU, (k + 1) * lenU / n) > BORE.MAX_OPEN) return false;
+  return true;
+}
+
 /** Why a bore with these numbers can't be driven (null = it can). */
 export function boreProblemOf(s: BoreStats): string | null {
   const len = s.lenU;
@@ -648,28 +663,42 @@ export function portalSquareness(h: (x: number, z: number) => number, x: number,
   return best < 0.6 ? 1 : cos;
 }
 
-function findBoreSquare(h: (x: number, z: number) => number, rect: Rect, near: Pt, reach: number, accept: ((a: Pt, b: Pt) => boolean) | undefined, ends: readonly Pt[] | undefined, minCos: number): { a: Pt; b: Pt; stats: BoreStats } | null {
-  let best: { a: Pt; b: Pt; stats: BoreStats; score: number } | null = null;
+interface BoreFound { a: Pt; b: Pt; stats: BoreStats }
+type Scored = BoreFound & { score: number };
+/** The best bore that enters its faces within `minCos` of square, and the best of the rest, each `accept`ed; the second is only looked for when there is no first. */
+function findBoreSquare(h: (x: number, z: number) => number, rect: Rect, near: Pt, reach: number, accept: ((a: Pt, b: Pt) => boolean) | undefined, ends: readonly Pt[] | undefined, minCos: number): BoreFound | null {
+  let best: Scored | null = null;
+  const MAX2 = BORE.MAX_LEN ** 2 * 1.0001, MIN2 = BORE.MIN_LEN ** 2 * 0.9999, GRADE2 = BORE.MAX_GRADE ** 2 * 1.0001;
+  const oblique: Scored[] = [];   // (in the order they were met: they wait for the case that nothing square exists)
   const step = 2;
+  const bs: Array<readonly [number, number, number]> = [];
+  if (ends) for (const e of ends) bs.push([e[0], e[1], h(e[0], e[1])]);
+  else for (let bx = rect.x0 + 2; bx <= rect.x1 - 2; bx += step) for (let bz = rect.z0 + 2; bz <= rect.z1 - 2; bz += step) bs.push([bx, bz, h(bx, bz)]);
   for (let ax = Math.max(rect.x0 + 2, near[0] - reach); ax <= Math.min(rect.x1 - 2, near[0] + reach); ax += step) for (let az = Math.max(rect.z0 + 2, near[1] - reach); az <= Math.min(rect.z1 - 2, near[1] + reach); az += step) {
-    const ha = h(ax, az);
-    const bs: Pt[] = ends ? [...ends] : [];
-    if (!ends) for (let bx = rect.x0 + 2; bx <= rect.x1 - 2; bx += step) for (let bz = rect.z0 + 2; bz <= rect.z1 - 2; bz += step) bs.push([bx, bz]);
-    for (const [bx, bz] of bs) {
+    const ha = h(ax, az), away = Math.hypot(ax - near[0], az - near[1]) * 0.03;
+    for (const [bx, bz, hb] of bs) {
+      // (the length and grade limits, a hair loose and without a root: most pairs end here)
+      const d2 = (bx - ax) * (bx - ax) + (bz - az) * (bz - az), dh = hb - ha;
+      if (d2 > MAX2 || d2 < MIN2 || dh * dh > GRADE2 * d2) continue;
       const L = Math.hypot(bx - ax, bz - az);
       if (L < BORE.MIN_LEN || L > BORE.MAX_LEN) continue;
-      if (Math.abs(h(bx, bz) - ha) / L > BORE.MAX_GRADE) continue;
-      const stats = boreStats(h, [ax, az], [bx, bz]);
-      if (boreProblemOf(stats)) continue;
+      if (Math.abs(dh) / L > BORE.MAX_GRADE) continue;
+      // (the most this line could score, all rock and no cutting: it cannot win)
+      if (best && 2.4 - L * 0.12 - away + 1e-9 <= best.score) continue;
+      const a: Pt = [ax, az], b: Pt = [bx, bz];
+      if (!closesOver(h, a, b, L, ha, hb)) continue;
+      const stats = boreStats(h, a, b);
+      if (!drivable(stats)) continue;
       // a portal is driven into its face, not along it: a bore that meets a face at both ends within minCos of square, and the nearer to square the better
       const ang = Math.min(portalSquareness(h, ax, az, bx - ax, bz - az), portalSquareness(h, bx, bz, ax - bx, az - bz));
-      if (ang < minCos) continue;
       // deep rock is good; short is good; a short cutting is good; stay near the camp
-      const score = Math.min(stats.peakCover, 2) * 1.2 - stats.lenU * 0.12 - (stats.openA + stats.openB) * 0.25 - Math.hypot(ax - near[0], az - near[1]) * 0.03 + (ang - 1) * 2;
+      const score = Math.min(stats.peakCover, 2) * 1.2 - stats.lenU * 0.12 - (stats.openA + stats.openB) * 0.25 - away + (ang - 1) * 2;
+      if (ang < minCos) { if (!best) oblique.push({ a, b, stats, score }); continue; }
       // (the coarse grid's hill is a little off the real ground: `accept` re-checks the candidate that would win, on the real thing)
-      if ((!best || score > best.score) && (!accept || accept([ax, az], [bx, bz]))) best = { a: [ax, az], b: [bx, bz], stats, score };
+      if ((!best || score > best.score) && (!accept || accept(a, b))) best = { a, b, stats, score };
     }
   }
+  if (!best) for (const o of oblique) if ((!best || o.score > best.score) && (!accept || accept(o.a, o.b))) best = o;
   return best ? { a: best.a, b: best.b, stats: best.stats } : null;
 }
 
@@ -680,5 +709,5 @@ function findBoreSquare(h: (x: number, z: number) => number, rect: Rect, near: P
  */
 export function findBore(h: (x: number, z: number) => number, rect: Rect, near: Pt, reach = 22, accept?: (a: Pt, b: Pt) => boolean, ends?: readonly Pt[]): { a: Pt; b: Pt; stats: BoreStats } | null {
   // a bore that enters its faces reasonably square is chosen when the land allows one; failing that, the best oblique line (the stone portal is drawn to suit it)
-  return findBoreSquare(h, rect, near, reach, accept, ends, PORTAL_MIN_COS) ?? findBoreSquare(h, rect, near, reach, accept, ends, 0);
+  return findBoreSquare(h, rect, near, reach, accept, ends, PORTAL_MIN_COS);
 }

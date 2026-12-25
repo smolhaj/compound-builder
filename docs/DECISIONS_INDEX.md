@@ -1231,9 +1231,9 @@ First row that names each save version (a row may bump several). Current value: 
 
 - Polish 152: what the regression pass left open (drawing, words and layout; no rule, balance or save change;... ([row](DECISIONS.md#L862))
 - Coordinator default for the owner ([row](DECISIONS.md#L863))
-- Roads 147: everything that uses the county road works on every road shape (drawing and spoken lines only: n... ([row](DECISIONS.md#L864))
-- Solar 150: what stands for the sun faces the drawn sun (drawing only: no sim number, no save bump; perf bud... ([row](DECISIONS.md#L865))
-- Roads 147: everything that uses the county road works on every road shape (drawing and spoken lines only: n... ([row](DECISIONS.md#L866))
+- Speed 146: building without the hitch (no rule, art, balance or save change; perf budgets untouched) ([row](DECISIONS.md#L864))
+- Roads 147: everything that uses the county road works on every road shape (drawing and spoken lines only: n... ([row](DECISIONS.md#L865))
+- Solar 150: what stands for the sun faces the drawn sun (drawing only: no sim number, no save bump; perf bud... ([row](DECISIONS.md#L866))
 - Roads 147: everything that uses the county road works on every road shape (drawing and spoken lines only: n... ([row](DECISIONS.md#L867))
 - Gfx 144: the meadow follows the seasons, and four verify 141 defects (presentation only: no balance change,... ([row](DECISIONS.md#L868))
 - The What-to-do card in years 2 to 20 ([row](DECISIONS.md#L869))

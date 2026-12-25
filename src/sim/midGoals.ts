@@ -14,6 +14,7 @@ import { ringUnderway } from './closeRing';
 import { daysOfFood } from './needs';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
+import { once } from './readOnce';
 
 export const MID_HEADING = 'Settle in';
 export const YEAR_OF_FOOD_DAYS = 365;
@@ -95,7 +96,7 @@ export function tierOf(heading: string, list: Spec[]): FirstHour {
 }
 
 /** The Settle-in goals for this state, in the card's shape. `complete` when every one is done. */
-export const midGoals = (s: GameState): FirstHour => tierOf(MID_HEADING, specs(s));
+export const midGoals = (s: GameState): FirstHour => once(s, 'midGoals', () => tierOf(MID_HEADING, specs(s)));
 
 /** Day the tier opens at the earliest (the first-hour goals must be done too: the caller checks). */
 export const midOpen = (s: GameState): boolean => dayIndex(s.clock.t) >= 1;

@@ -30,7 +30,7 @@ function showcaseIO(ctx: ShowcaseCtx): ShowcaseIO {
   const G = ctx.game, w = ctx.world;
   return {
     game: () => G.getState().game,
-    ground: (x, z) => w.parcel.natural(x, z).h,   // (the natural ground: the terrain mesh may not be built yet when this runs)
+    ground: (x, z) => w.parcel.naturalH(x, z),   // (the natural ground: the terrain mesh may not be built yet when this runs)
     camp: [w.camp.x, w.camp.z],
     fall: w.parcel.lot?.fall ?? 0,
     findSpot: (kind, x, z, rot, r) => ctx.tool.findSpot(kind, x, z, rot, r),

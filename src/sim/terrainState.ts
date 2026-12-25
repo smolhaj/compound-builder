@@ -8,7 +8,6 @@
  */
 import { pinSeed } from './lotSeed';
 import { ParcelTerrain } from '../game/parcel/parcelTerrain';
-import { attachCountyBed } from './roadState';
 import { analyzeTerrain, approachLanes, boreProblem, findBore, siteCandidates, type BoreStats, type Corridor, type GroundSource, type Lane, type SiteCandidate, type Terrain } from './terrain';
 import { PERIMETER, runFinished } from './perimeter';
 import type { GameState } from './state';
@@ -32,8 +31,8 @@ export function groundOf(s: GameState): GroundSource | null {
   let g = sources.get(k);
   if (!g) {
     const pt = new ParcelTerrain(pinSeed(s.site, s.seed), { creek: s.site.creek, timber: s.site.timber, region: s.site.region, lot: s.site.lot ?? null, home: s.site.home, layout: s.site.layout });
-    attachCountyBed(pt);
-    g = { h: (x, z) => pt.natural(x, z).h, creek: pt.creek, south: southOf(s.site) };
+    // (no county road bed: `naturalH` is the ground before any road, so grading one here was work nobody read)
+    g = { h: (x, z) => pt.naturalH(x, z), creek: pt.creek, south: southOf(s.site) };
     sources.set(k, g);
   }
   return g;
@@ -41,11 +40,13 @@ export function groundOf(s: GameState): GroundSource | null {
 
 /** The whole lot analysed (heights, slope, high ground, sight, lanes' cost, water). Built once per place; ~0.5 s. */
 export function terrainOf(s: GameState): Terrain | null {
+  const k = keyOf(s) + (override ? '|o' : '');   // (asked before the ground, which would spell the same key again: the heating asks every quarter hour)
+  let t = terrains.get(k);
+  if (t) return t;
   const g = groundOf(s);
   if (!g) return null;
-  const k = keyOf(s) + (override ? '|o' : '');
-  let t = terrains.get(k);
-  if (!t) { t = analyzeTerrain(g, s.site.home, { step: 1 }); terrains.set(k, t); }
+  t = analyzeTerrain(g, s.site.home, { step: 1 });
+  terrains.set(k, t);
   return t;
 }
 
@@ -59,11 +60,13 @@ export function campOf(s: GameState): Pt {
 const liteTerrains = new Map<string, Terrain>();
 /** Just what the raid lanes read, at step 2 (a quarter of the work): the cost grid and the creek. Built once per place. */
 export function laneTerrainOf(s: GameState): Terrain | null {
+  const k = keyOf(s) + (override ? '|o' : '');   // (asked before the ground, which would spell the same key again: the heating asks every quarter hour)
+  let t = liteTerrains.get(k);
+  if (t) return t;
   const g = groundOf(s);
   if (!g) return null;
-  const k = keyOf(s) + (override ? '|o' : '');
-  let t = liteTerrains.get(k);
-  if (!t) { t = analyzeTerrain(g, s.site.home, { step: 2, lite: true }); liteTerrains.set(k, t); }
+  t = analyzeTerrain(g, s.site.home, { step: 2, lite: true });
+  liteTerrains.set(k, t);
   return t;
 }
 /** The finished, standing tunnel-bridges and slope tunnels: ways a crew can use as easy going over hard ground (`outer` = the end away from the camp). */

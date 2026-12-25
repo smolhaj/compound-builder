@@ -183,7 +183,7 @@ export function countyStats(world: HomesteadWorld, z0 = -40, z1 = PARCEL_SIZE_FO
     for (let k = -W; k <= W; k++) { const q = i + k; if (q < 0 || q >= n || !ok[q]) continue; a += ys[q]; c++; }
     if (c === 2 * W + 1 && Math.abs(ys[i] - a / c) > bounce) { bounce = Math.abs(ys[i] - a / c); bounceAt = zs[i]; }
     if (i > 0 && ok[i - 1]) { const gr = Math.abs(ys[i] - ys[i - 1]) / step; if (gr > maxGrade) { maxGrade = gr; at = zs[i]; } }
-    if (ok[i] && i % 4 === 0) { const e = world.parcel.natural(world.county.x(zs[i]), zs[i]).h - ys[i]; if (Math.abs(e) > Math.abs(earth)) earth = e; }
+    if (ok[i] && i % 4 === 0) { const e = world.parcel.naturalH(world.county.x(zs[i]), zs[i]) - ys[i]; if (Math.abs(e) > Math.abs(earth)) earth = e; }
     if (ok[i] && i % 4 === 0) for (const o of [-0.5, 0, 0.5]) { const d = ys[i] - world.groundAt(world.county.x(zs[i]) + o, zs[i]); if (Math.abs(d) > Math.abs(across)) across = d; }
   }
   const p0 = world.plan.pts[0], join = Math.abs(p0.y - world.groundAt(p0.x, p0.z));

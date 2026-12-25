@@ -30,6 +30,7 @@ import { hardenedSafeRoom, hasSafeRoom, layerTier } from './houseHardening';
 import { pluralize } from './words';
 import { lengthText } from './units';
 import { sentenceName } from './kindName';
+import { once } from './readOnce';
 
 export type Tone = 'good' | 'warn' | 'bad';
 export interface Check { id: string; label: string; ok: boolean; tone: Tone; detail: string }
@@ -96,7 +97,8 @@ function dogRows(s: GameState): Check[] {
 }
 
 /** `drive`: the driveway from the road (PropertyGeometry.drive), so the report can say whether the wall has a gate where it comes in. */
-export function defenseReport(s: GameState, drive?: readonly Pt[]): DefenseReport {
+export const defenseReport = (s: GameState, drive?: readonly Pt[]): DefenseReport => once(s, `defenseReport|${drive ? drive.join(';') : ''}`, () => defenseReportNow(s, drive));
+function defenseReportNow(s: GameState, drive?: readonly Pt[]): DefenseReport {
   const p = postureOf(s), line = enclosure(s, s.clock.t);
   const fin = s.structures.filter(isFinished);
   const closed = line.openShare === 0 && line.creekOpen === 0;

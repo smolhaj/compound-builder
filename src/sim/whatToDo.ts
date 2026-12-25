@@ -34,6 +34,7 @@ import { YEAR_OF_FOOD_DAYS } from './midGoals';
 import { FOOD_YEARS } from './peaceProjects';
 import { courses } from './medical';
 import { OP_COVERED, operational, operationalCount } from './operational';
+import { reading } from './readOnce';
 
 export type TodoTone = 'bad' | 'warn' | 'info';
 export type TodoKind = 'alarm' | 'goal' | 'next';
@@ -215,7 +216,8 @@ export function openingHour(s: GameState): boolean {
 const isHiddenNag = (s: GameState, n: NagId, r: TodoRow): boolean => (n === 'food' && r.tone === 'bad' ? false : nagHidden(s, n));
 
 /** The card's rows for this state. */
-export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
+export const whatToDo = (s: GameState, ctx: TodoCtx = {}): WhatToDo => reading(s, () => readCard(s, ctx));
+function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   const board = ctx.board ?? compoundBoard(s, ctx.drive);
   const alarms = boardAlarms(s, board);
   // the pantry early warning (sim/spendIt.ts): about 90 days out the shelf and the trusted harvest run short; a food alarm above already says it
