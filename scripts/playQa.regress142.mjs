@@ -3,6 +3,7 @@
  *   REGION='Great Plains' DIFF=Standard SIDE=north KIND=grid_down YEARS=3 flock /tmp/cb.lock node scripts/playQa.mjs regress142 <outDir> [port]
  * SIDE: which side the county road is on (north, south, west, east or any). SAVE=<file.json>: load this save through the Save menu instead of the wizard.
  * PHASE=hour | y1 | y3 (default all): one leg per run, so the GL lock is held for minutes; the legs hand over through EXPORT and SAVE.
+ * RAIDS=day:size,... stages raids on those days (default 200:4,800:7; RAIDS= for none).
  * Looks for page errors, bad text, stuck clocks, covered / clipped / off-screen words at 1280x800 and 1512x860, the delivery truck through walls or stuck,
  * people standing in a building's wall, a raid scene, the disaster, and an export / import round trip. EXPORT=<file> keeps the last save.
  */
@@ -109,7 +110,7 @@ export async function play(A) {
   }
   // ── the years ──
   if (PHASE !== 'hour' && PHASE !== 'load') {
-  const day0 = (await st()).day; let yr = Math.floor(day0 / 365), warned = false, hit = false, impact = false, placed = Math.floor(day0 / 61); const raids = [[200, 4], [800, 7]].filter(x => x[0] >= day0), raided = new Set(); const start = 0; const T0 = Date.now();
+  const day0 = (await st()).day; let yr = Math.floor(day0 / 365), warned = false, hit = false, impact = false, placed = Math.floor(day0 / 61); const raids = (process.env.RAIDS ?? '200:4,800:7').split(',').filter(Boolean).map(x => x.split(':').map(Number)).filter(x => x[0] >= day0), raided = new Set(); const start = 0; const T0 = Date.now();
   for (let it = 0; it < 900; it++) {
     let s = await st(); if (s.ending && !s.continued) { note('ENDING CARD ' + s.ending); await page.waitForTimeout(800); await shot('ending-card'); await click(/^Keep playing/); await page.waitForTimeout(1500); s = await st(); } if (s.day >= (PHASE === 'y1' ? 366 : 365 * YEARS) || s.setup || (s.ending && !s.continued)) break;
     if (it % 4 === 0) { const prim = page.locator('[data-testid=todo-primary]'); if (await prim.count() && await prim.first().isEnabled().catch(() => false)) { const t = (await prim.first().innerText().catch(() => '')).replace(/\n/g, ' '); await prim.first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(250); if (it % 24 === 0) note(`d${s.day} PRIMARY ${t}`); await click(/^Place all$/); await click(/Do it anyway/); await page.keyboard.press('Escape'); await page.evaluate(() => window.__cb.tool.setKind(null)); await esc(); } }
