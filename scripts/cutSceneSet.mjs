@@ -25,7 +25,7 @@ const fxDump = args.includes('--fxdump');   // --fxdump: list what the battle-fx
 const scanOn = args.includes('--scan');   // --scan: add the nearest lens-overlapping objects (qa.lensScan) to each frame's log entry
 const seekScene = opt('--scene', null), seekT = opt('--seek', null), seekEv = opt('--seek-ev', null);   // --scene N (scene index) --seek S (battle seconds; -1 = from the lead-in) | --seek-ev kind[:stage][:lead] (first such event, `lead` seconds before it, default 3): jump there instead of pumping from t=0 (CutscenePlayer.qaSeek)
 // --query '&region=ozarks&drive&lay=facing:S,road:across': the place it is played on (App.tsx lists the QA parameters)
-const hc = args.includes('--hardcore');
+const hc = args.includes('--hardcore'), wall = opt('--wall', 'log_palisade');   // --wall container_wall: the kind of the small ring
 const fortress = args.includes('--fortress');   // --fortress: the 40-acre fortress ring (container wall, walkway, gate garage, towers) instead of the small palisade
 const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
 mkdirSync(outDir, { recursive: true });
@@ -50,7 +50,7 @@ try {
   if (quality) await page.evaluate(q => window.__cb.store.getState().setQuality(q), quality);
   console.log('quality', await page.evaluate(() => window.__cb.store.getState().quality));
   const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
-  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress, hc]) => {
+  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall]) => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp;
     const { stageRaid } = await import('/src/sim/raidCutscene.ts');
     const sp = cb.tool.findSpot('timber_cabin', c.x, c.z, 0);
@@ -62,7 +62,7 @@ try {
       // (the small ring has the gate the game cuts where the drive crosses it)
       const { autoRoadGates } = await import('/src/sim/roadGate.ts'), { useWorldStore } = await import('/src/store/worldStore.ts');
       const pts = [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]];
-      G.getState().planRun('log_palisade', pts, autoRoadGates('log_palisade', pts, [], useWorldStore.getState().siteGeo?.drive).gates, 0);
+      G.getState().planRun(wall, pts, autoRoadGates(wall, pts, [], useWorldStore.getState().siteGeo?.drive).gates, 0);
     }
     G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } return { game: g }; });
     const g = structuredClone(G.getState().game);
@@ -96,7 +96,7 @@ try {
     { const t = structuredClone(g); t.gate.pending = mk(ed); const st = stageRaid(t, stance); dump = { scenes: st.plan.scenes.map(sc => ({ k: sc.kind, wake: sc.wake, tail: sc.tail, len: sc.len })), grave: st.battles.flatMap((b, i) => b.events.filter(e => e.kind === 'grave' || (e.kind === 'tool' && e.what === 'shovel')).map(e => ({ b: i, t: e.t, k: e.kind, stage: e.stage, u: e.unit }))), total: st.plan.totalReal }; }
     G.getState().load(g);
     return { day: ed, seen, dump };
-  }, [hour0, wantDay, find, stance, size, temper, kind, fortress, hc]);
+  }, [hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall]);
   console.log(JSON.stringify(info));
   await frames(10);
   await page.waitForTimeout(3500);

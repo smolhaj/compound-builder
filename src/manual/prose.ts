@@ -843,6 +843,10 @@ With two rings of defense you can check people at one gate, the other, or both. 
 
 {{gen:road-post}}
 
+### Which way they come
+
+A crew that comes by road comes in from the county road by your drive, so the gate where the drive crosses the wall is the first thing it meets, on every side the road can run along. A truck goes for that gate; men with ladders take the wall beside it. Put the towers, the bollards and the best wall there first. Some raids come another way on purpose: a lane over the land that is much easier than the road, a landing from a lake, your own tunnel door, scouts who got away unseen and found a weaker wall, or a feint on the far side. The Terrain overlay's **Lanes** mode draws the way a crew takes as the bright line.
+
 ### The gate in a raid
 
 {{gen:lockdown}}

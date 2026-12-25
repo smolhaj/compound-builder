@@ -609,7 +609,7 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 | Terrain overlay | What the colors mean |
 | --- | --- |
 | High ground | Orange: ground above the land around it. A tower here sees farther and shoots farther (an extra 33 ft of view at the best). Blue-gray: hollows that hide a watcher. |
-| Lanes | Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the cheapest; rings mark where it narrows to a choke. The road side counts as easy. |
+| Lanes | Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the road and your drive, unless another way in is much easier; rings mark where it narrows to a choke. The road side counts as easy. |
 | Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
 | Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
 | Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
@@ -2531,6 +2531,10 @@ Some dangers come from outside and some from inside the wire. This section cover
 - **Greeter:** the adult sent down to the drive to meet a visitor is on the post from the moment they go until the card is answered.
 - Both show as the Road post duty in the day plan, and the person is not free for other chores meanwhile.
 <!-- /gen:road-post -->
+
+### Which way they come
+
+A crew that comes by road comes in from the county road by your drive, so the gate where the drive crosses the wall is the first thing it meets, on every side the road can run along. A truck goes for that gate; men with ladders take the wall beside it. Put the towers, the bollards and the best wall there first. Some raids come another way on purpose: a lane over the land that is much easier than the road, a landing from a lake, your own tunnel door, scouts who got away unseen and found a weaker wall, or a feint on the far side. The Terrain overlay's **Lanes** mode draws the way a crew takes as the bright line.
 
 ### The gate in a raid
 
