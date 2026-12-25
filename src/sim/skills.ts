@@ -154,16 +154,6 @@ export function progressOf(s: GameState, pid: string, k: Practiced): number {
 export function idleDays(s: GameState, pid: string, k: Practiced): number {
   return dayIndex(s.clock.t) - (learningOf(s).used[pid]?.[k] ?? 0);
 }
-const CAME_WITH = 15;
-/**
- * When each trade was last used, for someone who may have only just come: a person with no record yet had their trades in hand up to a
- * fortnight ago (so the People page's "practiced lately" stays what they really did here). The founders start with an empty record: not since day 0.
- * (An empty record read as "not since day 0": two ranch hands who joined in year three went rusty in six trades each on their first night, regress160.)
- */
-export function usedOf(s: GameState, pid: string): Partial<Record<Practiced, number>> {
-  const day = dayIndex(s.clock.t);
-  return (learningOf(s).used[pid] ??= day <= CAME_WITH ? {} : Object.fromEntries(PRACTICED.map(k => [k, day - CAME_WITH])) as Partial<Record<Practiced, number>>);
-}
 export const rusting = (s: GameState, pid: string, k: Practiced) => levelOf(s, pid, k) >= 1 && idleDays(s, pid, k) > RUST_GRACE[k];
 
 /** The best level among the living adults on the place (or among `ids`). */
@@ -245,7 +235,7 @@ export function practice(s: GameState, pid: string, skill: Practiced, hours: num
   const p = person(s, pid);
   if (!p || hours <= 0 || !here(s, pid)) return p ? levelOf(s, pid, skill) : 0;
   const L = learningOf(s), day = dayIndex(s.clock.t);
-  usedOf(s, pid)[skill] = day;
+  (L.used[pid] ??= {})[skill] = day;
   const gain = hours * quality * learnRate(s, p, skill) * schoolingRate(s, p, skill);
   const peak = (L.peak[pid] ??= {});
   if (skill === 'shooting') {
@@ -285,7 +275,7 @@ export function teach(s: GameState, teacherId: string, learnerId: string, skill:
   practice(s, learnerId, skill, hours, q);
   practice(s, teacherId, 'teacher', hours * 0.4);
   const L = learningOf(s);
-  usedOf(s, teacherId)[skill] = dayIndex(s.clock.t);
+  (L.used[teacherId] ??= {})[skill] = dayIndex(s.clock.t);
   L.mentored[learnerId] = (L.mentored[learnerId] ?? 0) + hours;
   L.mentored[teacherId] = (L.mentored[teacherId] ?? 0) + hours;
   return q;
@@ -324,13 +314,12 @@ export function skillsDay(s: GameState): string[] {
     const p = person(s, ps.id);
     if (!p?.job) continue;
     const top = SKILL_IDS.reduce((a, b) => (p.skills[b] > p.skills[a] ? b : a));
-    usedOf(s, p.id)[top] = day;
+    (L.used[p.id] ??= {})[top] = day;
   }
   // running a household of five or more is practice in running things (a little, for the one who does)
   if (here_.length >= 5) { const lead = bestHand(s, 'leadership'); if (lead) practice(s, lead.id, 'leadership', 0.25); }
   // rust
   // (one line a person a day: a joiner whose old trades all lapsed the same day wrote nine lines in a row)
-  for (const p of here_) usedOf(s, p.id);
   for (const p of here_) { const slipped: string[] = []; for (const k of PRACTICED) {
     const lv = levelOf(s, p.id, k);
     if (lv < 1 || idleDays(s, p.id, k) <= RUST_GRACE[k]) continue;
