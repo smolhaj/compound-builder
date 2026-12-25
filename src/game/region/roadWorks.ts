@@ -123,8 +123,17 @@ export function bankExtent(diffAt: (o: number) => number, reach: number, step = 
  * road; a taller bank keeps its earth above the facing's top line. Without the cap a 10 ft cut was veneered 14 ft up the slope, a gray slab wider than the road itself.
  */
 export const FACING_MAX_HEIGHT = 0.2;
-/** Facing stones are laid this much larger than the kit's fieldstone (0.4: blocks of about a foot, not pebbles that alias into a hatched pattern from above). */
-export const FACING_UV_SCALE = 0.4;
+/** Facing stones are laid at the kit's own scale: 9 to 12 in across, what a man lays by hand (at 0.4 they were flat cobbles 2 to 3 ft wide beside a person). */
+export const FACING_UV_SCALE = 1;
+/** The facing's own look: the kit's fieldstone, fading out by vertex alpha at its outer edge and its ends, so it dies away into the grass and is never cut off square. */
+let FACING_MAT: THREE.MeshStandardMaterial | null = null;
+const facingMat = (): THREE.MeshStandardMaterial => {
+  if (FACING_MAT) return FACING_MAT;
+  const src = kitMaterial('fieldstone'), m = src.clone();
+  m.onBeforeCompile = src.onBeforeCompile; m.customProgramCacheKey = src.customProgramCacheKey;
+  m.vertexColors = true; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
+  return (FACING_MAT = m);
+};
 
 /** The horizontal reach of a facing on a bank `heightU` tall: the capped height at the bank's batter, plus a hand's width. Pure, tested. */
 export function facingReachMax(heightU: number, ratio: number): number {
@@ -182,7 +191,7 @@ export function facingWindingUp(f0: { x: number; z: number; nx: number; nz: numb
  * dies away along the slope instead of ending square; a row with no bank collapses to a line.
  */
 function bankStrip(fr: readonly Frame[], i0: number, i1: number, sg: number, reachMax: number, ground: Ground, natural: Ground, lift: number): THREE.BufferGeometry | null {
-  const rows = i1 - i0 + 1, across = 4, pos = new Float32Array(rows * (across + 1) * 3), uv = new Float32Array(rows * (across + 1) * 2), idx: number[] = [];
+  const rows = i1 - i0 + 1, across = 8, col = new Float32Array(rows * (across + 1) * 4), pos = new Float32Array(rows * (across + 1) * 3), uv = new Float32Array(rows * (across + 1) * 2), idx: number[] = [];
   let sAcc = 0, any = false;
   const at = (r: number, o: number): [number, number] => { const f = fr[i0 + r]; return [f.x + f.nx * sg * (BED.halfW + o), f.z + f.nz * sg * (BED.halfW + o)]; };
   // how far the bank reaches at each row, smoothed along the road: the top edge of the facing is the line of the bank's crest, one clean line, not the jagged outline of a
@@ -210,6 +219,7 @@ function bankStrip(fr: readonly Frame[], i0: number, i1: number, sg: number, rea
       // texture coordinates along the road and up the slope (the length of the stone's face, not its plan), in the larger facing scale
       const slope = k === 0 ? 0 : arcRow + Math.hypot(o - prevO, pos[q * 3 + 1] - pos[(q - 1) * 3 + 1]);
       arcRow = slope; prevO = o;
+      col[q * 4] = col[q * 4 + 1] = col[q * 4 + 2] = 1; col[q * 4 + 3] = smooth01((1 - k / across) / 0.4) * smooth01(reach / (reachMax * 0.6));
       uv[q * 2] = sAcc * FACING_UV_SCALE; uv[q * 2 + 1] = slope * FACING_UV_SCALE;
     }
   }
@@ -220,6 +230,7 @@ function bankStrip(fr: readonly Frame[], i0: number, i1: number, sg: number, rea
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
@@ -389,8 +400,8 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     // (a few stations either side: the facing fades out along the slope where the bank dies away, never ends square on the grass)
     const g = bankStrip(fr, Math.max(0, i0 - 6), Math.min(n - 1, i1 + 6), sg, reach, ground, o.natural, 0.014);
     if (!g) continue;
-    const mesh = new THREE.Mesh(g, kitMaterial('fieldstone'));
-    mesh.receiveShadow = true; mesh.castShadow = false;
+    const mesh = new THREE.Mesh(g, facingMat());
+    mesh.renderOrder = 1; mesh.receiveShadow = true; mesh.castShadow = false;
     group.add(mesh);
     // (a parapet of one unbroken course, lower toward each end: the curb does not stop square)
     if (wl.kind === 'fill') for (let i = i0; i < i1; i += 2) {
