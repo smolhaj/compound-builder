@@ -4,7 +4,7 @@ import { CLASSIC } from './site';
 import { freshNeeds } from './needs';
 import type { Person } from './family';
 import { autoPlan, dailyOf, dutyWork, fitness, SKILL, tallyOf } from './daily';
-import { baseLevel, bestHand, hoursFor, idleDays, learningOf, levelOf, mentorSkill, practice, progressOf, rusting, skillFactor, skillsDay, teach, topSkills } from './skills';
+import { baseLevel, bestHand, hoursFor, idleDays, learningOf, levelOf, mentorSkill, practice, PRACTICED, progressOf, rusting, skillFactor, skillsDay, teach, topSkills } from './skills';
 import { step } from './engine';
 import { migrate } from './save/migrations';
 import { SAVE_VERSION } from './state';
@@ -161,5 +161,19 @@ describe('skills from practice', () => {
     expect(up.version).toBe(SAVE_VERSION);
     expect(up.stock.games).toBe(0);
     expect(() => step(up, 3)).not.toThrow();
+  });
+});
+
+describe('rust in the log (polish 152)', () => {
+  it('several skills slipping the same day are one line a person, with every skill named', () => {
+    const g = game(), p = g.people[1], L = learningOf(g);
+    const ks = ['radio', 'gardener', 'mechanic'] as const;
+    for (const q of g.people) { q.job = undefined; L.used[q.id] = {}; for (const k of PRACTICED) (L.used[q.id] as Record<string, number>)[k] = 0; }
+    for (const k of ks) { p.skills[k] = 5; (L.used[p.id] as Record<string, number>)[k] = -2000; (L.xp[p.id] ??= {})[k] = 0; }
+    L.peak[p.id] = { radio: 5, gardener: 5, mechanic: 5 }; L.day = -1;
+    const lines = skillsDay(g).filter(l => l.startsWith(`${p.first} is getting rusty`));
+    expect(lines).toHaveLength(1);
+    for (const w of ['radio 4', 'mechanic', ' and ']) expect(lines[0].toLowerCase()).toContain(w);
+    for (const k of ks) expect(p.skills[k]).toBe(4);
   });
 });

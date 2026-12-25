@@ -29,6 +29,7 @@ import { runFinished, type PerimeterRun } from './perimeter';
 import { hasAll, type MaterialId, type Stock } from './materials';
 import { wellYield } from './effects';
 import { springK } from './landGives';
+import { stockWater } from './farmPond';
 import { stormOutage } from './weatherThreats';
 import { greenhouseKwh } from './greenhouse';
 import { AQUA, aquaKwh, aquas } from './aquaponics';
@@ -543,7 +544,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   u.pondL = (u.pondL ?? 0) - fromPond;
   // a dock's intake line pumps the lake for what the pond did not cover (sim/waterfront.ts)
   const fromLake = Math.min(lakeIntakeL(s), gardenUse + orchardUse - fromPond);
-  const use = Math.max(0, people * (homePlumbed ? WATER_PLUMBED : WATER_CARRIED) + (gardenUse + orchardUse - fromPond - fromLake) + (fin.some(st => st.kind === 'chicken_coop') ? 10 : 0) + domeW.coolL - domeW.reuseL - domeW.condL);
+  const use = Math.max(0, people * (homePlumbed ? WATER_PLUMBED : WATER_CARRIED) + (gardenUse + orchardUse - fromPond - fromLake) + (fin.some(st => st.kind === 'chicken_coop') && !stockWater(s) ? 10 : 0) + domeW.coolL - domeW.reuseL - domeW.condL);
   // no power for the well pump (or it's dead): the hand pump down the same casing, as much as the day needs and arms allow
   let handL = 0, handH = 0;
   if (supply < use && handPumpReady(s)) {

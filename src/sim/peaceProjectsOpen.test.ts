@@ -8,7 +8,7 @@ beforeAll(async () => {
   ({ newGame } = await import('./state'));
   ({ peaceDay, peaceOpen } = await import('./peaceProjects'));
   ({ whatToDo } = await import('./whatToDo'));
-});
+}, 30_000);   // (this hook imports the whole sim afresh: past the 10 s hook default on a loaded box)
 afterAll(() => { vi.doUnmock('./midGoals'); vi.resetModules(); });
 
 const open = () => { const g = newGame(7); g.disaster.phase = 'quiet' as never; g.clock.t = 400; return g; };

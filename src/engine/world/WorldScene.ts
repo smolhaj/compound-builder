@@ -37,6 +37,7 @@ import { VEG_NIGHT } from './trees/treeGeometry';
 import { weatherFogAerialScale } from './fog/aerialFog';
 import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from './post/oasisGrade';
 import { AERIAL_TINT, NO_HEIGHT_FOG, cloudDeckAerialScale, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
+import { installShadowEdgeFade } from './shadow/shadowEdge';
 
 export type Quality = 'high' | 'medium' | 'low';
 /** Low tier at night: how much of the light rig is taken off at full night (no post grade to darken it), and how much of the high-camera night lift it keeps. */
@@ -64,6 +65,10 @@ export interface WorldSite {
  * light haze instead of a fog sheet; on top of it the height fog (fog/heightFog.ts): valley banks and low cloud.
  */
 installHeightFogPatch();
+installShadowEdgeFade();
+
+/** Sky fill a fire front on the hills adds under its smoke, most at dusk (hemisphere intensity at full glow). */
+const FIRE_FILL = 0.9;
 
 /** Far plane: the regional landscape (mountain ranges) reaches ~2 km out. */
 export const CAMERA_FAR = 2600;
@@ -121,7 +126,7 @@ export class WorldScene {
   private _envBakeCloud = 0;
   private _envBakeTint = 0;
   /** The collapse's look (setCollapseLook): sun dim, sky tint, grade cast. Neutral = nothing. */
-  private readonly _collapse = { dim: 1, tint: new THREE.Color(), amt: 0, night: false, cast: new THREE.Color(1, 1, 1), sat: 1, contrast: 0, townGlow: 1, flicker: 0, fireGlow: 0, smoke: 0, nightLift: 0, nightGlow: new THREE.Color(0, 0, 0), fog: 0, haze: 0, townLights: 0, traffic: 0, convoy: 0, flashes: 0, aurora: 0, comet: 0, sunScale: 1, sunLower: 0, wash: 0, az: { town: 3.14, road: 3.09, fire: 3.14, war: 3.14 } };
+  private readonly _collapse = { dim: 1, tint: new THREE.Color(), amt: 0, night: false, cast: new THREE.Color(1, 1, 1), sat: 1, contrast: 0, townGlow: 1, flicker: 0, fireGlow: 0, burn: 0, smoke: 0, nightLift: 0, nightGlow: new THREE.Color(0, 0, 0), fog: 0, haze: 0, townLights: 0, traffic: 0, convoy: 0, flashes: 0, aurora: 0, comet: 0, sunScale: 1, sunLower: 0, wash: 0, az: { town: 3.14, road: 3.09, fire: 3.14, war: 3.14 } };
   /** The oasis contrast grade (setOasis): warm inside a held compound, cold and ashy outside. Neutral = nothing (peacetime). */
   private _oasis: GradeDelta = gradeDelta(oasisFactors({ collapse: 0, safety: 1, inside: 1 }), 0, 0);
   private readonly _oasisIn = { collapse: 0, safety: 1, inside: 1 };
@@ -278,12 +283,12 @@ export class WorldScene {
    * The collapse's look for the next updateDayNight() (sim/collapseLook.ts): the sun dimmed, the sky pulled toward a colour (only
    * at night for an aurora), and the grade's cast, saturation and contrast. Pass the neutral values to clear it.
    */
-  setCollapseLook(l: { dim: number; tint: readonly number[]; amt: number; night: boolean; cast: readonly number[]; sat: number; contrast: number; townGlow?: number; flicker?: number; fireGlow?: number; smoke?: number; nightLift?: number; nightGlow?: readonly number[];
+  setCollapseLook(l: { dim: number; tint: readonly number[]; amt: number; night: boolean; cast: readonly number[]; sat: number; contrast: number; townGlow?: number; flicker?: number; fireGlow?: number; /** 0-1: a fire front stands on the hills by the place (a wildfire), and lights it. */ burn?: number; smoke?: number; nightLift?: number; nightGlow?: readonly number[];
     fog?: number; haze?: number; townLights?: number; traffic?: number; convoy?: number; flashes?: number; aurora?: number; comet?: number; sunScale?: number; sunLower?: number; wash?: number; az?: { town: number; road: number; fire: number; war: number } }): void {
     const c = this._collapse;
     c.dim = l.dim; c.tint.setRGB(l.tint[0], l.tint[1], l.tint[2]); c.amt = l.amt; c.night = l.night;
     c.cast.setRGB(l.cast[0], l.cast[1], l.cast[2]); c.sat = l.sat; c.contrast = l.contrast;
-    c.townGlow = l.townGlow ?? 1; c.flicker = l.flicker ?? 0; c.fireGlow = l.fireGlow ?? 0; c.smoke = l.smoke ?? 0; c.nightLift = l.nightLift ?? 0;
+    c.townGlow = l.townGlow ?? 1; c.flicker = l.flicker ?? 0; c.fireGlow = l.fireGlow ?? 0; c.burn = l.burn ?? 0; c.smoke = l.smoke ?? 0; c.nightLift = l.nightLift ?? 0;
     if (l.nightGlow) c.nightGlow.setRGB(l.nightGlow[0], l.nightGlow[1], l.nightGlow[2]); else c.nightGlow.setRGB(0, 0, 0);
     c.fog = l.fog ?? 0; c.haze = l.haze ?? 0; c.townLights = l.townLights ?? 0; c.traffic = l.traffic ?? 0; c.convoy = l.convoy ?? 0; c.flashes = l.flashes ?? 0; c.aurora = l.aurora ?? 0; c.comet = l.comet ?? 0; c.sunScale = l.sunScale ?? 1; c.sunLower = l.sunLower ?? 0; c.wash = l.wash ?? 0;
     if (l.az) c.az = l.az;
@@ -591,6 +596,15 @@ export class WorldScene {
       tmp.copy(col.tint).multiplyScalar(1 / m);
       this._sunLight.color.lerp(tmp, Math.min(0.7, tintAmt * 0.6));
       this._hemiLight.color.lerp(tmp, Math.min(0.6, tintAmt * 0.5));
+    }
+
+    // a fire front lights its own smoke, and the smoke lights the ground: under the smoke by day and most at dusk the sky's fill comes up, warm but not red, so the
+    // houses, the drive and the people read against a dark red scene in which only the flames could be seen
+    const burn = Math.min(1, col.burn) * (0.75 * wd + wg + 0.35 * wn);
+    if (burn > 0.001) {
+      this._hemiLight.intensity += FIRE_FILL * burn;
+      this._hemiLight.color.lerp(tmp.setRGB(1, 0.74, 0.52), 0.55 * burn);
+      this._hemiLight.groundColor.lerp(tmp.setRGB(0.5, 0.36, 0.26), 0.55 * burn);
     }
 
     if (overcast > 0.001 || wx.flash > 0.001) {

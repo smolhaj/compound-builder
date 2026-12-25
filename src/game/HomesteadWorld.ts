@@ -172,7 +172,7 @@ import { PondRenderer } from '../engine/world/water/PondRenderer';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
 import { onGap, type CountyGap } from '../sim/countyCrossings';
 import { attachCountyBed, countyDeckY, countyGapsFor, roadPlanFor } from '../sim/roadState';
-import { bothBeds, sidePlanFor, sidePlanOf, sideRoute, type SidePlan } from '../sim/sideRoad';
+import { bothBeds, onDrive, sidePlanFor, sidePlanOf, sideRoute, type SidePlan } from '../sim/sideRoad';
 import { SIDE_PASSERS, gateForTrip } from '../sim/secondGate';
 import { cornerCrossroads, buildCrossroads, type Crossroads } from './region/crossroads';
 import { pinSeed } from '../sim/lotSeed';
@@ -616,9 +616,10 @@ export class HomesteadWorld {
 
   /** A delivery truck on the way it takes now: in by the gate nearer the yard (sim/secondGate.ts `gateForTrip`). */
   private _newTruck(): DeliveryTruck {
-    const bySide = this._sideOn && this._byGate.deliveries === 'side', cr = this._cross!;
+    const bySide = this._sideOn && this._byGate.deliveries === 'side', cr = this._cross!, first = this.plan, second = this._sideOn ? this._side!.plan : null;
+    const graded = (x: number, z: number): number | null => { if (!this._drive) return null; const a = onDrive(first.pts, x, z), b = second ? onDrive(second.pts, x, z) : a, q = b.d < a.d ? b : a; return q.d < 0.1 ? q.y : null; };
     const t = new DeliveryTruck(this._ws.scene, bySide ? sideRoute(this._side!, this.plan) : this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z),
-      bySide ? { at: v => cr.world(...roadAt(cr.road, v)), from: cr.turned(this._side!.plan.pts[0].x, this._side!.plan.pts[0].z)[1], dead: 0 } : this._truckWay());
+      bySide ? { at: v => cr.world(...roadAt(cr.road, v)), from: cr.turned(this._side!.plan.pts[0].x, this._side!.plan.pts[0].z)[1], dead: 0, graded } : { ...this._truckWay(), graded });
     if (!bySide || !t.stopsShort) return t;
     // (the nearer way is too steep for a loaded truck somewhere: it takes the first drive when that gets it nearer the yard)
     this._byGate = { ...this._byGate, deliveries: 'front' };
@@ -1237,7 +1238,7 @@ export class HomesteadWorld {
     if (te) for (let z = te.z - te.dir * 0.6; te.dir * (te.z - z) < 14; z -= te.dir * 0.1) line.push([this.county.x(z), z]);
     if (te) { line.sort((a, b) => a[1] - b[1]); for (let i = line.length - 1; i > 0; i--) if (line[i][1] - line[i - 1][1] < 0.04) line.splice(i, 1); }
     const road = new THREE.Mesh(buildCrownedRibbon(line, ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
-    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
+    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -1; return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
     road.receiveShadow = true; this._roads.add(road);
     // a corner lot's second road, running in from the country behind to the crossroads
     const sideRd = this.county.side;
@@ -1258,7 +1259,7 @@ export class HomesteadWorld {
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn || (this._sideOn && this.plan.lengthU - this._side!.joinS < 4) ? 0 : 3.2, mouthAt: this._sideOn ? this._side!.joinS : undefined }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn || (this._sideOn && this.plan.lengthU - this._side!.joinS < 1.5) ? 0 : DRIVE_W * 0.8, mouthAt: this._sideOn ? this._side!.joinS : undefined }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -1428,7 +1429,7 @@ export class HomesteadWorld {
     });
     this.ridges.build({ kind: this.regionWorld.kind, look: regionLookFor(this.regionWorld.kind), cx: this.center.x, cz: this.center.z, half: R_MAX, height: (x, z) => this.parcel.sample(x, z).h, quality: q });
     const gc = this.terrain.groundColors();
-    if (gc) this.cover.configure({ kind: this.regionWorld.kind, sampler: this._coverSampler, grass: gc.grass, dryGrass: gc.dryGrass, terrainDry: gc.dry });
+    if (gc) this.cover.configure({ kind: this.regionWorld.kind, sampler: this._coverSampler, grass: gc.grass, dryGrass: gc.dryGrass, flush: gc.flush, straw: gc.straw, terrainDry: gc.dry });
     this.cover.setQuality(q);
     this._plant(q);
     this._water(q);

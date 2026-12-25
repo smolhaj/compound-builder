@@ -77,6 +77,7 @@ import { keeping, KEPT } from '../sim/shelf';
 import { CONDITION, pharmacyOpen, rxDaysOf } from '../sim/body';
 import { netWorth } from '../sim/finance';
 import { campNeed, trialCamps } from '../sim/trial';
+import { pondFish, pondFishNeeds, pondLine, pondRest } from '../sim/farmPond';
 import { HAND_PUMP_MAX_M, JUG_L, orderTanker } from '../sim/water';
 import { waterPlanLines, waterReadout } from '../sim/purify';
 import { METHOD_LABEL, WATER_METHODS, waterCareOf } from '../sim/waterTreat';
@@ -348,6 +349,7 @@ export function Hud() {
   const parked = park.parked;
   if (new URLSearchParams(location.search).has('clean')) return null;
   const game = g.game;
+  const pond = pondLine(game);
   const cal = calendarOf(game.clock);
   const pending = onOrder(game);
   // what the plans still lack beyond stock + orders (bought in the Shop, grouped by use)
@@ -563,10 +565,19 @@ export function Hud() {
                 <span style={{ color: DIM, width: 96 }}>{cap(c === 'big' ? REGIONS[game.site.region].game.filter(x => ['elk', 'deer', 'moose', 'antelope', 'javelina'].includes(x)).slice(0, 2).join(', ') || 'Big game' : c === 'small' ? 'Rabbits, grouse' : REGIONS[game.site.region].game.filter(x => ['trout', 'bass', 'catfish', 'salmon', 'panfish'].includes(x)).slice(0, 2).join(', ') || 'Fish')}</span>
                 <div style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${game.wild.abundance[c] * 100}%`, height: '100%', background: game.wild.abundance[c] < 0.4 ? TONE.bad : '#9cc070', borderRadius: 2 }} /></div>
               </div>)}
+              {pond && <>
+                <div data-testid="pond-fish" title="The pond has its own fish: a small catch now and then, never more than a creek on the place gives. Fished hard it thins; rested it comes back in about a year." style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '1px 0' }}>
+                  <span style={{ color: DIM, width: 96 }}>Farm pond</span>
+                  <div style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${pondFish(game) * 100}%`, height: '100%', background: pondFish(game) < 0.4 ? TONE.bad : '#9cc070', borderRadius: 2 }} /></div>
+                </div>
+                <Note>Pond: {pond.fish}.</Note>
+                <Note>{pondFishNeeds(game, hasLicense(game, 'fishing'), inSeason(game, 'fishing'), lawful(game)) ?? 'The family fishes it now, out of the Hunt hours.'}</Note>
+                {game.stock.fishing_gear < 1 && !(pending.fishing_gear) && (() => { const lines = [{ material: 'fishing_gear' as MaterialId, qty: 1 }], why = orderProblem(game, lines); return <button data-testid="order-fishing-gear" style={btn(!why)} disabled={!!why} title={why ?? 'Rods, reels and a tackle box, delivered'} onClick={() => g.order(lines)}>Order fishing gear ({usd(orderCost(lines, prices(game)))})</button>; })()}
+              </>}
               {lawful(game) ? <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
                 {(['deer', 'elk', 'small', 'fishing'] as License[]).filter(l => l !== 'elk' || REGIONS[game.site.region].game.includes('elk')).map(l => hasLicense(game, l)
                   ? <span key={l} style={{ fontSize: 12, color: TONE.good, padding: '2px 6px' }}>✓ {l === 'fishing' ? 'fishing' : l === 'small' ? 'small game' : `${l} tag`}</span>
-                  : <button key={l} style={btn()} title={(inSeason(game, l) ? 'In season now' : 'Out of season now') + (l === 'fishing' ? '' : '. Hunting without it risks a warden\'s fine and the meat taken.')} onClick={() => g.money(d => buyLicense(d, l))}>{l === 'fishing' ? 'Fishing license' : l === 'small' ? 'Small game' : `${l[0].toUpperCase() + l.slice(1)} tag`} ${TAG_USD[l]}</button>)}
+                  : <button key={l} style={btn()} title={(inSeason(game, l) ? 'In season now' : 'Out of season now') + (l === 'fishing' ? `. Good for the creek${pond ? ' and the farm pond' : ''}; the Hunt hours do the fishing` : '. Hunting without it risks a warden\'s fine and the meat taken.')} onClick={() => g.money(d => buyLicense(d, l))}>{l === 'fishing' ? 'Fishing license' : l === 'small' ? 'Small game' : `${l[0].toUpperCase() + l.slice(1)} tag`} ${TAG_USD[l]}</button>)}
               </div> : <Note>No seasons, no wardens now. Everyone is hunting: the game is thinning out.</Note>}
               {game.wild.hotUntil >= Math.floor(game.clock.t) && <Note tone="bad">Fallout: game and fish read hot for months.</Note>}
               {game.stock.fishing_gear < 1 && game.site.creek && <Note>A creek full of {REGIONS[game.site.region].game.find(x => ['trout', 'bass', 'catfish', 'salmon', 'panfish'].includes(x)) ?? 'fish'}, and no fishing gear.</Note>}
@@ -587,6 +598,7 @@ export function Hud() {
                 const why = orderProblem(game, lines);
                 return <>
                   <Row label="Food on hand" value={d === Infinity ? '—' : d >= 365 ? `${pluralize((d / 365).toFixed(1), 'year')}` : d < 1 ? 'less than a day' : pluralize(Math.round(d), 'day')} tone={short ? 'warn' : undefined} />
+                  {pond && <Row label="Fish in the pond" value={!pondRest(game) ? 'plenty' : `${pondFish(game) > 0.35 ? 'fewer' : 'few left'}: plenty again after ${pondRest(game)}' rest`.replace("month' rest", "month's rest")} tone={pondFish(game) > 0.35 ? undefined : 'warn'} title="A small extra: a catch every few weeks with fishing gear and Hunt hours. Fishing is on the Keeping & wild page, under Hunting & fishing." />}
                   {f.producedKcal > 0 && <Row label="Grown yesterday" value={`${caloriesText(f.producedKcal)}`} />}
                   {!f.fromStores && <Row label="Ate / needed" value={`${Math.round(f.ateKcal).toLocaleString('en-US')} / ${Math.round(f.needKcal).toLocaleString('en-US')}`} tone={f.ateKcal < f.needKcal * 0.95 ? 'bad' : undefined} />}
                   {f.fromStores && <Hint more="Stock canned food and bulk staples for when the stores close.">Groceries come from town for now.</Hint>}
@@ -671,6 +683,7 @@ export function Hud() {
                 <Row label="In / used" value={`${gallonsText(r.waterL)} / ${gallonsText(r.useL)}`} />
                 <Row label="Stored" value={`${gallonsText(r.storedL)} of ${gallonsText(storageCapacity(game))}`} />
                 {irrigationStore(game).cap > 0 && <Row label="Pond (garden, fire)" value={`${gallonsText(irrigationStore(game).have)} of ${gallonsText(irrigationStore(game).cap)}`} title="Pond water waters the garden and fills the fire line; it is not drinking water. A reservoir counts as drinking water once the filtration shed or a filter is on the place." />}
+                {pond && <Note tone={pond.tone === 'warn' ? 'warn' : undefined}>Farm pond: {pond.water}.</Note>}
                 {game.stock.water_jugs >= 1 && <Row label="Drinking water stored" value={`${Math.floor(game.stock.water_jugs)} jugs (${gallonsText(game.stock.water_jugs * JUG_L)})`} />}
                 {storageCapacity(game) - r.storedL > 1000 && game.disaster.tracks.deliveries >= 0.5 && game.disaster.tracks.banks >= 0.5 && <button style={{ ...btn(), width: '100%', marginTop: 3 }} title="A tanker load from town: 3,960 gal" onClick={() => g.money(d => orderTanker(d, storageCapacity(d)))}>Order a tanker load ($450)</button>}
                 <Row label="Well depth here" value={`${feetText(game.site.gwDepth)}`} />

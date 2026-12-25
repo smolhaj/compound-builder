@@ -101,10 +101,13 @@ export class DeliveryTruck {
   setCrossers(list: ReadonlyArray<{ z: number }>): void { this._crossers = list; }
 
   private readonly _ground: (x: number, z: number) => number;
+  /** The road as it was graded, for judging whether a loaded truck can take it (the drawn facets differ by quality tier). */
+  private readonly _graded: (x: number, z: number) => number;
 
-  constructor(scene: THREE.Scene, drive: readonly Pt[], ground: (x: number, z: number) => number, roadX: (z: number) => number, roadY: (x: number, z: number) => number | null = () => null, way: { at?: (z: number) => Pt; /** Where along `at` the drive leaves the road (absent: the drive's own z). */ from?: number; /** The side the road is a dead end on: the truck comes and goes by the other. */ dead?: -1 | 1 | 0 } = {}) {
+  constructor(scene: THREE.Scene, drive: readonly Pt[], ground: (x: number, z: number) => number, roadX: (z: number) => number, roadY: (x: number, z: number) => number | null = () => null, way: { at?: (z: number) => Pt; /** The road's planned height (null off it). */ graded?: (x: number, z: number) => number | null; /** Where along `at` the drive leaves the road (absent: the drive's own z). */ from?: number; /** The side the road is a dead end on: the truck comes and goes by the other. */ dead?: -1 | 1 | 0 } = {}) {
     this._scene = scene;
     this._roadX = roadX;
+    this._graded = (x, z) => way.graded?.(x, z) ?? roadY(x, z) ?? ground(x, z);
     this._ground = (x, z) => roadY(x, z) ?? ground(x, z);   // (over a bridge deck the truck rides the deck, not the creek bed)
     this._truck = buildTruck();
     this._truck.visible = false;
@@ -139,7 +142,7 @@ export class DeliveryTruck {
   private _lay(): void {
     // the grade limit is for the place's own drive: the county road is the county's to keep open, whatever its hills (judged with the drive, one steep facet of the
     // coarse ground beyond the lot stopped the truck, and unloaded it, as much as 2,500 ft short of the gate)
-    const own = drivablePrefix([...this._driveWay, ...this._tail], this._ground, this._winter), dp = { ok: own.ok, route: [...this._south, ...own.route] };
+    const own = drivablePrefix([...this._driveWay, ...this._tail], this._graded, this._winter), dp = { ok: own.ok, route: [...this._south, ...own.route] };
     this._short = !dp.ok;
     this._in = this._solid ? parkClear(dp.route, this._solid) : dp.route;
     const onYard = dp.route.slice(this._south.length);

@@ -5,6 +5,7 @@
  *   BALANCE=200 BALANCE_OUT=/tmp/balance.jsonl npx vitest run scripts/balance.test.ts
  *   (BALANCE_IDS=file replays exactly the listed game indices; BALANCE_SHARD=0/2 and BALANCE_SHARD=1/2 in two shells to use two cores; BALANCE_FROM=0 to start at another index;
  *    BALANCE_STYLES=passive,average BALANCE_DIFFS=hardcore to narrow a cell; BALANCE_DAYS=365 to cap a game's days after the hit.)
+ *   (LOTPOND=1 / LOTPOND=0 plays an ordinary lot of 20 acres or more with a farm pond, or the same lot without it: scripts/playtest.test.ts siteFor)
  *   (HARNESS_RESUME=1 and HARNESS_UNTIL=<epoch ms> play a sweep in chunks: scripts/harnessResume.ts.)
  *   (BALANCE_ODDS=1 also records the gate card's win / lose-someone odds for every wave: slower, about twice the time.)
  *   node scripts/balanceReport.mjs /tmp/balance.jsonl > REPORT.md
@@ -44,6 +45,8 @@ export interface GameRecord {
   foodAt: Record<string, number>; foodMin: number; waterShortDays: number; sickPeopleShare: number; sickDays: number; deadFirstYear: number;
   waves: Array<{ n: number; day: number; size: number; def: number; wall?: string; result: string; homeDead: number; people: number; win?: number; lose?: number; fighters?: number }>;
   firstRaid: { day: number; result: string; homeDead: number } | null; deaths?: Array<{ age: number; kid: boolean; day: number; cause: string }>; cards?: string; cardBugs?: string[]; nothingToDo: number; quiet: number; ms: number;
+  /** Open water on the place: creek, pond, both or none (sim/farmPond.ts). */
+  water?: string;
 }
 
 function runGame(i: number): GameRecord {
@@ -106,6 +109,7 @@ function runGame(i: number): GameRecord {
     i, seed, region, life, diff, style: styleName, kind, peace, ending: res.ending, endDay: rec.lastDay, causes: res.causes, hitAt: Math.round(s.disaster.hitAt), alive, total, size0: rec.size0, left: s.personState.filter(p => p.needs.left).length, hungry: res.hungry, grade: res.grade,
     cash, minMoney: res.minMoney, homeDay: rec.homeDay, homeCrew: rec.homeCrew, homeCrewQuote: rec.homeCrewQuote, crewCardDay: rec.crewCardDay, foodAt, foodMin: rec.foodMin === 1e9 ? -1 : Math.round(rec.foodMin),
     waterShortDays: rec.water, sickPeopleShare: s.personState.length ? +(Math.min(1, sick.size / s.personState.length)).toFixed(3) : 0, sickDays: personDays ? +(rec.sickDays / personDays).toFixed(4) : 0, deadFirstYear: rec.deadFirstYear,
+    water: [site.creek ? 'creek' : '', site.layout?.pond ? 'pond' : ''].filter(Boolean).join('+') || 'none',
     waves, firstRaid: rec.firstRaid, deaths: s.personState.flatMap((ps, k) => ps.needs.died != null && !ps.needs.left ? [{ age: s.people[k].age, kid: !!s.people[k].kid, day: Math.max(0, Math.floor(ps.needs.died - s.disaster.hitAt)), cause: String(ps.needs.cause ?? '?') }] : []), cards: res.cards, cardBugs: res.bugs.filter(b => b.startsWith('cards:')), nothingToDo: rec.nothing, quiet: rec.quiet, ms: Date.now() - t0,
   };
 }

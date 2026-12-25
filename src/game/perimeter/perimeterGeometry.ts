@@ -372,6 +372,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         beam(a.x, a.z, b.x, b.z, FLH + H, 0.03 * M, span, panel);
         if (tier === 'glass') beam(a.x, a.z, b.x, b.z, FLH + H - 0.02 * M, 0.02 * M, span, 'polycarb');
         beam(a.x, a.z, b.x, b.z, FLH + H + 0.03 * M, solid ? 0.16 * M : 0.03 * M, solid ? span + 0.1 * M : 0.09 * M, solid ? 'hedge' : frame);
+        // the lining: a plastered ceiling between the walls, lit by the bulbs under it (the underside of the cladding has no light of its own and printed pure black, day and night)
+        if (solid || big) beam(a.x, a.z, b.x, b.z, FLH + H - 0.035 * M, 0.03 * M, solid ? iw - 0.32 * M : iw, lit ? 'link_ceiling' : 'plaster');
         // the floor: chords, then a plank deck
         beam(a.x, a.z, b.x, b.z, FLH - 0.12 * M, 0.06 * M, span, tier === 'earthen' ? 'fieldstone' : 'steel');
         beam(a.x, a.z, b.x, b.z, FLH - 0.06 * M, 0.025 * M, iw, 'deck');

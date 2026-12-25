@@ -17,6 +17,8 @@ import { addWork, canGoOn, isFinished } from './construction';
 import { addCarryWork, atTheRoad, deliverOrders } from './economy';
 import { takeErrand } from './deliveryTrips';
 import { noteGoalAges } from './goalAge';
+import { CARD_NOTE_EVERY, noteCard } from './cardAge';
+import { whatToDo } from './whatToDo';
 import { firstHour } from './firstHour';
 import { autoOrderParts, stallsDay, wantedNow } from './stalls';
 import { addFixWork, nextFix, siteJobsDay } from './improvements';
@@ -287,6 +289,7 @@ function subStep(s: GameState): void {
     sinksDay(s);   // the season's repair bill and the fall toll (writes its own log lines)
     for (const line of shelfDay(s)) log(s, line);
     noteGoalAges(s, firstHour(s));
+    if (dayIndex(s.clock.t) % CARD_NOTE_EVERY === 0 && s.people.length) { const w = whatToDo(s); noteCard(s, w.rows, w.offered ?? []); }   // how long each calm row has sat on the card (sim/cardAge.ts)
     for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
     for (const line of financeDay(s)) log(s, line);
     for (const line of armoryDay(s)) log(s, line);

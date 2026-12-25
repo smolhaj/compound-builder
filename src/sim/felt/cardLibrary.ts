@@ -8,6 +8,7 @@ import type { GameState } from '../state';
 import { feltDay } from './state';
 import type { Cost, DecisionCard, DecisionOption, FeltKind, FeltPhase } from './types';
 import { domesOf } from '../dome/live';
+import { daysOfFood } from '../needs';
 import { adultsOf, applyFx, badChance, homeNeighbors, householdSize as N, r25, type Fx } from './cardFx';
 
 export type Fxs = Fx[] | ((s: GameState) => Fx[]);
@@ -115,6 +116,20 @@ function signature(kind: FeltKind): Omit<DecisionCard, 'id'> {
   }
 }
 
+/** Under this many days on the shelf the pantry is thin (the same count the top bar's food chip shows). */
+export const THIN_SHELF_DAYS = 30;
+/**
+ * The food card's words, by what is really on the shelf ("The pantry is thinning: you are eating from the back of the shelf" came up with 111 days put by).
+ * The bare title (no state) names the card's id, so it stays the first one.
+ */
+function shelfWords(s: GameState): { title: string; text: string } {
+  const thin = 'The pantry is thinning';
+  if (!s.people) return { title: thin, text: '' };
+  const n = Math.floor(daysOfFood(s));
+  if (n < THIN_SHELF_DAYS) return { title: thin, text: `${n < 1 ? 'The shelf is bare' : `There ${n === 1 ? 'is about one day' : `are about ${n} days`} of food left, and you are eating from the back of the shelf`}. Nobody pretends it is temporary.` };
+  return { title: 'Making the food last', text: `${Number.isFinite(n) ? `There are about ${n} days of food on the shelf` : 'The shelf is full'}, and nobody can say when it will be easy to fill it again. More now is less worry later.` };
+}
+
 /** Cards every kind shares: the first night, a neighbor at the door, the watch, hunger, heat, illness, the pact, planting, a stranger, year two. */
 function shared(): Array<Omit<DecisionCard, 'id'>> {
   const d = feltDay;
@@ -141,8 +156,8 @@ function shared(): Array<Omit<DecisionCard, 'id'>> {
         opt({ id: 'shifts', label: 'Take shifts yourselves', hint: 'Long nights, short tempers.', cost: () => ({ hours: 16 }), now: [{ k: 'raidDelay', days: 5 }], risk: { p: 0.3, good: 'Nothing slipped by.', bad: 'A guard nodded off and took a fall.', lose: [hurtOne('a fall on the watch', 15)] }, line: 'You took the night in shifts.' }),
         opt({ id: 'dark', label: 'Lights out, no smoke, keep quiet', hint: 'Nothing for anyone to see. Nothing for you to see either.', now: [{ k: 'blackout' }, { k: 'raidDelay', days: 3 }], risk: { p: 0.3, good: 'Nobody came by.', bad: 'Not knowing was worse than watching.', lose: [{ k: 'morale', n: -4 }] }, line: 'You went dark at night.' }),
       ] },
-    { phase: 'month', when: s => d(s) >= 8, title: () => 'The pantry is thinning', fallback: 'hunt',
-      text: () => 'You are eating from the back of the shelf. A month in, nobody pretends it is temporary.',
+    { phase: 'month', when: s => d(s) >= 8, title: s => shelfWords(s).title, fallback: 'hunt',
+      text: s => shelfWords(s).text,
       options: [
         opt({ id: 'buy', label: 'Pay black-market prices', hint: 'Dear, but it arrives.', cost: s => ({ money: r25(N(s) * 450) }), now: s => [{ k: 'stock', id: 'staples', n: N(s) * 6 }], risk: { p: 0.1, good: 'It was good grain.', bad: 'Part of it was bad.', lose: [{ k: 'stock', id: 'canned', n: -2 }] }, line: 'You paid black-market prices for food.' }),
         opt({ id: 'hunt', label: 'Hunt, fish and forage', hint: 'It costs days and only partly works.', cost: () => ({ hours: 14 }), risk: { p: 0.35, good: 'A hard week with something to show for it.', bad: 'A week of nothing and a hurt back.', win: s => [{ k: 'stock', id: 'canned', n: N(s) * 4 }], lose: [hurtOne('a wrenched back', 15)] }, line: 'You hunted and foraged.' }),

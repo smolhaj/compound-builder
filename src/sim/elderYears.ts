@@ -6,7 +6,7 @@
  * `lineage.projects` beside the peace-year ones, prefixed `el_`). A rich start scores nothing. Pure.
  */
 import type { FirstHour } from './firstHour';
-import { fin, stake, tierOf, type Spec } from './midGoals';
+import { fin, goingUp, stake, tierOf, type Spec } from './midGoals';
 import { award, chronicle } from './lineage';
 import { ringsHolding } from './rings';
 import { levelFor } from './skills';
@@ -68,7 +68,7 @@ function specs(s: GameState): Spec[] {
   ];
 }
 
-export const elderGoals = (s: GameState): FirstHour => tierOf(ELDER_HEADING, specs(s));
+export const elderGoals = (s: GameState): FirstHour => tierOf(ELDER_HEADING, goingUp(s, specs(s)));
 
 /** Daily: award each newly finished elder project once, ever. Returns log lines. */
 export function elderDay(s: GameState): string[] {

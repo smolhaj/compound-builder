@@ -16,6 +16,7 @@
 import { boreParts } from '../perimeter/boreGeometry';
 import { worldUV } from '../buildkit/shell';
 import * as THREE from 'three';
+import { drapeLine } from '../paths/pathGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRibbon } from '../../engine/world/roads/RoadRibbon';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
@@ -287,7 +288,7 @@ export function edgeGeometries(fr: readonly Frame[], a: number, b: number, w: nu
   for (const sg of [1, -1]) {
     const lo = sg > 0 ? half - 0.03 : -(half + 0.2), hi = sg > 0 ? half + 0.2 : -(half - 0.03);
     // u runs from the first offset to the second: alpha 1 at the surface edge, 0 at the far edge
-    const g = featherStrip(fr, a, b, lo, hi, ground, 0.016, [0.5, 0.45, 0.37], (r, u) => 0.85 * endK(r) * (sg > 0 ? 1 - u : u));
+    const g = featherStrip(fr, a, b, lo, hi, ground, 0.016, [0.25, 0.205, 0.135], (r, u) => 0.75 * endK(r) * (sg > 0 ? 1 - u : u));
     if (g) out.push(g);
   }
   // a ditch where the bank is cut: the dark gutter at the foot of the cut, a little out from the shoulder
@@ -314,7 +315,7 @@ export interface RoadWorksOpts {
   bridgeDown?: boolean;
   /** The natural ground (no road): culverts find where the fill meets it. */
   natural: Ground;
-  /** A dead-end drive: the last this-many units narrow to about an eighth of the width (not for a road that ends under a sally port's apron). */
+  /** A dead-end drive: the last this-many units round off (not for a road that ends under a sally port's apron). */
   endTaper?: number;
   /** This drive ends in another one (a corner lot's second drive): its surface lies a hair under the other's where they meet. */
   joins?: boolean;
@@ -323,6 +324,22 @@ export interface RoadWorksOpts {
 }
 /** Half the opening kept where another drive joins (units: 40 ft of it in all, a truck's turn). */
 const MOUTH = 1;
+
+/** The same line with stations no further apart than `step` over its last `len` units (and at the point where they begin). */
+export function fineEnd(line: ReadonlyArray<[number, number]>, len: number, step: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  let left = len;
+  for (let i = line.length - 1; i > 0; i--) {
+    const b = line[i], a = line[i - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    out.push(b);
+    if (left <= 0 || l < 1e-6) continue;
+    const stop = Math.min(l, left), k = Math.ceil(stop / step);
+    for (let j = 1; j <= k; j++) { const t = stop * j / k / l; if (t < 1 - 1e-6) out.push([b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t]); }
+    left -= l;
+  }
+  out.push(line[0]);
+  return out.reverse();
+}
 
 /** Everything the plan draws on the ground, in one group. */
 export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts): THREE.Group {
@@ -346,8 +363,12 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
   const shut = (i: number): boolean => o.mouthAt !== undefined && Math.abs(plan.pts[Math.min(n - 1, Math.max(0, i))].s - o.mouthAt) < MOUTH;
   const w = o.built ? o.driveW : o.driveW * 0.55;
   for (const [a, b] of runs) {
-    const line = fr.slice(a, b + 1).map(f => [f.x, f.z] as [number, number]);
-    const m = new THREE.Mesh(buildRibbon(line, w, ground, o.built ? (o.joins ? 0.019 : 0.024) : 0.012, 4, o.built && b === n - 1 ? (o.endTaper ?? 0) : 0), o.built ? o.surface : o.track);
+    let line = fr.slice(a, b + 1).map(f => [f.x, f.z] as [number, number]);
+    if (b === n - 1 && o.endTaper) line = fineEnd(line, o.endTaper * (w / o.driveW), 0.08);   // (the rounded end needs close stations)
+    // (stations are added where the ground bulges between two of them: a two-track over lumpy ground dived under it and came up again, in torn pieces)
+    const lift = o.built ? (o.joins ? 0.019 : 0.024) : 0.006, tail = b === n - 1 ? (o.endTaper ?? 0) * (w / o.driveW) : 0;   // (the two-track lies lower than a laid path, 0.016, so it passes under the gravel where they cross)
+    line = drapeLine(line, ground, { half: line.map(() => w / 2), color: line.map(() => [1, 1, 1, 1] as const), lift }).line.map(q => [q[0], q[1]] as [number, number]);
+    const m = new THREE.Mesh(buildRibbon(line, w, ground, lift, 4, tail), o.built ? o.surface : o.track);
     m.receiveShadow = true; group.add(m);
   }
   if (!o.built) return group;
