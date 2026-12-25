@@ -606,7 +606,9 @@ Games: Standard Appalachia hillside (20 acres, `LOT=steep`), Hardcore Plains, Co
 - [M] (done 2026-12-24, layout139: `pond:yes`, its own level) No farm pond on the ordinary regions: `isCreek`, the road planner and the water plane read one lake level for the whole map, so a small pond on open ground needs a bounded lake (mountain lots do have lakes).
 - [S] (layout134) QA scripts that start on `?region=` or `?lot=` still draw the old map (road on the right) unless given `&lay=...`; sweeps should pass a few layouts and use `homeYaw` instead of a fixed yaw.
 - [M] (done 2026-12-24, layout139: `road:across|teeL|teeR|deadL|deadR`) Dead ends and T junctions are not built: traffic, the truck and the passers-by run the county road end to end.
-- [M] (layout139, OWNER QUESTION) A farm pond has no rule of its own: stock water, fish, a fire pond, ducks, and ice in winter are all plausible and none is in the GDS.
+- [M] (done 2026-12-24, ponds149: stock water, fish, fire, ducks; `docs/layout/farm_ponds.md`) A farm pond has no rule of its own.
+- [S] (ponds149) A farm pond does not feed a moat (`waterWorks.ts` looks for the built `pond` only) and gives no comfort point (`comfort.ts`), though the same words would fit it.
+- [S] (ponds149) The stock and guard-dog movers do not walk to the pond to drink, and nobody is drawn fishing there: the rules are numbers only.
 - [S] (layout139) A place on a dead-end road is as busy as one on a through road (`roadTraffic.ts` does not know the layout). Fewer passers-by would be true to life and would move encounter counts.
 - [S] (layout139) Along a bending county road the edge of the near fields steps in and out by a mesh cell past the first 20 u from the lot (terrain cells grow there); a mask texture (`uFarmTex`) would make it clean.
 - [S] (layout139) Patches of dark forest floor with few or no trees on them show from the air in the Ozarks and Hill Country beyond the lot (the far-tree density is thinner than the terrain's forest mask).

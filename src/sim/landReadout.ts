@@ -9,6 +9,7 @@ import { inSeason } from './wildfood';
 import { count, gameCount, ownedAcres, SPECIES, WILD_BY_REGION, classOf, type SpeciesId } from './wildlife';
 import { aquiferOf, calPerHour, creekNow, FORAGE, FORAGE_IDS, forageInSeason, landDepthOn, pickedLeft, pressureOf, richOf, roofCatchGal, seasonCapacity, SPRING_BOX_USD, springK, TRAP_LINE_USD, trapSeason, waterfowlHere, waterfowlSeason } from './landGives';
 import { SPRING_LPD, drillExtra } from './site';
+import { pondLine, stockWater } from './farmPond';
 import { MATERIALS } from './materials';
 import { feetText, lengthText } from './units';
 
@@ -44,6 +45,8 @@ export function landGives(s: GameState): LandGives {
   if (R.game.includes('waterfowl')) game.push({ label: 'Waterfowl', value: !waterfowlHere(s) ? 'flies over: no creek or pond on the place' : waterfowlSeason(doy) ? 'down the flyway now: a shotgun and a small-game license' : 'back in the fall (Oct to Feb)' });
   const fish = R.game.filter(g => ['trout', 'bass', 'catfish', 'salmon', 'panfish'].includes(g));
   if (fish.length) game.push({ label: 'Fish', value: `${fish.join(', ')}${s.site.creek ? ' (the creek is yours)' : ' (the creek is off the place: a longer walk)'}` });
+  const pond = pondLine(s);
+  if (pond) game.push({ label: 'Farm pond', value: pond.fish, tone: pond.tone });
   game.push({ label: 'Trap line', value: trapSeason(doy) ? 'sets are paying: fall and winter' : 'fur is poor now; sets pay Oct to Mar' });
   const p = pressureOf(s);
   game.push({ label: 'Hunting pressure', value: !on ? 'not tracked on this difficulty' : p < 0.05 ? 'light: the woods are full' : p < 0.3 ? `some (${pct(p)}): fewer animals near the place` : `heavy (${pct(p)}): the woods near the place are thinning, and refill slowly`, tone: p >= 0.3 ? 'bad' : p >= 0.05 ? 'warn' : 'good' });
@@ -61,6 +64,8 @@ export function landGives(s: GameState): LandGives {
   // water by terrain
   const cn = creekNow(s);
   water.push({ label: 'Creek', value: s.site.creek ? `${cn.label}${cn.turbid ? '; filter or boil it now' : ''}` : 'none on the place', tone: s.site.creek ? (cn.turbid ? 'warn' : 'good') : 'bad' });
+  if (pond) water.push({ label: 'Farm pond', value: pond.water, tone: pond.tone });
+  if (stockWater(s)) water.push({ label: 'Livestock', value: `drink from the ${stockWater(s)}: fewer hours at the Livestock chore`, tone: 'good' });
   const sp = Math.round(SPRING_LPD * springK(s) / 3.785);
   water.push({ label: 'Spring', value: s.site.spring ? `about ${gal(sp)} a day now${(s.stock.spring_box ?? 0) >= 1 ? ', boxed and clean' : ', open to the weather: a spring box keeps it clean'}` : 'none on the place', tone: s.site.spring ? 'good' : undefined });
   const dm = s.site.gwDepth;

@@ -309,7 +309,15 @@ function fieldSpot(s: GameState, M: (x: number, z: number) => [number, number]):
  * (weekender, round 5) The weekend family's own budget, not the full-time one, and a lot that leaves at least a third of it to build with:
  * the bot used to buy the full-time family's lot with the weekend family's money and start the game at zero.
  */
+/** LOTPOND=1 digs a farm pond on every ordinary-ground lot the bots play, LOTPOND=0 fills every one in (the same families and dice, with and without: sim/farmPond.ts); unset: as listed. */
 export function siteFor(seed: number, region?: RegionId): Site {
+  const site = listedSite(seed, region), want = process.env.LOTPOND;
+  if (!want || site.lot || site.acres === 5) return site;
+  const layout = { ...site.layout };
+  delete layout.pond;
+  return { ...site, layout: want === '1' ? { ...layout, pond: 'yes' } : layout };
+}
+function listedSite(seed: number, region?: RegionId): Site {
   const life = (process.env.LIFESTYLE as Lifestyle | undefined) ?? 'fulltime';
   // (FUNDS=<usd> sets the nest egg and LANDSHARE=<0-1> caps the land at that share of it and buys the priciest listing under the cap: the wealth harness, scripts/wealth.test.ts)
   const budget = process.env.FUNDS ? Number(process.env.FUNDS) : startFunds(generateFamily(seed), life, seed, 0, process.env.TOWN === 'rent' ? 'rent' : 'own').budget;
