@@ -409,7 +409,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
               g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
               add('link_frame', g);
             };
-            { const w = 0.045 * M, y = H - 0.025 * M; flat4([[-w, y, 0], [w, y, 0], [w, y, 1], [-w, y, 1]], true); }   // the ridge over the bulbs, from below
+            { const w = 0.045 * M, y = H - 0.025 * M; flat4([[-w, y, 0], [w, y, 0], [w, y, 1], [-w, y, 1]], false); }   // the ridge over the bulbs, from below
             const bar = (sg: number, y0: number, h: number, th: number): void => sheet('link_frame', sg, th / 2 + e, [[0, y0], [1, y0], [1, y0 + h], [0, y0 + h]]);
             const sill = big ? 0.9 * M : 0.4 * M, pw = 0.045 * M / len;
             for (const sg of [-1, 1]) {
