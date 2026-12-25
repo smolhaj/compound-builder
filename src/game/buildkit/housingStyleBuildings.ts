@@ -12,6 +12,7 @@ import { Clutter } from './clutter';
 import { dressEvenings } from './goodsDress';
 import { dressCozy } from './cozyDress';
 import { ACTIVE, box, buildGabled, minusHoles, addBeam, addSlab, breastHole, stairHole, Parts, windowAt, type BuildOpts, type FurnishCtx, type WallOpening } from './shell';
+import { roofPlan, roofRack } from './sunSide';
 import type { KitMaterialId } from './materials';
 import { ROOF_MAT, WALL_MAT } from './finishMaterials';
 
@@ -231,13 +232,14 @@ function lodgeShell(p: Parts, o: LodgeShell): void {
   p.add('wood_dark', box(2 * hw + 0.1, 0.05, 0.05, 0, yE - 0.05, dz - 0.03), 'openings');
 
   // ── gabled dormers on the long roof slopes (not under the panels) ──
+  const roof = roofPlan(p.opts.south);
   for (const sx of [-1, 1] as const) {
-    if (o.solar && sx === 1) continue;
+    if (o.solar && sx === (roof.kind === 'slope' ? roof.side : 1)) continue;
     for (const z of [-0.55, 0.3]) lodgeDormer(p, sx, z, yE);
   }
 
-  // ── solar: 25 panels (1.13 × 1.72 m) in two rows on the +x roof slope, as the garage's ──
-  if (o.solar) lodgePanels(p, yE);
+  // ── solar: 25 panels (1.13 × 1.72 m) on the roof slope nearest south, as the garage's ──
+  if (o.solar) lodgePanels(p, yE, roof);
 }
 
 /** A gabled dormer on a long roof slope: log cheeks following the pitch, a glazed front, a small green roof running up to the main one. */
@@ -267,25 +269,34 @@ function lodgeDormer(p: Parts, sx: 1 | -1, zc: number, yE: number): void {
   windowAt(p, sx * (xf + 0.015), zc, roofY(xf) + 0.02, sx, 0, 0.03, 0.16, ch - 0.04, 'wood_dark');
 }
 
-/** 25 panels in two rows (13 + 12) up the south (+x) slope of the main roof. */
-function lodgePanels(p: Parts, yE: number): void {
+/** 25 panels on the main roof: two rows (13 + 12) up the slope that faces south, or, when a gable end faces south, five rows of tilt-up frames on the +x slope leaning to that end. */
+function lodgePanels(p: Parts, yE: number, plan: ReturnType<typeof roofPlan>): void {
   const hw = L.W / 2, pitch = Math.atan2(L.rise, hw), cosP = Math.cos(pitch);
   const pw = 1.13 * M, ph = 1.72 * M, gap = 0.02 * M;
+  const side = plan.kind === 'slope' ? plan.side : 1;
+  const conduit = () => p.add('iron', box(0.012, yE - 0.2, 0.012, side * (hw + 0.01), 0.2, -L.D / 2 + 0.15), 'openings');
+  if (plan.kind === 'racks') {
+    const y = (ax: number) => yE + L.rise * (1 - ax / hw) + 0.013 + 0.022 / cosP;
+    for (let row = 0; row < 5; row++) roofRack(p, { y, pitch, side }, { zc: 0.08 + (row - 2) * 0.5, dir: plan.dir, tilt: 0.61, a: pw, b: ph, gap, s0: 0.1, n: 5, tall: true }, M);
+    conduit();
+    return;
+  }
   const roofY = (x: number) => yE + L.rise * (1 - x / hw) + 0.034 + 0.016;
-  const rows = [13, 12];
+  // (the stone chimney stands at the back end of the -x slope: the rows there are set forward of it)
+  const rows = [13, 12], z0 = side < 0 ? 0.12 : 0;
   rows.forEach((n, row) => {
     const s = 0.1 + (row + 0.5) * (ph + gap), xc = s * cosP;
     for (let i = 0; i < n; i++) {
-      const zc = (i - (n - 1) / 2) * (pw + gap);
-      const place = (g: THREE.BufferGeometry, up = 0) => g.rotateZ(-pitch).translate(xc, roofY(xc) + up, zc);
+      const zc = z0 + (i - (n - 1) / 2) * (pw + gap);
+      const place = (g: THREE.BufferGeometry, up = 0) => g.rotateZ(-pitch * side).translate(side * xc, roofY(xc) + up, zc);
       const cell = new THREE.PlaneGeometry(ph - 0.03 * M, pw - 0.03 * M).rotateX(-Math.PI / 2);
       cell.userData.keepUV = true;
       p.add('solar_cell', place(cell, 0.004), 'openings');
       p.add('steel', place(box(ph, 0.035 * M, pw, 0, -0.03 * M, 0)), 'openings');
     }
   });
-  for (const s of [0.14, 0.5]) p.add('steel', box(0.02, 0.012, 13 * (pw + gap), 0, -0.012, 0).rotateZ(-pitch).translate(s * cosP, roofY(s * cosP), 0), 'openings');
-  p.add('iron', box(0.012, yE - 0.2, 0.012, hw + 0.01, 0.2, -L.D / 2 + 0.15), 'openings');
+  for (const s of [0.14, 0.5]) p.add('steel', box(0.02, 0.012, 13 * (pw + gap), 0, -0.012, 0).rotateZ(-pitch * side).translate(side * s * cosP, roofY(s * cosP), z0), 'openings');
+  conduit();
 }
 
 /** The lodge's rooms. Main floor: the great room with the stone hearth, the kitchen by the glass gable, a master suite; the loft floor: four bedrooms, a bath, a study; the basement: a cold cellar, the mechanical room, a family room. */

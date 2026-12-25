@@ -11,6 +11,7 @@
  * draws any `TerrainSource`.
  */
 import * as THREE from 'three';
+import { SOUTH, SOUTH_PARS } from '../sky/southUniform';
 import { regionLookFor, type RegionKind, type RegionLook } from './regionalLandscape';
 import { CROP_SLOTS, cropSlotsFor, cropTexture } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
@@ -88,6 +89,7 @@ uniform vec3 uFloorMoss;
 uniform vec3 uFloorK;
 uniform float uTreeLine;
 uniform float uSnowLine;
+${SOUTH_PARS}
 uniform float uDry;
 uniform float uFarm;
 uniform float uFieldSize;
@@ -186,6 +188,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uFloorK: { value: new THREE.Vector3(look.floor?.litterK ?? 0, look.floor?.mossK ?? 0, look.floor?.meadow ?? 0) },
     uTreeLine: { value: look.treeLine },
     uSnowLine: { value: look.snowLine },
+    uSouth: SOUTH,
     uDry: { value: look.dry },
     uFarm: { value: look.farm },
     uFieldSize: { value: look.fieldSize },
@@ -658,7 +661,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // rock only where the face is too steep to hold snow, and soft
         // fingers of snow running down gullies (elongated down-slope noise).
         float nlow = rFbm(xz * 0.004);
-        float sl = uSnowLine + (nlow - 0.5) * 70.0 - 25.0 * max(0.0, -N.z);
+        float sl = uSnowLine + (nlow - 0.5) * 70.0 - 25.0 * max(0.0, northOf(N));
         // a continuous blanket above the line; rock shows only on faces steeper than ~45°
         // far away the coarse grid exaggerates steepness: let snow hold on steeper faces there
         float sThr = mix(0.36, 0.62, smoothstep(500.0, 1300.0, camDc));
@@ -676,7 +679,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float sdr = rNoise(sdq * 0.045 + 3.1) * 0.6 + rNoise(sdq * 0.16 + 9.7) * 0.4;
           float srl = rNoise(vec2(sdq.x * 0.5 + sdq.y * 0.17, sdq.y * 2.4 - sdq.x * 0.8) + 5.0);
           float sdist = 1.0 - smoothstep(60.0, 320.0, length(vRPos - cameraPosition));
-          float lee = smoothstep(0.0, 0.5, -N.z) * smoothstep(0.02, 0.2, slope);
+          float lee = smoothstep(0.0, 0.5, northOf(N)) * smoothstep(0.02, 0.2, slope);
           float shd = clamp(smoothstep(0.03, 0.3, slope) * 0.6 + lee * 0.5 + (1.0 - smoothstep(0.3, 0.7, sdr)) * 0.45, 0.0, 1.0);
           float sbr = 0.84 + 0.26 * sdr - 0.07 * smoothstep(0.62, 0.9, srl) * (0.4 + 0.6 * sdist);
           vec3 snowShade = col * sbr * mix(vec3(1.0), vec3(0.78, 0.86, 1.0) * 0.86, shd);

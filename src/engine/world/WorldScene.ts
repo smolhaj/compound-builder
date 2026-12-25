@@ -12,6 +12,7 @@
  * the camera and particles care about), the time of day, weather, season and
  * night-sky inputs through the small setters below.
  */
+import { setSouth } from './sky/southUniform';
 import { devicePixelCap } from '../perf/device';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -488,7 +489,7 @@ export class WorldScene {
 
   private _quarter = 0;
   /** Quarter turns from the scene's axes to the compass (0: +x is east, +z is south): the sun and the moon keep to the real sky whichever way a place is laid in the scene. */
-  setCompass(quarterTurns: number): void { this._quarter = quarterTurns & 3; }
+  setCompass(quarterTurns: number): void { this._quarter = quarterTurns & 3; setSouth(this._quarter); }
   private _turn(v: THREE.Vector3): void {
     if (!this._quarter) return;
     const { x, z } = v, q = this._quarter;

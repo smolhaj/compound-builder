@@ -95,6 +95,8 @@ export interface BuildOpts {
   /** A house set up on piles (stilted_house): yard dressing that stands on the ground (woodpile, a potted plant) is left out instead of hanging in the air with the house. */
   lifted?: boolean;
   plumbed?: boolean; wired?: boolean; septic?: boolean;
+  /** True south in the piece's own frame, quarter turns from +z toward +x (buildkit/sunSide.ts): solar racks and roof panels face it, moss keeps off it. Absent (a ghost in a test, a preview): the piece's plain look. */
+  south?: number;
   /** A vehicle yard: length of its gravel spur from the gate to the drive's edge (buildkit/yardSite `yardSpur`). */
   spur?: number;
   /** ... and the ground's height over the yard's pad at a point of the yard's own frame (x across, z toward the road): the spur is laid draped on it. */
