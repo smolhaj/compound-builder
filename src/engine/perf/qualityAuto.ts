@@ -107,3 +107,11 @@ export class FrameBudget {
 
 /** The frame-rate cap's minimum frame gap in ms (0 = uncapped). A little under the target so a 60 Hz display is never skipped. */
 export function capGapMs(fps: number): number { return fps > 0 ? 1000 / fps - 1.5 : 0; }
+
+/**
+ * Seconds of animation time for one frame: 0 to 0.1. The first animation-frame timestamp after a long block (the boot) is the start of that
+ * frame, up to a second or more BEFORE `last` was read, so the plain difference is negative. A negative step runs every decay backward: the
+ * lightning flash grew past 5 and the world opened burned out white for about a second (a player saw it with the frame cap off, since the cap
+ * drops that frame; every on-demand QA frame could catch it).
+ */
+export function frameDt(now: number, last: number): number { return Math.min(0.1, Math.max(0, (now - last) / 1000)); }

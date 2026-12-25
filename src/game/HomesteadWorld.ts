@@ -178,9 +178,7 @@ import { roadClosedFor } from '../sim/slope';
 import { roadBedOf, type RoadPlan } from '../sim/roadPlan';
 import { bedMoves, type RoadBed } from '../sim/roadBed';
 import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
-import { gravelMaterial, roadMaterial } from '../engine/world/roads/roadTextures';
-import { addNightFill, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT } from '../engine/world/materials/nightFill';
-import { VEG_NIGHT } from '../engine/world/trees/treeGeometry';
+import { gravelMaterial, roadMaterial, trackMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
 import { sageDensity, sageSatellites, sageScale } from './parcel/shrubScatter';
@@ -787,6 +785,7 @@ export class HomesteadWorld {
   }
 
   private _links: LinkFixtures | null = null;
+  private _linkGround = -1;
   /** The dome shells and which run joins which two domes, for the walk between linked domes (people take the covered way: `_viaDomeLink`). */
   private _linkShells: Array<{ id: string; x: number; z: number; r: number }> = [];
   private _linkEnds = new Map<string, [string, string]>();
@@ -831,13 +830,14 @@ export class HomesteadWorld {
       ends: link.ends.map(e => { const a = e.type === 'dome' ? domes.find(d => d.id === e.id)?.airlocks.find(x => x.role === 'link' && x.linkId === link.id) : null; return a ? { x: a.x, z: a.z, angle: a.angle } : null; }),
     }));
     const key = linksKey(ins);
-    if (this._links && this._links.key === key) return;
+    if (this._links && this._links.key === key && this._linkGround === this.terrain.version) return;
+    this._linkGround = this.terrain.version;   // (the earth at a tunnel mouth lies on the drawn ground: graded or rebuilt for another tier, it is laid again)
     this._syncLinkRoutes(game, domes);
     if (this._links) { this._root.remove(this._links.group); this._links.dispose(); this._links = null; }
     if (!ins.length) return;
-    const f = makeLinkFixtures(ins, (x, z) => this.parcel.height(x, z) + 0.01);
+    const f = makeLinkFixtures(ins, (x, z) => this.parcel.height(x, z) + 0.01, { at: (x, z) => this.terrain.surfaceAt(x, z), forest: (x, z) => this.terrain.coverAt(x, z).forest, material: () => this.terrain.mesh?.material as THREE.Material | undefined });
     f.setUnder(this._under); f.setView(this._view);
-    this._root.add(f.group); this._links = f;
+    this._root.add(f.group); this._links = f; this.cover.invalidate();
   }
 
   /** Water or creek bank (with a margin of about 60 ft) at a world point: the ground loop's bore caps keep off it. */
@@ -1139,7 +1139,7 @@ export class HomesteadWorld {
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
     const road = new THREE.Mesh(buildCrownedRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
-    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -1; return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
+    const track = this._drive ? mat : trackMaterial(this.regionWorld.road === 'caliche' || this.regionWorld.drive === 'caliche');
     road.receiveShadow = true; this._roads.add(road);
     // a corner lot's second road, running in from the country behind to the crossroads
     const sideRd = this.county.side;
@@ -1402,7 +1402,7 @@ export class HomesteadWorld {
    * wall line, a retaining wall, water, a path (it thins to a worn edge), a barn's paddock (trodden bare), or a crop field.
    */
   private readonly _coverSampler: CoverSampler = {
-    height: (x, z) => this.terrain.surfaceAt(x, z),
+    height: (x, z) => this.terrain.surfaceAt(x, z) + (this._links?.earthY(x, z) ?? 0),   // (grass grows on the earth banked at a tunnel mouth, not up through it)
     at: (x, z): CoverSample => {
       const c = this.terrain.coverAt(x, z);
       let density = 1, worn = 0;
@@ -1415,6 +1415,7 @@ export class HomesteadWorld {
       const cd = Math.hypot(x - this.camp.x, z - this.camp.z);
       if (cd < 1.7) { density = Math.min(density, cd < 1.2 ? 0 : (cd - 1.2) / 0.5 * 0.6); worn = Math.max(worn, 0.5 * (1 - cd / 1.7)); }
       if (this._pitCircles.length && this._inPit(x, z, 0.5)) density = 0;
+      if (this._links?.bare(x, z)) density = 0;      // (a tunnel's airlock, cutting and headwall)
       if (this._inServiceLock(x, z)) density = 0;      // (a steel floor and a slab: no ground cover in the service lock or the plant yard)
       if (this.onAccess(x, z, 0.35)) density = 0;
       else if (this.onAccess(x, z, 0.8)) density = Math.min(density, 0.45);
@@ -4565,7 +4566,7 @@ export class HomesteadWorld {
     ForestRenderer.setWindTime(this._clock);
     ForestRenderer.setGust(this.air.wind);
     this.cover.setWind(this.air.wind);
-    if (this._coverGround !== this.terrain.version) { this._coverGround = this.terrain.version; this.cover.invalidate(); }   // (the ground was re-graded: the cards, litter and stones planned on it are planned again)
+    if (this._coverGround !== this.terrain.version) { this._coverGround = this.terrain.version; this.cover.invalidate(); if (this._links) this._syncLinks(useGameStore.getState().game); }   // (the ground was re-graded: the cards, litter and stones planned on it are planned again)
     this.cover.update(dt, this._ws.camera);
     this._syncWaterPiles();
     updateWaterGlobals(this._ws.scene, this._clock);

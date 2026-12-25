@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveCap, slowMsForCap, pickStartFpsCap, pixelRatioCap, capGapMs, FrameBudget, isStrongGpu, lowerTier, pickStartTier } from './qualityAuto';
+import { effectiveCap, slowMsForCap, pickStartFpsCap, pixelRatioCap, capGapMs, frameDt, FrameBudget, isStrongGpu, lowerTier, pickStartTier } from './qualityAuto';
 
 describe('pickStartTier', () => {
   it('software GL starts on Low', () => { expect(pickStartTier({ gpu: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)', cores: 16, memoryGB: 8 })).toBe('low'); });
@@ -82,4 +82,12 @@ describe('idle throttles', () => {
     expect(trip2).toBe(true);
   });
   it('a 30 fps cap does not make 33 ms frames count as slow', () => { const b = new FrameBudget(); for (let i = 0; i < 400; i++) expect(b.push(50, slowMsForCap(30))).toBe(false); });
+});
+
+describe('frameDt', () => {
+  it('never steps backward: the first frame after a long boot is stamped before the clock was read', () => {
+    expect(frameDt(10052, 11210)).toBe(0);
+    expect(frameDt(1016, 1000)).toBeCloseTo(0.016);
+    expect(frameDt(9000, 1000)).toBe(0.1);
+  });
 });

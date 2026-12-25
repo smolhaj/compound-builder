@@ -22,7 +22,7 @@
  */
 import { weatherFogAerialScale } from '../fog/aerialFog';
 import * as THREE from 'three';
-import { WeatherSim, WEATHER_NOW, hash01, snowShownUnderRain, type WeatherMode, type WeatherOutputs } from './weatherState';
+import { WeatherSim, WEATHER_NOW, decayFlash, hash01, snowShownUnderRain, type WeatherMode, type WeatherOutputs } from './weatherState';
 import { installSeasonShaderPatch } from '../season/seasonShader';
 
 // ── Global surface patch ──────────────────────────────────────────────────────
@@ -628,8 +628,8 @@ export class WeatherRenderer {
     // ── Lightning ────────────────────────────────────────────────────────────
     // Near strikes (storm overhead) flash the whole scene and draw a bolt;
     // a distant cell flickers inside its anvil with the odd bolt under it.
-    this._flash = Math.max(0, this._flash - f.dt * 4.5);
-    this._skyFlash = Math.max(0, this._skyFlash - f.dt * 5);
+    this._flash = decayFlash(this._flash, f.dt, 4.5);
+    this._skyFlash = decayFlash(this._skyFlash, f.dt, 5);
     this._boltT -= f.dt;
     // the bolt flickers (return strokes) for ~0.35 s
     this._bolt = this._boltT > 0 ? (Math.sin(this._boltT * 60) > -0.3 ? 1 : 0.25) * Math.min(1, this._boltT / 0.1) : 0;
