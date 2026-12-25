@@ -41,7 +41,7 @@ export function fairCards(s: GameState): void {
 }
 
 export function choiceLog() {
-  const ev: Array<[number, ChoiceKind, string]> = [], shut: Array<[number, string]> = [], cash: Record<string, number> = {}, people: Record<string, number> = {};
+  const ev: Array<[number, ChoiceKind, string]> = [], shut: Array<[number, string]> = [], cash: Record<string, number> = {}, people: Record<string, number> = {}, food: Record<string, number> = {};
   const seen = new Set<string>();
   let asks = 0, living = -1;
   const put = (day: number, k: ChoiceKind, id: string, key: string) => { if (!seen.has(key)) { seen.add(key); ev.push([day, k, id]); } };
@@ -65,8 +65,8 @@ export function choiceLog() {
       put(day, 'era', `era ${s.lineage.era}`, `e${s.lineage.era}`);
       const why = s.ending && !s.ending.continued ? 'ending card up' : quietBetweenEras(s) ? 'between eras' : peaceRoadOpen(s) ? 'peace road' : d.phase === 'peace' ? 'peace, road shut' : d.phase === 'warning' ? 'warning' : `after the hit${d.tracks.law >= 0.5 ? ', law back' : ''}`;
       if (shut[shut.length - 1]?.[1] !== why) shut.push([day, why]);
-      if (day % 365 === 0) { cash[day / 365] = Math.round(s.money); people[day / 365] = alive; }
+      if (day % 365 === 0) { cash[day / 365] = Math.round(s.money); people[day / 365] = alive; food[day / 365] = Math.round(Math.min(9999, daysOfFood(s))); }
     },
-    out: () => ({ ev, shut, cash, people }),
+    out: () => ({ ev, shut, cash, people, food }),
   };
 }
