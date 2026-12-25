@@ -206,9 +206,10 @@ describe('what a raid leaves of a dome', () => {
   it('a breach on the shell is a glazier job with a lead time, an open gap in the next fight, and it closes when mended', () => {
     const g = withDome(place(3, 'hardcore', 'armed'), 'glass'); g.perimeter = [];
     let b = null as ReturnType<typeof planBattle> | null;
-    for (let i = 0; i < 40 && !b; i++) { const c = planBattle(g, 10, 70 + i, { ...opts(CREWS[1]), means: { truck: false, satchels: 0 } }); if (c.raid?.linePassed) b = c; }
+    for (let i = 0; i < 40 && !b; i++) { const c = planBattle(g, 10, 70 + i, { ...opts(CREWS[1]), means: { truck: false, satchels: 0 }, rockets: 1 }); if (c.raid?.linePassed) b = c; }   // (the rocket opens the panels: a hand grenade never opens a wall or a shell)
     expect(b).not.toBeNull();
     const day = dayIndex(g.clock.t), lines = applyRaidDamage(g, b, true, mulberry32(3));
+    g.raidDamage = g.raidDamage!.filter(d => d.kind === 'panel');   // (the blast's rubble is another job, and it would come first)
     const job = openDamage(g).find(d => d.kind === 'panel')!;
     expect(job).toBeDefined(); expect(lines.join(' ')).toMatch(/panels are down/);
     expect(job.readyDay!).toBeGreaterThanOrEqual(day + 21);   // laminated glass is a special order
