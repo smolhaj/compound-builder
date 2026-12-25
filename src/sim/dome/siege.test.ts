@@ -20,6 +20,7 @@ import { postureOf, whoComes } from '../encounters';
 import { reputation } from '../reputation';
 import { dayIndex, type GameState } from '../state';
 import { domeFrom } from './standing';
+import { turnWords } from '../compass';
 
 const BUILT: DomeTier[] = ['geodesic', 'glass', 'arcology'];
 const KIND: Record<DomeTier, string> = { earthen: 'dome_earthen', geodesic: 'dome_geodesic', glass: 'dome_glass', arcology: 'dome_arcology' };
@@ -95,6 +96,11 @@ describe('the skirt against a dig', () => {
     const lines = digDay(g);
     expect(g.digs.turnedBySkirt).toBe(1); expect(g.digs.active).toBeNull(); expect(g.digs.turnedToAirlock).toBe(1);
     expect(lines.join(' ')).toMatch(/skirt/); expect(lines.join(' ')).toMatch(/airlock/);
+    // (review 148: on a place whose road is on the south both sides are turned, the hole's and the airlock's)
+    const h = withDome(place(4, 'standard', 'armed'), 'glass'); h.site = { ...h.site, layout: { facing: 'S' } }; h.clock.t = g.clock.t; h.disaster = structuredClone(g.disaster);
+    h.digs = { active: structuredClone({ ...d, skirtChecked: false }), party: null, started: 1, turnedBySkirt: 0, flooded: 0, ambushed: 0, surfaced: 0 };
+    const side = (t: string) => /on the ([a-z-]+) side.* toward the ([a-z-]+) airlock/.exec(t)!.slice(1), a = side(lines.join(' ')), b = side(digDay(h).join(' '));
+    expect(b).toEqual(a.map(w => turnWords(w, h.site))); expect(b[1]).not.toBe(a[1]);
   });
   it('the shallow earthen dome is dug under; the crew comes up inside it', () => {
     const g = withDome(place(4, 'standard', 'armed'), 'earthen');

@@ -18,6 +18,7 @@ describe('the thin-shelf nag through the real engine', () => {
     // (UX 120) with the shelf empty the line stays; a few days put by and it folds
     expect(foodNagFolded(g)).toBe(false);
     expect(shows()).toBe(true);
+    expect(g.log.filter(l => /still thin/.test(l.text))).toHaveLength(0);   // (review 148: the Log said "the card stops asking" while it still asked)
     while (foodDaysAhead(g) < 5) g.stock.staples += 0.1;
     g = step(g, 1);
     expect(foodNagFolded(g)).toBe(true);

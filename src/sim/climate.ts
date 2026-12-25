@@ -15,6 +15,8 @@
  */
 import { REGIONS, type RegionDef, type RegionId } from './regions';
 import { siteLot } from './lotListing';
+import { lotKey } from './lots';
+import { quarterTurns } from './compass';
 import type { Site } from './site';
 import { lengthText } from './units';
 
@@ -36,13 +38,16 @@ export interface AltitudeClimate {
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+type ClimateSite = Pick<Site, 'region' | 'lot' | 'home'> & Partial<Pick<Site, 'layout'>>;
+/** The ground, its altitude and which way it lies against the sun (the same slope faces north or south with the side its road is on). */
+const climateKey = (site: ClimateSite): string => `${site.region}|${lotKey(site.lot!, site.home)}|${site.lot!.elevM}|${quarterTurns(site)}`;
 const cache = new Map<string, AltitudeClimate | null>();
 
-export function altitudeClimate(site: Pick<Site, 'region' | 'lot' | 'home'>): AltitudeClimate | null {
+export function altitudeClimate(site: ClimateSite): AltitudeClimate | null {
   const lot = siteLot(site);
   if (!lot) return null;
   const spec = site.lot!, st = lot.stats, R = REGIONS[site.region];
-  const key = `${site.region}|${spec.kind}:${spec.seed}:${spec.relief}:${spec.elevM}:${spec.flip}:${spec.creek ? 1 : 0}${spec.cutbank ? "c" : ""}|${site.home.x0},${site.home.z0},${site.home.x1},${site.home.z1}`;
+  const key = climateKey(site);
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
   const dM = spec.elevM - (REF_ALT_M[site.region] ?? spec.elevM);
@@ -70,11 +75,11 @@ export function altitudeClimate(site: Pick<Site, 'region' | 'lot' | 'home'>): Al
 
 const regionCache = new Map<string, RegionDef>();
 /** The region's definition with the place's altitude, pocket and aspect applied (the region itself when the place has no lot). */
-export function regionFor(site: Pick<Site, 'region' | 'lot' | 'home'>): RegionDef {
+export function regionFor(site: ClimateSite): RegionDef {
   const R = REGIONS[site.region];
   const a = altitudeClimate(site);
   if (!a) return R;
-  const spec = site.lot!, key = `${site.region}|${spec.kind}:${spec.seed}:${spec.relief}:${spec.elevM}:${spec.flip}:${spec.creek ? 1 : 0}${spec.cutbank ? "c" : ""}|${site.home.x0},${site.home.z0}`;
+  const key = climateKey(site);
   const hit = regionCache.get(key);
   if (hit) return hit;
   const storms = { ...R.storms };

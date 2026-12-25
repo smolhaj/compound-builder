@@ -325,7 +325,7 @@ export function digDay(s: GameState): string[] {
       if (lock) {
         ds.turnedToAirlock = (ds.turnedToAirlock ?? 0) + 1;
         s.gate.next = Math.min(s.gate.next, day + 2 + Math.floor(r() * 3));   // they work along the footing toward the only way in: the airlock
-        lines.push(`Scratches and a fresh hole against the buried skirt on the ${turnWords(sideOfDome(dome, d.at[0], d.at[1]), s.site)} side of the dome: somebody dug down ${skirtDepthFt(s, dome.structure)} ft, found concrete, and followed it along toward the ${sideOfDome(dome, lock.airlock.x, lock.airlock.z)} airlock.`);
+        lines.push(`Scratches and a fresh hole against the buried skirt on the ${turnWords(sideOfDome(dome, d.at[0], d.at[1]), s.site)} side of the dome: somebody dug down ${skirtDepthFt(s, dome.structure)} ft, found concrete, and followed it along toward the ${turnWords(sideOfDome(dome, lock.airlock.x, lock.airlock.z), s.site)} airlock.`);
       } else lines.push(`Scratches and a fresh hole against the buried skirt on the ${turnWords(sideOfDome(dome, d.at[0], d.at[1]), s.site)} side of the dome: somebody dug down to it, found concrete, and gave up.`);
       return lines;
     }
