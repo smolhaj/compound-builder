@@ -39,6 +39,7 @@ import { sowingRate, weedFactor } from './crops';
 import { beeRate } from './bees';
 import { sugaringRate } from './maple';
 import { hayingRate } from './haying';
+import { STOCK_WATER_K, stockWater } from './farmPond';
 import { putByHours } from './kitchen';
 import { wearTools, workSpeed } from './tools';
 import { absentIdx, jobDayOf } from './weekender';
@@ -190,7 +191,8 @@ export function choreRates(s: GameState): Record<ChoreId, number> {
     sugaring: sugaringRate(s),
     haying: hayingRate(s),
     harvest: doy >= H[0] && doy < H[1] ? HARVEST_RATE * count('field') : 0,
-    animals: animals > 0 ? 50 * Math.min(4, animals) : 0,
+    // (a creek or an open farm pond waters the stock: no buckets, sim/farmPond.ts)
+    animals: animals > 0 ? 50 * Math.min(4, animals) * (stockWater(s) ? STOCK_WATER_K : 1) : 0,
     pets: petDogs(s) > 0 ? Math.min(100, 40 * petDogs(s)) : 0,
     // (the hand pump's hours come out of the same water chore: a full backlog is 3 person-hours, sim/water.ts handPumpHours caps the day's pumping)
     hauling: Math.min(100, (s.utilities.hauling ? (s.utilities.haulFar ? 60 : 35) : 0) + (s.utilities.report.handH ?? 0) * 100 / CLEAR_HOURS.hauling),

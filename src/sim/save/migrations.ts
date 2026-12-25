@@ -51,6 +51,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   // 97 → 98: the per-kind disaster hook seam (sim/disasterFx.ts): `disaster.fx` is optional, made on first use; no old-save work
   // 160 → 161: how a place is laid out (sim/layout.ts): optional `Site.layout`, `LotSpec.turn` and `LotSpec.mirror`; absent is the old map, the road on the east. Nothing to back-fill
   160: s => ({ ...s, version: 161 }),
+  // 161 → 162: the farm pond's fish (sim/farmPond.ts): optional `Wild.pond`, absent is a full pond. Nothing to back-fill
+  161: s => ({ ...s, version: 162 }),
   98: s => ({ ...s, version: 99 }),
   99: s => ({ ...s, version: 100 }),
   // 100 → 101: the cash shelter bridge (sim/shelterBridge.ts): optional GameState.rental and Structure.rushed, nothing to back-fill

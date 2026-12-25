@@ -40,14 +40,15 @@ export function frontDue(s: GameState, day: number): boolean {
   return day >= 1 && (stanceOf(s) !== null || day >= FRONT_LATEST_DAY);
 }
 
-/** The factor on a building's burn chance: preparation, then the stand taken. `adults` is how many grown-ups can fight. */
-export function fireMult(s: Pick<GameState, 'disaster'>, home: boolean, stance: FireStance, adults: number): number {
+/** The factor on a building's burn chance: preparation, then the stand taken. `adults` is how many grown-ups can fight, `water` how near open water is to the building (sim/farmPond.ts fireWaterAt, 0 to 1): a family that stays has something to pump. */
+export function fireMult(s: Pick<GameState, 'disaster'>, home: boolean, stance: FireStance, adults: number, water = 0): number {
   const ready = readyOf(s), brk = breakOf(s);
   let m = 1;
   if (ready !== 'none') m *= 0.85;
   if (brk === 'dozer') m *= 0.65; else if (brk === 'hand') m *= 0.85;
   if (stance === 'crew') m *= home ? 0.3 : 0.5;
   else if (stance === 'stay') m *= home ? (ready === 'pump' ? 0.3 : adults >= 2 ? 0.45 : 0.7) : (ready === 'pump' ? 0.7 : 0.9);
+  if (stance === 'stay' && adults > 0) m *= 1 - 0.1 * water;
   return m;
 }
 

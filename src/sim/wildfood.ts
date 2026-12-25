@@ -12,6 +12,7 @@
  *  After       no seasons, no wardens, everyone hunting: the game thins out
  *              fast and comes back slowly. An ash winter kills half of it; a
  *              drought kills the fish; fallout makes game and fish hot for months.
+ *  Farm pond   a pond on the place (sim/farmPond.ts) has fish of its own: a little on top, never past what a full creek gives.
  *  Gear        a rifle and rounds for big game (armory.ts), fishing gear for
  *              the creek, snares for rabbits; a smoker turns meat into jerky
  *              that keeps without a freezer.
@@ -28,6 +29,7 @@ import { MEAT_WHERE, putUpMeat } from './kitchen';
 import { gameCount, killShare, recoveryPerDay } from './wildlife';
 import { landDepthOn, abundanceCap, addPressure, aquiferDay, forageDay, pressureDay, recoveryK, trapSeason, waterfowlHere, waterfowlSeason } from './landGives';
 import { addFoodKcal } from './pantry';
+import { CREEK_FISH, pondFishChance, pondFishDay, takePondFish, WALK_FISH } from './farmPond';
 
 export type GameClass = 'big' | 'small' | 'fish';
 const BIG: Game[] = ['elk', 'deer', 'moose', 'antelope', 'javelina', 'turkey'];
@@ -56,6 +58,8 @@ export interface Wild {
   forage?: Partial<Record<'greens' | 'berries' | 'nuts' | 'mushrooms', number>>;
   /** The water table, 0.55..1 (sim/landGives.ts). */
   aquifer?: number;
+  /** How full of fish the farm pond is, 0.05..1 (sim/farmPond.ts); absent: full, or no pond. */
+  pond?: number;
   /** Mushroom poisonings so far. */
   poisoned?: number;
 }
@@ -98,8 +102,8 @@ export function wildDay(s: GameState, freezer: boolean): number {
   const after = !!d.kind && s.clock.t >= d.hitAt;
   const hunter = Math.max(0, ...s.people.filter((p, i) => !p.kid && s.personState[i]?.needs.died == null).map(p => p.skills.hunter));
   // the world's blows to the wild
-  if (after && d.kind === 'ash_winter' && !w.done.includes('ash')) { w.done.push('ash'); w.abundance.big *= 0.5; w.abundance.small *= 0.5; w.abundance.fish *= 0.6; }
-  if (after && d.kind === 'drought' && !w.done.includes('drought')) { w.done.push('drought'); w.abundance.fish *= 0.2; }
+  if (after && d.kind === 'ash_winter' && !w.done.includes('ash')) { w.done.push('ash'); w.abundance.big *= 0.5; w.abundance.small *= 0.5; w.abundance.fish *= 0.6; pondFishDay(s, false, 0.6); }
+  if (after && d.kind === 'drought' && !w.done.includes('drought')) { w.done.push('drought'); w.abundance.fish *= 0.2; pondFishDay(s, false, 0.2); }
   if (after && d.kind === 'nuclear' && !w.done.includes('fallout')) { w.done.push('fallout'); w.hotUntil = day + 150; }
   // everyone's out hunting once the stores are gone: the game thins, then slowly comes back
   for (const c of ['big', 'small', 'fish'] as GameClass[]) {
@@ -109,7 +113,7 @@ export function wildDay(s: GameState, freezer: boolean): number {
     if (c !== 'fish') w.abundance[c] = Math.min(w.abundance[c] + recoveryPerDay(s, c) * recoveryK(s), Math.max(abundanceCap(s), w.abundance[c]));
     else w.abundance[c] = Math.min(1, w.abundance[c] + 0.0003);
   }
-  pressureDay(s); aquiferDay(s);
+  pressureDay(s); aquiferDay(s); pondFishDay(s, after && d.tracks.stores < 0.5);
   let meat = 0;
   // foraging: a share of yesterday's Hunt hours goes to what grows wild (greens, berries, nuts, mushrooms by region and season)
   const gathered = forageDay(s, s.daily?.tally?.yesterday.hunt ?? 0);
@@ -158,7 +162,9 @@ export function wildDay(s: GameState, freezer: boolean): number {
   }
   // fishing: the creek (yours, or the neighbor's down the road), gear, and a license in peacetime
   const fishOk = after || hasLicense(s, 'fishing') && inSeason(s, 'fishing');
-  if (fishOk && s.stock.fishing_gear >= 1 && local(s, 'fish').length && r() < (s.site.creek ? 0.15 : 0.06) * hf * w.abundance.fish) bring(0.6, 'Fish', 'fish');
+  if (fishOk && s.stock.fishing_gear >= 1 && local(s, 'fish').length && r() < (s.site.creek ? CREEK_FISH : WALK_FISH) * hf * w.abundance.fish) bring(0.6, 'Fish', 'fish');
+  // the farm pond's own fish, on a stream of its own (nothing else in the day moves with it)
+  if (fishOk && s.stock.fishing_gear >= 1 && mulberry32(s.seed * 6271 + day * 41 + 9)() < pondFishChance(s, hf, (s.site.creek ? CREEK_FISH : WALK_FISH) * hf * w.abundance.fish)) { meat += putUpMeat(s, 0.6 * 2000, { freezer }).kept; takePondFish(s); }
   // a day on the water from the dock (sim/waterfront.ts): a boat reaches the fish the bank cannot; a skiff burns a little gasoline; ice fishing at the creek's rate
   const boatK = boatFishK(s);
   if (boatK > 0 && fishOk && s.stock.fishing_gear >= 1 && r() < 0.15 * boatK * hf * Math.max(0.3, w.abundance.fish)) {
