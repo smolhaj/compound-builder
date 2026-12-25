@@ -6,6 +6,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 
 ## Polish 152 (2026-12-25): seen in the after frames
+- [S] (polish152, `after/raid/f00000.jpg`: `scripts/cutSceneSet.mjs --angle --find probe --hour 21 --seek-ev 'at=0:-3'`, seed 7, Medium) The night horizon behind the raid's lead-in has dark flat-topped slabs with square steps on the right, like cut-out blocks, with a straight vertical end and a gap beside it. Not traced; most likely the far ridge ring seen at eye level at night. Soften its top edge and fade it into the sky.
 - [S] (polish152, `slope-day-low`, PNW hillside) The pale yellow-green patch in the saddle at the foot of a pad's downhill wall is still there, softer now that the slope around it is soil and broken rock: find what makes it pale (the grass tint of a sunlit steep face, most likely; the cliff rims have the same tone).
 - [S] (polish152, `fire-*-eye`) The dark puffs at the foot of the wildfire's smoke read as balls at eye level; they are fainter and larger now, but a stretched, torn sprite for the first few puffs would do it.
 - [S] (polish152, `raid-front`) A rifle at port arms is held near its fore end with the stock low, standing or on one knee; on one knee the stock lies across the front thigh. The rig's port arms want a proper two-hand grip (`figureKit` `agRifle`).
