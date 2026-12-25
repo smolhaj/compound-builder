@@ -401,6 +401,15 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
               g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
               add(m, g);
             };
+            /** Four corners (across, height over the floor, share of the bay), wound the other way round when `flip`. */
+            const flat4 = (at: ReadonlyArray<readonly [number, number, number]>, flip: boolean): void => {
+              const p = at.map(([u, h, k]) => { const Q = side(u, { ...a, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }); return [Q.x, ya + (yb - ya) * k + FLH + h, Q.z, k, Math.min(0.98, Math.max(0.02, h / H))]; });
+              const g = new THREE.BufferGeometry(), tri = (flip ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(q => p[q]);
+              g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(0, 3)), 3));
+              g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
+              add('link_frame', g);
+            };
+            { const w = 0.045 * M, y = H - 0.025 * M; flat4([[-w, y, 0], [w, y, 0], [w, y, 1], [-w, y, 1]], true); }   // the ridge over the bulbs, from below
             const bar = (sg: number, y0: number, h: number, th: number): void => sheet('link_frame', sg, th / 2 + e, [[0, y0], [1, y0], [1, y0 + h], [0, y0 + h]]);
             const sill = big ? 0.9 * M : 0.4 * M, pw = 0.045 * M / len;
             for (const sg of [-1, 1]) {
@@ -410,6 +419,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
               if (tier === 'glass') bar(sg, H * 0.25, 0.04 * M, 0.05 * M);
               sheet('link_frame', sg, 0.045 * M + e, [[0, 0], [pw, 0], [pw, H], [0, H]]);                 // the post stands half in this bay, half in the one before
               sheet('link_frame', sg, 0.045 * M + e, [[1 - pw, 0], [1, 0], [1, H], [1 - pw, H]]);
+              for (const k of [pw + e / len, 1 - pw - e / len]) flat4([[sg * (hw2 - 0.048 * M), 0, k], [sg * hw2, 0, k], [sg * hw2, H, k], [sg * (hw2 - 0.048 * M), H, k]], (sg > 0) === (k < 0.5));   // the post's own two faces, seen along the tube
               if (tier === 'geodesic') { const t = 0.0175 * M, y0 = 0.1 * M, y1 = H - 0.1 * M; sheet('link_frame', sg, t + e, sg > 0 ? [[0, y0 - t], [1, y1 - t], [1, y1 + t], [0, y0 + t]] : [[0, y1 - t], [1, y0 - t], [1, y0 + t], [0, y1 + t]]); }
               if (!big) sheet('link_haze', sg, 0.02 * M, [[0, sill], [1, sill], [1, H - 0.09 * M], [0, H - 0.09 * M]]);
             }

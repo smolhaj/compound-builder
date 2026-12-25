@@ -1027,7 +1027,7 @@ function paintLinkGlow(): HTMLCanvasElement {
   g.putImageData(img, 0, 0);
   return c;
 }
-const LINK_FRAME_DAY = 0.05, LINK_FRAME_NIGHT = 0.3, LINK_HAZE_NIGHT = 0.1;
+const LINK_FRAME_DAY = 0.05, LINK_FRAME_NIGHT = 0.62, LINK_HAZE_NIGHT = 0.11;
 
 /** Shared kit material (cached; never dispose these per building). */
 export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
@@ -1045,7 +1045,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'link_lining': { const cv = paintLinkLining(false); m = texMat(id, () => cv, 1.2, 0.95, 0, 0.8); const lit = new THREE.CanvasTexture(paintLinkLining(true)); lit.colorSpace = THREE.SRGBColorSpace; m.emissive.set(0xffe6c4); m.emissiveMap = lit; m.emissiveIntensity = LINK_LINING_DAY; break; }
     case 'link_frame': case 'link_haze': {
       const glow = new THREE.CanvasTexture(paintLinkGlow()); glow.wrapS = THREE.RepeatWrapping; glow.colorSpace = THREE.SRGBColorSpace;
-      m = id === 'link_frame' ? new THREE.MeshStandardMaterial({ color: 0x6f757b, roughness: 0.7, metalness: 0.1, emissive: 0xc9b393, emissiveMap: glow, emissiveIntensity: LINK_FRAME_DAY })
+      m = id === 'link_frame' ? new THREE.MeshStandardMaterial({ color: 0x6f757b, roughness: 0.7, metalness: 0.1, emissive: 0xc8a878, emissiveMap: glow, emissiveIntensity: LINK_FRAME_DAY })
         : new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, emissive: 0xffd9a8, emissiveMap: glow, emissiveIntensity: 0 });
       if (id === 'link_haze') m.visible = false;
       break;

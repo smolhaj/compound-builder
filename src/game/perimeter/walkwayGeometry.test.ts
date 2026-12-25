@@ -122,3 +122,18 @@ describe('a dome link walkway is a closed tube', () => {
     });
   }
 });
+
+describe('a lit glazed walkway (dome159)', () => {
+  for (const tier of ['geodesic', 'glass', 'arcology'] as const) it(`link_walk_${tier}: every lit sheet faces the inside of the tube and stands clear of the steel it covers`, () => {
+    const r = { id: `lit-${tier}`, kind: `link_walk_${tier}` as PerimeterKind, pts: [[0, 0], [0, 6]] as Pt[], gates: [], done: 1, hours: 1, supplied: true, finishedAt: 0 } as unknown as PerimeterRun;
+    const g = buildRun(r, flat, 0, () => true, {}), { iw, H, FLH } = walkTube(tier); g.updateMatrixWorld(true);
+    const m = g.children.find(o => ((o as THREE.Mesh).material as THREE.Material)?.name === 'kit_link_frame') as THREE.Mesh | undefined;
+    expect(m).toBeDefined();
+    const p = m!.geometry.attributes.position, idx = m!.geometry.index, n = idx ? idx.count : p.count, at = (i: number) => new THREE.Vector3().fromBufferAttribute(p, idx ? idx.getX(i) : i);
+    for (let i = 0; i < n; i += 3) {
+      const a = at(i), b = at(i + 1), c = at(i + 2), nor = b.clone().sub(a).cross(c.clone().sub(a)).normalize(), mid = a.clone().add(b).add(c).divideScalar(3);
+      const bay = Math.floor(mid.z / 0.5) * 0.5 + 0.25, eye = new THREE.Vector3(0, FLH + H / 2, bay);
+      expect(nor.dot(eye.sub(mid))).toBeGreaterThan(0); expect(Math.abs(mid.x)).toBeLessThan(iw / 2 + 0.02);
+    }
+  });
+});
