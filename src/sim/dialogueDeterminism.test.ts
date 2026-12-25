@@ -4,6 +4,8 @@
  * dialogue pass; they must stay equal. (Re-recorded 2026-12-10 with zero stock lines left out of the hash: the Cozy and Hardcore hashes came out identical on the #616 code and on main, so the Standard-only depth packs (first-aid kit in the starting stock, #603) moved only the Standard ones.) Wording is free to change; draws from the sim's random streams are not.
  *
  * What each hash covers. `fight/...`: the whole planned fight (`planBattle`: units, every event kind, time, number and flag, the raid facts) and, after `applyBattle`, the stock numbers, the head count and the count of log lines it returned, all with strings blanked. `year/...`: only the clock, the head count, each person's age and whether each is alive after 21 days; no stock, no log length, so an unrelated change that adds a daily log line or tunes an economy number does not trip it (a change that moves who lives or dies does, and then the cause should be looked at).
+ * (Re-recorded 2026-12-25, raids 153, a rule change: crews come in from the county road's side, `sim/roadSide.ts`, no longer always from +z. 23 of the 28 fights moved; the five
+ * in a container ring stayed, because there the road side is the +z side; both years stayed.)
  *
  * To re-record (only when a rule change, not wording, moves them): `RECORD_DIALOGUE=1 npx vitest run src/sim/dialogueDeterminism.test.ts`.
  */
@@ -29,34 +31,34 @@ const hash = (v: unknown): string => { const t = JSON.stringify(bare(v)); let h 
 /** (Zero stock lines are left out of the hash: a new good that starts at 0 adds a key, which is no change in what happens.) */
 const RECORD = !!(globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.RECORD_DIALOGUE;
 const GOLDEN: Record<string, string> = {
-  'fight/cozy/bare/looters-desperate/1': '6364f2d61db9',
-  'fight/cozy/bare/looters-hard/8': '2acb83943607',
-  'fight/cozy/armed/horde-savage/15': '1a147d065d47',
-  'fight/cozy/chain/requisition-hard/22': '10c9c47843b8',
+  'fight/cozy/bare/looters-desperate/1': '1d1fa7561d80',
+  'fight/cozy/bare/looters-hard/8': 'd68be28538b1',
+  'fight/cozy/armed/horde-savage/15': 'b91b17d5566a',
+  'fight/cozy/chain/requisition-hard/22': '5acecde93a8d',
   'fight/cozy/container/patrol-desperate/29': 'b488f8d936aa',
   'fight/cozy/container_gate/militia-hard/36': '2cee98352d68',
-  'fight/cozy/concrete_bollards/gang-savage/43': 'f657b0c54420',
-  'fight/cozy/ditch_wall/gang-hard/50': 'cc3e5cc43f70',
-  'fight/cozy/palisade_tower/looters-desperate/57': 'cf4aa5b6344b',
-  'fight/cozy/palisade_tower/looters-hard/64': 'bb00a78c3077',
-  'fight/standard/bare/horde-savage/71': 'abb69b8b50e5',
-  'fight/standard/armed/requisition-hard/78': '9ce08b52322f',
-  'fight/standard/chain/patrol-desperate/85': 'ea22a9952c09',
+  'fight/cozy/concrete_bollards/gang-savage/43': '127bd69944da',
+  'fight/cozy/ditch_wall/gang-hard/50': '6e90c0dd3a3b',
+  'fight/cozy/palisade_tower/looters-desperate/57': '51d431162a6b',
+  'fight/cozy/palisade_tower/looters-hard/64': '777491e03023',
+  'fight/standard/bare/horde-savage/71': '9c408180501d',
+  'fight/standard/armed/requisition-hard/78': '908b89b7312e',
+  'fight/standard/chain/patrol-desperate/85': '8af65cfc1eb8',
   'fight/standard/container/militia-hard/92': 'aa88a19b37f8',
   'fight/standard/container_gate/gang-savage/99': '3dfe530b430d',
-  'fight/standard/concrete_bollards/gang-hard/106': '496bb2ca44d9',
-  'fight/standard/ditch_wall/looters-desperate/113': 'f9fb4bb22ce0',
-  'fight/standard/ditch_wall/looters-hard/120': '302db09f30a2',
-  'fight/standard/palisade_tower/horde-savage/127': '68eee7d84d69',
-  'fight/hardcore/bare/requisition-hard/134': '5b9c3aa9283d',
-  'fight/hardcore/armed/patrol-desperate/141': '26f5de192853',
-  'fight/hardcore/chain/militia-hard/148': '8642be731ffb',
+  'fight/standard/concrete_bollards/gang-hard/106': '5f26dee43efd',
+  'fight/standard/ditch_wall/looters-desperate/113': 'de55efeb2a7b',
+  'fight/standard/ditch_wall/looters-hard/120': '11b5bbb7359c',
+  'fight/standard/palisade_tower/horde-savage/127': '2958dfe64691',
+  'fight/hardcore/bare/requisition-hard/134': '0585a2e52bf2',
+  'fight/hardcore/armed/patrol-desperate/141': 'd6a078072810',
+  'fight/hardcore/chain/militia-hard/148': '421cecdd2029',
   'fight/hardcore/container/gang-savage/155': 'd4e0fbcd2a71',
-  'fight/hardcore/container_gate/gang-hard/162': 'b998a6ce3320',
-  'fight/hardcore/concrete_bollards/looters-desperate/169': '36bed9e5254a',
-  'fight/hardcore/concrete_bollards/looters-hard/176': '0885b08d32b0',
-  'fight/hardcore/ditch_wall/horde-savage/183': 'a907811653e0',
-  'fight/hardcore/palisade_tower/requisition-hard/190': 'fbff65474720',
+  'fight/hardcore/container_gate/gang-hard/162': 'd92de6753320',
+  'fight/hardcore/concrete_bollards/looters-desperate/169': 'ba59bb1924ca',
+  'fight/hardcore/concrete_bollards/looters-hard/176': 'ed772f062e24',
+  'fight/hardcore/ditch_wall/horde-savage/183': 'ebc3945165a6',
+  'fight/hardcore/palisade_tower/requisition-hard/190': 'f6f41ccc3312',
   'year/3': '32cb46fe3f',
   'year/29': '09c6bee43f',
 };
