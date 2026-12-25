@@ -1,11 +1,12 @@
 /**
  * FireFront: the wildfire seen across the hills, day and night. A view-layer look (no sim state, no save): a broken line of flame tongues and
- * glowing embers along an arc in the direction the sky's fire glow lies (`collapseLook.az.fire`), drawn as two additive point layers (two draw
- * calls, no lights), unaffected by fog so it reads through the smoke at noon and is the brightest thing in the frame at night.
+ * glowing embers along an arc in the direction the sky's fire glow lies (`collapseLook.az.fire`), drawn as one flame layer and one ember layer (no
+ * lights), unaffected by fog so it reads through the smoke at noon and is the brightest thing in the frame at night. The flames cover what is
+ * behind them instead of adding to it: hundreds of additive discs summed to a white sheet whenever the camera looked down on them.
  * The plan and the intensity curve are pure (FireFront.test.ts); the class only holds the buffers.
  */
 import * as THREE from 'three';
-import { puffSprite } from '../../engine/world/fx/fxSprites';
+import { flameSprite, puffSprite, sparkSprite } from '../../engine/world/fx/fxSprites';
 
 export interface FirePoint { x: number; z: number; h: number; size: number; phase: number; heat: number }
 
@@ -82,13 +83,51 @@ export function fireFrontLevel(days: number, warnDays = 14): number {
   return Math.max(0, 1 - (days - 4) / 20) * 0.9;
 }
 
-const spriteTex = (): THREE.Texture => {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d')!, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.7)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-};
+/** The hottest colors a flame may take, core to rim (linear). The layer is drawn over, never summed, so this is also the brightest the front gets however many tongues overlap. */
+export const FLAME_RAMP = { core: [1, 0.6, 0.14], body: [0.95, 0.27, 0.025], rim: [0.42, 0.035, 0.006] } as const;
+/** A tongue's height in world units for a plan size of 1 (the biggest stand about 70 ft, twice the trees). */
+const FLAME_H = 1;
+const v3 = (c: readonly number[]): string => `vec3( ${c.map(v => v.toFixed(4)).join(', ')} )`;
+
+const FLAME_VERT = /* glsl */`
+  attribute float aSz; attribute float aSeed; attribute float aKind; attribute float aHeat;
+  uniform float uScale; uniform float uLevel; varying float vSeed; varying float vKind; varying float vHeat;
+  void main() {
+    vSeed = aSeed; vKind = aKind; vHeat = aHeat;
+    vec4 mv = modelViewMatrix * vec4( position, 1.0 );
+    gl_PointSize = min( 420.0, aSz * uScale * projectionMatrix[1][1] * ( 0.5 + 0.5 * uLevel ) / max( 0.5, -mv.z ) );
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+const FLAME_FRAG = /* glsl */`
+  uniform sampler2D uFlame; uniform float uTime; uniform float uLevel; varying float vSeed; varying float vKind; varying float vHeat;
+  float h2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5 ); }
+  float vn( vec2 q ) { vec2 i = floor( q ), f = fract( q ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h2( i + vec2( 0.0, 1.0 ) ), h2( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+  void main() {
+    float sd = vSeed * 91.0; vec3 col; float a;
+    if ( vKind > 0.5 ) {
+      // the light the fire throws on its own smoke and ground: a wide, thin, ragged red-orange haze
+      vec2 q = gl_PointCoord - 0.5; float d = length( q ) * 2.0;
+      a = pow( max( 0.0, 1.0 - d ), 1.6 ) * ( 0.35 + 0.9 * vn( gl_PointCoord * 5.0 + sd + vec2( 0.0, uTime * 0.4 ) ) ) * 0.11 * uLevel * vHeat;
+      col = ${v3(FLAME_RAMP.body)} * 0.75;
+    } else {
+      // a tongue: the shared flame sprite, its sides torn by scrolling noise that grows toward the tip, so no two match and none is a disc
+      vec2 uv = vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y ); float v = uv.y;
+      float n1 = vn( vec2( v * 3.0 - uTime * ( 1.6 + 1.2 * h2( vec2( sd, 1.0 ) ) ), sd ) ), n2 = vn( vec2( v * 8.0 - uTime * 3.6, sd * 1.7 + 5.0 ) );
+      uv.x = 0.5 + ( uv.x - 0.5 ) * ( 0.8 + 0.7 * h2( vec2( sd, 2.0 ) ) ) + ( ( n1 - 0.5 ) * 0.55 + ( n2 - 0.5 ) * 0.25 ) * ( 0.2 + v );
+      uv.y *= 1.0 + ( vn( vec2( uv.x * 5.0 + sd, uTime * 2.4 + sd ) ) - 0.5 ) * 0.5 * v;
+      float t = texture2D( uFlame, uv ).a * step( 0.0, uv.x ) * step( uv.x, 1.0 ) * step( uv.y, 1.0 );
+      float heat = clamp( t * ( 1.2 - v * 1.05 ) * ( 0.6 + 0.5 * vHeat ) + ( n2 - 0.5 ) * 0.3, 0.0, 1.0 );
+      col = mix( ${v3(FLAME_RAMP.rim)}, ${v3(FLAME_RAMP.body)}, smoothstep( 0.08, 0.5, heat ) );
+      col = mix( col, ${v3(FLAME_RAMP.core)}, smoothstep( 0.62, 1.0, heat ) );
+      a = smoothstep( 0.04, 0.45, t ) * ( 1.0 - 0.45 * v ) * min( 1.0, 0.25 + 0.75 * uLevel ) * 0.92;
+    }
+    if ( a < 0.004 ) discard;
+    gl_FragColor = vec4( col, a );
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
 
 const SMOKE_VERT = /* glsl */`
   attribute float aSz; attribute float aRot; attribute float aFade; attribute vec3 color;
@@ -121,11 +160,10 @@ const SMOKE_FRAG = /* glsl */`
 
 export class FireFront {
   readonly group = new THREE.Group();
-  private readonly tex = spriteTex();
-  private readonly glow: THREE.Points;
   private readonly flame: THREE.Points;
   private readonly smoke: THREE.Points;
   private readonly smokeU: Record<string, THREE.IUniform>;
+  private readonly flameU: Record<string, THREE.IUniform>;
   private readonly embers: THREE.Points;
   private emb: EmberPoint[] = [];
   private pts: FirePoint[] = [];
@@ -133,21 +171,18 @@ export class FireFront {
   private key = '';
 
   constructor() {
-    const mk = (size: number, opacity: number) => {
-      const g = new THREE.BufferGeometry();
-      const m = new THREE.PointsMaterial({ map: this.tex, size, sizeAttenuation: true, vertexColors: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-      const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 8; this.group.add(p); return p;
-    };
-    // the smoke is drawn first and normally blended (it darkens the sky behind the fire); the flame points are additive on top of it
+    // the smoke is drawn first and normally blended (it darkens the sky behind the fire); the flames cover it
     // (own shader: each puff has its own world size and a turn, so the column is a stack of lumpy billows with a defined edge, lit from above, not one soft blob)
     this.smokeU = { uPuff: { value: puffSprite() }, uScale: { value: 400 }, uOp: { value: 0.92 } };
     this.smoke = new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: this.smokeU, vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG, transparent: true, depthWrite: false, fog: false }));
     const sz = new THREE.Vector2();
     this.smoke.onBeforeRender = r => { const t = r.getRenderTarget(); if (t) sz.set(t.height, t.height); else r.getDrawingBufferSize(sz); this.smokeU.uScale.value = sz.y * 0.5; };
     this.smoke.frustumCulled = false; this.smoke.renderOrder = 7; this.group.add(this.smoke);
-    this.glow = mk(10, 0.7);
-    this.flame = mk(5, 1);
-    this.embers = mk(0.22, 1);
+    this.flameU = { uFlame: { value: flameSprite() }, uScale: this.smokeU.uScale, uTime: { value: 0 }, uLevel: { value: 0 } };
+    this.flame = new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: this.flameU, vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG, transparent: true, depthWrite: false, fog: false }));
+    this.flame.frustumCulled = false; this.flame.renderOrder = 8; this.group.add(this.flame);
+    this.embers = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: sparkSprite(), size: 0.22, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    this.embers.frustumCulled = false; this.embers.renderOrder = 8; this.group.add(this.embers);
     this.group.visible = false;
   }
 
@@ -165,29 +200,30 @@ export class FireFront {
       this.embers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.emb.length * 3), 3)); this.embers.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.emb.length * 3), 3));
       this.smoke.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3)); this.smoke.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3));
       this.smoke.geometry.setAttribute('aSz', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => q.size), 1)); this.smoke.geometry.setAttribute('aFade', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => 1 - 0.5 * Math.pow(q.shade, 1.4)), 1)); this.smoke.geometry.setAttribute('aRot', new THREE.BufferAttribute(Float32Array.from(this.puffs, (_, i) => (i * 2.399) % 6.2832), 1));
-      for (const p of [this.glow, this.flame]) { p.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pts.length * 3), 3)); p.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.pts.length * 3), 3)); }
+      // one draw: the haze points first (they lie under), then the tongues from the far line to the near one
+      const n = this.pts.length, order = this.pts.map((_, i) => i).sort((a, b) => Math.hypot(this.pts[b].x - cx, this.pts[b].z - cz) - Math.hypot(this.pts[a].x - cx, this.pts[a].z - cz));
+      this.pts = order.map(i => this.pts[i]);
+      const f = this.flame.geometry, put = (k: string, v: (i: number, haze: boolean) => number) => f.setAttribute(k, new THREE.BufferAttribute(Float32Array.from({ length: 2 * n }, (_, i) => v(i % n, i < n)), 1));
+      f.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2 * n * 3), 3));
+      put('aSz', (i, haze) => (haze ? 5.5 : this.pts[i].size * FLAME_H)); put('aSeed', i => (this.pts[i].phase / 6.28 + i * 0.6180) % 1); put('aKind', (_, haze) => (haze ? 1 : 0)); put('aHeat', i => this.pts[i].heat);
+      f.setDrawRange(0, 2 * n);
     }
-    const n = this.pts.length;
-    const gp = this.glow.geometry.getAttribute('position') as THREE.BufferAttribute, gc = this.glow.geometry.getAttribute('color') as THREE.BufferAttribute;
-    const fp = this.flame.geometry.getAttribute('position') as THREE.BufferAttribute, fc = this.flame.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const n = this.pts.length, fp = this.flame.geometry.getAttribute('position') as THREE.BufferAttribute;
+    this.flameU.uTime.value = time % 1000; this.flameU.uLevel.value = level;
     for (let i = 0; i < n; i++) {
-      const p = this.pts[i], fl = 0.75 + 0.25 * Math.sin(time * 7.3 + p.phase) * Math.sin(time * 3.1 + p.phase * 2.1);
-      const y = ground(p.x, p.z) + 0.6 + p.h * (0.9 + 0.15 * Math.sin(time * 5 + p.phase));
-      gp.setXYZ(i, p.x, y + 1.2, p.z); fp.setXYZ(i, p.x, y, p.z);
-      const g = level * 0.3 * fl, f = level * p.heat * fl;
-      gc.setXYZ(i, 1.0 * g, 0.34 * g, 0.06 * g);
-      fc.setXYZ(i, 1.0 * f, (0.45 + 0.4 * p.heat) * f, (0.08 + 0.25 * p.heat * p.heat) * f);
+      const p = this.pts[i], y = ground(p.x, p.z), h = p.size * FLAME_H;
+      fp.setXYZ(i, p.x, y + 1.2 + p.h, p.z);
+      fp.setXYZ(n + i, p.x, y + p.h * 0.7 + h * (0.45 + 0.04 * Math.sin(time * 5 + p.phase)), p.z);   // (the sprite's foot is on the ground)
     }
-    for (const a of [gp, gc, fp, fc]) a.needsUpdate = true;
+    fp.needsUpdate = true;
     // embers: bright specks that climb off the line and blow toward the camp, the nearest the biggest points of light in the frame at night
     const ep = this.embers.geometry.getAttribute('position') as THREE.BufferAttribute, ec = this.embers.geometry.getAttribute('color') as THREE.BufferAttribute;
     const [tx, tz] = bearingDir(az + Math.PI);
     for (let i = 0; i < this.emb.length; i++) {
-      const e = emberAt(this.emb[i], time, [tx, tz]), g = e.glow * level * (1.1 + night * 0.9);
+      const e = emberAt(this.emb[i], time, [tx, tz]), g = e.glow * level * (0.9 + night * 0.3);
       ep.setXYZ(i, e.x, ground(e.x, e.z) + e.y, e.z); ec.setXYZ(i, 1.0 * g, (0.62 - 0.25 * (1 - e.glow)) * g, 0.14 * g);
     }
     ep.needsUpdate = ec.needsUpdate = true; this.embers.geometry.setDrawRange(0, this.emb.length);
-    this.glow.geometry.setDrawRange(0, n); this.flame.geometry.setDrawRange(0, n);
     // the column: dark and orange-lit at its foot (the fire under it), a lighter ash grey higher up so it reads against the red-brown smoke sky; by night a dark shape, orange at the base
     const sp = this.smoke.geometry.getAttribute('position') as THREE.BufferAttribute, sc = this.smoke.geometry.getAttribute('color') as THREE.BufferAttribute;
     const m = this.puffs.length, dayK = 1 - night * 0.8;
@@ -205,7 +241,6 @@ export class FireFront {
   }
 
   dispose(): void {
-    this.glow.geometry.dispose(); this.flame.geometry.dispose(); this.smoke.geometry.dispose(); (this.smoke.material as THREE.Material).dispose(); this.embers.geometry.dispose(); (this.embers.material as THREE.Material).dispose();
-    (this.glow.material as THREE.Material).dispose(); (this.flame.material as THREE.Material).dispose(); this.tex.dispose();
+    for (const p of [this.flame, this.smoke, this.embers]) { p.geometry.dispose(); (p.material as THREE.Material).dispose(); }   // (the sprites are shared: fxSprites keeps them)
   }
 }
