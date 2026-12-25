@@ -1,25 +1,25 @@
 /**
  * Everything that uses the county road, on every way the road may come past (docs/layout/variety.md, regions139.md): ambient traffic, the day's passers-by, the people who
  * come to the gate, a raid on its way and the delivery truck. Each is run to the end on the real renderer over level ground: it is on the pavement (or, on foot, its verge),
- * it turns where the road turns, it never drives past a road's end, and it arrives. The same on built places, with buildings, creeks and trees: game/audit/roadMovers.test.ts.
+ * it turns where the road turns, it never drives past a road's end, and it arrives. The same on built places, with buildings, creeks and trees: roadMovers.test.ts beside it.
  */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LONG_TEST_MS } from '../testTime';
-import { FACINGS } from '../sim/compass';
-import type { Encounter } from '../sim/encounters';
-import type { RoadLay } from '../sim/layout';
-import type { RegionId } from '../sim/regions';
-import { LANE, LEAD, LENGTH, partyForEncounter, type MemberKind, type RoadParty } from '../sim/roadTraffic';
-import { leadMinutes } from '../sim/roadLead';
-import { freshRoad, passesOfDay } from '../sim/roadPassers';
-import { CLASSIC } from '../sim/site';
-import { newGame, type GameState } from '../sim/state';
-import { installFakeDom } from './audit/fakeDom';
-import { offPavement } from './audit/roadMovers';
-import { DeliveryTruck } from './DeliveryTruck';
-import { countyRoad, roadAt, type CountyRoad } from './region/countyRoad';
-import { RoadTraffic } from './RoadTraffic';
+import { LONG_TEST_MS } from '../../testTime';
+import { FACINGS } from '../../sim/compass';
+import type { Encounter } from '../../sim/encounters';
+import type { RoadLay } from '../../sim/layout';
+import type { RegionId } from '../../sim/regions';
+import { LANE, LEAD, LENGTH, partyForEncounter, type MemberKind, type RoadParty } from '../../sim/roadTraffic';
+import { leadMinutes } from '../../sim/roadLead';
+import { freshRoad, passesOfDay } from '../../sim/roadPassers';
+import { CLASSIC } from '../../sim/site';
+import { newGame, type GameState } from '../../sim/state';
+import { installFakeDom } from './fakeDom';
+import { offPavement } from './roadMovers';
+import { DeliveryTruck } from '../DeliveryTruck';
+import { countyRoad, roadAt, type CountyRoad } from '../region/countyRoad';
+import { RoadTraffic } from '../RoadTraffic';
 
 installFakeDom();
 const ROADS: Array<RoadLay | undefined> = [undefined, 'bendL', 'bendR', 'cornerL', 'cornerR', 'across', 'teeL', 'teeR', 'deadL', 'deadR'];

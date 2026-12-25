@@ -1,4 +1,4 @@
-/** The ways of the traffic and the delivery truck on real ground: no building, farmyard, tree or water in them (docs/layout/roads147.md). The renderer's own behavior is in game/roadLife.test.ts. */
+/** The ways of the traffic and the delivery truck on real ground: no building, farmyard, tree or water in them (docs/layout/roads147.md). The renderer's own behavior is in game/audit/roadLife.test.ts. */
 import { describe, expect, it } from 'vitest';
 import type { SiteLayout } from '../../sim/layout';
 import { makeLotSite } from '../../sim/lotListing';

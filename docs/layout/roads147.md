@@ -9,7 +9,7 @@ dead ends) and four facings. This pass runs everything that uses the road over a
   time. A frame adds 0.1 s at the most. `playQa.layout134.mjs` jumped the game a week with `advance()` and drew 84 frames: 8.4 s, two slots.
 - The road is quiet by design: one vehicle every 20 s at midday on a weekday times the region (0.5 to 1.5), almost none at night. Two whole
   game days watched at 1x (120 s) showed 2 cars in the Ozarks on the **old** map and the same 2 on its bend; the first came into sight after 15 to 84 s.
-- Same seed, same region, same hours: every shape spawns exactly as many cars as the old straight road (pinned in `game/roadLife.test.ts`).
+- Same seed, same region, same hours: every shape spawns exactly as many cars as the old straight road (pinned in `game/audit/roadLife.test.ts`).
 - To see cars in a harness: `roadLife.qaSet(...)`, or draw 600 frames at a weekday 7:30.
 
 ## What was wrong and is fixed
@@ -32,7 +32,7 @@ dead ends) and four facings. This pass runs everything that uses the road over a
 
 ## Pinned
 
-- `src/game/roadLife.test.ts`: ten shapes by four regions, facings dealt round, the real renderer: ambient traffic, dead cars, a gang, a militia, a trader,
+- `src/game/audit/roadLife.test.ts`: ten shapes by four regions, facings dealt round, the real renderer: ambient traffic, dead cars, a gang, a militia, a trader,
   refugees and strangers coming in and leaving, parties turned back, the truck in and out.
 - `src/game/audit/roadMovers.test.ts`: fourteen real grounds: no building, farmyard, tree or water in the way of the traffic or the truck.
 - The captions of the raid scenes were read: they say "the road", "the gate" and "the drive", never a side, so they hold for any facing.
