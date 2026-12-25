@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BED, interiorPlan, plantRoom, LANE_W, PATH_W, BENCH, type Obstacle } from './domeInteriorPlan';
+import { BED, curbSpan, interiorPlan, plantRoom, LANE_W, PATH_W, BENCH, type Obstacle } from './domeInteriorPlan';
 
 const R = 6, angles = [0, 2.094, 4.189];
 const clear = (o: readonly Obstacle[], pts: Array<{ x: number; z: number }>, pad: number): boolean => pts.every(p => !o.some(q => Math.abs(p.x - q.x) < q.hx + pad && Math.abs(p.z - q.z) < q.hz + pad));
@@ -67,6 +67,12 @@ describe('where plants may grow (dome159)', () => {
       expect(d).toBeLessThan(BED.off + BED.deep + 0.25);
     }
     expect(bed).toBeGreaterThan(20); expect(lawn).toBeGreaterThan(bed);
+  });
+  it('a curb is left out where it would cross another path or a joint, and kept whole on a straight path', () => {
+    const plan = { segs: [{ x: 0, z: 0, rot: 0, len: 0.3 }, { x: 0, z: 0.3, rot: 0, len: 0.3 }, { x: 0.3, z: 0, rot: Math.PI / 2, len: 0.3 }], joints: [{ x: 0, z: 0.45, r: PATH_W / 2 + 0.017 }] };
+    expect(curbSpan(plan, 0, -1)).toEqual({ mid: 0, len: 0.3 });
+    const open = curbSpan(plan, 0, 1)!; expect(open === null || open.len < 0.3).toBe(true);        // the side path's mouth
+    expect(curbSpan(plan, 1, 1)!.len).toBeLessThan(0.3); expect(curbSpan(plan, 1, 1)!.mid).toBeLessThan(0);   // stops at the joint slab
   });
   it('an earthen dome still knows its airlock floors', () => { expect(interiorPlan('earthen', 1, [0], []).locks.length).toBe(1); });
 });
