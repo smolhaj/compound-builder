@@ -5,7 +5,7 @@
  *   BALANCE=200 BALANCE_OUT=/tmp/balance.jsonl npx vitest run scripts/balance.test.ts
  *   (BALANCE_IDS=file replays exactly the listed game indices; BALANCE_SHARD=0/2 and BALANCE_SHARD=1/2 in two shells to use two cores; BALANCE_FROM=0 to start at another index;
  *    BALANCE_STYLES=passive,average BALANCE_DIFFS=hardcore to narrow a cell; BALANCE_DAYS=365 to cap a game's days after the hit.)
- *   (LOTPOND=1 / LOTPOND=0 digs or fills in a farm pond on every ordinary lot, LOTKIND=none plays only ordinary lots: scripts/playtest.test.ts siteFor)
+ *   (LOTPOND=1 / LOTPOND=0 plays an ordinary lot of 20 acres or more with a farm pond, or the same lot without it: scripts/playtest.test.ts siteFor)
  *   (BALANCE_ODDS=1 also records the gate card's win / lose-someone odds for every wave: slower, about twice the time.)
  *   node scripts/balanceReport.mjs /tmp/balance.jsonl > REPORT.md
  *

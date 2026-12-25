@@ -8,6 +8,7 @@
  * Default: each run stops at its first ending, about 400 days after the hit (the year-one measure). YEARS=6 plays on to about three years
  * after the hit (the horizon the Hardcore prepper target is measured at; docs/DECISIONS.md). Other env: SEEDS (long mode: only these seeds), STRATS, KINDS, DIFF, SEEDOFF, LIFESTYLE, WELCOME, STAY, ADMIT, STUCK_ORDERS (press the Next-step "Order it" card for a stalled project).
  */
+import { hasFarmPond } from '../src/sim/farmPond';
 import type { Archetype } from '../src/sim/archetype';
 import { layCloseRing } from '../src/sim/closeRing';
 import { describe, expect, it } from 'vitest';
@@ -309,13 +310,22 @@ function fieldSpot(s: GameState, M: (x: number, z: number) => [number, number]):
  * (weekender, round 5) The weekend family's own budget, not the full-time one, and a lot that leaves at least a third of it to build with:
  * the bot used to buy the full-time family's lot with the weekend family's money and start the game at zero.
  */
-/** LOTPOND=1 digs a farm pond on every ordinary-ground lot the bots play, LOTPOND=0 fills every one in (the same families and dice, with and without: sim/farmPond.ts); unset: as listed. */
+/**
+ * LOTPOND=1 plays an ordinary lot of 20 acres or more with a farm pond on it, LOTPOND=0 the same lot, family and dice with the pond filled in (sim/farmPond.ts;
+ * a five-acre or mountain lot never has one, so the search goes on to the first affordable lot that can). Unset: as listed.
+ */
 export function siteFor(seed: number, region?: RegionId): Site {
-  const site = listedSite(seed, region), want = process.env.LOTPOND;
-  if (!want || site.lot || site.acres === 5) return site;
-  const layout = { ...site.layout };
-  delete layout.pond;
-  return { ...site, layout: want === '1' ? { ...layout, pond: 'yes' } : layout };
+  const want = process.env.LOTPOND;
+  if (!want) return listedSite(seed, region);
+  const life = (process.env.LIFESTYLE as Lifestyle | undefined) ?? 'fulltime', budget = startFunds(generateFamily(seed), life, seed, 0, process.env.TOWN === 'rent' ? 'rent' : 'own').budget;
+  for (let k = 0; k < 400; k++) {
+    const site = listings(seed + k * 7919, region, undefined, 6, budget).find(l => !l.lot && l.acres !== 5 && affordable(l, budget));
+    if (!site || !hasFarmPond({ site: { ...site, layout: { ...site.layout, pond: 'yes' } }, seed })) continue;
+    const layout = { ...site.layout };
+    delete layout.pond;
+    return { ...site, layout: want === '1' ? { ...layout, pond: 'yes' } : layout };
+  }
+  return listedSite(seed, region);
 }
 function listedSite(seed: number, region?: RegionId): Site {
   const life = (process.env.LIFESTYLE as Lifestyle | undefined) ?? 'fulltime';
