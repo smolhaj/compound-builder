@@ -40,7 +40,7 @@ import { wallHoldsAt } from './retaining';
 import { doorTierOf, holdLine, holdSeconds, DOOR } from './doorBreach';
 import { sallyPorts } from './rings';
 import { towerPosts } from './towers';
-import { approachesOf, roadBearing } from './roadSide';
+import { approachesOf, roadBearing, roadDoor, wayIn } from './roadSide';
 import { DROPPED_SCORE, RFX, bridgeDown, roadBridgeOf, roadChokeLines, roadChokes, roadEase } from './roadFx';
 import { lengthText } from './units';
 
@@ -314,9 +314,10 @@ export const BORE_CROWN_M = BORE.CROWN * 6;
 export function doorHoldLine(s: GameState): string | null {
   const lanes = lanesOf(s);
   const best = lanes.length ? bestLane(lanes, roadLane(s)) : null;
-  if (!best?.via) return null;
-  const run = s.perimeter.find(r => r.id === best.via);
-  const at = best.choke?.at;
+  const c = campOf(s), road = best?.via ? null : roadDoor(s, wayIn(approachesOf(s)[0], { x: c[0], z: c[1] }, s.perimeter)), via = best?.via ?? road?.id;
+  if (!via) return null;
+  const run = s.perimeter.find(r => r.id === via);
+  const at = road?.at ?? best?.choke?.at;
   const eyes = at ? towerPosts(s).filter(tp => Math.hypot(tp.st.x - at[0], tp.st.z - at[1]) <= 14).length : 0;
   const t = holdSeconds(doorTierOf(run?.kind, !!(run && PERIMETER[run.kind].bore)), eyes, sallyPorts(s));
   const sec = (x: number) => x > DOOR.GIVE_UP ? 'longer than they will stay' : `about ${Math.round(x)} s`;

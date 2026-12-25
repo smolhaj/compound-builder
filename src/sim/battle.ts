@@ -51,7 +51,7 @@ import { doorTierOf, planBreach, type DoorPlan } from './doorBreach';
 import { sapperBreach } from './corridors';
 import { HEAVY_BLAST, SHELL_ODDS, SALLY_HOLD, isShellKind, tierOfShell, withDomeShell } from './dome/siege';
 import { roadStart } from './roadFx';
-import { WAY, approachesOf, bollardSet, onWay, pickApproach, raidDraw, seenShare, sideAngle, startRd, wayIn } from './roadSide';
+import { WAY, approachesOf, bollardSet, onWay, pickApproach, raidDraw, roadDoor, seenShare, sideAngle, startRd, wayIn } from './roadSide';
 import { bearingOf, cardinalWord } from './compass';
 import { WALK_CLIMB_FACTOR, WALK_POST, deckSpots, walkLength, walkRuns } from './walkway';
 import { TURRET_JAM, battleTowerPosts, highBonus, litTowerIds, isTower, mountReady, towerPosture, towerPosts, towerReach, turretsReady } from './towers';
@@ -400,12 +400,14 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const lane = opts.terrain === false ? null : raidAngle(s, r);
   const aps = lane ? [] : approachesOf(s), way0 = lane ? null : wayIn(aps.length > 1 ? pickApproach(aps, opts.raid !== undefined ? raidDraw(s.seed, opts.raid) : r()) : aps[0], C, s.perimeter);
   const ang0 = way0 ? way0.ang + sideAngle(way0, r()) : lane!.ang;
+  // a tunnel's door on the way: the one the ground leaves as the only way in, or the one that stands across the drive
+  const byRoad = way0 ? roadDoor(s, way0) : null, via = lane?.via ?? byRoad?.id;
   // (two gates: which set of bollards is in the way, and how far off a crew by this road is seen)
   const postSet = way0 && aps.length > 1 ? bollardSet(s, way0.approach) : 1, seenK = way0 ? seenShare(way0.approach) : 1;
   const wallMax = way0 ? WAY.WALL_MAX : undefined;   // (a property line across the drive can stand further out than a wall round the yard)
   // scouts the watch did not see: the crew knows how the place lies and comes at its weakest wall or its gate, not the near side
   let ang = ang0;
-  if (opener?.kind === 'scouts' && crewIntel && !lane?.via) {
+  if (opener?.kind === 'scouts' && crewIntel && !via) {
     const cand: Array<{ ang: number; score: number }> = [];
     for (let k = -3; k <= 4; k++) {
       const a = ang0 + k * Math.PI / 4, w = wallTarget(s.perimeter, C, { x: Math.cos(a), z: Math.sin(a) }, { width: 0.7, preferGate: true, maxD: wallMax });
@@ -624,7 +626,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     const arm: Arm = !armedR ? FISTS : peace ? { ...ARMS.pistol, cal: null } : { ...(autoR ? ARMS.auto_rifle : r() < MILITIA.rifleShare[crewKind === 'militia' ? 1 : 0] ? ARMS.semi_rifle : r() < 0.6 ? ARMS.pump : ARMS.pistol), cal: null };
     const gr = gLeft > 0 ? 1 : 0; gLeft -= gr;
     const rk = rLeft > 0 && i > 0 ? 1 : 0; rLeft -= rk;
-    const f: Fighter = { id: `r${i}`, side: 'raider', ...p, ...(arc0 !== undefined ? { rd: arc0 } : {}), y: 0, hp: 100, out: false, dead: false, arm, skill: 3 + Math.floor(r() * 4) + (crewKind === 'militia' && !peace ? MILITIA.skill : 0), readyAt: opts.ambush ?? (lane?.via ? DOOR_DELAY : isScout ? 7 : isDecoy ? 0 : mainDelay), ...(isDecoy ? { decoy: true } : {}), post: null, cover: 1, moving: true, nextMove: 0, shelter: false, grenades: gr, rockets: rk, leader: i === 0, armor: { plate: armedR && !peace && r() < late * 0.35 + kit.plate, soft: armedR && !peace && r() < 0.15 + late * 0.2 + (crewKind === 'militia' ? MILITIA.soft : 0), helmet: armedR && !peace && r() < late * 0.3 + (crewKind === 'militia' ? MILITIA.helmet : 0) }, inGun: arm.mag, spare: 2 + Math.round(late * 3), bleed: 0, supp: 0, nvg: armedR && !peace && late > 0.6 && r() < 0.25, wear: 0.5 + r() * 0.4 };
+    const f: Fighter = { id: `r${i}`, side: 'raider', ...p, ...(arc0 !== undefined ? { rd: arc0 } : {}), y: 0, hp: 100, out: false, dead: false, arm, skill: 3 + Math.floor(r() * 4) + (crewKind === 'militia' && !peace ? MILITIA.skill : 0), readyAt: opts.ambush ?? (via ? DOOR_DELAY : isScout ? 7 : isDecoy ? 0 : mainDelay), ...(isDecoy ? { decoy: true } : {}), post: null, cover: 1, moving: true, nextMove: 0, shelter: false, grenades: gr, rockets: rk, leader: i === 0, armor: { plate: armedR && !peace && r() < late * 0.35 + kit.plate, soft: armedR && !peace && r() < 0.15 + late * 0.2 + (crewKind === 'militia' ? MILITIA.soft : 0), helmet: armedR && !peace && r() < late * 0.3 + (crewKind === 'militia' ? MILITIA.helmet : 0) }, inGun: arm.mag, spare: 2 + Math.round(late * 3), bleed: 0, supp: 0, nvg: armedR && !peace && late > 0.6 && r() < 0.25, wear: 0.5 + r() * 0.4 };
     F.push(f); units.push({ id: f.id, side: 'raider', x: r2(p.x), z: r2(p.z), post: 'open' });
   }
   const H = F.filter(f => f.side === 'home'), R = F.filter(f => f.side === 'raider');
@@ -694,8 +696,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // the tunnel-bridge's doors lock at night and on the alarm (a watch good enough to call it before they arrive); by day, unwarned, they stand open
   // (sim/doorBreach.ts) a locked door is a job: tools, a ram, a torch, charges against its tier, slowed by the towers that see it and a counterattack from the sally port
   let door: DoorPlan | null = null;
-  if (lane?.via && opts.ambush === undefined) {
-    const run = s.perimeter.find(x => x.id === lane.via), chokeAt = lane.lane.choke?.at;
+  if (via && opts.ambush === undefined) {
+    const run = s.perimeter.find(x => x.id === via), chokeAt = lane?.via ? lane.lane.choke?.at : byRoad!.at;
     const overwatch = chokeAt ? towerPosts(s).filter(tp => Math.hypot(tp.st.x - chokeAt[0], tp.st.z - chokeAt[1]) <= 14).length : 0;
     door = planBreach({ men: R.length, grenades: R.reduce((a, f) => a + f.grenades, 0), rockets: R.reduce((a, f) => a + f.rockets, 0), organized, late, adapt: opts.adapt ?? 0 },
       { tier: doorTierOf(run?.kind, !!(run && PERIMETER[run.kind].bore)), locked: doorsLocked(night, detection), overwatch, sallyPorts: sallyPorts(s) }, r);
@@ -1707,7 +1709,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     } as RaidFacts;
     raid.text = raidText({ ...raid, killed: deadHome, spared: fateOf('spared'), held: fateOf('held') });
   }
-  return { night, units, events: ev, duration, spent, ...(surrendered.raiders.length || surrendered.defenders.length ? { surrendered } : {}), ...(fates.length ? { fates } : {}), minesUsed: mines - minesLeft, dropped, result: end, leftBehind, ...(ringRs.length ? { rings: { of: ringRs.length, fell: ringK, losses: lossesByRing(ev, units, fallTimes) } } : {}), ...(lane?.via ? { via: lane.via, charges: charges0 } : {}), ...(lure ? { lure } : {}), organized, ...(raid ? { raid } : {}) };
+  return { night, units, events: ev, duration, spent, ...(surrendered.raiders.length || surrendered.defenders.length ? { surrendered } : {}), ...(fates.length ? { fates } : {}), minesUsed: mines - minesLeft, dropped, result: end, leftBehind, ...(ringRs.length ? { rings: { of: ringRs.length, fell: ringK, losses: lossesByRing(ev, units, fallTimes) } } : {}), ...(via ? { via, charges: charges0 } : {}), ...(lure ? { lure } : {}), organized, ...(raid ? { raid } : {}) };
 }
 
 /** Write a fought battle into the game: wounds, deaths, ammo, mines, loot, the tallies. */

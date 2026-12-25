@@ -13,7 +13,7 @@
  * Angles are the frame's (0 = +x, pi/2 = +z); sim/compass.ts turns them into words. Pure, and as cheap as the cached plan.
  */
 import type { GameState } from './state';
-import type { PerimeterRun, Pt } from './perimeter';
+import { PERIMETER, type PerimeterRun, type Pt } from './perimeter';
 import { countyRoad, pastRoadEnd, roadAt } from '../game/region/countyRoad';
 import { roadPlanOf } from './roadState';
 import { pinSeed } from './lotSeed';
@@ -158,6 +158,14 @@ export function wayIn(a: Approach, c: { x: number; z: number }, runs: readonly P
   }
   const ang = bd > 0.5 ? Math.atan2(bp.z - c.z, bp.x - c.x) : bearingTo([c.x, c.z], a), far = bd > WAY.FAR;
   return { approach: a, path: a.path, cross: null, leaveRd, far, ang: far ? squareOn(c, ang, runs) : ang };
+}
+/**
+ * The tunnel (or tunnel-bridge) the way in by road runs into, if that is what stands across the drive: its door is the way through, so a crew works the door
+ * (sim/doorBreach.ts) as it does where the ground leaves no other way. A fallen one is only a heap in the way.
+ */
+export function roadDoor(s: Pick<GameState, 'perimeter'>, w: WayIn): { id: string; at: [number, number] } | null {
+  const run = w.cross ? s.perimeter.find(r => r.id === w.cross!.runId) : undefined;
+  return run && PERIMETER[run.kind].vehicleWay && !run.collapsed && !run.dropped ? { id: run.id, at: [w.cross!.x, w.cross!.z] } : null;
 }
 /**
  * A crew that comes over open ground (no drive, no gate to make for) goes at the wall square on, at the stretch of it that faces them, not at the corner that happens to
