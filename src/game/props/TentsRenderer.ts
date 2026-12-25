@@ -90,10 +90,10 @@ export class TentsRenderer {
       t.position.set(s.x, groundAt(s.x, s.z), s.z);
       t.rotation.y = s.rot;
       this.group.add(t);
-      // on a graded platform: a low dry-stack edge around it (the downhill side is the one that shows)
+      // on a graded platform: a low dry-stacked pad under it (the downhill side is the one that shows)
       if (platforms[i] !== null && platforms[i] !== undefined) {
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.016, 5, 20).rotateX(Math.PI / 2), parts().rim);
-        rim.position.set(s.x, groundAt(s.x, s.z) + 0.008, s.z);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.3, 0.08, 14), parts().rim);   // (a ring alone read as a hose lying round the tent)
+        rim.position.set(s.x, groundAt(s.x, s.z) - 0.038, s.z);
         rim.receiveShadow = true;
         this.group.add(rim);
       }

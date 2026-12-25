@@ -86,7 +86,9 @@ const STEP_WORD: Record<FixStepId, string> = { food: 'staples', motel: 'a motel 
 /** What the one button buys, said in the label (UX 115: it sat under a power-cable row and read as that row's button): "Buy staples ($415)", "Buy staples and a crew ($9,900)". */
 export function fixBasicsLabel(plan: FixBasics): string {
   const w = plan.steps.map(x => STEP_WORD[x.id]), list = w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0] ?? 'the basics';
-  return `Buy ${list} ($${Math.round(plan.total).toLocaleString('en-US')})`;
+  // (a crew is hired and a room rented: "Buy a crew ($32,200)" stood on the card)
+  const verb = plan.steps.some(x => x.id === 'food') ? 'Buy' : plan.steps.length > 1 ? 'Pay for' : plan.steps[0]?.id === 'crew' ? 'Hire' : 'Rent';
+  return `${verb} ${list} ($${Math.round(plan.total).toLocaleString('en-US')})`;
 }
 
 export function applyFixBasics(s: GameState): { done: FixStepId[]; note: string } {
