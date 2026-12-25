@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import type { WearClass } from './aging';
 import { BLDG } from '../buildkit/buildingDetail';
+import { SOUTH, SOUTH_PARS } from '../../engine/world/sky/southUniform';
 
 /** Exterior kit materials and how they weather (others never age). */
 export const WEAR_CLASS: Readonly<Record<string, WearClass>> = {
@@ -51,6 +52,7 @@ varying vec3 vWearW;
 varying vec3 vWearN;
 varying vec2 vBdO;
 uniform vec4 uBd;
+${SOUTH_PARS}
 float wearHash( vec2 p ) { vec3 p3 = fract( vec3( p.xyx ) * 0.1031 ); p3 += dot( p3, p3.yzx + 33.33 ); return fract( ( p3.x + p3.y ) * p3.z ); }
 float wearNoise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p ), u = f * f * ( 3.0 - 2.0 * f );
@@ -145,9 +147,9 @@ const FRAG = /* glsl */`
 #ifdef WEAR_ROOF
     wC = mix( wC, vec3( wLum ) * 0.95, wGray * 0.6 );
 #endif
-    // moss: on north-facing pitches (north = −z), thickest in the shade; on stone low down
+    // moss: on north-facing pitches (true north: southUniform.ts), thickest in the shade; on stone low down
     {
-      float wNorth = 0.3 + 0.7 * smoothstep( 0.05, -0.45, wN.z );
+      float wNorth = 0.3 + 0.7 * smoothstep( -0.05, 0.45, northOf( wN ) );
       float wMn = wearNoise( wP.xz * 5.0 + wP.y ) * 0.6 + wearNoise( wP.xz * 19.0 - wP.y * 3.0 ) * 0.4;
       float wFace = smoothstep( 0.2, 0.5, wUp ) * wNorth;
 #ifdef WEAR_STONE
@@ -191,16 +193,16 @@ if ( uBd.x > 0.5 ) {
   // one building: its own brightness and a little warm / cool drift
   bC *= ( 0.92 + 0.16 * bh1 ) * mix( vec3( 1.045, 1.0, 0.955 ), vec3( 0.96, 1.0, 1.04 ), bh2 );
   float bLum = dot( bC, vec3( 0.2126, 0.7152, 0.0722 ) );
-  // sun fade: south (+z) and west (-x) walls and the roofs bleach with age
+  // sun fade: south and west walls (by the true compass) and the roofs bleach with age
   float bAge = clamp( vWear.y * 0.5 + ( 1.0 - vWear.w ) * 0.7, 0.0, 1.0 );
-  float bSun = max( clamp( 0.55 * bN.z - 0.35 * bN.x + 0.1, 0.0, 1.0 ) * bWall, bUp * 0.6 );
+  float bSun = max( clamp( -0.55 * northOf( bN ) + 0.35 * westOf( bN ) + 0.1, 0.0, 1.0 ) * bWall, bUp * 0.6 );
   bC = mix( bC, vec3( bLum ) * 1.1 + 0.015, bSun * bAge * 0.3 );
   float bAlong = abs( bN.x ) > abs( bN.z ) ? bP.z : bP.x;
   float bS = wearNoise( vec2( bAlong * 36.0, bP.y * 1.5 ) ) * 0.65 + wearNoise( vec2( bAlong * 91.0, bP.y * 3.7 + 4.0 ) ) * 0.35;
   float bRun = smoothstep( 0.5, 0.8, bS ) * bWall;
   float bMoss = vWear.z - floor( vWear.z + 1e-4 );
   float bGrime = floor( vWear.x * 0.5 + 1e-4 ) * 0.1;
-  float bNorth = smoothstep( -0.05, -0.7, bN.z );
+  float bNorth = smoothstep( 0.05, 0.7, northOf( bN ) );
   float bLow = 1.0 - smoothstep( 0.05, 0.55, vWearL.y );
   bC = mix( bC, vec3( 0.085, 0.12, 0.06 ) * ( 0.8 + 0.4 * bS ), bRun * bNorth * bMoss * ( 0.4 + 0.5 * bLow ) * 0.65 );
   bC *= 1.0 - 0.22 * bGrime * bRun;
@@ -238,6 +240,7 @@ export function patchWear(m: THREE.MeshStandardMaterial, cls: WearClass): void {
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + FRAG + FRAG_DETAIL);
     sh.uniforms.uBd = BLDG.uBd;
+    sh.uniforms.uSouth = SOUTH;
   };
   m.customProgramCacheKey = () => `wear:${cls}${vb ? ':v' : ''}${pn ? ':p' : ''}`;
 }
