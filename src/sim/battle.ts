@@ -22,7 +22,7 @@ import { signalWarn } from './signals';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { sallyPorts, sortieFactor } from './rings';
 import { ANIMALS } from './livestock';
-import { guardDogs, lanePace, spawnArc } from './laneWalk';
+import { alongPath, cutPath, guardDogs, lanePace, spawnArc } from './laneWalk';
 import { livingDogs } from './pets';
 import { OUTSIDE_TAKE, exposure, ringDelay, ringRadii, lossesByRing, type RingLoss } from './ringFallback';
 import { wallHoldSeconds } from './retaining';
@@ -618,13 +618,19 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const H = F.filter(f => f.side === 'home'), R = F.filter(f => f.side === 'raider');
   // the driver at the wheel of the truck and the man with the satchel: kill them first and the attempt fails
   const attempts: NonNullable<RaidFacts['breach']>['attempts'] = [];
-  let truck: { driver: Fighter; from: { x: number; z: number }; to: { x: number; z: number }; arriveT: number; done: boolean; lastMove: number; odds: number } | null = null;
+  let truck: { driver: Fighter; from: { x: number; z: number }; to: { x: number; z: number }; arriveT: number; done: boolean; lastMove: number; odds: number; way: Array<[number, number]> | null } | null = null;
   let sapper: Fighter | null = null, blowAt = -1, chargeOdds = 0;
   if (target && how === 'ram' && R.length >= 2) {
     const driver = R[1], to = { x: target.x + target.out.x * 0.35, z: target.z + target.out.z * 0.35 };
     driver.veh = true; driver.cover = 0.75; driver.moving = false; driver.readyAt = 0;
     const un = units.find(u => u.id === driver.id); if (un) { un.job = 'driver'; un.inVehicle = true; }
-    truck = { driver, from: { x: driver.x, z: driver.z }, to, arriveT: truckSeconds(Math.hypot(to.x - driver.x, to.z - driver.z)), done: false, lastMove: -9, odds: ramAt(target) };
+    truck = { driver, from: { x: driver.x, z: driver.z }, to, arriveT: truckSeconds(Math.hypot(to.x - driver.x, to.z - driver.z)), done: false, lastMove: -9, odds: ramAt(target), way: null };
+    // it drives in by the road and the drive, not across the ditch (drawn only: the clock is that of the straight run). The last stretch is lined up on the wall or the gate
+    if (way?.cross && driver.rd !== undefined && driver.rd > way.cross.rd + 3) {
+      const w: Array<[number, number]> = [];
+      for (let rd = driver.rd; rd > way.cross.rd + 2; rd -= 1) { const q = onWay(way, rd); w.push([r2(q.x), r2(q.z)]); }
+      truck.way = [...w, [r2(to.x), r2(to.z)]];
+    }
   }
   if (target && how === 'charge' && R.length >= 2 && means.satchels > 0) {
     sapper = R[R.length - 1]; sapper.charge = 1; chargeOdds = blastAt(target);
@@ -1130,15 +1136,16 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       else if (dr.out || dr.dead) {
         // the driver is hit: the truck coasts a little and stops short of the wall
         tk.done = true; dr.veh = false; dr.cover = 0.4; dr.rd = undefined;
-        const stop = { x: tk.from.x + (tk.to.x - tk.from.x) * Math.min(0.96, u + 0.05), z: tk.from.z + (tk.to.z - tk.from.z) * Math.min(0.96, u + 0.05) };
+        const uS = Math.min(0.96, u + 0.05), on = tk.way ? alongPath(tk.way, uS) : null;
+        const stop = on ? { x: on.x, z: on.z } : { x: tk.from.x + (tk.to.x - tk.from.x) * uS, z: tk.from.z + (tk.to.z - tk.from.z) * uS };
         dr.x = stop.x; dr.z = stop.z;
-        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(t + 1.2), ok: false, why: 'driver_down', stopX: r2(stop.x), stopZ: r2(stop.z), driver: dr.id });
+        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(t + 1.2), ok: false, why: 'driver_down', stopX: r2(stop.x), stopZ: r2(stop.z), driver: dr.id, ...(tk.way ? { way: cutPath(tk.way, uS) } : {}) });
         attempts.push({ how: 'ram', ok: false, why: 'driver_down', t, odds: tk.odds });
         say(t + 0.3, pick(['Driver\'s hit. Truck\'s dead in the road.', 'He got the driver. It\'s stopping.']), lead());
       } else if (t >= tk.arriveT) {
         tk.done = true; dr.veh = false; dr.cover = 0.4; dr.rd = undefined; dr.x = tk.to.x; dr.z = tk.to.z;
         const ok = mr() < tk.odds, why = ok ? 'ok' : whyRamFailed(countersOf(s, target!, C, target!.runId), target!.gate);
-        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(tk.arriveT), ...(ok ? {} : { ok: false, why, stopX: r2(at0.x), stopZ: r2(at0.z) }), driver: dr.id });
+        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(tk.arriveT), ...(ok ? {} : { ok: false, why, stopX: r2(at0.x), stopZ: r2(at0.z) }), driver: dr.id, ...(tk.way ? { way: tk.way } : {}) });
         attempts.push({ how: 'ram', ok, why, t, odds: tk.odds });
         ev.push({ t: r2(t), kind: 'move', unit: dr.id, x: r2(dr.x), z: r2(dr.z) });
         if (ok) breakThrough(t, 'ram');

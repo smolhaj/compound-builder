@@ -118,7 +118,7 @@ export type BattleEvent =
    * (this event's `t` is the start of the run), or a charge is planted at (x, z) and goes off `fuse` seconds later. The sim's own `breach` event
    * is what lets the crew in; these only show how the wall came down.
    */
-  | { t: number; kind: 'ram'; fromX: number; fromZ: number; x: number; z: number; secs: number; /** false: the truck did not get through (see `why`); it stops at (stopX, stopZ). Absent = it did. */ ok?: boolean; why?: string; stopX?: number; stopZ?: number; driver?: string }
+  | { t: number; kind: 'ram'; fromX: number; fromZ: number; x: number; z: number; secs: number; /** false: the truck did not get through (see `why`); it stops at (stopX, stopZ). Absent = it did. */ ok?: boolean; why?: string; stopX?: number; stopZ?: number; driver?: string; /** The way it drives, start to stop (the road and the drive: sim/roadSide.ts). Absent: a straight line. */ way?: Array<[number, number]> }
   | { t: number; kind: 'charge'; x: number; z: number; fuse: number; /** false: the charge went off and the wall held (or the carrier was down before it was planted: then it never goes off). */ ok?: boolean; why?: string; carrier?: string }
   /** The wall run is open here from now on (a live gap, drawn until the cutscene ends): run id, distance along it, width. */
   | { t: number; kind: 'gap'; runId: string; at: number; w: number; x: number; z: number }
@@ -220,7 +220,7 @@ export interface InvasionMeta {
   /** `climb`: the crew went over the wall (no truck, no blast): only the house fight is staged. */
   method: 'ram' | 'charge' | 'climb';
   /** The break, for the camera: where the wall falls, which way is out, and the stretch of the scene it is shown in (s). */
-  breach?: { x: number; z: number; ox: number; oz: number; from: number; to: number; at: number; /** The truck's whole run-in (a ram only, presentation: the camera follows the truck from where it starts). */ run?: { t0: number; secs: number; fromX: number; fromZ: number } };
+  breach?: { x: number; z: number; ox: number; oz: number; from: number; to: number; at: number; /** The truck's whole run-in (a ram only, presentation: the camera follows the truck from where it starts). */ run?: { t0: number; secs: number; fromX: number; fromZ: number; way?: Array<[number, number]> } };
   /** The house the crew fights in, if it was found: its footprint box (world units), the door and the inside point just past it. */
   house?: { x0: number; z0: number; x1: number; z1: number; door: { x: number; z: number }; inside: { x: number; z: number } };
   /** The stretch of the battle played inside the house (s): the camera goes to the cutaway view for it. */

@@ -1009,6 +1009,30 @@ export class HomesteadWorld {
     const spans = this.plan.structures.filter(sx => sx.kind === 'tunnel' || (!this._bridgeDown && (sx.kind === 'bridge1' || sx.kind === 'bridge')));
     return spans.length ? roadYAlong(this.plan.pts, spans, x, z) : null;
   }
+  /**
+   * The top surface somebody in a raid stands on: a bridge's deck, on the county road or on the drive, else the ground (a crew comes in by the road, and the
+   * plain ground under a bridge is the creek bed). A rock bore is left out: over it, the hill is the top.
+   */
+  readonly roadTopAt = (x: number, z: number): number => {
+    if (this.countyGaps.length && Math.abs(x - this.county.x(z)) < ROAD_W * 0.62) { const g = onGap(this.countyGaps, z); if (g) return Math.max(this._deckY(g, z), this.groundAt(x, z)); }
+    if (this._drive && !this._bridgeDown) {
+      const spans = this.plan.structures.filter(sx => sx.kind === 'bridge1' || sx.kind === 'bridge'), y = spans.length ? roadYAlong(this.plan.pts, spans, x, z) : null;
+      if (y !== null) return Math.max(y, this.groundAt(x, z));
+    }
+    return this.groundAt(x, z);
+  };
+  /** The rails of the county road's bridges as boxes for the raid camera (heights over the deck, `roadTopAt`): it does not look through them at the men on the road. */
+  roadBridgeBoxes(): Array<{ x0: number; z0: number; x1: number; z1: number; h: number; kind: 'building'; id: string }> {
+    const out: ReturnType<HomesteadWorld['roadBridgeBoxes']> = [], W = (ROAD_W + 0.12) / 2;
+    for (const g of this.countyGaps) {
+      if (g.z1 < -40 || g.z0 > PARCEL_SIZE + 40) continue;
+      for (let z = g.z0; z < g.z1; z += 0.75) {
+        const m = Math.min(g.z1, z + 0.75), x = this.county.x((z + m) / 2);
+        for (const s of [-1, 1]) out.push({ x0: x + s * W - 0.04, x1: x + s * W + 0.04, z0: z, z1: m, h: 0.24, kind: 'building', id: 'county_bridge' });
+      }
+    }
+    return out;
+  }
   /** Ground height for anything that drives the access road: the deck or the bore floor where the road leaves the ground. */
   private readonly _roadGround = (x: number, z: number): number => this._driveY(x, z) ?? this.groundAt(x, z);
 

@@ -164,7 +164,7 @@ export function decorateBreach(b: Battle, runs: readonly PerimeterRun[], home: {
   const events = [...kept, ...ev, ...bound].sort((a, c) => a.t - c.t);
   // the camera follows a ram from where the truck starts (the sim's run is long, ~17 s; before this only the last 4.6 s had a shot that showed the truck)
   const ramEv = method === 'ram' ? events.find((e): e is Extract<BattleEvent, { kind: 'ram' }> => e.kind === 'ram' && e.ok !== false) : undefined;
-  const run = ramEv && ramEv.secs > 4.6 ? { t0: Math.max(ramEv.t, tb - RUN_SHOT_MAX), secs: ramEv.secs, fromX: ramEv.fromX, fromZ: ramEv.fromZ } : undefined;
+  const run = ramEv && ramEv.secs > 4.6 ? { t0: Math.max(ramEv.t, tb - RUN_SHOT_MAX), secs: ramEv.secs, fromX: ramEv.fromX, fromZ: ramEv.fromZ, ...(ramEv.way ? { way: ramEv.way } : {}) } : undefined;
   const shownFrom = run ? Math.min(run.t0, tb - 4.6) : method === 'ram' ? tb - 3.4 - 1.2 : tb - 4.2 - 1.2;
   return { ...b, events, invasion: { method, breach: { x: spot.x, z: spot.z, ox: spot.out.x, oz: spot.out.z, from: Math.round(shownFrom * 10) / 10, to: Math.round((tb + 5.5) * 10) / 10, at: tb, ...(run ? { run: { ...run, t0: ramEv!.t } } : {}) } } };
 }
