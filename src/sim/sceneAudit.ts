@@ -101,11 +101,12 @@ export function makeScene(site: Site, seed: number, label: string): Scene {
     if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && distToLine(access.driveQ, x, z) < m) return true;
     return Math.hypot(x - access.yard.x, z - access.yard.z) < 0.8 + pad;
   };
-  const query: SiteQuery = { height: (x, z) => parcel.naturalH(x, z), owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.naturalH(x, z), x, z), lat: REGION_LAT[g.site.region], south: southOf(g.site) };
+  const natural = (x: number, z: number): number => parcel.naturalH(x, z);
+  const query: SiteQuery = { height: natural, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, natural, x, z), lat: REGION_LAT[g.site.region], south: southOf(g.site) };
   const sc: Scene = { label, g, site, parcel, access, county, camp, query, bed, pads: new Map() };
   // (the standing solid runs of this scene's game, as the placement tool's `fenced` sees them)
   query.fenced = (x, z) => fencedAt(g, x, z);
-  query.roadway = (x, z) => onAccess(x, z, 0.1) || bedMoves(bed, parcel.naturalH(x, z), x, z);
+  query.roadway = (x, z) => onAccess(x, z, 0.1) || bedMoves(bed, natural, x, z);
   return sc;
 }
 
@@ -326,7 +327,7 @@ export function sceneProblems(sc: Scene, opts: { trees?: boolean; rawPaddock?: b
     // the road's cut banks and fill slopes: a pad graded onto them is buried in the cut or strands over the fill
     if (!ON_DRIVE_OK.has(st.kind) && !def.climbs && !def.waterside && sp?.pad) {
       const pr = sp.pad;
-      for (const [x, z] of samples({ x0: pr.x0, z0: pr.z0, x1: pr.x1, z1: pr.z1 }, 8)) if (bedMoves(sc.bed, parcel.naturalH(x, z), x, z)) { add('structure stands on the road\'s cut or fill', `${name(st)} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`); break; }
+      for (const [x, z] of samples({ x0: pr.x0, z0: pr.z0, x1: pr.x1, z1: pr.z1 }, 8)) if (bedMoves(sc.bed, sc.query.height, x, z)) { add('structure stands on the road\'s cut or fill', `${name(st)} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`); break; }
     }
     // the drive, the county road, the camp
     if (!ON_DRIVE_OK.has(st.kind)) {

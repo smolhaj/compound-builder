@@ -48,7 +48,8 @@ try {
   console.log('geometry by attribute (KB):', JSON.stringify(geoTop.byAttr));
   console.log('geometry content-duplicate KB (same position hash, different object):', Math.round(geoTop.dupKB));
   for (const r of geoTop.rows) console.log(`  ${String(r.kb).padStart(6)}KB ${r.inst ? 'I' : ' '} ${r.path} ${JSON.stringify(r.at)}`);
-  console.log(`${scene}/${tier}: usedJSHeap ${heapMB.toFixed(1)} MB`); console.log('three:', JSON.stringify(tally));
+  const batchMB = await page.evaluate(() => (window.__cb.world.batchStats?.().cpuBytes ?? 0) / 1048576);   // (perfBudget.mjs takes these off its reading)
+  console.log(`${scene}/${tier}: usedJSHeap ${heapMB.toFixed(1)} MB, of it baked batch arrays ${batchMB.toFixed(1)} MB (box load ${(await import('node:os')).loadavg()[0].toFixed(1)})`); console.log('three:', JSON.stringify(tally));
   // snapshot
   let chunks = []; cdp.on('HeapProfiler.addHeapSnapshotChunk', e => chunks.push(e.chunk));
   await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false, captureNumericValue: false });
@@ -63,4 +64,22 @@ try {
   }
   console.log('by type MB:', Object.entries(byType).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${(v / 1048576).toFixed(1)}`).join(', '));
   console.log('top constructors (self MB, count):'); for (const [k, v] of Object.entries(byCtor).sort((a, b) => b[1].s - a[1].s).slice(0, topN)) console.log(`  ${(v.s / 1048576).toFixed(2).padStart(7)}  ${String(v.n).padStart(8)}  ${k}`);
+  // who holds the big buffers: the shortest retaining path from the roots to every ArrayBuffer backing store (or plain array) over --big KB (default 150)
+  {
+    const minB = Number(opt('--big', 150)) * 1024, ef = snap.snapshot.meta.edge_fields, et = snap.snapshot.meta.edge_types[0], E = ef.length, edges = snap.edges, eti = ef.indexOf('type'), eni = ef.indexOf('name_or_index'), eto = ef.indexOf('to_node'), eci = nf.indexOf('edge_count');
+    const count = nodes.length / N, first = new Uint32Array(count + 1); for (let i = 0, a = 0; i < count; i++) { first[i] = a; a += nodes[i * N + eci]; first[i + 1] = a; }
+    const parent = new Int32Array(count).fill(-1), via = new Int32Array(count), queue = new Uint32Array(count); let head = 0, tail = 1; parent[0] = 0;
+    while (head < tail) { const n = queue[head++]; for (let e = first[n]; e < first[n + 1]; e++) { const t = edges[e * E + eti]; if (et[t] === 'weak') continue; const to = edges[e * E + eto] / N; if (parent[to] < 0) { parent[to] = n; via[to] = e; queue[tail++] = to; } } }
+    const nameOf = n => { const e = via[n], t = et[edges[e * E + eti]], v = edges[e * E + eni]; return t === 'element' || t === 'hidden' ? '#' : strings[v]; };
+    const rows = [];
+    for (let n = 0; n < count; n++) { const s = nodes[n * N + si], t = types[nodes[n * N + ti]]; if (s < minB || t === 'code' || t === 'string') continue; const path = []; for (let p = n; p !== 0 && path.length < 60 && parent[p] >= 0; p = parent[p]) path.push(nameOf(p)); rows.push({ s, t, path: path.reverse().filter(k => k !== 'elements' && k !== 'backing_store' && k !== 'buffer').slice(-14).join('.'), nm: strings[nodes[n * N + ni]].slice(0, 30) }); }
+    const g = {}; for (const r of rows) { const k = r.nm + ' ' + r.path; (g[k] ??= { n: 0, s: 0 }).n++; g[k].s += r.s; }
+    // --ctor a,b: who holds the many small objects of these constructors (their retaining paths, grouped; numbers of elements read '#')
+    for (const c of opt('--ctor', '') ? opt('--ctor', '').split(',') : []) {
+      const by = {}; for (let n = 0; n < count; n++) { if (types[nodes[n * N + ti]] !== 'object' || strings[nodes[n * N + ni]] !== c) continue; const path = []; for (let p = n; p !== 0 && path.length < 60 && parent[p] >= 0; p = parent[p]) path.push(nameOf(p)); const k = path.reverse().filter(q => q !== 'elements').map(q => (/^\d+$/.test(q) ? '#' : q)).slice(-12).join('.'); (by[k] ??= { n: 0, s: 0 }).n++; by[k].s += nodes[n * N + si]; }
+      console.log(`holders of ${c}:`); for (const [k, v] of Object.entries(by).sort((x, y) => y[1].n - x[1].n).slice(0, 14)) console.log(`  ${String(v.n).padStart(7)}  ${(v.s / 1048576).toFixed(2)} MB  ${k.slice(0, 260)}`);
+    }
+    console.log(`big buffers (over ${minB / 1024} KB each): ${(rows.reduce((a, r) => a + r.s, 0) / 1048576).toFixed(1)} MB`);
+    for (const [k, v] of Object.entries(g).sort((a, b) => b[1].s - a[1].s).slice(0, Number(opt('--bigtop', 60)))) console.log(`  ${(v.s / 1048576).toFixed(2).padStart(7)}  x${v.n}  ${k.slice(0, 260)}`);
+  }
 } finally { await browser.close(); srv.kill(); }

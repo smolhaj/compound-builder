@@ -2,6 +2,7 @@ import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { RW, planPad, wallAt, type Rect } from '../../sim/retainPlan';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RetainWallLayer, wallGeometry } from './RetainWalls';
 import { crossesHard, walkRoute } from '../paths/walkRoute';
 import { inStair } from '../../sim/retainPlan';
@@ -16,7 +17,7 @@ const ground = (x: number, z: number): number => {
   const t = d / plan.skirt, k = 1 - t * t * (3 - 2 * t);
   return natural(x, z) + (plan.y - natural(x, z)) * k;
 };
-const tris = (g: THREE.BufferGeometry) => g.attributes.position.count / 3;
+const tris = (g: THREE.BufferGeometry) => (g.index?.count ?? g.attributes.position.count) / 3;
 
 describe('retaining wall geometry', () => {
   it('has nothing before the foundation work starts, and grows with it', () => {
@@ -58,6 +59,62 @@ describe('retaining wall geometry', () => {
   });
 });
 
+/** An instanced near wall as one plain geometry (what the GPU draws). */
+function bake(m: THREE.InstancedMesh): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [], mx = new THREE.Matrix4();
+  for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, mx); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from(m.geometry.getAttribute('position').array), 3)); g.setIndex(m.geometry.index); parts.push(g.applyMatrix4(mx).toNonIndexed()); }
+  return mergeGeometries(parts, false);
+}
+
+describe('the near wall is drawn as instances of one box', () => {
+  it('the same boxes in the same colors as the merged mesh, in a tenth of the bytes', () => {
+    const layer = new RetainWallLayer();
+    layer.set('a', plan, 1, 5);
+    layer.update(new THREE.Vector3(0, 5, 0), 'high', ground, 0.5);
+    const near = layer.group.children.filter(c => c.name.endsWith('_near')) as THREE.InstancedMesh[], merged = wallGeometry(plan, 1, ground, 5, 'near')!;
+    expect(near.length).toBe(1);
+    const box = (p: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => new THREE.Box3().setFromBufferAttribute(p as THREE.BufferAttribute);
+    const a = bake(near[0]).getAttribute('position'), b = merged.getAttribute('position');
+    expect(a.count).toBe(b.count);
+    expect(box(a).min.distanceTo(box(b).min)).toBeLessThan(1e-4); expect(box(a).max.distanceTo(box(b).max)).toBeLessThan(1e-4);
+    // stone by stone (36 corners each, laid in the same order): the same center, the same 8-bit color
+    const col = merged.getAttribute('color'), c = near[0].instanceColor!.array;
+    let worst = 0, off = 0;
+    for (let s = 0; s < near[0].count; s++) {
+      for (const get of ['getX', 'getY', 'getZ'] as const) { let u = 0, v = 0; for (let k = 0; k < 36; k++) { u += a[get](s * 36 + k); v += b[get](s * 36 + k); } worst = Math.max(worst, Math.abs(u - v) / 36); }
+      if ([col.getX(s * 36), col.getY(s * 36), col.getZ(s * 36)].some((v, i) => Math.round(Math.min(1, v) * 255) !== c[s * 3 + i])) off++;
+    }
+    expect(worst).toBeLessThan(1e-4); expect(off).toBe(0);
+    expect(near[0].instanceMatrix.array.byteLength + near[0].instanceColor!.array.byteLength).toBeLessThan((b.count * 18) / 9);
+    layer.dispose();
+  });
+});
+
+describe('the far wall leaves out only faces nobody sees', () => {
+  // looking at the wall from the open side and along it, up high and at eye level: the first thing a ray meets is where it was with every face drawn
+  const rows = (cutSide: boolean): number => {
+    const far = wallGeometry(plan, 1, ground, 1, 'far')!, mesh = new THREE.Mesh(far, new THREE.MeshBasicMaterial({ side: THREE.FrontSide })), both = new THREE.Mesh(far, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const ray = new THREE.Raycaster(), z = cutSide ? plan.rect.z0 : plan.rect.z1, from = cutSide ? 20 : z + 20;
+    let through = 0, n = 0;
+    for (const [ex, ey] of [[0, 1], [0, 12], [14, 2], [-14, 6]]) for (let i = 0; i <= 60; i++) for (let j = 0; j <= 12; j++) {
+      const x = plan.rect.x0 + (plan.rect.x1 - plan.rect.x0) * (0.03 + 0.94 * i / 60), y = Math.max(plan.y, ground(x, z)) - 0.02 - 0.012 * j, o = new THREE.Vector3(ex, plan.y + ey, from), d = new THREE.Vector3(x, y, z).sub(o).normalize();
+      ray.set(o, d);
+      const front = ray.intersectObject(mesh)[0], any = ray.intersectObject(both)[0];
+      if (!any) continue;
+      n++; if (!front || front.distance - any.distance > 0.02) through++;   // (a ray that enters by a missing face meets the inside of another one first)
+    }
+    expect(n).toBeGreaterThan(500);
+    return through / n;
+  };
+  it('a ray from the open side never enters a slab through a hole', () => { expect(rows(true)).toBeLessThan(0.004); expect(rows(false)).toBeLessThan(0.004); });
+  it('and a level fill wall draws a third of the triangles it did', () => {
+    const steep = (_x: number, z: number) => 10 - 0.35 * z, big = planPad({ x0: -14, z0: -14, x1: 14, z1: 14 }, steep), g = wallGeometry(big, 1, steep, 1, 'far')!, fill = big.runs[2], slabs = fill.pts.length - 1;
+    const pos = g.getAttribute('position'); let n = 0;
+    for (let i = 0; i < pos.count; i += 3) if (pos.getZ(i) > big.rect.z1 - 1 && Math.abs(pos.getX(i)) < 13) n++;
+    expect(n / (slabs * 26 / 28)).toBeLessThan(9);   // (24 with every face)
+  });
+});
+
 describe('the wall layer', () => {
   it('draws one mesh per wall and level of detail, swaps them with the camera, and builds a couple a frame', () => {
     const layer = new RetainWallLayer();
@@ -75,22 +132,21 @@ describe('the wall layer', () => {
     layer.dispose();
   });
 
-  it('merges the visible walls of a cell into one draw (more than three of them), gives the sources back when one goes, and frees what it merged', () => {
+  it('merges the visible walls of a cell into one draw each for the near and the far ones (more than eight of them), gives the sources back when one goes, and frees what it merged', () => {
     const layer = new RetainWallLayer();
     for (let i = 0; i < 10; i++) layer.set('w' + i, planPad({ x0: 4 * i, z0: 4, x1: 4 * i + 1.5, z1: 5.5 }, natural), 1, i + 1);
     layer.update(new THREE.Vector3(0, 5, 0), 'high', ground, 0.5, 99);
     const meshes = () => layer.group.children as THREE.Mesh[];
     const drawn = () => meshes().filter(m => m.visible && m.layers.isEnabled(0));
     const merged = () => meshes().filter(m => m.name === 'retaining_merged');
-    expect(merged().length).toBe(1);
-    expect(drawn().length).toBe(1);
-    const geo = merged()[0].geometry;
-    const srcTris = meshes().filter(m => m.name !== 'retaining_merged' && m.visible).reduce((n, m) => n + tris(m.geometry), 0);
-    expect(tris(geo)).toBe(srcTris);
-    let disposed = 0; geo.addEventListener('dispose', () => { disposed++; });
+    expect(merged().map(m => m instanceof THREE.InstancedMesh).sort()).toEqual([false, true]);
+    expect(drawn().length).toBe(2);
+    const all = (l: THREE.Mesh[]) => l.reduce((n, m) => n + tris(m.geometry) * (m instanceof THREE.InstancedMesh ? m.count : 1), 0);
+    expect(all(merged())).toBe(all(meshes().filter(m => m.name !== 'retaining_merged' && m.visible)));
+    let disposed = 0; for (const m of merged()) (m instanceof THREE.InstancedMesh ? m : m.geometry as unknown as THREE.InstancedMesh).addEventListener('dispose', () => { disposed++; });
     for (let i = 0; i < 3; i++) layer.remove('w' + i);
     layer.update(new THREE.Vector3(0, 5, 0), 'high', ground, 0.5, 99);   // seven left: back to one mesh each
-    expect(merged().length).toBe(0); expect(disposed).toBe(1);
+    expect(merged().length).toBe(0); expect(disposed).toBe(2);
     expect(drawn().length).toBe(7);
     layer.dispose();
   });
@@ -230,7 +286,7 @@ describe('the wall layer foots a standing wall again when its ground is regraded
   let lowered = false;
   const g2 = (x: number, z: number): number => ground(x, z) - (lowered ? 0.6 * Math.max(0, Math.min(1, (plan.rect.z0 - z) / 0.3)) + 0.6 * Math.max(0, Math.min(1, (z - plan.rect.z1) / 0.3)) : 0);
   const gaps = (layer: RetainWallLayer): number => {
-    const m = layer.group.children.find(c => c.name.endsWith('_near')) as THREE.Mesh, pos = m.geometry.attributes.position;
+    const m = layer.group.children.find(c => c.name.endsWith('_near')) as THREE.InstancedMesh, pos = bake(m).getAttribute('position');
     const cells = new Map<string, number>();
     for (let i = 0; i < pos.count; i++) { const k = `${Math.round(pos.getX(i) / 0.1)},${Math.round(pos.getZ(i) / 0.1)}`; cells.set(k, Math.min(cells.get(k) ?? Infinity, pos.getY(i))); }
     let worst = -Infinity;
