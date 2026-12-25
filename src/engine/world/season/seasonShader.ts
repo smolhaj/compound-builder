@@ -143,7 +143,7 @@ vec3 seaRuinLeaf(vec3 c, vec4 h) {
   return mix( c, uRuinT.xyz * k * ( 0.7 + 0.6 * h.y ), a );
 }
 /**
- * A crown's color. `pure` 1: the leaves alone (the near leaf cards and shell, which draw their own bare twigs between the leaves);
+ * A crown's color. "pure" 1: the leaves alone (the near leaf cards and shell, which draw their own bare twigs between the leaves);
  * 0: the crown's average (the mid and far shells: as the leaves thin the twigs show through).
  */
 vec3 seaLeafPart(vec3 base, vec4 h, float pure) {

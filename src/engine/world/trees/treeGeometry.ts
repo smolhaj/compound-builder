@@ -1478,7 +1478,7 @@ float vegLeafMask(vec2 uv, float sd, float fw) {
 // bare 0 = the summer card, 1 = twigs only. Line widths never fall below about a pixel, so the spray holds together out to the mid LOD.
 float vegSprayMask(vec2 uv, float sd, float fw, float bare) {
   float m = bare < 0.4 ? vegLeafMask(uv, sd, fw) - smoothstep(0.0, 0.4, bare) * 1.1 : -1.0;
-  float px = fw * 0.36;
+  float px = fw * 0.22;
   vec2 c = uv - 0.5;
   float r = length(c) * 2.0;
   // small leaves: one to a cell, there while the cell's draw is under the leaf share
@@ -1512,10 +1512,10 @@ float vegSprayMask(vec2 uv, float sd, float fw, float bare) {
     float s = dx > 0.0 ? 0.0 : 0.5;
     float reach = (0.05 + 0.13 * g.x) * (1.0 - 0.6 * t);
     float ad = abs(dx);
-    if (ad < reach) {
+    if (ad < reach && v > 0.1) {
       float n = (v - ad * 1.1) * 6.5 + g.y + s;
       float sd2 = abs(fract(n) - 0.5) / 6.5;
-      best = max(best, 1.0 - sd2 / max(0.007 * (1.0 - 0.6 * ad / reach), px * 0.8));
+      best = max(best, 1.0 - sd2 / max(0.007 * (1.0 - 0.6 * ad / reach), px * 0.55));
     }
   }
   if (best > 0.0) { vegTwig = 1.0; vegCardShade = 0.75 + 0.3 * uv.y; }
