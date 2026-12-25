@@ -8,6 +8,7 @@ import { placeOrder } from './economy';
 import { newGame, type GameState } from './state';
 import { planStructure, blockedReason } from './construction';
 import { emptyStock } from './materials';
+import { foodNudge } from './spendGuard';
 import { addCarryWork, atTheRoad, deliverOrders } from './economy';
 import { roadWait, stuckProject, waiters } from './stalls';
 import { suggestions } from './guidance';
@@ -93,5 +94,16 @@ describe('a wait that breaks for a moment is the same wait', () => {
     expect(g.stalls?.[key].since).toBe(10);
     g.stock.fieldstone = 5; g.clock.t = 13; noteStalls(g); g.clock.t = 16; noteStalls(g);
     expect(g.stalls?.[key]).toBeUndefined();   // gone for good once it has been fed for more than two days
+  });
+});
+
+describe('regress160: food at the road', () => {
+  it('comes in before the lumber, and is not offered for sale again while it lies there', () => {
+    const g = noDrive(); g.stock.staples = 0; g.money = 200_000;
+    g.roadside.push({ lines: [{ material: 'lumber', qty: 200 }], hours: 300, done: 0 }, { lines: [{ material: 'staples', qty: 4 }], hours: 1.2, done: 0 });
+    expect(foodNudge(g)).toBeNull();
+    addCarryWork(g, 2, new Set(['lumber']));
+    expect(g.stock.staples).toBe(4);
+    expect(g.roadside).toHaveLength(1);
   });
 });
