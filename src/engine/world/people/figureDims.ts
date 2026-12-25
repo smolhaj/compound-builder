@@ -90,3 +90,8 @@ export const NEAR_CAP = 10;
 
 /** The aiming stance: hip angle and knee fold of the back and the front leg (radians; negative hip = forward), chosen so both feet reach the ground (a test holds the gap under 4 mm authored). */
 export const AIM_STANCE = { backA: 0.12, backK: 0.1, frontA: -0.12, frontK: 0.25 } as const;
+/**
+ * Down on one knee (figureKit CROUCH): hip height, and each leg's swing (A, forward negative) and knee fold (K). The back knee touches the ground with the toes tucked
+ * under behind it; the front thigh is level over an upright shin with the foot flat. The feet are checked in figureKit.test.ts.
+ */
+export const CROUCH_LEGS = { hip: 0.136, backA: 0.12, backK: 1.72, frontA: -1.68, frontK: 1.76 } as const;
