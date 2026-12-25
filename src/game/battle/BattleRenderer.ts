@@ -358,11 +358,12 @@ export class BattleRenderer {
     return m;
   }
 
-  /** How each raider in the picture was drawn on the last frame (the caption says what they are doing), or null before the first one. */
+  /** How each raider in the picture was drawn on the last frame (the caption says what they are doing), or null before the first one. (In a crowd bigger than the figure layer the last ones are never drawn: they have no say.) */
   crewPostures(): Posture[] | null {
     const out: Posture[] = [];
-    for (const u of this._units.values()) if (u.def.side === 'raider' && !u.def.machine && !u.gone) { if (!u.posture) return null; out.push(u.posture); }
-    return out;
+    let crew = 0;
+    for (const u of this._units.values()) if (u.def.side === 'raider' && !u.def.machine && !u.gone) { crew++; if (u.posture) out.push(u.posture); }
+    return crew && !out.length ? null : out;
   }
 
   /** Events applied since the last call (the cutscene camera reacts to them). */
