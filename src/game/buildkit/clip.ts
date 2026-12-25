@@ -5,7 +5,8 @@
  * `piece()` also uses the same list to FIT each new piece: a piece that stands in a wall, another piece, a doorway or outside its room is nudged to the nearest clear spot (a few centimeters to a few decimeters), or dropped if it has none and is not essential.
  * Units are world units (1 = 6 m), the building's own frame. A box is a rectangle in plan (center, half sizes, turn) with a height range.
  */
-export type SolidKind = 'item' | 'wall' | 'clear';
+/** ('roof': a roof slab, rafter or purlin; recorded by the audit only) */
+export type SolidKind = 'item' | 'wall' | 'clear' | 'roof';
 
 export interface Solid {
   kind: SolidKind;
@@ -31,24 +32,36 @@ export interface Solid {
   obb?: Obb;
   /** Recorded for the audit only: the fitter never moves a piece to clear it (boxes added straight to the parts, `shell.ts` recordRaw, were there before the furniture was fitted, and fitting around them would move furniture). */
   soft?: boolean;
+  /**
+   * Audit only (`CLIP.audit`): a round part (a pot, a flue, a drum, a bent tube, a log) as a stack or chain of cylinders in the building frame, each center an offset like `obb.c`.
+   * `gap` marks what only the wider audit records (roofs, rafters, round raw parts): such a pair is always tested with the exact shapes, the older checks keep the part's bounding box.
+   */
+  round?: Cyl[];
+  gap?: boolean;
 }
 
 export type V3 = [number, number, number];
 export interface Obb { c: V3; u: [V3, V3, V3]; h: V3 }
+/** A cylinder: center, unit axis, half length and radius. */
+export interface Cyl { c: V3; u: V3; h: number; r: number }
 
 export interface RoomBox { owner: string; left: number; right: number; back: number; front: number; y0: number; y1: number }
 
 export const CLIP: {
   on: boolean; owner: string; item: number;
+  /** The clip audit is running: roofs, rafters and round parts are recorded too (never in the game: they are not needed to fit furniture and would cost build time). */
+  audit: boolean;
+  /** Audit only: raw parts neither box-like nor round (`tag|geometry|shell or other`), so the gap that is left can be counted. */
+  missed: string[];
   /** Set while clutter (things that stand on or hang by furniture: plates, jars, pictures) is placed: not recorded. */
   skip: boolean;
   solids: Solid[]; rooms: RoomBox[];
   /** The piece being built right now (furniture functions set `tag`, and add clear zones in its own frame). */
   cur: { tag: string; named: boolean; zones: Array<{ lx: number; lz: number; hx: number; hz: number; y0: number; y1: number }> } | null;
-} = { on: false, owner: '', item: 0, skip: false, solids: [], rooms: [], cur: null };
+} = { on: false, audit: false, missed: [], owner: '', item: 0, skip: false, solids: [], rooms: [], cur: null };
 
 /** Start recording a building (`buildLayers` does this): a fresh list, and furniture placed from now on is fitted against it. */
-export function clipBegin(owner = ''): void { CLIP.on = true; CLIP.owner = owner; CLIP.item = 0; CLIP.skip = false; CLIP.solids = []; CLIP.rooms = []; CLIP.cur = null; }
+export function clipBegin(owner = ''): void { CLIP.on = true; CLIP.owner = owner; CLIP.item = 0; CLIP.skip = false; CLIP.solids = []; CLIP.missed = []; CLIP.rooms = []; CLIP.cur = null; }
 /** Stop recording; the list of the building just built stays readable (the audit reads it). */
 export function clipEnd(): void { CLIP.on = false; CLIP.skip = false; CLIP.cur = null; }
 
@@ -150,6 +163,99 @@ export function obbDepth(A: ReturnType<typeof fullObb>, B: ReturnType<typeof ful
   return best === Infinity ? 0 : best;
 }
 
+/** What `fitRound` reads of a geometry (structural: this file has no THREE). */
+export interface RoundSource { type?: string; parameters?: { tubularSegments?: number; radialSegments?: number; radius?: number; tube?: number } }
+const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: V3): V3 | null => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : null; };
+
+/**
+ * A round part as cylinders, or null when it is not one: a bent tube or a ring as one cylinder a segment, and any solid of revolution (a drum, a pot, a ball, a cone, a leaning post) as a
+ * stack of them. `hollow` is set for a shell with no ends or a thick-walled vessel (things may stand inside it). Same frame as the positions, centers absolute.
+ */
+export function fitRound(pos: ArrayLike<number>, index: ArrayLike<number> | null, src: RoundSource = {}): { cyl: Cyl[]; hollow: boolean } | null {
+  const P = (i: number): V3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], n = Math.floor(pos.length / 3), q = src.parameters;
+  const chain = (cs: V3[], r: number): Cyl[] => {
+    const out: Cyl[] = [];
+    for (let i = 0; i + 1 < cs.length; i++) { const d: V3 = [cs[i + 1][0] - cs[i][0], cs[i + 1][1] - cs[i][1], cs[i + 1][2] - cs[i][2]], u = unit(d); if (u) out.push({ c: [cs[i][0] + d[0] / 2, cs[i][1] + d[1] / 2, cs[i][2] + d[2] / 2], u, h: Math.hypot(...d) / 2, r }); }
+    return out;
+  };
+  const tubes = q?.tubularSegments ?? 0, sides = q?.radialSegments ?? 0;
+  if ((src.type === 'TubeGeometry' || src.type === 'TorusGeometry') && tubes && sides && n === (tubes + 1) * (sides + 1)) {
+    const at = (i: number, j: number) => (src.type === 'TubeGeometry' ? i * (sides + 1) + j : j * (tubes + 1) + i), cs: V3[] = [];
+    let r = 0;
+    for (let i = 0; i <= tubes; i++) { const c: V3 = [0, 0, 0]; for (let j = 0; j < sides; j++) { const v = P(at(i, j)); for (let k = 0; k < 3; k++) c[k] += v[k] / sides; } cs.push(c); const v = P(at(i, 0)); r = Math.max(r, Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])); }
+    return { cyl: chain(cs, r * (1 + Math.cos(Math.PI / sides)) / 2), hollow: false };
+  }
+  if (n < 6 || n > 4000) return null;
+  // the distinct corners, their middle and the likely axes: the frame's own, the largest faces' normals (an end cap), and the line square to two of them (the side of an open tube)
+  const seen = new Set<string>(), pts: V3[] = [], mid: V3 = [0, 0, 0];
+  for (let i = 0; i < n; i++) { const v = P(i), k = v.map(x => Math.round(x * 1e5)).join(); if (!seen.has(k)) { seen.add(k); pts.push(v); } }
+  if (pts.length < 6) return null;
+  for (const v of pts) for (let k = 0; k < 3; k++) mid[k] += v[k] / pts.length;
+  const dirs: V3[] = [], nt = index ? Math.floor(index.length / 3) : Math.floor(n / 3);
+  let vol = 0;
+  for (let t = 0; t < nt; t++) {
+    const [a, b, c] = [0, 1, 2].map(k => { const v = P(index ? index[t * 3 + k] : t * 3 + k); return [v[0] - mid[0], v[1] - mid[1], v[2] - mid[2]] as V3; });
+    vol += dot(a, cross(b, c)) / 6;
+    if (dirs.length < 24) { const u = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])); if (u && !dirs.some(d => Math.abs(dot(d, u)) > 0.9995)) dirs.push(u); }
+  }
+  const axes: V3[] = [[0, 1, 0], [1, 0, 0], [0, 0, 1], ...dirs], side = dirs.length > 1 ? unit(cross(dirs[0], dirs[1])) : null;
+  if (side) axes.push(side);
+  let best: Cyl[] | null = null, bestVol = Infinity;
+  for (const u of axes) {
+    const levels = new Map<number, Array<{ v: V3; r: number }>>();
+    for (const p of pts) { const v: V3 = [p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]], d = dot(v, u), k = Math.round(d * 5e3), o: V3 = [v[0] - d * u[0], v[1] - d * u[1], v[2] - d * u[2]]; let l = levels.get(k); if (!l) levels.set(k, l = []); l.push({ v: o, r: Math.hypot(...o) }); }
+    if (levels.size < 2 || levels.size > 60) continue;
+    const rs: Array<{ d: number; r: number }> = []; let round = true, big = 0;
+    for (const l of levels.values()) for (const e of l) big = Math.max(big, e.r);
+    for (const [k, l] of [...levels].sort((a, b) => a[0] - b[0])) {
+      const R = Math.max(...l.map(e => e.r));
+      if (R < big * 0.02 || R < 1e-4) { rs.push({ d: k / 5e3, r: 0 }); continue; }
+      const rim = l.filter(e => e.r > R * 0.97), c = [0, 1, 2].map(j => rim.reduce((a, e) => a + e.v[j], 0) / rim.length);
+      if (rim.length < 5 || Math.hypot(...c) > R * 0.06) { round = false; break; }
+      rs.push({ d: k / 5e3, r: R * (1 + Math.cos(Math.PI / rim.length)) / 2 });
+    }
+    if (!round) continue;
+    const out: Cyl[] = []; let v = 0;
+    for (let i = 0; i + 1 < rs.length; i++) {
+      const h = (rs[i + 1].d - rs[i].d) / 2, r = (rs[i].r + rs[i + 1].r) / 2, d = (rs[i].d + rs[i + 1].d) / 2;
+      v += Math.PI * r * r * h * 2; if (r > 1e-4) out.push({ c: [mid[0] + u[0] * d, mid[1] + u[1] * d, mid[2] + u[2] * d], u, h, r });
+    }
+    if (out.length && v < bestVol) { best = out; bestVol = v; }
+  }
+  return best ? { cyl: best, hollow: Math.abs(vol) < bestVol * 0.8 } : null;
+}
+
+/** Cylinders with their centers as offsets from the solid's own center (the `Solid.round` form). */
+export const roundOf = (cyl: readonly Cyl[], s: Pick<Solid, 'cx' | 'cz' | 'y0' | 'y1'>): Cyl[] => cyl.map(y => ({ ...y, c: [y.c[0] - s.cx, y.c[1] - (s.y0 + s.y1) / 2, y.c[2] - s.cz] }));
+
+type Shape = { c: V3; axes: V3[]; ext: (a: V3) => number; near: (p: V3) => V3 };
+const boxShape = (o: { c: V3; u: [V3, V3, V3]; h: V3 }): Shape => ({ c: o.c, axes: o.u, ext: a => o.h[0] * Math.abs(dot(o.u[0], a)) + o.h[1] * Math.abs(dot(o.u[1], a)) + o.h[2] * Math.abs(dot(o.u[2], a)),
+  near: p => { const d: V3 = [p[0] - o.c[0], p[1] - o.c[1], p[2] - o.c[2]], out: V3 = [...o.c]; for (let k = 0; k < 3; k++) { const t = Math.max(-o.h[k], Math.min(o.h[k], dot(d, o.u[k]))); for (let j = 0; j < 3; j++) out[j] += t * o.u[k][j]; } return out; } });
+/** (`near` gives the closest point of the axis: the direction from there is the one that can part a round side from a corner) */
+const cylShape = (y: Cyl): Shape => ({ c: y.c, axes: [y.u], ext: a => { const d = Math.min(1, Math.abs(dot(y.u, a))); return y.h * d + y.r * Math.sqrt(1 - d * d); },
+  near: p => { const t = Math.max(-y.h, Math.min(y.h, dot([p[0] - y.c[0], p[1] - y.c[1], p[2] - y.c[2]], y.u))); return [y.c[0] + t * y.u[0], y.c[1] + t * y.u[1], y.c[2] + t * y.u[2]]; } });
+function shapeDepth(A: Shape, B: Shape): number {
+  const d: V3 = [B.c[0] - A.c[0], B.c[1] - A.c[1], B.c[2] - A.c[2]], axes: V3[] = [...A.axes, ...B.axes];
+  for (const p of A.axes) for (const q of B.axes) { const x = cross(p, q); if (Math.hypot(...x) > 1e-3) axes.push(unit(x)!); }
+  let p = A.near(B.c), q = B.near(p);
+  for (let k = 0; k < 4; k++) { p = A.near(q); q = B.near(p); }
+  const w = unit([q[0] - p[0], q[1] - p[1], q[2] - p[2]]); if (w) axes.push(w);
+  for (const S of [A, B]) if (S.axes.length === 1) { const u = S.axes[0], t = dot(d, u), r = unit([d[0] - t * u[0], d[1] - t * u[1], d[2] - t * u[2]]); if (r) axes.push(r); }
+  let best = Infinity;
+  for (const ax of axes) { const ra = A.ext(ax), rb = B.ext(ax), o = Math.min(ra + rb - Math.abs(dot(d, ax)), 2 * ra, 2 * rb); if (o <= 0) return 0; if (o < best) best = o; }
+  return best === Infinity ? 0 : best;
+}
+const shapesOf = (a: Solid): Shape[] => (a.round ? a.round.map(y => cylShape({ ...y, c: [a.cx + y.c[0], (a.y0 + a.y1) / 2 + y.c[1], a.cz + y.c[2]] })) : [boxShape(fullObb(a))]);
+/** How far two solids stand in each other by their exact shapes (round parts as cylinders). */
+export function exactPenetration(a: Solid, b: Solid): number {
+  if (heightOverlap(a, b) <= 0) return 0;
+  let worst = 0; const B = shapesOf(b);
+  for (const p of shapesOf(a)) for (const q of B) worst = Math.max(worst, shapeDepth(p, q));
+  return worst;
+}
+
 const corners = (a: Solid): Array<[number, number]> => {
   const c = Math.cos(a.rot), s = Math.sin(a.rot), ux = [c, -s], uz = [s, c];
   return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [a.cx + ux[0] * a.hx * i + uz[0] * a.hz * j, a.cz + ux[1] * a.hx * i + uz[1] * a.hz * j]);
@@ -183,6 +289,7 @@ export const heightOverlap = (a: Solid, b: Solid): number => Math.min(a.y1, b.y1
 
 /** How far two solids stand in each other: the smaller of the plan depth and the height overlap (0 when they only touch or are apart). */
 export function penetration(a: Solid, b: Solid, inflate = 0): number {
+  if (a.gap || b.gap) return exactPenetration(a, b);
   if (a.obb || b.obb) return obbDepth(fullObb(a, inflate), fullObb(b));
   const h = heightOverlap(a, b);
   if (h <= 0) return 0;

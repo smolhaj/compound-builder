@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import type { KitMaterialId } from './materials';
-import { CLIP, clipTag, clipZone, fitNudge, fitObb, type Obb, type Solid } from './clip';
+import { CLIP, clipTag, clipZone, fitNudge, fitObb, fitRound, type Cyl, type Obb, type Solid } from './clip';
 
 /** One meter in world units. */
 export const M = 1 / 6;
@@ -111,6 +111,7 @@ export function piece(sink: Sink, layer: string, p: Place, fn: (add: (m: KitMate
         // a part that is tilted or turned inside its piece (a stringer, a rail, a turned armchair) is tested by its tight oriented box
         const ob = fitObb(g.getAttribute('position').array, g.index?.array ?? null);
         if (ob) s.obb = turnObb(ob, cs, sn);
+        else if (CLIP.audit) { const f = fitRound(g.getAttribute('position').array, g.index?.array ?? null, g as unknown as { type: string }); if (f) s.round = f.cyl.map(c => turnCyl(c, lx, (b.min.y + b.max.y) / 2, lz, cs, sn)); }
         rec.push(s);
       }
     }
@@ -147,6 +148,12 @@ function turnObb(o: Obb, cs: number, sn: number): Obb {
   const t = (v: [number, number, number]): [number, number, number] => [v[0] * cs + v[2] * sn, v[1], -v[0] * sn + v[2] * cs];
   return { c: t(o.c), u: [t(o.u[0]), t(o.u[1]), t(o.u[2])], h: o.h };
 }
+
+/** A round part's cylinder (piece frame, center absolute) turned with its piece, its center as an offset from the part's own center (lx, my, lz). */
+const turnCyl = (y: Cyl, lx: number, my: number, lz: number, cs: number, sn: number): Cyl => {
+  const x = y.c[0] - lx, z = y.c[2] - lz;
+  return { c: [x * cs + z * sn, y.c[1] - my, -x * sn + z * cs], u: [y.u[0] * cs + y.u[2] * sn, y.u[1], -y.u[0] * sn + y.u[2] * cs], h: y.h, r: y.r };
+};
 
 /** Pieces that are never dropped for lack of room (a home needs them); they are nudged, and any clip left shows in the audit. */
 const KEEP = new Set(['bed', 'single', 'bunk', 'stairs', 'fireplace', 'woodStove', 'cookstove', 'counter', 'toilet', 'flushToilet', 'tub', 'shelfUnit', 'foodPallet', 'chestFreezer', 'fridge', 'table', 'diningTable', 'ladder']);
