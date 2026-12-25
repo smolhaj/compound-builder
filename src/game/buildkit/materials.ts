@@ -541,7 +541,7 @@ function paintBoardBatten(): HTMLCanvasElement {
   return c;
 }
 
-/** Painted clapboard on an old farmhouse: white lap boards, paint chalking and peeling to gray wood. */
+/** Painted clapboard, sound paint: white lap boards. The bare-wood flakes are not in the texture: peeling comes with age, from the wear shader (atmosphere/weathering.ts). */
 function paintLapWhite(): HTMLCanvasElement {
   const N = 512, boards = 18, bh = N / boards;
   const [c, g] = canvas(N);
@@ -550,8 +550,6 @@ function paintLapWhite(): HTMLCanvasElement {
     const t = 0.9 + r() * 0.08;
     g.fillStyle = rgb(232 * t, 228 * t, 214 * t);
     g.fillRect(0, i * bh, N, bh);
-    // peeling: patches of bare gray wood
-    for (let k = 0; k < 5; k++) if (r() < 0.6) { g.fillStyle = rgb(138 + r() * 20, 130 + r() * 18, 116 + r() * 14); g.fillRect(r() * N, i * bh + bh * 0.3 + r() * bh * 0.4, 6 + r() * 40, 2 + r() * 4); }
     for (let k = 0; k < 20; k++) { g.fillStyle = `rgba(150,140,120,${0.06 + r() * 0.08})`; g.fillRect(r() * N, i * bh + r() * bh, 30 + r() * 120, 1); }
     const grd = g.createLinearGradient(0, i * bh, 0, i * bh + bh * 0.3);
     grd.addColorStop(0, 'rgba(60,55,45,0.6)'); grd.addColorStop(1, 'rgba(60,55,45,0)');

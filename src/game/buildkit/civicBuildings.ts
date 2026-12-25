@@ -74,7 +74,6 @@ function schoolroom(def: KitPieceDef, seed = 1): THREE.Group {
     p.add('steel', new THREE.CylinderGeometry(0.014, 0.011, 0.03, 8).translate(0.17, floor, D / 2 + def.porch - 0.03), 'decor');
   });
   group.userData.chimneyTop = chimneyTop;
-  group.userData.keep = ['frame', 'rafters'];
   return group;
 }
 
@@ -164,7 +163,6 @@ function grainMill(def: KitPieceDef, seed = 1): THREE.Group {
     p.collide({ x0: wx - 0.07, z0: fz0 - 0.12, x1: wx + 0.07, z1: fz0 + 0.02 });
   });
   group.userData.chimneyTop = chimneyTop;
-  group.userData.keep = ['frame', 'rafters'];
   return group;
 }
 
@@ -230,7 +228,6 @@ function tradePost(def: KitPieceDef, seed = 1): THREE.Group {
     p.collide({ x0: hw + 0.015, z0: pz - 0.25, x1: hw + 0.085, z1: pz - 0.17 });
   });
   group.userData.chimneyTop = chimneyTop;
-  group.userData.keep = ['frame', 'rafters'];
   return group;
 }
 
@@ -310,7 +307,6 @@ function meetingHall(def: KitPieceDef, seed = 1): THREE.Group {
     p.add('fieldstone', box(0.34, 0.012, 0.1, 0, 0, pz + 0.06), 'foundation');
   });
   group.userData.chimneyTop = chimneyTop;
-  group.userData.keep = ['frame', 'rafters'];
   return group;
 }
 
@@ -390,7 +386,6 @@ function clinic(def: KitPieceDef, seed = 1): THREE.Group {
     p.add('fieldstone', box(0.2, 0.012, 0.1, 0.35, 0, pz + 0.06), 'foundation');
   });
   group.userData.chimneyTop = chimneyTop;
-  group.userData.keep = ['frame', 'rafters'];
   return group;
 }
 

@@ -142,7 +142,11 @@ vec3 seaRuinLeaf(vec3 c, vec4 h) {
   float k = clamp( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.55, 1.3 );
   return mix( c, uRuinT.xyz * k * ( 0.7 + 0.6 * h.y ), a );
 }
-vec3 seaLeaf(vec3 base, vec4 h) {
+/**
+ * A crown's color. `pure` 1: the leaves alone (the near leaf cards and shell, which draw their own bare twigs between the leaves);
+ * 0: the crown's average (the mid and far shells: as the leaves thin the twigs show through).
+ */
+vec3 seaLeafPart(vec3 base, vec4 h, float pure) {
   float lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
   float k = clamp(lum / 0.11, 0.65, 1.4);
   vec3 c = base;
@@ -168,13 +172,16 @@ vec3 seaLeaf(vec3 base, vec4 h) {
           : vec3(0.25, 0.10, 0.03);
   fc *= (0.72 + 0.42 * h.y) * k * 0.78;
   c = mix(c, fc, t);
-  // Senescence: the last leaves brown, then only the twig haze is left
+  // Senescence: the last leaves brown, then only the twig haze is left. Not in spring: the few leaves out are new ones, light green
   float b = seaBareFor(h);
-  c = mix(c, vec3(0.15, 0.08, 0.03) * k, smoothstep(0.1, 0.6, b) * 0.55);
+  float spring = smoothstep(0.02, 0.2, (uSeaA * (1.0 - seaDomeKv)).z);
+  c = mix(c, vec3(0.15, 0.08, 0.03) * k, smoothstep(0.1, 0.6, b) * 0.55 * (1.0 - spring));
   // (a bare crown is gray-brown twigs against the snow and sky, lit through its gaps: the old near-black read as a charred stand)
-  c = mix(c, vec3(0.185, 0.145, 0.112) * (0.8 + 0.4 * h.y), smoothstep(0.5, 0.95, b));
+  vec3 twig = vec3(0.185, 0.145, 0.112) * (0.8 + 0.4 * h.y);
+  c = mix(c, twig, smoothstep(mix(0.5, 0.05, spring), 0.95, b) * (1.0 - pure));
   return seaRuinLeaf(c, h);
 }
+vec3 seaLeaf(vec3 base, vec4 h) { return seaLeafPart(base, h, 0.0); }
 `;
 
 /** Vertex declarations for the vegetation material (fragment gets the global ones). */

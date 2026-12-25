@@ -210,7 +210,8 @@ function makeLeafCards(lobes: LobeSpec[], crown: THREE.Vector3, crownR: number, 
     // card plane: facing roughly outward, tilted at random
     n.copy(d).add(t.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).multiplyScalar(1.3)).normalize();
     t.crossVectors(Math.abs(n.y) > 0.9 ? b.set(1, 0, 0) : up, n).normalize();
-    const rot = rng() * Math.PI * 2;
+    // (the card's foot down, give or take: in a bare crown it is a spray of twigs, and twigs grow up and out)
+    const rot = (rng() - 0.5) * 1.8;
     t.applyAxisAngle(n, rot);
     b.crossVectors(n, t).normalize();
     const q = [
@@ -496,11 +497,11 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
     g.translate(c.x, c.y, c.z);
     parts.push(finalize(g, 0, c, (q) => { const v = barkShade(q); return [v, v, v]; }));
   };
-  const trunkR = liveOak ? 0.2 : species === 'elm' ? 0.12 : 0.125;
+  const trunkR = liveOak ? 0.2 : species === 'elm' ? 0.12 : 0.1;   // (trees165: 0.125 was a five-foot bole on a fifty-foot tree: once the leaves were off, a post with antlers)
   if (lod === 2) {
     // Far: one 4-sided tapered bole (the crown hides everything above it)
     const topY = liveOak ? 0.7 : species === 'elm' ? 1.3 : crownC.y + 0.05;
-    limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(lean.x, topY, lean.z), trunkR + 0.02, 0.06, 4);
+    limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(lean.x, topY, lean.z), trunkR + 0.02, 0.05, 4);
   } else {
     // Root flare: a fluted buttress near the camera, a flared cone further out
     if (near) parts.push(makeButtress(liveOak ? 0.4 : 0.3, trunkR * (liveOak ? 1.55 : 1.85), trunkR, liveOak ? 6 : 5, detail === 'low' ? 8 : 12, rng() * 6, barkShade));
@@ -549,8 +550,8 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
     } else {
       const trunkTop = new THREE.Vector3(lean.x, crownC.y + 0.05, lean.z);
       const trunkMid = new THREE.Vector3(lean.x * 0.35, bottom * 0.55, lean.z * 0.35);
-      limb(base, trunkMid, trunkR, 0.10, sides);
-      limb(trunkMid, trunkTop, 0.10, 0.05, sides);
+      limb(base, trunkMid, trunkR, 0.082, sides);
+      limb(trunkMid, trunkTop, 0.082, 0.024, sides);
     }
   }
 
@@ -565,15 +566,23 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
       const from = new THREE.Vector3(lean.x * (forkY / crownC.y), forkY + i * 0.06, lean.z * (forkY / crownC.y));
       const to = target.clone();
       to.x *= 1.15; to.z *= 1.15; to.y -= 0.05;
-      limb(from, to, 0.05, 0.018, 4);
+      limb(from, to, 0.042, 0.013, 4);
       twigs(from, to, 8, 0.3);
+      // low detail (the woodland) has no single twigs: each limb and the leader end in a fork of thin branches that carry the twig sprays of the leaf cards
+      if (near && detail === 'low') {
+        const L = lobes[1 + (i % Math.max(1, lobes.length - 1))];
+        for (let j = 0; j < 4; j++) {
+          const s0 = from.clone().lerp(to, 0.55 + j * 0.14), a = (j + rng() * 0.8) * 1.9 + i;
+          limb(s0, new THREE.Vector3(L.c.x + Math.cos(a) * L.r * 0.75, L.c.y + L.r * (0.15 + rng() * 0.6), L.c.z + Math.sin(a) * L.r * 0.75), 0.013, 0.004, 3);
+        }
+      }
       // side twigs off the outer half of the scaffold
       for (let j = 0; j < 2; j++) {
         const s0 = from.clone().lerp(to, 0.5 + j * 0.25);
         const out = new THREE.Vector3(to.x - from.x, 0, to.z - from.z).normalize();
         const side = new THREE.Vector3(-out.z, 0, out.x).multiplyScalar(j ? -1 : 1);
         const tip = s0.clone().addScaledVector(out, 0.22).addScaledVector(side, 0.2).add(new THREE.Vector3(0, 0.12 + rng() * 0.1, 0));
-        limb(s0, tip, 0.022, 0.008, 3);
+        limb(s0, tip, 0.019, 0.006, 3);
       }
     }
     if (species === 'oak') {
@@ -582,7 +591,7 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
         const a = rng() * Math.PI * 2;
         const from = new THREE.Vector3(lean.x * 0.5, bottom * 0.62, lean.z * 0.5);
         const to = new THREE.Vector3(Math.cos(a) * crownR * 0.62, bottom + 0.3, Math.sin(a) * crownR * 0.62);
-        limb(from, to, 0.055, 0.02, 4);
+        limb(from, to, 0.042, 0.012, 4);
       }
     }
   }
@@ -1420,6 +1429,8 @@ varying float vTierAO;
 float vegCardShade = 1.0;
 // r21: share of the lying snow a card holds (conifer boughs: along the twig only)
 float vegCardSnow = 1.0;
+// 1 where a deciduous leaf card draws a bare twig instead of a leaf (trees165)
+float vegTwig = 0.0;
 float vegHash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -1461,6 +1472,54 @@ float vegLeafMask(vec2 uv, float sd, float fw) {
   vegCardShade = mix(shade, 1.0, smoothstep(0.1, 0.3, fw));
   float m = best - smoothstep(0.62, 1.0, r) * 1.1;
   return mix(m, disc, smoothstep(0.12, 0.3, fw));
+}
+// trees165: a card of a crown that is short of leaves (late fall, winter, early spring): a spray of fine twigs with small single leaves
+// scattered evenly over it. As the crown goes bare the big summer clusters shrink away and the small leaves thin out; the twigs stay.
+// bare 0 = the summer card, 1 = twigs only. Line widths never fall below about a pixel, so the spray holds together out to the mid LOD.
+float vegSprayMask(vec2 uv, float sd, float fw, float bare) {
+  float m = bare < 0.4 ? vegLeafMask(uv, sd, fw) - smoothstep(0.0, 0.4, bare) * 1.1 : -1.0;
+  float px = fw * 0.36;
+  vec2 c = uv - 0.5;
+  float r = length(c) * 2.0;
+  // small leaves: one to a cell, there while the cell's draw is under the leaf share
+  float left = 1.0 - bare;
+  vec2 p = uv * 9.0 + sd * 7.0;
+  vec2 ip = floor(p);
+  vec3 h = fract(sin(vec3(dot(ip, vec2(127.1, 311.7)), dot(ip, vec2(269.5, 183.3)), dot(ip, vec2(419.2, 371.9))) + sd * 13.7) * 43758.5453);
+  if (h.z < left * 1.15 && r < 0.95) {
+    vec2 d = p - ip - 0.5 - (h.xy - 0.5) * 0.4;
+    float a = h.x * 6.2832;
+    vec2 q = vec2(cos(a) * d.x + sin(a) * d.y, -sin(a) * d.x + cos(a) * d.y);
+    float sz = mix(0.62, 1.0, left);
+    float leafM = 1.0 - length(vec2(q.x / 0.5, q.y / 0.3)) / sz;
+    if (leafM > max(m, 0.0)) { m = leafM; vegCardShade = 0.8 + 0.4 * h.y; }
+  }
+  if (m > 0.0) return m;
+  // twigs: four curving shoots from the foot of the card, each with short side twigs left and right
+  float best = -1.0;
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    vec3 g = fract(sin(vec3(12.99, 39.35, 73.16) * (fi + 1.0) + sd * vec3(78.2, 11.1, 52.2)) * 43758.5453);
+    float v = uv.y;
+    float len = 0.72 + 0.26 * g.x;
+    if (v > len) continue;
+    float slope = (fi - 1.5) * 0.36 + (g.y - 0.5) * 0.3, bend = (g.z - 0.5) * 0.5;
+    float dx = uv.x - 0.5 - slope * v - bend * v * v;
+    float t = v / len;
+    float w = max(0.011 * (1.0 - 0.75 * t), px);
+    best = max(best, 1.0 - abs(dx) / w);
+    // side twigs: sloped up and out, alternating, shorter toward the tip
+    float s = dx > 0.0 ? 0.0 : 0.5;
+    float reach = (0.05 + 0.13 * g.x) * (1.0 - 0.6 * t);
+    float ad = abs(dx);
+    if (ad < reach) {
+      float n = (v - ad * 1.1) * 6.5 + g.y + s;
+      float sd2 = abs(fract(n) - 0.5) / 6.5;
+      best = max(best, 1.0 - sd2 / max(0.007 * (1.0 - 0.6 * ad / reach), px * 0.8));
+    }
+  }
+  if (best > 0.0) { vegTwig = 1.0; vegCardShade = 0.75 + 0.3 * uv.y; }
+  return best;
 }
 // Palm frond: a solid rachis with angled leaflets either side
 float vegFrondMask(vec2 uv, float fw) {
@@ -1577,22 +1636,25 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
         } else if (vCard.z < -0.5) {
           if (vegMossMask(vCard.xy, fract(vCard.z), cfw) < 0.0) discard;
         } else if (vCard.z < 0.75) {
-          // near crown shell: a few gaps in leaf; as the leaves fall it thins
-          // away to a sparse twig speckle (the bare limbs and twigs show)
+          // near crown shell: a few gaps in leaf; as the leaves thin it breaks up into single leaves (the gap noise goes from
+          // crown-sized patches to leaf-sized specks) and is gone while the twig cards still stand (the bare limbs and twigs show)
 #ifdef SEA_DECID
-#ifdef VEG_SHED_SNOW
-          if (vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28 > 0.73 - 0.58 * vSeaBare) discard;
-#else
-          if (vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28 > 0.73 - 0.5 * vSeaBare) discard;
-#endif
+          float shN = vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28;
+          float shB = smoothstep(0.0, 0.12, vSeaBare);
+          if (shB > 0.0) shN = mix(shN, vegNoise(vLeafP * 9.0 + 2.0) * 0.7 + vegNoise(vLeafP * 4.0 + 7.0) * 0.3, shB);
+          if (shN > 0.73 - 0.72 * smoothstep(0.0, 0.75, vSeaBare)) discard;
 #else
           // (a dead conifer, evergreen shells only: the crown shell thins to a few flecks, so the ruined world's pines read as bare trunks and limbs)
           if (vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28 > 0.73 - 0.68 * vSeaBare) discard;
 #endif
         } else if (vCard.z < 2.0) {
-          // leaves drop card by card as the crown goes bare
-          // (once a crown is well bare no leaf card is left hanging in the twigs)
+          // the leaves of a card thin out one by one; its twigs stay all winter
+#ifdef SEA_DECID
+          if (vSeaBare > 0.01) { if (vegSprayMask(vCard.xy, fract(vCard.z), cfw, vSeaBare) < 0.0) discard; }
+          else
+#else
           if (vSeaBare > 0.62 || fract(vCard.z) < vSeaBare * 1.6 - 0.1) discard;
+#endif
           if (vegLeafMask(vCard.xy, fract(vCard.z), cfw) < 0.0) discard;
         } else if (vCard.z < 3.0) {
           if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.97) discard;   // (dead conifers: nearly every bough gone)
@@ -1684,7 +1746,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       vColor.rgb *= color;
       #ifdef USE_INSTANCING_COLOR
         #ifdef SEA_DECID
-          vColor.rgb *= mix(uBarkColor, seaLeaf(instanceColor.rgb, seaH), aLeaf);
+          vColor.rgb *= mix(uBarkColor, seaLeafPart(instanceColor.rgb, seaH, step(0.45, aCard.z) * step(aCard.z, 2.0)), aLeaf);
         #else
           vColor.rgb *= mix(uBarkColor * ( 1.0 - 0.5 * uRuinT.w * ( 1.0 - seaDomeKv ) ), seaRuinLeaf(instanceColor.rgb, seaH), aLeaf);
         #endif
@@ -1810,6 +1872,11 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       #endif
       #include <lights_physical_fragment>`,
     );
+    if (!evergreen) {
+      // a bare twig on a leaf card is bark, whatever color the leaves are (this include runs first: the leaf speckle comes after)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.135, 0.104, 0.079), vegTwig);`);
+    }
     // Foliage scatters light through the crown: lift the sky / ambient fill
     // so an overcast day doesn't crush crowns to near-black blobs.
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -1853,7 +1920,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v12-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
+  mat.customProgramCacheKey = () => `campus-veg-v13-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {
@@ -1896,7 +1963,7 @@ export function createVegetationDepthMaterial(leafFill: { value: number }, wind:
     shader.fragmentShader = VEG_FRAG_PARS + SEA_VEG_FRAG_PARS + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>', VEG_DISCARD);
   };
-  m.customProgramCacheKey = () => `campus-veg-depth-v3-${evergreen ? 'e' : 'd'}`;
+  m.customProgramCacheKey = () => `campus-veg-depth-v4-${evergreen ? 'e' : 'd'}`;
   return m;
 }
 
