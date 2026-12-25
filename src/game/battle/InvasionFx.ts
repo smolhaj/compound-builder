@@ -6,6 +6,7 @@
  * battle renderer's own puff pool. Scale: 1 unit = 6 m (a pickup is 0.9 long).
  */
 import { alongPath } from '../../sim/laneWalk';
+import type { Knock } from '../fx/gateRig';
 import * as THREE from 'three';
 import type { Battle, BattleEvent } from '../../sim/battleTypes';
 import { buildVehicle } from '../props/vehicleGeometry';
@@ -18,11 +19,15 @@ export interface FxHooks {
   shake: (v: number) => void;
   /** The wall run is open here (a live gap drawn until the cutscene ends). */
   gap: (runId: string, at: number, w: number) => void;
+  /** The truck is going through a gate: its leaves are thrown in (game/fx/gateRig.ts). */
+  knock?: (q: Knock) => void;
 }
 
 const MAX_DEBRIS = 72, G = 2.4;
+/** The pickup in the scene (its 1.12 scale in): from its middle to its push bar, and half its width. */
+export const NOSE = 0.58, TRUCK_HALF = 0.2;
 interface Chunk { pos: THREE.Vector3; vel: THREE.Vector3; rot: THREE.Euler; spin: THREE.Vector3; size: THREE.Vector3; color: number; settled: boolean }
-interface Run { /** Its way in, start to stop (absent: a straight line). */ way: ReadonlyArray<[number, number]> | null; fail: boolean; group: THREE.Group; from: THREE.Vector3; to: THREE.Vector3; secs: number; age: number; yaw: number; done: boolean; hitAt: number; lamps: THREE.SpotLight[] }
+interface Run { /** The gate it goes through, and how far its leaves are thrown. */ gate: { x: number; z: number; w: number; k: number } | null; /** Its way in, start to stop (absent: a straight line). */ way: ReadonlyArray<[number, number]> | null; fail: boolean; group: THREE.Group; from: THREE.Vector3; to: THREE.Vector3; secs: number; age: number; yaw: number; done: boolean; hitAt: number; lamps: THREE.SpotLight[] }
 
 export class InvasionFx {
   private readonly _group: THREE.Group;
@@ -113,7 +118,8 @@ export class InvasionFx {
       this._beams.push(beam);
       void l;
     });
-    this._run = { way, fail, group: truck, from, to, secs: e.secs, age: 0, yaw, done: false, hitAt: -1, lamps: this._lamps };
+    if (e.gate && !fail) h.knock?.({ x: e.x, z: e.z, hx: 0, hz: 1, r: 0, k: 0 });   // (a scene played again starts with its gate shut)
+    this._run = { gate: e.gate && !fail ? { x: e.x, z: e.z, w: e.gate, k: 0 } : null, way, fail, group: truck, from, to, secs: e.secs, age: 0, yaw, done: false, hitAt: -1, lamps: this._lamps };
   }
 
   /** The pitch of the ground from the truck's back axle to its front one (nose up is negative). */
@@ -213,6 +219,16 @@ export class InvasionFx {
     }
   }
 
+  /** The nose reaches the shut leaves a little before the truck's middle reaches the wall: it pushes them in ahead of it (never through the bars), and what is left swings on. */
+  private _knockGate(r: Run, dt: number): void {
+    const g = r.gate, p = r.group.position;
+    if (!g || g.k >= 1) return;
+    const past = r.done ? 1 : NOSE - Math.hypot(p.x - g.x, p.z - g.z);
+    if (g.k === 0 && past <= 0) return;
+    g.k = Math.min(1, Math.max(g.k + dt / 0.25, past / 0.12));
+    this._h.knock?.({ x: g.x, z: g.z, hx: Math.sin(r.yaw), hz: Math.cos(r.yaw), r: g.w / 2 + 0.2, k: g.k });
+  }
+
   update(dt: number): void {
     this._t += dt;
     const h = this._h;
@@ -257,6 +273,7 @@ export class InvasionFx {
         if (Math.floor(r.age * 3) !== Math.floor((r.age - dt) * 3)) h.puff(r.group.position.clone().addScaledVector(f, 0.3).add(new THREE.Vector3(0, 0.22, 0)), 0.04, 0.2, 1.8, 0.2, 0xcfcfcf, 0.2);
       }
     }
+    if (r) this._knockGate(r, dt);
     if (this._satchel) {
       const s = this._satchel; s.age += dt;
       const rate = 3 + 9 * (s.age / s.fuse);

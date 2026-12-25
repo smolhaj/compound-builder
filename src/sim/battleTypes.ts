@@ -120,7 +120,7 @@ export type BattleEvent =
    * (this event's `t` is the start of the run), or a charge is planted at (x, z) and goes off `fuse` seconds later. The sim's own `breach` event
    * is what lets the crew in; these only show how the wall came down.
    */
-  | { t: number; kind: 'ram'; fromX: number; fromZ: number; x: number; z: number; secs: number; /** false: the truck did not get through (see `why`); it stops at (stopX, stopZ). Absent = it did. */ ok?: boolean; why?: string; stopX?: number; stopZ?: number; driver?: string; /** The way it drives, start to stop (the road and the drive: sim/roadSide.ts). Absent: a straight line. */ way?: Array<[number, number]> }
+  | { t: number; kind: 'ram'; fromX: number; fromZ: number; x: number; z: number; secs: number; /** false: the truck did not get through (see `why`); it stops at (stopX, stopZ). Absent = it did. */ ok?: boolean; why?: string; stopX?: number; stopZ?: number; driver?: string; /** The way it drives, start to stop (the road and the drive: sim/roadSide.ts). Absent: a straight line. */ way?: Array<[number, number]>; /** It goes for a gate: the opening's width (the leaves are knocked in as it hits). Absent: the wall itself. */ gate?: number }
   | { t: number; kind: 'charge'; x: number; z: number; fuse: number; /** false: the charge went off and the wall held (or the carrier was down before it was planted: then it never goes off). */ ok?: boolean; why?: string; carrier?: string }
   /** The wall run is open here from now on (a live gap, drawn until the cutscene ends): run id, distance along it, width. */
   | { t: number; kind: 'gap'; runId: string; at: number; w: number; x: number; z: number }

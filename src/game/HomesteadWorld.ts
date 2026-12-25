@@ -226,7 +226,7 @@ import { interiorPlan, type Obstacle } from './fx/domeInteriorPlan';
 import { plantLayout, type AirlockLook } from '../sim/dome/plant';
 import { getDoorLook } from './buildkit/domeBuildings';
 import { makeVehiclePorts, type PortFixtures, type PortInput } from './fx/VehiclePorts';
-import { GateRig, LeafSink } from './fx/gateRig';
+import { GateRig, LeafSink, type Knock } from './fx/gateRig';
 import { planToPort, portFrameOf } from '../sim/dome/portRoad';
 import { controlBlockPlan, turnPlan } from '../sim/dome/controlBlock';
 import { apronSpan, insideLane, onApron, portCycleSeconds, vehicleTail, type PortFrame } from '../sim/dome/vehiclePort';
@@ -704,6 +704,8 @@ export class HomesteadWorld {
     const lamp = latched || p >= 1 ? 'sealed' : p > 0 ? 'cycling' : 'open';
     if (lamp !== this._gates.lamp) { this._gates.lamp = lamp; this._ports?.setState(lamp); }
   }
+  /** A truck goes through a gate in the raid scene: throw its leaves in (they stay in until the raid is over). */
+  knockGate(q: Knock): void { if (this._gates.on) this._gates.rig.knock(q); }
   /** QA and audits: every gate leaf standing now (closed 0 to 1 and its kind) and how far the gates are shut. */
   gateLeaves(): { gate: string; kind: string; world: [number, number, number] }[] {
     return this._gates.rig.frames().map(f => { const w = new THREE.Vector3(); f.getWorldPosition(w); return { gate: f.userData.leaf.gate as string, kind: f.userData.leaf.kind as string, world: [w.x, w.y, w.z] as [number, number, number] }; });

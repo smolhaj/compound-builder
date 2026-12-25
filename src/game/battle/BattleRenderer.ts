@@ -7,6 +7,7 @@
  * API: play(b) / update(dt) / stop(); `shake` is a camera-shake amount the
  * canvas applies.
  */
+import type { Knock } from '../fx/gateRig';
 import * as THREE from 'three';
 import { bodySeg, lieYaw, type Seg } from './lieClear';
 import { LightReserve } from '../lightReserve';
@@ -156,6 +157,8 @@ export class BattleRenderer {
   onDoor: ((open: boolean, x: number | undefined, z: number | undefined, what: string) => void) | null = null;
   /** A wall run opens at a breach (the live gap): run id, distance along it, width. */
   onGap: ((runId: string, at: number, w: number) => void) | null = null;
+  /** The truck throws a gate's leaves in (the world owns them). */
+  onKnock: ((q: Knock) => void) | null = null;
   /** The invasion look: the ramming truck, the charge, the debris (game/battle/InvasionFx.ts). */
   readonly invasion: InvasionFx;
   readonly shellFx: ShellFx;
@@ -276,7 +279,7 @@ export class BattleRenderer {
     scene.add(this._group);
     this.invasion = new InvasionFx(this._group, {
       ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c),
-      boom: (x, y, z, r, dust) => this._boom(x, y, z, r, dust), shake: v => { this.shake = Math.max(this.shake, v); }, gap: (id, at, w) => this.onGap?.(id, at, w),
+      boom: (x, y, z, r, dust) => this._boom(x, y, z, r, dust), shake: v => { this.shake = Math.max(this.shake, v); }, gap: (id, at, w) => this.onGap?.(id, at, w), knock: q => this.onKnock?.(q),
     });
     this.shellFx = new ShellFx(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); }, tracer: (a, b) => this._tracer(a, b) });
     this.heavy = new HeavyFx(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); }, tracer: (a, b) => this._tracer(a, b) });

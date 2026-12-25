@@ -1146,7 +1146,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       } else if (t >= tk.arriveT) {
         tk.done = true; dr.veh = false; dr.cover = 0.4; dr.rd = undefined; dr.x = tk.to.x; dr.z = tk.to.z;
         const ok = mr() < tk.odds, why = ok ? 'ok' : whyRamFailed(countersOf(s, target!, C, target!.runId), target!.gate);
-        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(tk.arriveT), ...(ok ? {} : { ok: false, why, stopX: r2(at0.x), stopZ: r2(at0.z) }), driver: dr.id, ...(tk.way ? { way: tk.way } : {}) });
+        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(tk.arriveT), ...(ok ? {} : { ok: false, why, stopX: r2(at0.x), stopZ: r2(at0.z) }), driver: dr.id, ...(tk.way ? { way: tk.way } : {}), ...(target!.gate ? { gate: r2(target!.w) } : {}) });
         attempts.push({ how: 'ram', ok, why, t, odds: tk.odds });
         ev.push({ t: r2(t), kind: 'move', unit: dr.id, x: r2(dr.x), z: r2(dr.z) });
         if (ok) breakThrough(t, 'ram');

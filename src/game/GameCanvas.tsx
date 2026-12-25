@@ -543,6 +543,7 @@ export function GameCanvas() {
     battle.onEnd = () => { useBattleStore.getState().endBattle(); world.forceDoor(null); };
     battle.onDoor = (open, x, z) => world.forceDoor(open, x, z);
     battle.onGap = (runId, at, w) => liveBreach.add({ runId, at, w });
+    battle.onKnock = q => world.knockGate(q);
     let battleSkip = useBattleStore.getState().skipReq, battleSync = 0;
     // the raid cutscene: plays a staged siege (sim/siege.ts), cutting between wall, house and raiders
     const homeSpot = () => {
