@@ -75,6 +75,8 @@ export const KEEP_OFF = 0.8;
 /** The second drive joins the first where it comes this near its center line. */
 const JOIN_NEAR = 0.5;
 const EASE = 4;
+/** A loaded truck climbs 12% (sim/laneWalk.ts): the second drive is graded a little under it, or the truck would never use it. */
+const TRUCK_GRADE = 0.105;
 
 const cache = new Map<string, SidePlan>();
 const keyOf = (site: SideSite, seed: number, x: number, avoid: SecondGate['avoid']): string => `${seed}|${site.region}|${site.creek ? 1 : 0}|${site.timber}|${JSON.stringify(site.lot ?? null)}|${JSON.stringify(site.layout ?? null)}|${site.entrance ?? ''}|${site.home.x0},${site.home.z0},${site.home.x1},${site.home.z1}|side@${x}|${avoid.map(a => a.join(',')).join(';')}`;
@@ -125,7 +127,7 @@ function planSide(site: SideSite, seed: number, sd: Side, xc: number, avoid: Sec
     region: site.region, seed: seed + 5077, ground, rect,
     frontage: { x: rect.x1, zMin: gv - 1.6, zMax: gv + 1.6, band: [gv - 1.6, gv + 1.6] },
     county: v => { const x = fromSide(sd, 0, v)[0]; return toSide(sd, x, side.z(x))[0]; },
-    roadHalf: ROAD_W * 0.43, yard: toSide(sd, first.yard[0], first.yard[1]),
+    roadHalf: ROAD_W * 0.43, yard: toSide(sd, first.yard[0], first.yard[1]), gradeCap: TRUCK_GRADE,
   });
   const { plan, joinS } = joinFirst(turnBack(sd, local), first);
   let problem: string | null = null;

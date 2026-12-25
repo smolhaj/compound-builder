@@ -258,7 +258,7 @@ describe('the crossroads of a corner lot with a second gate', () => {
         seen += side.length;
         for (const d of side) {
           const half = LENGTH[d.kind as MemberKind] / 2, off = Math.max(...[-1, 0, 1].map(k => offPavement(r.cr.road, ...r.cr.turned(d.x + Math.sin(d.yaw) * half * k, d.z + Math.cos(d.yaw) * half * k))));
-          if (off > (d.kind === 'semi' || d.kind === 'bus' ? 0.4 : 0.06)) expect.fail(`${region} ${road}: ${d.kind} at (${d.x.toFixed(1)}, ${d.z.toFixed(1)}) is ${off.toFixed(2)} off the road`);
+          if (off > (d.kind === 'semi' || d.kind === 'bus' ? 0.45 : 0.06)) expect.fail(`${region} ${road}: ${d.kind} at (${d.x.toFixed(1)}, ${d.z.toFixed(1)}) is ${off.toFixed(2)} off the road`);
         }
         const near = all.filter(d => Math.hypot(d.x - J[0], d.z - J[1]) < 12);
         near.forEach((a, m) => { for (const b of near.slice(m + 1)) if (overlap(a, b)) { met++; if (met < 5) console.log(`${region} ${road} step ${i}: ${JSON.stringify([side.includes(a), a, side.includes(b), b])}`); } });

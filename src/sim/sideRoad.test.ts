@@ -40,10 +40,12 @@ describe('the second drive', () => {
         const j = onDrive(first.pts, z.x, z.z);
         expect(j.d, tag).toBeLessThan(0.01); expect(Math.abs(j.y - z.y), tag).toBeLessThan(0.01);     // and ends on the first drive, at its level
         expect(p.usd, tag).toBeGreaterThan(2900); expect(p.days, tag).toBeGreaterThan(3);
-        const par = parcelFor(site, 7), lim = ROAD_STYLE[region].gradeHard + 0.06;
+        const par = parcelFor(site, 7);
+        // (a truck's 12 percent and a hair, but for the step onto a ford's slab or a deck)
+        const lim = (s: number): number => (p.structures.some(x => s > x.s0 - 1.1 && s < x.s1 + 1.1) ? ROAD_STYLE[region].gradeHard + 0.06 : 0.125);
         for (let i = 1; i < p.pts.length; i++) {
           const q = p.pts[i], r = p.pts[i - 1], ds = Math.hypot(q.x - r.x, q.z - r.z);
-          if (ds > 0.2) expect(Math.abs(q.y - r.y) / ds, `${tag} at ${q.x.toFixed(1)},${q.z.toFixed(1)}`).toBeLessThan(lim);
+          if (ds > 0.2) expect(Math.abs(q.y - r.y) / ds, `${tag} at ${q.x.toFixed(1)},${q.z.toFixed(1)}`).toBeLessThan(lim(q.s));
           expect(par.pondOff(q.x, q.z), tag).toBeGreaterThan(0.3);
         }
       }
