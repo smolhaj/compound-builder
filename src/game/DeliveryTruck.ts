@@ -137,8 +137,9 @@ export class DeliveryTruck {
   private _short = false;
 
   private _lay(): void {
-    const full: Wp[] = [...this._south, ...this._driveWay, ...this._tail];
-    const dp = drivablePrefix(full, this._ground, this._winter);
+    // the grade limit is for the place's own drive: the county road is the county's to keep open, whatever its hills (judged with the drive, one steep facet of the
+    // coarse ground beyond the lot stopped the truck, and unloaded it, as much as 2,500 ft short of the gate)
+    const own = drivablePrefix([...this._driveWay, ...this._tail], this._ground, this._winter), dp = { ok: own.ok, route: [...this._south, ...own.route] };
     this._short = !dp.ok;
     this._in = this._solid ? parkClear(dp.route, this._solid) : dp.route;
     const onYard = dp.route.slice(this._south.length);
@@ -160,14 +161,18 @@ export class DeliveryTruck {
   }
   get tail(): readonly Wp[] { return this._tail; }
 
+  /** The whole way in and the whole way out, and the surface the truck rides at (x, z) (audits: game/audit/roadMovers). */
+  ways(): readonly [readonly Wp[], readonly Wp[]] { return [this._in, this._out]; }
+  surfaceAt(x: number, z: number): number { return this._ground(x, z); }
+
   /** Where the truck is now (x, z), or null when it is not on the road. */
   get at(): [number, number] | null { return this._cur && this._truck.visible ? [this._truck.position.x, this._truck.position.z] : null; }
 
   /** The truck's footprint for its ground shadow (game/HomesteadWorld `endContact`): where it stands, its heading and half sizes; null while it is away. */
-  get contactPose(): { x: number; y: number; z: number; rot: number; hw: number; hl: number } | null {
+  get contactPose(): { x: number; y: number; z: number; rot: number; /** Its tilt: the plane the wheels stand on (the raw ground is not the road's crown). */ q: THREE.Quaternion; hw: number; hl: number } | null {
     const t = this._truck;
     if (!t.visible) return null;
-    return { x: t.position.x, y: t.position.y, z: t.position.z, rot: t.rotation.y, hw: 0.2, hl: 0.63 };
+    return { x: t.position.x, y: t.position.y, z: t.position.z, rot: t.rotation.y, q: t.quaternion, hw: 0.2, hl: 0.63 };
   }
 
   get busy(): boolean { return this._cur !== null; }
@@ -225,11 +230,11 @@ export class DeliveryTruck {
       // fast on the road, slow on the driveway
       const onDrive = c.phase === 'in' ? c.d > this._inLen - lineLength(this._in.slice(-Math.ceil(this._in.length / 3)) as unknown as Pt[]) : c.d < 40;
       const inside = inCorridorAt(path, c.d);
-      // an animal on the county road ahead: slow and stop short of it (the road runs north, +z, both ways of the delivery)
+      // an animal on the county road ahead: slow and stop short of it (whichever way the truck is heading: on a dead-end road it comes and goes by the one open end)
       let yieldK = 1;
       if (this._crossers.length && !onDrive && !inside) {
         const here = sampleRoute(path, Math.min(c.d, len));
-        if (Math.abs(here.x - this._roadX(here.z)) < 0.7) for (const a of this._crossers) yieldK = Math.min(yieldK, yieldSpeed(a.z - here.z - 0.4, 1));
+        if (Math.abs(here.x - this._roadX(here.z)) < 0.7) for (const a of this._crossers) yieldK = Math.min(yieldK, yieldSpeed((a.z - here.z) * (Math.cos(here.rot) < 0 ? -1 : 1) - 0.4, 1));
       }
       // the vehicle port: the outer gate opens, the truck rolls into the chamber, the gate shuts behind it and the inner one opens (the lock cycle)
       const gate = c.phase === 'in' ? this._lockIn : this._lockOut;

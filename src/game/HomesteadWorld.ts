@@ -103,6 +103,7 @@ import { lakeIceDrawn } from './lakeIceDrawn';
 import { boatsAtDock, isDock, lakeIce, waterBody } from '../sim/waterfront';
 import { hydroLine, HYDRO_HOUSE } from './buildkit/renewableBuildings';
 import { floorHatchHost, footprint, KIT, rotQ, type Placed, type SiteQuery } from './buildkit/kit';
+import { sunSide } from './buildkit/sunSide';
 import { showStage, CUTAWAY_HIDE, XRAY_LAYERS, type BuildLayer as CabinLayer, type BuildOpts } from './buildkit/shell';
 import { bunkerRoots, datums, doorsOf, DEPTH, ROOF_TOP, isEntry, isUnderground, tunnelDoorsOf, tunnelStart, type Side } from './buildkit/underground';
 import { updateScreens, updateSiteMap } from './buildkit/screenFeeds';
@@ -165,7 +166,7 @@ import { CLASSIC, type Site as LandSite } from '../sim/site';
 import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
 import { ROAD_W, countyRoad, onCountyRoad, pastRoadEnd, roadAt, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
-import { buildRoadEnd, stopSigns } from './region/roadEnd';
+import { buildCorners, buildRoadEnd, stopSigns } from './region/roadEnd';
 import { nearFarmland, surveyGrid, type FarmCtx } from './region/nearFarmland';
 import { PondRenderer } from '../engine/world/water/PondRenderer';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
@@ -196,6 +197,7 @@ import type { VehicleKind } from '../sim/vehicles';
 import { setTruckNight } from './props/truckGeometry';
 import { parkedCars } from '../sim/guards';
 import { buildStockpile } from './props/stockpileGeometry';
+import { roofOf } from './props/structureDamage';
 import { DeliveryTruck } from './DeliveryTruck';
 import { RoadTraffic } from './RoadTraffic';
 import { DustTrailFx } from '../engine/world/fx/DustTrailFx';
@@ -400,7 +402,7 @@ export class HomesteadWorld {
   /** Current building view (cutaway / x-ray toggle). */
   private _view: BuildingView = 'full';
   /** Atmosphere for the frame (set by the canvas before tick). */
-  readonly air = { hour: 12, wind: 0.2, daylight: 1, ash: 0, viewportH: 800 };
+  readonly air = { hour: 12, wind: 0.2, daylight: 1, /** How much of the day's light a disaster's sky lets through (ash, smoke). */ dim: 1, ash: 0, viewportH: 800 };
   /** Neighboring farmsteads (seeded). */
   readonly farms: Farmstead[];
   /** The family's camp (until a home stands; it stays as the work yard). */
@@ -500,8 +502,12 @@ export class HomesteadWorld {
   /** The place the family bought (its rect on the survey grid). */
   readonly home: { x0: number; z0: number; x1: number; z1: number };
 
+  /** Which side of the compass the place fronts (sim/compass.ts). */
+  readonly site: Pick<LandSite, 'layout'>;
+
   constructor(ws: WorldScene, gameSeed: number, site: LandSite = CLASSIC) {
     this._ws = ws;
+    this.site = { layout: site.layout };
     ws.roofLiftMaterials = (['shingle', 'metal_roof', 'metal_roof_green', 'metal_roof_grey'] as const).map(id => kitMaterial(id));      // (roofs read from above at night: engine/world/sky/nightAerial.ts)
     const seed = pinSeed(site, gameSeed);
     this._seed = seed;   // a lot's ground is the lot's own: what the listing showed is what is built
@@ -1137,8 +1143,11 @@ export class HomesteadWorld {
     // crowned surface with a rolled shoulder that runs out under the ground; the verge tint rides on vertex colors, so the road gets its own material (textures shared)
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
-    const road = new THREE.Mesh(buildCrownedRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
-    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
+    const line = roadLine(this.county, 1), te = this.county.end?.kind === 'tee' ? this.county.end : null;
+    if (te) for (let z = te.z - te.dir * 0.6; te.dir * (te.z - z) < 14; z -= te.dir * 0.1) line.push([this.county.x(z), z]);
+    if (te) { line.sort((a, b) => a[1] - b[1]); for (let i = line.length - 1; i > 0; i--) if (line[i][1] - line[i - 1][1] < 0.04) line.splice(i, 1); }
+    const road = new THREE.Mesh(buildCrownedRibbon(line, ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
+    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -1; return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
     road.receiveShadow = true; this._roads.add(road);
     // a corner lot's second road, running in from the country behind to the crossroads
     const sideRd = this.county.side;
@@ -1146,16 +1155,19 @@ export class HomesteadWorld {
       // (it stops at the edge of the county road, on whichever side it meets it; the cross road of a T runs on through)
       const tee = this.county.end?.kind === 'tee', out = sideRd.x0 > PARCEL_SIZE, from = out ? sideRd.x0 + ROAD_W * 0.42 : sideRd.x0;
       const pts: Array<[number, number]> = [], end = sideRd.x1 - (tee || out ? 0 : ROAD_W * 0.42);
-      for (let x = from; x < end; x += 1) pts.push([x, sideRd.z(x)]);
+      // (close rows round a T, which lies past the terrain's fine core: with a row a unit the creases of the ground between two rows stood through the road)
+      const jx = tee ? this.county.x(this.county.end!.z) : NaN;
+      for (let x = from; x < end; x += Math.abs(x - jx) < 14 ? 0.1 : 1) pts.push([x, sideRd.z(x)]);
       pts.push([end, sideRd.z(end)]);
       const lane = new THREE.Mesh(buildCrownedRibbon(pts, ROAD_W * 0.86, (x, z) => this.groundAt(x, z), () => 1), roadMat);
       lane.receiveShadow = true; this._roads.add(lane);
     }
+    if (this.county.end?.kind === 'tee' && sideRd) this._roads.add(buildCorners(this.county, this.groundAt, roadMat));
     if (this.county.end?.kind === 'dead') this._roads.add(...buildRoadEnd(this.county, this.groundAt, roadMat));
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 3.2 }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : DRIVE_W * 0.8 }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -1311,7 +1323,7 @@ export class HomesteadWorld {
     });
     this.ridges.build({ kind: this.regionWorld.kind, look: regionLookFor(this.regionWorld.kind), cx: this.center.x, cz: this.center.z, half: R_MAX, height: (x, z) => this.parcel.sample(x, z).h, quality: q });
     const gc = this.terrain.groundColors();
-    if (gc) this.cover.configure({ kind: this.regionWorld.kind, sampler: this._coverSampler, grass: gc.grass, dryGrass: gc.dryGrass, terrainDry: gc.dry });
+    if (gc) this.cover.configure({ kind: this.regionWorld.kind, sampler: this._coverSampler, grass: gc.grass, dryGrass: gc.dryGrass, flush: gc.flush, straw: gc.straw, terrainDry: gc.dry });
     this.cover.setQuality(q);
     this._plant(q);
     this._water(q);
@@ -1477,6 +1489,7 @@ export class HomesteadWorld {
       roadX: z => this.county.x(z), roadHalf: ROAD_W / 2, gateZ: this._truckRoute()[0][1],
       creekPt: (u, lat = 0) => creekXZ(this.parcel.creek, u, this.parcel.creek.zAt(u) + lat), creekNear: (x, z) => creekNear(this.parcel.creek, x, z), creekWaterY: (x, z) => creekY(this.parcel.creek, x, z), creekFar: this.parcel.creek.frame ? (x, z) => creekDist(this.parcel.creek, x, z) : undefined,
       farms: this.farms,
+      roofOf: id => { const b = this._built.get(id); return b ? roofOf(b.group) : null; },
       boxOf: id => {
         const b = this._built.get(id); if (!b) return undefined;
         const b3 = new THREE.Box3().setFromObject(b.group);
@@ -2612,7 +2625,7 @@ export class HomesteadWorld {
     if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPadCur), cp = this._campPadCur ? [this._campPadCur] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
     if (def.level === 'cover') { const d = domeFrom(p as unknown as Structure); if (d) { this._domeLite.set(p.id, { x: d.x, z: d.z, r: d.r, airlocks: d.airlocks }); this._snapCamp(); } }
     if (pad && gradedDome) { this._domeLevels.set(p.id, { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1, y: pad.y }); this._snapCamp(); }
-    const opts: BuildOpts = { region: this.regionId };
+    const opts: BuildOpts = { region: this.regionId, south: sunSide(this.site, p.rot) };
     if (p.finish) opts.finish = p.finish;
     if (climb) opts.rise = climb.rise;
     // a dome meets the hill: its stem wall and berm are draped on the natural ground (no pad), sampled from the group's own frame
@@ -3902,7 +3915,7 @@ export class HomesteadWorld {
       c.box(g.position.x, g.position.y, g.position.z, this._cN, sz.w / 2, sz.l / 2, g.rotation.y, 1);
     }
     const dt = this.truck.contactPose;
-    if (dt) { this._cN.set(0, 1, 0); c.box(dt.x, dt.y, dt.z, groundNormal(this.groundAt, dt.x, dt.z, this._cN), dt.hw, dt.hl, dt.rot, 1); }
+    if (dt) { this._cN.set(0, 1, 0).applyQuaternion(dt.q); c.box(dt.x, dt.y, dt.z, this._cN, dt.hw, dt.hl, dt.rot, 1); }
     c.end();
     if (this._view !== 'full' || this._under) c.mesh.visible = false;
   }
@@ -4578,7 +4591,7 @@ export class HomesteadWorld {
     this._updateBuildingBatch(dt);
     this.walls.update(this._ws.camera.position, this._quality ?? 'medium', this.groundAt, dt);
     if (this.walls.version !== this._wallVer) { this._wallVer = this.walls.version; this.paths.invalidate(); }
-    for (const { smoke, finished } of this._built.values()) smoke?.update(this._clock, finished ? fire : 0, wx, wz, a.daylight, a.viewportH);
+    for (const { smoke, finished } of this._built.values()) smoke?.update(this._clock, finished ? fire : 0, wx, wz, a.daylight * a.dim, a.viewportH);
     if (seasonState.plants !== this._plantSeason) {
       this._plantSeason = seasonState.plants;
       this.stream.setSeason(this._plantSeason);

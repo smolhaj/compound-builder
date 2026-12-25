@@ -6,17 +6,18 @@
  * taillights one additive InstancedMesh (a second); both are hidden while nothing is on the road. Movement is in world seconds
  * (real seconds x the speed factor, capped at 4, like the delivery truck); nothing is saved: the parties are a function of the seed.
  */
-import { pastRoadEnd, roadAt, type CountyRoad } from './region/countyRoad';
+import { pastRoadEnd, roadAt, roadStretch, type CountyRoad } from './region/countyRoad';
 import * as THREE from 'three';
 import { compactGeometry } from '../engine/world/geometry/compactGeometry';
 import { buildTrafficGeometries, CLOTHES, PAINT, RAIDER_PAINT, TINTED } from './props/trafficGeometry';
 import {
-  APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SLOT, WINDOW, partyForEncounter, spawnFor, stalledCars, trafficLevel,
+  APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SHOULDER, SLOT, VERGE, WINDOW, LANE, partyForEncounter, spawnFor, stalledCars, trafficLevel,
   type Member, type MemberKind, type RoadParty, type StalledCar, type TrafficCtx, type TrafficLevel, approachDistance,
 } from '../sim/roadTraffic';
 import { hourOf, type GameState } from '../sim/state';
 import { REAL_CLASSES, simHandles, trafficCtx } from '../sim/roadPassers';
 import { hasCutscene } from '../sim/siege';
+import { fitVehiclePose, wheelBase, type VehiclePose } from './props/vehiclePose';
 import { yieldSpeed } from './wildlife/roadCrossing';
 
 type Quality = 'high' | 'medium' | 'low';
@@ -38,6 +39,8 @@ const MAX_LIGHTS = 80;
 const STAYS: ReadonlySet<string> = new Set(['take_in', 'trial', 'move_keep', 'move_sell', 'move_lease', 'build_first']);
 
 interface Live { spec: RoadParty; z: number; speed: number; t: number; fixed?: boolean; fade: number }
+/** The same party going the other way, in the other lane (or on the other verge). */
+const turned = (p: RoadParty): RoadParty => ({ ...p, dir: -p.dir as 1 | -1, members: p.members.map(m => ({ ...m, lat: -m.lat })) });
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(0, 0, 0, 'YXZ'), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3(1, 1, 1), tmpC = new THREE.Color();
 
 function beamTexture(): THREE.CanvasTexture {
@@ -138,7 +141,7 @@ export class RoadTraffic {
   setGate(z: number): void { this._gateZ = z; }
   /** QA: a car moving along the road from z in direction dir (it obeys the other traffic and the animals on the road). */
   qaDrive(kind: MemberKind, z: number, dir: 1 | -1, speed = 1.6): void {
-    const member: Member = { kind, gap: 0, lat: dir * 0.17, tint: 0.3, riders: 0, loaded: false };
+    const member: Member = { kind, gap: 0, lat: -dir * LANE, tint: 0.3, riders: 0, loaded: false };
     this._live.push({ spec: { id: `qa:${this._live.length}`, cls: 'traffic', dir, speed, members: [member], lights: false, heads: 1 }, z, speed, t: 0, fade: 1 });
   }
   /** QA: stop spawning and moving (the parties already on the road stay where they are). */
@@ -153,19 +156,13 @@ export class RoadTraffic {
   private _ctx(game: GameState, hour: number): TrafficCtx { return trafficCtx(game, hour); }
 
   private _at(z: number, lat: number): { x: number; z: number; y: number; yaw: number; pitch: number } {
-    if (this._county.end?.kind === 'tee') {
-      // round the corner at the T: the same along a way that turns
-      const [ax, az] = roadAt(this._county, z - 0.5), [bx, bz] = roadAt(this._county, z + 0.5), [mx, mz] = roadAt(this._county, z), len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len;
-      const x = mx + lat * tz, zz = mz - lat * tx;
-      return { x, z: zz, y: this._roadY(x, zz), yaw: Math.atan2(tx, tz), pitch: -Math.atan2(this._roadY(mx + 0.3 * tx, mz + 0.3 * tz) - this._roadY(mx - 0.3 * tx, mz - 0.3 * tz), 0.6) };
-    }
-    const dx = (this._county.x(z + 0.5) - this._county.x(z - 0.5));
-    const n = Math.hypot(dx, 1), px = 1 / n, pz = -dx / n;
-    const x = this._county.x(z) + lat * px, zz = z + lat * pz;
-    const y = this._roadY(x, zz);
-    const y1 = this._roadY(this._county.x(z + 0.3), z + 0.3), y0 = this._roadY(this._county.x(z - 0.3), z - 0.3);
-    return { x, z: zz, y, yaw: Math.atan2(dx, 1), pitch: -Math.atan2(y1 - y0, 0.6) };
+    // (the way round a T junction is a turn of the same line: region/countyRoad `roadAt`)
+    const [ax, az] = roadAt(this._county, z - 0.5), [bx, bz] = roadAt(this._county, z + 0.5), [mx, mz] = roadAt(this._county, z), len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len;
+    const x = mx + lat * tz, zz = mz - lat * tx;
+    return { x, z: zz, y: this._roadY(x, zz), yaw: Math.atan2(tx, tz), pitch: -Math.atan2(this._roadY(mx + 0.3 * tx, mz + 0.3 * tz) - this._roadY(mx - 0.3 * tx, mz - 0.3 * tz), 0.6) };
   }
+
+  private _pose(kind: MemberKind, x: number, z: number, yaw: number): VehiclePose { const b = wheelBase(0.31, LENGTH[kind]); return fitVehiclePose(this._roadY, x, z, yaw, b.hx, b.hz, 0.5); }
 
   update(dt: number, game: GameState, speedK: number, cam: { x: number; z: number }, dark: number): void {
     if (game.seed !== this._seed) { this._seed = game.seed; this._live.length = 0; this._slot = 0; this._acc = 0; this._incoming = this._tableau = this._hail = null; this._passes.clear(); this._incomingId = this._tableauId = ''; }
@@ -257,9 +254,19 @@ export class RoadTraffic {
           if (b === a || b.spec.dir !== a.spec.dir) continue;
           const ahead = (b.z - a.z) * a.spec.dir;
           if (ahead <= 0) continue;
-          const rear = ahead - this._extent(b.spec);
-          if (rear < 1.1) v = Math.min(v, b.spec.speed * (rear < 0.5 ? 0.3 : 0.95));
+          // (room to the tail ahead; a fast-forward step never carries a car through the tractor it has caught up with)
+          const rear = ahead - this._extent(b.spec) - LENGTH[a.spec.members[0].kind] / 2;
+          v = Math.min(v, b.speed * (rear < 0.3 ? 0.3 : 0.95) + Math.max(0, rear - 0.6) / Math.max(w, 1e-3));
         }
+      }
+      // the corner of a T: a rig 40 or 60 ft long swings across both lanes, so whoever meets it there waits short of the corner until it is round
+      const T = this._county.end;
+      if (T?.kind === 'tee') for (const b of lanes) {
+        if (b.spec.dir === a.spec.dir) continue;
+        const la = this._extent(a.spec), lb = this._extent(b.spec), nose = (l: Live) => (T.z - l.z) * l.spec.dir;   // (to the corner; negative past it)
+        if (Math.max(la, lb) < 1.8 || nose(a) < 3 || nose(a) > 3.6 + a.spec.speed * w) continue;
+        // (each way round has its own right of way: the one already in the corner, else the one leaving the county road)
+        if ((nose(b) < 3 && nose(b) > -3 - lb) || (nose(b) >= 3 && nose(b) < 3.6 + b.spec.speed * w && b.spec.dir === T.dir)) v = 0;
       }
       // an animal on the road ahead: slow, and stop short of it until it is across
       if (this._crossers.length && Math.abs(a.spec.members[0].lat) < 0.9) {
@@ -271,15 +278,25 @@ export class RoadTraffic {
         }
       }
       a.speed = v;
-      a.z += a.spec.dir * v * w;
+      a.z += a.spec.dir * v * w / roadStretch(this._county, a.z);   // (along the road: on a bend that is less along z)
       a.t += w;
     }
     for (let i = this._live.length - 1; i >= 0; i--) {
       const l = this._live[i];
       if (l.fixed) continue;
       const out = (l.z - this._gateZ) * l.spec.dir;
-      if (out > WINDOW + 8 + this._extent(l.spec) || pastRoadEnd(this._deadEnd, l.z)) this._live.splice(i, 1);
+      if (out > WINDOW + 8 + this._extent(l.spec) || (l.spec.dir === this._deadEnd.end?.dir && pastRoadEnd(this._deadEnd, l.z - l.spec.dir * this._extent(l.spec)))) this._live.splice(i, 1);
     }
+  }
+
+  /** QA and tests: every vehicle, walker and rider drawn this frame, where it stands and which way it points (0 = +z, clockwise as `rotation.y`). */
+  drawnNow(): Array<{ kind: MemberKind | 'walkerPack'; x: number; y: number; z: number; yaw: number }> {
+    const out: Array<{ kind: Kind; x: number; y: number; z: number; yaw: number }> = [];
+    for (const [kind, n] of this._lastUsed) for (let i = 0; i < n; i++) {
+      const e = this._batch.getMatrixAt(this._ids.get(kind)![i], tmpM).elements;
+      out.push({ kind, x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]) });
+    }
+    return out;
   }
 
   /** QA: where the dead cars stand (world x, z). */
@@ -288,7 +305,7 @@ export class RoadTraffic {
   /** The county road's end where it is a dead end (nothing stands or drives past it). */
   private get _deadEnd(): Pick<CountyRoad, 'end'> { const e = this._county.end; return { end: e?.kind === 'dead' ? e : null }; }
   /** A party with business here comes in by the open end of a dead-end road. */
-  private _openWay(p: RoadParty): RoadParty { const e = this._deadEnd.end; return e && p.dir === -e.dir ? { ...p, dir: e.dir } : p; }
+  private _openWay(p: RoadParty): RoadParty { const e = this._deadEnd.end; return e && p.dir === -e.dir ? turned(p) : p; }
 
   private _extent(p: RoadParty): number { return p.members.reduce((a, m) => Math.max(a, m.gap + LENGTH[m.kind]), 0); }
 
@@ -317,7 +334,7 @@ export class RoadTraffic {
         seen.add(p.id);
         let l = this._passes.get(p.id);
         const want = back && away >= 0 ? -p.party.dir as 1 | -1 : p.party.dir;
-        if (!l || l.spec.dir !== want) { l = { spec: want === p.party.dir ? p.party : { ...p.party, dir: want }, z: 0, speed: 0, t: l?.t ?? 0, fixed: true, fade: 1 }; this._passes.set(p.id, l); }
+        if (!l || l.spec.dir !== want) { l = { spec: want === p.party.dir ? p.party : turned(p.party), z: 0, speed: 0, t: l?.t ?? 0, fixed: true, fade: 1 }; this._passes.set(p.id, l); }
         // a party turned back at the block drives or walks back the way it came
         l.z = back && away >= 0 ? this._gateZ - p.party.dir * away * APPROACH : this._gateZ + p.party.dir * away * APPROACH;
         l.t += w;
@@ -331,13 +348,14 @@ export class RoadTraffic {
     // someone at the gate now (anything but a raid, which the cutscene plays): the party stands on the road outside it
     const pe = g.pending;
     if (pe && !hasCutscene(pe) && !RAID_LIKE.has(pe.kind)) {
-      if (this._tableauId !== pe.id || !this._tableau) { this._tableauId = pe.id; this._tableau = { spec: partyForEncounter(pe, game.seed), z: this._gateZ, speed: 0, t: 0, fixed: true, fade: 1 }; }
+      if (this._tableauId !== pe.id || !this._tableau) { this._tableauId = pe.id; this._tableau = { spec: this._openWay(partyForEncounter(pe, game.seed)), z: this._gateZ, speed: 0, t: 0, fixed: true, fade: 1 }; }
       this._tableau.t += w;
     } else if (this._tableau) {
       // they are gone from the gate: unless the family took them in, they go on their way
       const last = g.history[g.history.length - 1];
       const stays = !!last && STAYS.has(last.stance);
-      if (!stays && !this._qaFreeze) this._live.push({ spec: { ...this._tableau.spec, id: this._tableau.spec.id + ':leave', encounter: undefined }, z: this._gateZ, speed: this._tableau.spec.speed, t: 0, fade: 1 });
+      // (on a dead-end road they came by the open end, and there is only the one way back)
+      if (!stays && !this._qaFreeze) { const sp = this._deadEnd.end ? turned(this._tableau.spec) : this._tableau.spec; this._live.push({ spec: { ...sp, id: sp.id + ':leave', encounter: undefined }, z: this._gateZ, speed: sp.speed, t: 0, fade: 1 }); }
       this._tableau = null; this._tableauId = '';
     }
   }
@@ -374,15 +392,15 @@ export class RoadTraffic {
     const near = (x: number, z: number) => Math.hypot(x - cam.x, z - cam.z) < cap.range;
     const drawParty = (l: Live, parked: boolean, shy: boolean): void => {
       const s = l.spec, dir = s.dir;
-      if (pastRoadEnd(this._deadEnd, l.z)) return;
       const lightsOn = s.lights && lit && (lightsOk || !!s.encounter);
       s.members.forEach((m: Member, i) => {
         const gap = parked ? 1.5 + m.gap : m.gap;
-        const z = l.z - dir * gap;
+        const z = l.z - dir * gap / roadStretch(this._county, l.z);
+        if (pastRoadEnd(this._deadEnd, z)) return;   // (each by itself: the tail of a convoy starting out from a dead end is not yet on the road)
         const kind = m.kind;
         let lat = m.lat;
-        if (parked) lat = kind === 'walker' || kind === 'cart' ? -0.46 + (m.lat > 0 ? 0 : 0.02) * 0 + ((i % 3) - 1) * 0.07 : -0.36;
-        else lat += this._swerve(z, lat);
+        if (parked) lat = kind === 'walker' || kind === 'cart' ? -VERGE + (m.lat > 0 ? 0 : 0.02) * 0 + ((i % 3) - 1) * 0.07 : -SHOULDER;   // (a car pulls right off the lane: nearer in the passing traffic went through its side)
+        else lat += this._swerve(z, lat, kind);
         const a = this._at(z, lat);
         if (!near(a.x, a.z)) return;
         const walking = kind === 'walker' || kind === 'cart';
@@ -395,7 +413,10 @@ export class RoadTraffic {
         if (fade <= 0.01) return;
         const col = this._color(kind, s, m);
         const real: Kind = kind === 'walker' && m.loaded ? 'walkerPack' : kind;
-        if (!put(real, a.x, a.y + bob, a.z, yaw, pitch, col, roll, fade < 1 ? fade : 1)) return;
+        // (four wheels on the road as it is drawn: a rig 60 ft long pitched by the slope at its middle stood with its tail in the air)
+        const four = !walking && kind !== 'bicycle' && kind !== 'motorcycle' ? this._pose(kind, a.x, a.z, yaw) : null;
+        if (four) a.y = four.y;
+        if (!put(real, a.x, a.y + bob, a.z, yaw, four ? four.pitch : pitch, col, four ? four.roll : roll, fade < 1 ? fade : 1)) return;
         // people riding in the bed
         if (m.riders > 0 && kind !== 'military' && kind !== 'bus') {
           for (let r = 0; r < m.riders; r++) {
@@ -424,7 +445,8 @@ export class RoadTraffic {
     for (const c of this._stalled) {
       const a = this._at(c.z, c.lat);
       if (!near(a.x, a.z)) continue;
-      put(c.kind, a.x, a.y, a.z, a.yaw + c.yaw, Math.cos(c.yaw) < 0 ? -a.pitch : a.pitch, TINTED.has(c.kind) ? (c.kind === 'semi' ? 0xffffff : PAINT[Math.floor(c.tint * PAINT.length) % PAINT.length]) : 0xffffff);
+      const f = this._pose(c.kind, a.x, a.z, a.yaw + c.yaw);
+      put(c.kind, a.x, f.y, a.z, a.yaw + c.yaw, f.pitch, TINTED.has(c.kind) ? (c.kind === 'semi' ? 0xffffff : PAINT[Math.floor(c.tint * PAINT.length) % PAINT.length]) : 0xffffff, f.roll);
     }
     this._lastUsed = used;
     this._batch.visible = shown > 0;
@@ -435,15 +457,16 @@ export class RoadTraffic {
   }
   private _lastUsed = new Map<Kind, number>();
 
-  /** A moving car goes around a dead one in its lane. */
-  private _swerve(z: number, lat: number): number {
-    if (Math.abs(lat) > 0.3) return 0;
+  /** What moves goes around a dead car standing in its way: a car into the other lane, somebody on the verge into the lane beside it. */
+  private _swerve(z: number, lat: number, kind: MemberKind): number {
+    const verge = Math.abs(lat) > 0.3;
+    let best = 0;
     for (const c of this._stalled) {
-      if (Math.sign(c.lat) !== Math.sign(lat) || Math.abs(c.lat) > 0.3) continue;
-      const d = Math.abs(z - c.z);
-      if (d < 2.6) return -Math.sign(lat) * 0.2 * Math.cos((d / 2.6) * Math.PI / 2);
+      if (Math.sign(c.lat) !== Math.sign(lat) || Math.abs(c.lat) > 0.3 !== verge) continue;
+      const clear = (LENGTH[c.kind] + LENGTH[kind]) / 2 + 0.15, d = Math.max(0, Math.abs(z - c.z) - clear) / 1.8;
+      if (d < 1) best = Math.max(best, 1 - d * d * (3 - 2 * d));
     }
-    return 0;
+    return -Math.sign(lat) * 0.48 * best;
   }
 
   private _color(kind: MemberKind, s: RoadParty, m: Member): number {

@@ -12,6 +12,7 @@
  * the camera and particles care about), the time of day, weather, season and
  * night-sky inputs through the small setters below.
  */
+import { setSouth } from './sky/southUniform';
 import { devicePixelCap } from '../perf/device';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -36,6 +37,7 @@ import { VEG_NIGHT } from './trees/treeGeometry';
 import { weatherFogAerialScale } from './fog/aerialFog';
 import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from './post/oasisGrade';
 import { AERIAL_TINT, NO_HEIGHT_FOG, cloudDeckAerialScale, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
+import { installShadowEdgeFade } from './shadow/shadowEdge';
 
 export type Quality = 'high' | 'medium' | 'low';
 /** Low tier at night: how much of the light rig is taken off at full night (no post grade to darken it), and how much of the high-camera night lift it keeps. */
@@ -63,6 +65,7 @@ export interface WorldSite {
  * light haze instead of a fog sheet; on top of it the height fog (fog/heightFog.ts): valley banks and low cloud.
  */
 installHeightFogPatch();
+installShadowEdgeFade();
 
 /** Far plane: the regional landscape (mountain ranges) reaches ~2 km out. */
 export const CAMERA_FAR = 2600;
@@ -485,7 +488,7 @@ export class WorldScene {
 
   private _quarter = 0;
   /** Quarter turns from the scene's axes to the compass (0: +x is east, +z is south): the sun and the moon keep to the real sky whichever way a place is laid in the scene. */
-  setCompass(quarterTurns: number): void { this._quarter = quarterTurns & 3; }
+  setCompass(quarterTurns: number): void { this._quarter = quarterTurns & 3; setSouth(this._quarter); }
   private _turn(v: THREE.Vector3): void {
     if (!this._quarter) return;
     const { x, z } = v, q = this._quarter;

@@ -10,10 +10,10 @@ export type Pt = [number, number];
 
 export function buildRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, lift = 0.018, across = 4, tail = 0): THREE.BufferGeometry {
   const n = line.length;
-  // `tail`: the last `tail` units narrow to about an eighth of the width (a dead-end drive tapers off instead of stopping square)
+  // `tail`: the last `tail` units close in a round end (a dead-end drive does not stop square; gfx144: a long taper to a point read from the camp as a gray diamond standing on the grass)
   const cum: number[] = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
   const total = cum[n - 1] ?? 0;
-  const taper = (i: number): number => { if (tail <= 0 || total < tail * 1.5) return 1; const t = Math.max(0, Math.min(1, (cum[i] - (total - tail)) / tail)); return 1 - (1 - 0.12) * t * t * (3 - 2 * t); };
+  const taper = (i: number): number => { if (tail <= 0 || total < tail * 1.5) return 1; const t = Math.max(0, Math.min(1, (cum[i] - (total - tail)) / tail)); return Math.max(0.06, Math.sqrt(1 - t * t)); };
   // the last stretch also sinks into the ground (a fine pale tip floating a hair above the dirt read as a wedge from the air)
   const sink = (i: number): number => { if (tail <= 0 || total < tail * 1.5) return 0; const t = Math.max(0, Math.min(1, (cum[i] - (total - tail * 0.5)) / (tail * 0.5))); return lift * 1.5 * t; };
   const pos = new Float32Array(n * (across + 1) * 3);

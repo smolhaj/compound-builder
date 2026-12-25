@@ -92,6 +92,8 @@ function straightRoad(region: RegionId, seed: number): CountyRoad {
 
 /** How far past the corner a dead-end road stops at the least (units; 14 is 280 ft). Short of the neighbor's creek (ParcelTerrain: from about 22 u off the corner), so the turnaround never fills a channel. */
 const DEAD_AT = 14;
+/** The curb return at a T junction: the pavement is rounded off by this much, so a car can take the corner without leaving it (24 ft; `roadEnd.cornerGeometry`). */
+export const CORNER_R = 1.2;
 /** Corner radius of the way round a T junction. */
 const TURN_R = 1.6;
 /** A point of the way traffic takes, `z` along the county road: past a T it goes round the corner and off along the cross road (away from the place). */
@@ -101,10 +103,13 @@ export function roadAt(c: Pick<CountyRoad, 'x' | 'end' | 'side'>, z: number): [n
   const t = e.dir * (z - e.z) + TURN_R;
   if (t <= 0) return [c.x(z), z];
   const xE = c.x(e.z), arc = TURN_R * Math.PI / 2;
-  if (t < arc) { const f = t / TURN_R; return [xE + TURN_R * (1 - Math.cos(f)), e.z - e.dir * TURN_R * (1 - Math.sin(f))]; }
+  // (the road reaches the corner a little off `xE` where it winds: the arc starts there and closes on the cross road)
+  if (t < arc) { const f = t / TURN_R, off = c.x(e.z - e.dir * TURN_R) - xE; return [xE + off * (1 - Math.sin(f)) + TURN_R * (1 - Math.cos(f)), e.z - e.dir * TURN_R * (1 - Math.sin(f))]; }
   const x = xE + TURN_R + t - arc;
   return [x, c.side.z(x)];
 }
+/** Units of road per unit of `z` along the way at `z`: more than 1 where the road runs aslant (a bend). Traffic moves and keeps its distance along the road, not along z. */
+export function roadStretch(c: Pick<CountyRoad, 'x' | 'end' | 'side'>, z: number): number { const [ax, az] = roadAt(c, z - 0.5), [bx, bz] = roadAt(c, z + 0.5); return Math.max(0.7, Math.hypot(bx - ax, bz - az)); }
 /** Is there no county road at `z` (past its end)? */
 export const pastRoadEnd = (c: Pick<CountyRoad, 'end'>, z: number, pad = 0): boolean => !!c.end && c.end.dir * (z - c.end.z) > pad;
 

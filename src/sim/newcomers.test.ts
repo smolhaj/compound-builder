@@ -57,6 +57,8 @@ describe('carrying capacity readout', () => {
     expect(c.level).toBe('over');
     expect(c.headroom).toBe(0);
     expect(carryLines(c).join(' ')).toMatch(/past what your food supply can feed/);
+    expect(c.carries).toBe(0);   // (a near-empty shelf never claims to carry the household for six months)
+    expect(carryLines(c).join(' ')).toMatch(/would not carry even one person for six months/);
     g.stock.canned = 3000;
     expect(carryOf(g).headroom).toBeGreaterThan(10);
   });
