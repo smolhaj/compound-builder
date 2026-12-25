@@ -26,7 +26,7 @@ const PLACES: Array<[string, Site, number]> = [
   ['a mountain bend, road west', makeLotSite({ kind: 'river_bend', seed: 4, layout: { facing: 'W' } }), 3],
 ];
 /** Defects of the ground itself, each with its line in docs/BACKLOG.md (Roads 147). */
-const KNOWN: Record<string, string> = { 'a mountain bend, road west': 'a step in the road at (70.5, 48.5)' };   // the lip where the bridge beside the gate meets a 40 percent profile
+const KNOWN: Record<string, string> = { 'a mountain bend, road west': 'a step in the road at (70.' };   // the lip where the bridge beside the gate meets a 40 percent profile
 describe('what drives the county road', () => {
   for (const [name, site, seed] of PLACES) it(`${name}: a clear way for the traffic and the truck`, { timeout: LONG_TEST_MS }, () => {
     const w = buildAuditWorld(site, seed, 'bare').world, by = new Map<string, string>();

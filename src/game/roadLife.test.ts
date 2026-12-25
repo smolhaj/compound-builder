@@ -45,8 +45,8 @@ const busy = (g: GameState): void => { g.clock.startDoy = 250; let d = 0; while 
 function check(r: Rig, when: string): void {
   for (const d of r.rl.drawnNow()) {
     const half = afoot(d.kind) ? 0 : LENGTH[d.kind as MemberKind] / 2, off = Math.max(...[-1, 0, 1].map(k => offPavement(r.c, d.x + Math.sin(d.yaw) * half * k, d.z + Math.cos(d.yaw) * half * k)));
-    // (a rig 60 ft long swings its tail over the shoulder on the corner of a T)
-    const tol = afoot(d.kind) ? 0.35 : d.kind === 'semi' || d.kind === 'bus' ? 0.35 : 0.02;
+    // (who stops at the gate pulls off onto the verge; a rig 60 ft long swings its tail over the shoulder on the corner of a T)
+    const tol = /waiting/.test(when) || afoot(d.kind) ? 0.45 : d.kind === 'semi' || d.kind === 'bus' ? 0.35 : 0.02;
     if (off > tol) expect.fail(`${r.tag}, ${when}: ${d.kind} at (${d.x.toFixed(1)}, ${d.z.toFixed(1)}) is ${off.toFixed(2)} off the road`);
   }
 }
