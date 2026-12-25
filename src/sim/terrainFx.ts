@@ -40,7 +40,7 @@ import { wallHoldsAt } from './retaining';
 import { doorTierOf, holdLine, holdSeconds, DOOR } from './doorBreach';
 import { sallyPorts } from './rings';
 import { towerPosts } from './towers';
-import { roadBearing } from './roadSide';
+import { approachesOf, roadBearing } from './roadSide';
 import { DROPPED_SCORE, RFX, bridgeDown, roadBridgeOf, roadChokeLines, roadChokes, roadEase } from './roadFx';
 import { lengthText } from './units';
 
@@ -131,6 +131,14 @@ export function raidAngle(s: GameState, rnd: () => number): { ang: number; lane:
   // by a tunnel-bridge they gather at its outer door, so they come from the door's direction
   const c = campOf(s), toDoor = best.via && best.choke ? Math.atan2(best.choke.at[1] - c[1], best.choke.at[0] - c[0]) : null;
   return { ang: (toDoor ?? best.ang) + (rnd() - 0.5) * (toDoor !== null ? 0.12 : 0.5), lane: best, ...(best.via ? { via: best.via } : {}) };
+}
+
+/** The line a crew walks in by, for the Lanes overlay: the lane that draws it off the road, else the drive from the county road. */
+export function crewWay(s: GameState): readonly Pt[] {
+  const l = raidAngle(s, () => 0.999)?.lane;   // (a crew without boats)
+  if (l && l.path.length > 1) return l.path;
+  const a = approachesOf(s)[0];
+  return a.path.slice(Math.max(0, a.path.findIndex(p => Math.hypot(p[0] - a.gate[0], p[1] - a.gate[1]) < 14)));
 }
 
 /** The crossing a crew with boats (or on the ice) would make from the lake side, or null (no lake, thin ice, no open shore near the camp). `crews`: the share of crews that have the means. */

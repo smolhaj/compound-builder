@@ -514,7 +514,7 @@ function stage(s: GameState, seed: number) {
   const at = (d: number, lat: number): { x: number; z: number } => {
     const inYard = d < 4 ? 0 : out;   // (the crew that goes through the place goes to the house itself)
     const dd = d + inYard;
-    if (d > 9) { const rd = w.cross ? w.cross.rd + dd - w.cross.dist : startRd(w, C, d, d); if (rd > w.leaveRd) return onWay(w, rd, Math.max(-2.5, Math.min(2.5, lat))); }
+    if (d > 9 && !w.far) { const rd = w.cross ? w.cross.rd + dd - w.cross.dist : startRd(w, C, d, d); if (rd > w.leaveRd) return onWay(w, rd, Math.max(-2.5, Math.min(2.5, lat))); }
     return raw(dd, lat);
   };
   return { C, at, raw, out };

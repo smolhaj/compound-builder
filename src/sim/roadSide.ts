@@ -17,7 +17,7 @@ import { countyRoad, pastRoadEnd, roadAt } from '../game/region/countyRoad';
 import { roadPlanOf } from './roadState';
 import { pinSeed } from './lotSeed';
 import { crossings } from './roadGate';
-import { routeAt, routeLength, spawnArc } from './laneWalk';
+import { routeAt, routeLength } from './laneWalk';
 import { solidRun } from './breachMeans';
 
 export interface Approach {
@@ -40,6 +40,8 @@ export const WAY = {
   FAN: 6, FAN_MIN: 2, HOUSE: 8,
   /** The farthest a wall on the drive still counts as the line the crew meets (a property line on forty acres lies up to about 52 u from the house). */
   WALL_MAX: 60,
+  /** A house further from the drive than this (units) is reached across country. */
+  FAR: 24,
   /** How far to the side of the drive a crew comes at the wall: the cap in units, and in radians close in. */
   SIDE: 2.5, SPREAD: 0.2,
 } as const;
@@ -81,6 +83,8 @@ export interface WayIn {
   cross: { x: number; z: number; dist: number; rd: number; runId: string } | null;
   /** Back along the path: where the crew leaves the drive and spreads out. */
   leaveRd: number;
+  /** The house stands so far from the drive that the crew has long left it when the fight begins: only the bearing counts. */
+  far: boolean;
 }
 
 /** A crew's way in by an approach toward a house at `c`. */
@@ -94,7 +98,7 @@ export function wayIn(a: Approach, c: { x: number; z: number }, runs: readonly P
       if (dist <= WAY.WALL_MAX && dist > 1 && (!cross || rd > cross.rd)) cross = { x: q.x, z: q.z, dist, rd, runId: run.id };
     }
   }
-  if (cross) return { approach: a, path: a.path, cross, leaveRd: Math.min(cross.rd + WAY.FAN, Math.max(cross.rd + WAY.FAN_MIN, a.mouthRd)), ang: Math.atan2(cross.z - c.z, cross.x - c.x) };
+  if (cross) return { approach: a, path: a.path, cross, leaveRd: Math.min(cross.rd + WAY.FAN, Math.max(cross.rd + WAY.FAN_MIN, a.mouthRd)), far: false, ang: Math.atan2(cross.z - c.z, cross.x - c.x) };
   // no wall on the drive: they stay on it until it brings them near the house (or as near as it goes)
   let leaveRd = 0, bd = Infinity, bp = routeAt(a.path, 0);
   for (let rd = total; rd >= 0; rd -= 0.5) {
@@ -102,7 +106,7 @@ export function wayIn(a: Approach, c: { x: number; z: number }, runs: readonly P
     if (d < bd - 1e-6) { bd = d; leaveRd = rd; bp = p; }
     if (d <= WAY.HOUSE) break;
   }
-  return { approach: a, path: a.path, cross: null, leaveRd, ang: bd > 0.5 ? Math.atan2(bp.z - c.z, bp.x - c.x) : bearingTo([c.x, c.z], a) };
+  return { approach: a, path: a.path, cross: null, leaveRd, far: bd > WAY.FAR, ang: bd > 0.5 ? Math.atan2(bp.z - c.z, bp.x - c.x) : bearingTo([c.x, c.z], a) };
 }
 
 /**
@@ -110,7 +114,9 @@ export function wayIn(a: Approach, c: { x: number; z: number }, runs: readonly P
  * back from it (a wall on the county road would otherwise put them a quarter mile up the road), and then on the road itself.
  */
 export function startRd(w: WayIn, c: { x: number; z: number }, start: number, run: number): number {
-  const far = Math.max(w.leaveRd, spawnArc(w.path, [c.x, c.z], start));
+  const total = routeLength(w.path);
+  let far = w.leaveRd;
+  for (; far < total + start; far += 0.5) { const p = routeAt(w.path, far); if (Math.hypot(p.x - c.x, p.z - c.z) >= start) break; }
   return w.cross ? Math.max(w.leaveRd, Math.min(far, Math.max(w.cross.rd + run, w.approach.mouthRd + 2))) : far;
 }
 

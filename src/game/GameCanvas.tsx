@@ -21,6 +21,7 @@ import { TerrainOverlay } from './terrain/TerrainOverlay';
 import { BlueprintOverlay } from './blueprint/BlueprintOverlay';
 import { blueprintPlan } from './blueprint/blueprintPlan';
 import { campOf, lanesOf, terrainOf } from '../sim/terrainState';
+import { crewWay } from '../sim/terrainFx';
 import { siteCandidates } from '../sim/terrain';
 import { goodsKey, houseGoods } from '../sim/evenings';
 import { blackoutNow } from '../sim/lights';
@@ -410,7 +411,7 @@ export function GameCanvas() {
       useWorldStore.getState().setFireNote(m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
       const hz = m === 'hazard' ? { grid: hazardGrid(g.site), rings: g.structures.filter(st => !st.unplaced).map(st => ({ x: st.x, z: st.z, band: worstBand(structureRisks(g, st)) })) } : null;
       useWorldStore.getState().setFireNote(m === 'hazard' ? hazardOverlayNote(g) : m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
-      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg, hz);
+      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg, hz, m === 'lanes' ? crewWay(g) : null);
     };
     // the blueprint view: names, rings, gates, towers and tunnels (game/blueprint)
     const host = canvas.parentElement ?? document.body;

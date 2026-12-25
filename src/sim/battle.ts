@@ -411,7 +411,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     if (best !== null && bs < base - 0.05) ang = best;
   }
   const intel = ang !== ang0;
-  const way = intel ? null : way0;
+  const way = intel || way0?.far ? null : way0;
   const ax = Math.cos(ang), az = Math.sin(ang);       // unit vector from the house toward the raiders
   const lx = -az, lz = ax;                            // lateral
   const at = (d: number, lat: number) => ({ x: C.x + ax * d + lx * lat, z: C.z + az * d + lz * lat });

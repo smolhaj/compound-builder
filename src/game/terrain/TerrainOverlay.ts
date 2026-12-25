@@ -23,7 +23,7 @@ export type TerrainMode = 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' |
 /** What each mode shows, in plain words (the legend). */
 export const TERRAIN_LEGEND: Record<Exclude<TerrainMode, 'off'>, { label: string; tip: string; legend: string }> = {
   high: { label: 'High ground', tip: 'Where the land stands above its surroundings', legend: 'Orange: ground above the land around it. A tower here sees farther and shoots farther (an extra 33 ft of view at the best). Blue-gray: hollows that hide a watcher.' },
-  lanes: { label: 'Lanes', tip: 'The ways a crew would come at you', legend: 'Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the cheapest; rings mark where it narrows to a choke. The road side counts as easy.' },
+  lanes: { label: 'Lanes', tip: 'The ways a crew would come at you', legend: 'Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the road and your drive, unless another way in is much easier; rings mark where it narrows to a choke. The road side counts as easy.' },
   water: { label: 'Water', tip: 'Floodplain, mud, frost pockets and reservoir sites', legend: 'Deep blue: the creek\'s floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity.' },
   fire: { label: 'Fire', tip: 'How likely each building is to burn in a wildfire', legend: 'A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones.' },
   shade: { label: 'Shade', tip: 'What the low winter sun misses: noon on Dec 21', legend: 'Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded.' },
@@ -69,6 +69,8 @@ export class TerrainOverlay {
   private _mode: TerrainMode = 'off';
   private _t: Terrain | null = null;
   private _lanes: Lane[] = [];
+  /** The way a crew takes when it is not one of the lanes: the drive (sim/terrainFx.ts `crewWay`). */
+  private _way: ReadonlyArray<readonly [number, number]> | null = null;
   private _sites: SiteCandidate[] = [];
   private _fire: FireMark[] = [];
   private _shade: ShadeGrid | null = null;
@@ -79,8 +81,8 @@ export class TerrainOverlay {
   get mode(): TerrainMode { return this._mode; }
 
   /** Show a mode with the analysis it reads. */
-  set(mode: TerrainMode, t: Terrain | null, lanes: Lane[] = [], sites: SiteCandidate[] = [], fire: FireMark[] = [], shade: ShadeGrid | null = null, hazard: HazardView | null = null): void {
-    this._hz = hazard; this._shade = shade; this._mode = mode; this._t = t; this._lanes = lanes; this._sites = sites; this._fire = fire;
+  set(mode: TerrainMode, t: Terrain | null, lanes: Lane[] = [], sites: SiteCandidate[] = [], fire: FireMark[] = [], shade: ShadeGrid | null = null, hazard: HazardView | null = null, way: ReadonlyArray<readonly [number, number]> | null = null): void {
+    this._way = way; this._hz = hazard; this._shade = shade; this._mode = mode; this._t = t; this._lanes = lanes; this._sites = sites; this._fire = fire;
     this.refresh();
   }
 
@@ -185,8 +187,9 @@ export class TerrainOverlay {
 
   private _laneMarks(): void {
     if (!this._marks) return;
-    // the cheapest lane bright, the rest dim
-    const best = this._lanes.reduce<Lane | null>((a, l) => (!a || l.cost < a.cost ? l : a), null);
+    // the way a crew takes bright, the rest dim: the drive (they come by road) or the lane that is much easier than the road
+    const best = this._way ? this._lanes.find(l => l.path === this._way) ?? null : this._lanes.reduce<Lane | null>((a, l) => (!a || l.cost < a.cost ? l : a), null);
+    if (this._way && !best) this._marks.add(this._line(this._way.map(p => [p[0], p[1]] as [number, number]), 0xff3fb0, 0.2));
     for (const l of this._lanes) {
       this._marks.add(this._line(l.path, l === best ? 0xff3fb0 : 0x6a5a8a, l === best ? 0.2 : 0.14));
       if (l.choke) this._marks.add(this._ring(l.choke.at[0], l.choke.at[1], 1.6, l === best ? 0xff3fb0 : 0xb8a8d8));

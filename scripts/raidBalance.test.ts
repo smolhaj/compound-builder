@@ -1,11 +1,18 @@
 /**
  * Raid balance report (off by default): win / breach / overrun rates of the battle sim on the farmhouse holdouts, by difficulty and crew.
  *   RAID_BALANCE=40 [RAID_LAYERS=1] [RAID_DIFFS=standard] RAID_BALANCE_OUT=/path/out.json npx vitest run scripts/raidBalance.test.ts
+ *   RAID_AT=camp puts the farmhouse at the place's own camp, on the real drive, with a gate in every wall where the drive crosses it (a different lot, facing and
+ *   shape of road for each seed); without it the house stands on bare ground off the drive and the walls have no gate.
  */
 import { describe, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { newGame, type GameState } from '../src/sim/state';
-import { planRun } from '../src/sim/perimeter';
+import { planRun, type PerimeterKind } from '../src/sim/perimeter';
+import { autoRoadGates } from '../src/sim/roadGate';
+import { parcelFor, roadPlanOf } from '../src/sim/roadState';
+import { pickCamp } from '../src/game/parcel/campSpot';
+import type { RegionId } from '../src/sim/regions';
+import type { RoadLay } from '../src/sim/layout';
 import { planBattle, type BattleOptions } from '../src/sim/battle';
 import type { Difficulty } from '../src/sim/difficulty';
 import { MEANS_DIFF } from '../src/sim/breachMeans';
@@ -15,21 +22,31 @@ import { adoptDog } from '../src/sim/pets';
 import { hireGuard } from '../src/sim/guards';
 
 const N = Number(process.env.RAID_BALANCE ?? 0);
+const LANDS: RegionId[] = ['mountain_west', 'plains', 'ozarks', 'upper_midwest', 'pnw', 'hill_country', 'new_england'];
+const ROADS: Array<RoadLay | undefined> = [undefined, 'bendL', 'cornerR', 'teeL', 'deadR'];
+let at: [number, number] = [0, 0];
+/** A square wall round the house; at the camp the drive has its gate in it. */
+const square = (g: GameState, kind: PerimeterKind, half: number) => {
+  const pts = ([[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]] as Array<[number, number]>).map(([x, z]) => [x + at[0], z + at[1]] as [number, number]);
+  const r = planRun(g, kind, pts, process.env.RAID_AT === 'camp' ? autoRoadGates(kind, pts, [], roadPlanOf(g).pts.map(p => [p.x, p.z])).gates : []);
+  r.done = r.hours; r.supplied = true; r.finishedAt = 0;
+};
 function afterHit(seed: number, diff: Difficulty): GameState {
   const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
   g.disaster.difficulty = diff;
   g.clock.t = Math.floor(g.disaster.hitAt + 200) + 0.5;
   g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
   g.stock.canned = 20; g.stock.fuel = 10; g.stock.meds = 3;
-  g.structures.push({ id: 'house', kind: 'farmhouse', x: 0, z: 0, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
+  if (process.env.RAID_AT === 'camp') { g.site.region = LANDS[seed % LANDS.length]; g.site.layout = { facing: (['E', 'S', 'W', 'N'] as const)[seed % 4], ...(ROADS[seed % ROADS.length] ? { road: ROADS[seed % ROADS.length] } : {}) }; const c = pickCamp(parcelFor(g.site, g.seed), g.site.home); at = [c.x, c.z]; } else at = [0, 0];
+  g.structures.push({ id: 'house', kind: 'farmhouse', x: at[0], z: at[1], rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
   return g;
 }
 const arm = (g: GameState) => { for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 6; } g.armory.ammo['556'] = 2000; };
-const wall = (g: GameState, kind: 'container_wall' | 'chain_link') => { const r = planRun(g, kind, [[-15, -15], [15, -15], [15, 15], [-15, 15], [-15, -15]]); r.done = r.hours; r.supplied = true; r.finishedAt = 0; };
-const tower = (g: GameState) => { g.structures.push({ id: 'tw', kind: 'watchtower_wood', x: 6, z: 9, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 3; };
+const wall = (g: GameState, kind: 'container_wall' | 'chain_link') => square(g, kind, 15);
+const tower = (g: GameState) => { g.structures.push({ id: 'tw', kind: 'watchtower_wood', x: at[0] + 6, z: at[1] + 9, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 3; };
 // layered defense (RAID_LAYERS=1 adds the rows): a second manned ring, more towers, trained guard dogs, contract guards
-const ring2 = (g: GameState, kind: 'container_wall' | 'chain_link' = 'container_wall') => { const r = planRun(g, kind, [[-8, -8], [8, -8], [8, 8], [-8, 8], [-8, -8]]); r.done = r.hours; r.supplied = true; r.finishedAt = 0; };
-const tower2 = (g: GameState) => { g.structures.push({ id: 'tw2', kind: 'watchtower_wood', x: -9, z: -6, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 6; };
+const ring2 = (g: GameState, kind: 'container_wall' | 'chain_link' = 'container_wall') => square(g, kind, 8);
+const tower2 = (g: GameState) => { g.structures.push({ id: 'tw2', kind: 'watchtower_wood', x: at[0] - 9, z: at[1] - 6, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 6; };
 const dogs = (g: GameState) => { for (let i = 0; i < 2; i++) adoptDog(g, { ageYears: 3, training: 70, guard: true }); };
 const guards = (g: GameState) => { const tr = g.disaster.tracks; g.disaster.tracks = { ...tr, law: 1, banks: 1 }; g.money = 100000; for (let i = 0; i < 3; i++) hireGuard(g); g.disaster.tracks = tr; };   // hired before the collapse closed the agencies
 const base = (g: GameState) => { arm(g); wall(g, 'container_wall'); tower(g); };
@@ -61,7 +78,7 @@ describe.skipIf(!N)('raid balance', () => {
     for (const diff of (process.env.RAID_DIFFS?.split(',') ?? ['cozy', 'standard', 'hardcore']) as Difficulty[]) for (const [sn, site] of Object.entries(SITES)) for (const [cn, crew] of Object.entries(CREWS)) {
       const c: Record<string, number> = { repelled: 0, fled: 0, breached: 0, overrun: 0, homeDead: 0, homeWounded: 0 };
       for (let i = 0; i < N; i++) {
-        const g = afterHit(1 + (i % 8), diff); site(g);
+        const g = afterHit(1 + (i % (process.env.RAID_AT === 'camp' ? 40 : 8)), diff); site(g);
         const heads = Math.round(crew.n * (diff === 'hardcore' ? 1.3 : diff === 'cozy' ? 0.7 : 1));
         // RAID_POLICY=competent: the careful player rehearses the fight (other seeds, as the order card does) and gives the order that held most often
         let pick: RaidOrderKind | undefined;
