@@ -5,33 +5,37 @@
  * affordable, else the most beds the money does cover; with no home in reach, sleeping bags or tents. Nothing new is built or priced here. Pure.
  */
 import { BLUEPRINTS, HOME_BEDS, isHome, totalBill } from './blueprints';
-import { isFinished, planProblem } from './construction';
+import { blueprintOf, isFinished, planProblem } from './construction';
 import { homeAdvice, kitUsd } from './homeAdvice';
 import { housingFixes, housingShortfall } from './housing';
 import { orderCost, orderProblem, prices } from './economy';
 import { livingReserve, permitSpend, usdShort } from './spendGuard';
 import { nobodyHome } from './orphans';
 import type { GoalAct } from './firstHour';
-import type { GameState, OrderLine } from './state';
+import type { GameState, OrderLine, Structure } from './state';
 import { sentenceName } from './kindName';
 import { pluralize } from './words';
 
-/** A home that has waited this many days for materials is not on its way: its beds do not count. */
+/** A log home that has waited this many days for logs with none being felled is not on its way: its beds do not count. (Anything the shop sells is one order away: the stuck row has that button.) */
 export const DEAD_HOME_DAYS = 30;
 const POOL = ['modular_home', 'cottage', 'guest_house', 'moms_house', 'timber_cabin'] as const;
 
 export interface BedRow { title: string; sub: string; act: { label: string; act: GoalAct } }
 
-/** Homes going up that will really be finished: not one stuck for a month (a log house on a lot with no pines). */
-const waitingLong = (s: GameState, id: string): boolean => { const m = s.stalls?.[`s:${id}`]; return !!m && s.clock.t - m.since >= DEAD_HOME_DAYS; };
+/** A log house on a lot with no pines: a month without the logs its next stages want, and no tree marked. */
+const waitingLong = (s: GameState, st: Structure): boolean => {
+  const m = s.stalls?.[`s:${st.id}`];
+  if (!m || s.clock.t - m.since < DEAD_HOME_DAYS || s.forestry.jobs.length) return false;
+  return (blueprintOf(st).stages[st.stage]?.materials.logs ?? 0) > (s.stock.logs ?? 0);
+};
 
 export function bedRow(s: GameState): BedRow | null {
   if (!s.people.length || nobodyHome(s) || s.weekend?.mode === 'split') return null;
   const sh = housingShortfall(s);
   if (sh.noBed <= 0) return null;
-  const going = s.structures.filter(x => isHome(x.kind) && !x.unplaced && !isFinished(x)), alive = going.filter(x => !waitingLong(s, x.id));
+  const going = s.structures.filter(x => isHome(x.kind) && !x.unplaced && !isFinished(x)), alive = going.filter(x => !waitingLong(s, x));
   if (alive.length) return null;   // a home is on its way: its own rows (order, crew, logs) lead
-  if (!s.structures.some(x => isHome(x.kind) && !x.unplaced && (isFinished(x) || waitingLong(s, x.id)))) return null;   // no home yet: the roof goal and the starter plan have it
+  if (!s.structures.some(x => isHome(x.kind) && !x.unplaced && (isFinished(x) || waitingLong(s, x)))) return null;   // no home yet: the roof goal and the starter plan have it
   const view = going.length ? { ...s, structures: s.structures.filter(x => !going.includes(x)) } : s;
   const people = sh.people, title = `${sh.noBed} of ${people} ${sh.noBed === 1 ? 'has' : 'have'} no bed`;
   const adv = homeAdvice(view);

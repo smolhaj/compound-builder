@@ -30,6 +30,12 @@ export const stake = (s: GameState, kind: string, label: string): FirstHourGoal[
   return { label, act: { type: 'stake', kind }, ...(off ? { off } : {}) };
 };
 
+/** A goal whose building is already going up is under way: no second one is offered (the farm and forge rows kept saying "Stake a field" while one was being plowed). */
+export const goingUp = (s: GameState, list: Spec[]): Spec[] => list.map(x => {
+  const a = x.act?.act;
+  return !x.done && a?.type === 'stake' && staked(s, k => k === a.kind) ? { ...x, underway: true, act: undefined } : x;
+});
+
 function specs(s: GameState): Spec[] {
   const food = Math.round(Math.min(daysOfFood(s), 9999));
   const sources = fin(s, k => WATER_KINDS.includes(k)), waterStaked = staked(s, k => WATER_KINDS.includes(k));

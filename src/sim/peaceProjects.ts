@@ -9,7 +9,7 @@
  * heirloom seed pool (250), a neighbor alliance (500), a cache set aside for the next generation (1,000). Pure, seeded by nothing (no dice).
  */
 import type { FirstHour } from './firstHour';
-import { fin, stake, tierOf, midGoals, type Spec } from './midGoals';
+import { fin, goingUp, stake, tierOf, midGoals, type Spec } from './midGoals';
 import { award, chronicle } from './lineage';
 import { ringsHolding } from './rings';
 import { firewoodDays } from './heating';
@@ -104,7 +104,7 @@ function specs(s: GameState): Spec[] {
 
 /** The tier opens once "Settle in" is done, after the first full year and in peacetime. */
 export const peaceOpen = (s: GameState): boolean => dayIndex(s.clock.t) >= 365 && s.disaster.phase !== 'impact' && s.disaster.phase !== 'survival' && midGoals(s).done >= PEACE_OPENS_AT;
-export const peaceGoals = (s: GameState): FirstHour => tierOf(PEACE_HEADING, specs(s));
+export const peaceGoals = (s: GameState): FirstHour => tierOf(PEACE_HEADING, goingUp(s, specs(s)));
 
 // ---- dynasty tiers ----
 export interface DynastyTier { id: string; name: string; points: number; perk: string }

@@ -14,6 +14,7 @@ import { BLUEPRINTS, homeBeds } from './blueprints';
 import { noteStalls } from './stalls';
 import { livingReserve } from './spendGuard';
 import { kitUsd } from './homeAdvice';
+import { peaceGoals } from './peaceProjects';
 import { suggestions } from './guidance';
 
 const finish = (g: GameState, kind: string, x: number, z: number) => { const st = planStructure(g, kind, x, z, 0); st.stage = BLUEPRINTS[kind].stages.length; st.finishedAt = g.clock.t; delete (st as { permit?: string }).permit; return st; };
@@ -42,8 +43,10 @@ describe('people with no bed', () => {
     if (r) expect(r.act.act.type).toBe('order');
     const g = crowded(), [x, z] = home(g); const st = planStructure(g, 'cottage', x + 8, z, 0);
     expect(bedRow(g)).toBeNull();
-    // (a home stuck for a month is not on its way: a log house on a lot with no pines)
     (g.stalls ??= {})[`s:${st.id}`] = { since: g.clock.t - DEAD_HOME_DAYS };
+    expect(bedRow(g)).toBeNull();   // (stuck for want of an order: that row has its own button)
+    // a log house on a lot with no pines is not on its way
+    st.kind = 'log_house'; st.stage = BLUEPRINTS.log_house.stages.findIndex(q => (q.materials.logs ?? 0) > 0); g.stock.logs = 0;
     expect(bedRow(g)?.act.act.type).toBe('stake');
   });
   it('on open ground the log-house row leads with the way out, not with trees that are not there', () => {
@@ -89,6 +92,12 @@ describe('an infection', () => {
 });
 
 describe('rows that sit', () => {
+  it('a project whose building is already going up does not offer a second one', () => {
+    const g = newGame(4), [x, z] = home(g), farm = () => peaceGoals(g).goals.find(q => q.id === 'pp_farm')!;
+    expect(farm().act?.label).toBe('Stake a field');
+    planStructure(g, 'field', x + 6, z, 0);
+    expect(farm()).toMatchObject({ status: 'underway' }); expect(farm().act).toBeUndefined();
+  });
   it('make room after two months, take turns when all are old, and are forgotten once gone', () => {
     const g = newGame(4); g.clock.t = 1000;
     const rows = ['a', 'b', 'c', 'd'].map(id => ({ id: `next:${id}`, kind: 'next', tone: 'info' })), ids = rows.map(r => r.id);
