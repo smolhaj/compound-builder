@@ -37,8 +37,6 @@ const VARIANTS: Array<[string, (d: KitPieceDef) => Record<string, unknown> | nul
 
 /** How many recorded parts were tight-fitted as tilted or turned oriented boxes (for the log: proof the oriented check is in use). */
 export const STATS = { solids: 0, tilted: 0, roofs: 0, round: 0 };
-/** Raw parts still not recorded (neither box-like nor round), by layer, material and shape. */
-export const MISSED: Record<string, number> = {};
 
 export function runClipAudit(): Violation[] {
   const all: Violation[] = [];
@@ -48,8 +46,7 @@ export function runClipAudit(): Violation[] {
       if (!o) continue;
       CLIP.audit = true;
       try { buildLayers(def, 1, o as never); } catch { /* a piece that cannot build with these options is audited elsewhere */ } finally { CLIP.audit = false; }
-      STATS.roofs += CLIP.solids.filter(x => x.kind === 'roof').length; STATS.round += CLIP.solids.filter(x => x.gap && x.round).length;
-      for (const m of CLIP.missed) MISSED[m] = (MISSED[m] ?? 0) + 1;
+      STATS.roofs += CLIP.solids.filter(x => x.kind === 'roof').length; STATS.round += CLIP.solids.filter(x => x.gap && (x.fit || x.round)).length;
       STATS.solids += CLIP.solids.length; STATS.tilted += CLIP.solids.filter(x => x.obb).length;
       all.push(...checkRecorded(owner));
     }

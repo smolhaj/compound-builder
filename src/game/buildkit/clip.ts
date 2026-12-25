@@ -37,6 +37,8 @@ export interface Solid {
    * `gap` marks what only the wider audit records (roofs, rafters, round raw parts): such a pair is always tested with the exact shapes, the older checks keep the part's bounding box.
    */
   round?: Cyl[];
+  /** Works `round` out the first time a check needs it (most parts are never near anything). Null: not round after all; a raw part is then not checked, a piece's part keeps its box. */
+  fit?: () => Cyl[] | null;
   gap?: boolean;
 }
 
@@ -51,17 +53,15 @@ export const CLIP: {
   on: boolean; owner: string; item: number;
   /** The clip audit is running: roofs, rafters and round parts are recorded too (never in the game: they are not needed to fit furniture and would cost build time). */
   audit: boolean;
-  /** Audit only: raw parts neither box-like nor round (`tag|geometry|shell or other`), so the gap that is left can be counted. */
-  missed: string[];
   /** Set while clutter (things that stand on or hang by furniture: plates, jars, pictures) is placed: not recorded. */
   skip: boolean;
   solids: Solid[]; rooms: RoomBox[];
   /** The piece being built right now (furniture functions set `tag`, and add clear zones in its own frame). */
   cur: { tag: string; named: boolean; zones: Array<{ lx: number; lz: number; hx: number; hz: number; y0: number; y1: number }> } | null;
-} = { on: false, audit: false, missed: [], owner: '', item: 0, skip: false, solids: [], rooms: [], cur: null };
+} = { on: false, audit: false, owner: '', item: 0, skip: false, solids: [], rooms: [], cur: null };
 
 /** Start recording a building (`buildLayers` does this): a fresh list, and furniture placed from now on is fitted against it. */
-export function clipBegin(owner = ''): void { CLIP.on = true; CLIP.owner = owner; CLIP.item = 0; CLIP.skip = false; CLIP.solids = []; CLIP.missed = []; CLIP.rooms = []; CLIP.cur = null; }
+export function clipBegin(owner = ''): void { CLIP.on = true; CLIP.owner = owner; CLIP.item = 0; CLIP.skip = false; CLIP.solids = []; CLIP.rooms = []; CLIP.cur = null; }
 /** Stop recording; the list of the building just built stays readable (the audit reads it). */
 export function clipEnd(): void { CLIP.on = false; CLIP.skip = false; CLIP.cur = null; }
 
@@ -257,7 +257,10 @@ function shapeDepth(A: Shape, B: Shape): number {
   for (const ax of axes) { const ra = A.ext(ax), rb = B.ext(ax), o = Math.min(ra + rb - Math.abs(dot(d, ax)), 2 * ra, 2 * rb); if (o <= 0) return 0; if (o < best) best = o; }
   return best === Infinity ? 0 : best;
 }
-const shapesOf = (a: Solid): Shape[] => (a.round ? a.round.map(y => cylShape({ ...y, c: [a.cx + y.c[0], (a.y0 + a.y1) / 2 + y.c[1], a.cz + y.c[2]] })) : [boxShape(fullObb(a))]);
+const shapesOf = (a: Solid): Shape[] => {
+  if (a.fit) { const r = a.fit(); a.fit = undefined; if (r) a.round = r; else if (a.gap) a.round = []; }
+  return a.round ? a.round.map(y => cylShape({ ...y, c: [a.cx + y.c[0], (a.y0 + a.y1) / 2 + y.c[1], a.cz + y.c[2]] })) : [boxShape(fullObb(a))];
+};
 /** How far two solids stand in each other by their exact shapes (round parts as cylinders). */
 export function exactPenetration(a: Solid, b: Solid): number {
   if (heightOverlap(a, b) <= 0) return 0;

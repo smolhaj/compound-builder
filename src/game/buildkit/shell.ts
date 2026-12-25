@@ -26,7 +26,7 @@ import type { FurnishSet } from '../../sim/furnishSetDefs';
 import { doorClearance, dressSets } from './furnishDress';
 import type { KitLook } from './variants';
 import { addCupola, addDoorHood, addDormers, addEaveStyle, addGableVent, buildChimney, muntinBars, pipeCapGeo, porchPost, windowLook } from './variantGeo';
-import { CLIP, boxFill, fitObb, fitRound, roundOf, type Solid } from './clip';
+import { CLIP, boxFill, fitObb, fitRound, roundOf, type RoundSource, type Solid } from './clip';
 import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
@@ -195,9 +195,9 @@ function recordRaw(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer)
   if (!boxy && !CLIP.audit) return;
   const s: Solid = { kind: roof ? 'roof' : structure ? 'wall' : 'item', owner: CLIP.owner, item: roof ? -4 : structure ? -3 : 1_000_000 + CLIP.item, tag: `raw:${layer}:${m}`, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, hx: (b.max.x - b.min.x) / 2, hz: (b.max.z - b.min.z) / 2, rot: 0, y0: b.min.y, y1: b.max.y, solid: true, layer, soft: true };
   if (!boxy) {
-    const f = fitRound(pos, idx, g as unknown as { type: string });
-    if (!f || (f.hollow && (f.cyl.length > 1 || f.cyl[0].r > SHELL_R))) { CLIP.missed.push(`${s.tag}|${g.type}|${f ? 'shell' : 'other'}`); return; }
-    s.round = roundOf(f.cyl, s); s.gap = true;
+    const p = pos.slice(), src = { type: g.type, parameters: (g as unknown as RoundSource).parameters };   // (a copy: the geometry is moved on after this)
+    s.fit = () => { const f = fitRound(p, idx, src); return f && !(f.hollow && (f.cyl.length > 1 || f.cyl[0].r > SHELL_R)) ? roundOf(f.cyl, s) : null; };
+    s.gap = true;
   } else { if (ob) s.obb = ob; if (roof) s.gap = true; }
   CLIP.solids.push(s);
 }

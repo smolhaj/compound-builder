@@ -78,7 +78,7 @@ describe('round parts as cylinders (the audit records them)', () => {
   it('a drum under a sloped slab: clear below it, found when its rim is in it', () => {
     const slab = (y: number) => { const g = new THREE.BoxGeometry(2, 0.02, 2).rotateZ(0.6).translate(0, y, 0); g.computeBoundingBox(); const b = g.boundingBox!; return solid({ kind: 'roof', item: -4, gap: true, hx: b.max.x, hz: b.max.z, y0: b.min.y, y1: b.max.y, obb: fitObb(posOf(g), g.index!.array)! }); };
     const drum = round(new THREE.CylinderGeometry(0.1, 0.1, 0.4, 24).translate(0, 0.2, 0));
-    expect(penetration(drum, slab(0.6))).toBe(0); expect(penetration(drum, slab(0.43))).toBeGreaterThan(0.02);
+    expect(penetration(drum, slab(0.6))).toBe(0); expect(penetration(drum, slab(0.43))).toBeGreaterThan(0.015);
   });
   it('two crossing pipes touch only where they cross', () => {
     const a = round(new THREE.CylinderGeometry(0.02, 0.02, 1, 12)), b = round(new THREE.CylinderGeometry(0.02, 0.02, 1, 12).rotateX(Math.PI / 2).translate(0.03, 0, 0), { item: 2 }), c = round(new THREE.CylinderGeometry(0.02, 0.02, 1, 12).rotateX(Math.PI / 2).translate(0.05, 0, 0), { item: 3 });

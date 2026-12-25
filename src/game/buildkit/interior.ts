@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import type { KitMaterialId } from './materials';
-import { CLIP, clipTag, clipZone, fitNudge, fitObb, fitRound, type Cyl, type Obb, type Solid } from './clip';
+import { CLIP, clipTag, clipZone, fitNudge, fitObb, fitRound, type Cyl, type Obb, type RoundSource, type Solid } from './clip';
 
 /** One meter in world units. */
 export const M = 1 / 6;
@@ -111,7 +111,10 @@ export function piece(sink: Sink, layer: string, p: Place, fn: (add: (m: KitMate
         // a part that is tilted or turned inside its piece (a stringer, a rail, a turned armchair) is tested by its tight oriented box
         const ob = fitObb(g.getAttribute('position').array, g.index?.array ?? null);
         if (ob) s.obb = turnObb(ob, cs, sn);
-        else if (CLIP.audit) { const f = fitRound(g.getAttribute('position').array, g.index?.array ?? null, g as unknown as { type: string }); if (f) s.round = f.cyl.map(c => turnCyl(c, lx, (b.min.y + b.max.y) / 2, lz, cs, sn)); }
+        else if (CLIP.audit) {
+          const pos = g.getAttribute('position').array.slice(), idx = g.index?.array ?? null, src = { type: g.type, parameters: (g as unknown as RoundSource).parameters }, my = (b.min.y + b.max.y) / 2;
+          s.fit = () => fitRound(pos, idx, src)?.cyl.map(c => turnCyl(c, lx, my, lz, cs, sn)) ?? null;
+        }
         rec.push(s);
       }
     }
