@@ -55,6 +55,7 @@ try {
   await event('step down', cb => cb.store.getState().setQuality('low'));
   await event('step up', cb => cb.store.getState().setQuality('medium'));
   const { list, best } = await page.evaluate(() => window.__frames);
+  if (!list.some(l => l[0] === 'settled')) throw new Error('no settled frame; saw ' + JSON.stringify(list.slice(-12)));
   const ref = list.filter(l => l[0] === 'settled').at(-1)[1];
   for (const ev of [...new Set(list.map(l => l[0]))]) {
     const ls = list.filter(l => l[0] === ev), top = Math.max(...ls.map(l => l[1])), end = ls.at(-1)[1], over = top > Math.max(end, ev === 'step down' ? 0 : ref) * 1.12; if (over) bad++;   // (against the frame it settles on; Low has its own flat look)
