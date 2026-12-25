@@ -40,11 +40,13 @@ export function groundOf(s: GameState): GroundSource | null {
 
 /** The whole lot analysed (heights, slope, high ground, sight, lanes' cost, water). Built once per place; ~0.5 s. */
 export function terrainOf(s: GameState): Terrain | null {
+  const k = keyOf(s) + (override ? '|o' : '');   // (asked before the ground, which would spell the same key again: the heating asks every quarter hour)
+  let t = terrains.get(k);
+  if (t) return t;
   const g = groundOf(s);
   if (!g) return null;
-  const k = keyOf(s) + (override ? '|o' : '');
-  let t = terrains.get(k);
-  if (!t) { t = analyzeTerrain(g, s.site.home, { step: 1 }); terrains.set(k, t); }
+  t = analyzeTerrain(g, s.site.home, { step: 1 });
+  terrains.set(k, t);
   return t;
 }
 
@@ -58,11 +60,13 @@ export function campOf(s: GameState): Pt {
 const liteTerrains = new Map<string, Terrain>();
 /** Just what the raid lanes read, at step 2 (a quarter of the work): the cost grid and the creek. Built once per place. */
 export function laneTerrainOf(s: GameState): Terrain | null {
+  const k = keyOf(s) + (override ? '|o' : '');   // (asked before the ground, which would spell the same key again: the heating asks every quarter hour)
+  let t = liteTerrains.get(k);
+  if (t) return t;
   const g = groundOf(s);
   if (!g) return null;
-  const k = keyOf(s) + (override ? '|o' : '');
-  let t = liteTerrains.get(k);
-  if (!t) { t = analyzeTerrain(g, s.site.home, { step: 2, lite: true }); liteTerrains.set(k, t); }
+  t = analyzeTerrain(g, s.site.home, { step: 2, lite: true });
+  liteTerrains.set(k, t);
   return t;
 }
 /** The finished, standing tunnel-bridges and slope tunnels: ways a crew can use as easy going over hard ground (`outer` = the end away from the camp). */

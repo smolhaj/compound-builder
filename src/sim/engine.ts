@@ -144,6 +144,7 @@ import { awayRates, caretakerWork, heatShare, presenceStep, weekenderDay, workDa
 import './felt/goalLib';
 import type { GameState, Structure } from './state';
 import { ritualDay, ritualHour } from './rituals';
+import { reading } from './readOnce';
 
 /** Household running costs a day in peacetime (rural Mountain West, 2020s): the truck, insurance, phone and property tax for the household, plus groceries a head ($160 for a family of four). Stops once the stores and banks are gone. */
 export const LIVING_BASE = 100, GROCERIES_PER_HEAD = 15;
@@ -288,8 +289,11 @@ function subStep(s: GameState): void {
     agingDay(s);   // wear, warnings, failures, the spring walk-around, the heir's lessons (sim/aging.ts; Standard only)
     sinksDay(s);   // the season's repair bill and the fall toll (writes its own log lines)
     for (const line of shelfDay(s)) log(s, line);
-    noteGoalAges(s, firstHour(s));
-    if (dayIndex(s.clock.t) % CARD_NOTE_EVERY === 0 && s.people.length) { const w = whatToDo(s); noteCard(s, w.rows, w.offered ?? []); }   // how long each calm row has sat on the card (sim/cardAge.ts)
+    // the goals and the card, one reading of the place for both (sim/readOnce.ts): the two only write how long each row has led (`stalls`, keys of their own that no readout reads)
+    reading(s, () => {
+      noteGoalAges(s, firstHour(s));
+      if (dayIndex(s.clock.t) % CARD_NOTE_EVERY === 0 && s.people.length) { const w = whatToDo(s); noteCard(s, w.rows, w.offered ?? []); }   // how long each calm row has sat on the card (sim/cardAge.ts)
+    });
     for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
     for (const line of financeDay(s)) log(s, line);
     for (const line of armoryDay(s)) log(s, line);

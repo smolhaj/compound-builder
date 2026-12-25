@@ -115,7 +115,9 @@ function enclosureNow(s: GameState, t: number, who: Against): Enclosure {
     for (const [px, pz] of r.pts) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }
     return [x0 - REACH - 1e-9, x1 + REACH + 1e-9, z0 - REACH - 1e-9, z1 + REACH + 1e-9] as const;
   });
-  for (const [x, z] of ring) {
+  // (no line built anywhere, as on most young places: every point is open)
+  if (!holders.length) { open = ring.length; for (let i = 0; i < ring.length && gaps.length < 8; i += 6) gaps.push([ring[i][0], ring[i][1]]); }
+  else for (const [x, z] of ring) {
     let hold = 0, strong = 0;
     for (let hi = 0; hi < holders.length; hi++) {
       const r = holders[hi], bb = boxes[hi];

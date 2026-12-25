@@ -64,6 +64,7 @@ import { treated } from './water';
 import { domeSeason, domeYieldK } from './dome/agro';
 import { rationK } from './survivalFx';
 import { wasteMorale } from './wastePlan';
+import { once } from './readOnce';
 
 export type FoodId = 'fresh' | 'frozen' | 'canned' | 'staples';
 /** Food is kept in the stockpile in these units; kcal in one unit. */
@@ -175,7 +176,8 @@ export function henSeason(s: GameState, doy: number): number {
 
 /** What the place grows a day (kcal), by source, after the weather and the tending chores. */
 export interface ProduceParts { eggs: number; veg: number; greens: number; orchard: number; /** The part of the orchard's fruit that keeps (goes to the cellar bins). */ orchardKeep: number; field: { total: number; potato: number; dry: number } }
-export function produceParts(s: GameState): ProduceParts {
+export const produceParts = (s: GameState): ProduceParts => once(s, 'produceParts', () => producePartsNow(s));
+function producePartsNow(s: GameState): ProduceParts {
   const doy = calendarOf(s.clock).doy;
   const fin = s.structures.filter(isFinished);
   const coops = fin.filter(st => st.kind === 'chicken_coop').length;

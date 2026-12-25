@@ -36,6 +36,7 @@ import { WAVE } from './waves';
 import { dayIndex, type GameState, type Structure } from './state';
 import { pluralize } from './words';
 import { etaForKind, rentalQuote, rushQuote } from './shelterBridge';
+import { once } from './readOnce';
 
 export type GoalId = 'roof' | 'water' | 'food' | 'power' | 'drive' | 'fence';
 export const GOAL_IDS: readonly GoalId[] = ['roof', 'water', 'food', 'power', 'drive', 'fence'];
@@ -350,7 +351,9 @@ function moneyLine(s: GameState, id: GoalId, act: FirstHourGoal['act'], placed: 
  * The first-hour goals for this state. `memory` is what the HUD kept from earlier looks; the result carries the next memory.
  * `drive` is the site's drive polyline (the defense score reads it for the road gate).
  */
-export function firstHour(s: GameState, drive?: readonly Pt[], memory: GoalMemory = EMPTY_MEMORY): FirstHour {
+export const firstHour = (s: GameState, drive?: readonly Pt[], memory: GoalMemory = EMPTY_MEMORY): FirstHour =>
+  drive || memory !== EMPTY_MEMORY ? firstHourNow(s, drive, memory) : once(s, 'firstHour', () => firstHourNow(s, undefined, memory));
+function firstHourNow(s: GameState, drive: readonly Pt[] | undefined, memory: GoalMemory): FirstHour {
   const ops = new Map<OpId, OpItem>(operational(s, drive).map(o => [o.id, o]));
   const nudge = crewNudge(s);
   const seen = new Set<GoalId>(memory.seen), doneMem = new Set<GoalId>(memory.done);
