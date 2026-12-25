@@ -85,7 +85,7 @@ export function pickPage(d: DrawerId, saved: string | undefined, nonEmpty?: Read
 }
 
 /** The page to open on when nothing was picked: the one that wants attention, red before amber. */
-export function wantedPage(alerts: Partial<Record<string, string>> | undefined): string | undefined {
+export function wantedPage(alerts: Partial<Record<string, string | undefined>> | undefined): string | undefined {
   const on = Object.entries(alerts ?? {}).filter(([, t]) => !!t);
   return (on.find(([, t]) => t === 'bad') ?? on[0])?.[0];
 }

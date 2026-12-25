@@ -115,7 +115,7 @@ describe('day counts for the player', () => {
   });
   it('the gate card food line never prints a long day count', async () => {
     const { carryLines } = await import('./newcomers');
-    const c = { people: 4, extra: 4, need: 1, extraNeed: 1, have: 1, grown: 0, days: 5841, daysWith: 2691, fromStores: false, level: 'ok', levelWith: 'ok', headroom: 0 } as unknown as Parameters<typeof carryLines>[0];
+    const c = { people: 4, extra: 4, need: 1, extraNeed: 1, have: 1, grown: 0, days: 5841, daysWith: 2691, fromStores: false, level: 'ok', levelWith: 'ok', headroom: 0, carries: 4 } as unknown as Parameters<typeof carryLines>[0];
     const t = carryLines(c).join(' ');
     expect(t).not.toMatch(/\b\d{4,}\b/);
     expect(t).toContain('999+ days');
