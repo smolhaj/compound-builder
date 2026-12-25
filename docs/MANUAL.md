@@ -1316,7 +1316,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | --- | --- | --- | --- | --- |
 | Solar array | $8,455 | $14,455 | 13 work days | 12 × 400 W panels on ground racks: ≈ 12 kWh a summer day, 6 in December. |
 | Solar farm (20 kW) | $29,795 | $46,495 | 35 work days | 50 × 400 W panels in five rows on steel racks with three inverters: 20 kW, ≈ 72 kWh on a summer day and 40 in December. Stand a battery container beside it. |
-| Metal garage with solar roof | $33,875 | $51,275 | 36 work days | The same 30 × 40 ft steel garage with 20 × 400 W panels on its south roof: ≈ 8 kW, about 29 kWh a summer day. |
+| Metal garage with solar roof | $33,875 | $51,275 | 36 work days | The same 30 × 40 ft steel garage with 20 × 400 W panels on the roof slope that faces south (tilted up on frames when a gable end does): ≈ 8 kW, about 29 kWh a summer day. |
 | Battery & inverter shed | $13,045 | $16,245 | 7 work days | 20 kWh of batteries, an inverter and charge controller: power through the night. |
 | Battery container (60 kWh) | $33,755 | $39,955 | 13 work days | Twelve 5 kWh racks, an inverter and air conditioning in a 20 ft container. Put it beside the array: equipment standing together shares a bus. |
 | Generator shed | $4,303 | $6,303 | 4 work days | A 7 kW generator and fuel rack. Backup for dark weeks; burns ≈ 0.1 gal a kWh. |

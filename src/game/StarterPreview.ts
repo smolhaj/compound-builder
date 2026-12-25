@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KIT, footprint } from './buildkit/kit';
 import { buildGhost } from './buildkit/buildings';
+import { sunSide } from './buildkit/sunSide';
 import { BoundaryOutline } from './BoundaryOutline';
 import type { HomesteadWorld } from './HomesteadWorld';
 import type { StarterPlan } from '../sim/starterCompound';
@@ -29,7 +30,7 @@ export class StarterPreview {
     for (const p of plan.pieces) {
       if (p.later) continue;
       const def = KIT[p.kind], fp = footprint(def, p.x, p.z, p.rot);
-      const g = buildGhost(def);
+      const g = buildGhost(def, sunSide(this._world.site, p.rot));
       g.traverse(o => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).material = this._mat; (o as THREE.Mesh).castShadow = false; (o as THREE.Mesh).renderOrder = 5; } });
       g.position.set(p.x, this._world.parcel.padHeight(fp.x0, fp.z0, fp.x1, fp.z1), p.z);
       g.rotation.y = p.rot * Math.PI / 2;

@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { CELL, type KitPieceDef } from './kit';
 import { M, pipe, tube } from './interior';
 import { box, buildGabled, Parts, type BuildOpts, type FurnishCtx } from './shell';
+import { rackSide, sunFrame } from './sunSide';
 import { orchardBuilder } from './foodBuildings';
 
 const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
@@ -156,59 +157,64 @@ function greenhouseHeated(_def: KitPieceDef, seed = 1): THREE.Group {
 /** Panels and rows in the 20 kW farm: five rows of ten, each 400 W. */
 export const FARM = { rows: 5, perRow: 10, watts: 400 };
 
-function solarFarm(def: KitPieceDef, seed = 1): THREE.Group {
-  const p = new Parts(seed);
-  const W = def.cellsX * CELL, D = def.cellsZ * CELL;
+/** Panels in each row, north to south: five rows of ten down the long side of the plot, four long rows when south lies across it. */
+const FARM_ROWS = { along: [10, 10, 10, 10, 10], across: [13, 13, 12, 12] };
+
+function solarFarm(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
+  const p = new Parts(seed, opts);
+  // the rows and the inverter pad are laid out in a frame whose +z is true south (sunSide.ts); the fence and the stakes keep the plot's own
+  const q = rackSide(opts.south), across = q % 2 === 1, sun = sunFrame(p, q), rows = across ? FARM_ROWS.across : FARM_ROWS.along;
+  const FW = def.cellsX * CELL, FD = def.cellsZ * CELL, W = across ? FD : FW, D = across ? FW : FD;
   const pw = 1.13 * M, ph = 1.72 * M, tilt = 0.6, low = 0.7 * M;
   const sinT = Math.sin(tilt), cosT = Math.cos(tilt);
   const hy = (s: number) => low + (ph / 2 - s) * sinT, hz = (s: number) => s * cosT;
-  const half = FARM.perRow * pw / 2, pitch = (D - 2.4 * M) / FARM.rows;
+  const pitch = (D - 2.4 * M) / rows.length;
   const rowZ = (i: number) => -D / 2 + 1.4 * M + (i + 0.5) * pitch - 0.9 * M;
   p.layer = 'stakes';
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('trim', box(0.012, 0.09, 0.012, sx * (W / 2 - 0.04), -0.02, sz * (D / 2 - 0.04)));
-  for (let i = 0; i < FARM.rows; i++) {
-    const rz = rowZ(i);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('trim', box(0.012, 0.09, 0.012, sx * (FW / 2 - 0.04), -0.02, sz * (FD / 2 - 0.04)));
+  for (let i = 0; i < rows.length; i++) {
+    const rz = rowZ(i), half = rows[i] * pw / 2;
     // foundation: a concrete footing under each of the post lines
     p.layer = 'foundation';
     for (let k = 0; k <= 4; k++) {
       const x = -half + 0.2 * M + k * (2 * half - 0.4 * M) / 4;
-      for (const s of [ph / 2 - 0.12 * M, -ph / 2 + 0.12 * M]) p.add('concrete', box(0.32 * M, 0.25 * M, 0.32 * M, x, -0.1 * M, rz + hz(s)));
+      for (const s of [ph / 2 - 0.12 * M, -ph / 2 + 0.12 * M]) sun.add('concrete', box(0.32 * M, 0.25 * M, 0.32 * M, x, -0.1 * M, rz + hz(s)));
     }
     // frame: posts, the sloped rafters and two long purlins
     p.layer = 'frame';
     for (let k = 0; k <= 4; k++) {
       const x = -half + 0.2 * M + k * (2 * half - 0.4 * M) / 4;
-      for (const s of [ph / 2 - 0.12 * M, -ph / 2 + 0.12 * M]) p.add('steel', box(0.09 * M, hy(s) - 0.3 * M, 0.09 * M, x, 0.1 * M, rz + hz(s)));
-      p.add('steel', box(0.08 * M, 0.1 * M, ph, 0, -0.05 * M, 0).rotateX(tilt).translate(x, hy(0) - 0.16 * M, rz));
+      for (const s of [ph / 2 - 0.12 * M, -ph / 2 + 0.12 * M]) sun.add('steel', box(0.09 * M, hy(s) - 0.3 * M, 0.09 * M, x, 0.1 * M, rz + hz(s)));
+      sun.add('steel', box(0.08 * M, 0.1 * M, ph, 0, -0.05 * M, 0).rotateX(tilt).translate(x, hy(0) - 0.16 * M, rz));
     }
-    for (const s of [ph * 0.28, -ph * 0.28]) p.add('steel', box(2 * half + 0.1 * M, 0.05 * M, 0.06 * M, 0, -0.05 * M, 0).rotateX(tilt).translate(0, hy(s) - 0.12 * M, rz + hz(s)));
+    for (const s of [ph * 0.28, -ph * 0.28]) sun.add('steel', box(2 * half + 0.1 * M, 0.05 * M, 0.06 * M, 0, -0.05 * M, 0).rotateX(tilt).translate(0, hy(s) - 0.12 * M, rz + hz(s)));
     // roof: the panels, cells up, aluminum frames
     p.layer = 'roof';
-    for (let j = 0; j < FARM.perRow; j++) {
+    for (let j = 0; j < rows[i]; j++) {
       const x = -half + (j + 0.5) * pw;
       const g = new THREE.PlaneGeometry(pw - 0.03 * M, ph - 0.03 * M).rotateX(-Math.PI / 2 + tilt).translate(x, hy(0) + 0.002, rz);
       g.userData.keepUV = true;
-      p.add('solar_cell', g);
-      p.add('steel', box(pw - 0.01 * M, 0.03 * M, 0.03 * M, 0, 0, 0).rotateX(tilt).translate(x, hy(ph / 2 - 0.01 * M) + 0.005, rz + hz(ph / 2 - 0.01 * M)));
-      p.add('steel', box(0.03 * M, 0.03 * M, ph, 0, 0, 0).rotateX(tilt).translate(x + pw / 2 - 0.015 * M, hy(0) + 0.005, rz));
+      sun.add('solar_cell', g);
+      sun.add('steel', box(pw - 0.01 * M, 0.03 * M, 0.03 * M, 0, 0, 0).rotateX(tilt).translate(x, hy(ph / 2 - 0.01 * M) + 0.005, rz + hz(ph / 2 - 0.01 * M)));
+      sun.add('steel', box(0.03 * M, 0.03 * M, ph, 0, 0, 0).rotateX(tilt).translate(x + pw / 2 - 0.015 * M, hy(0) + 0.005, rz));
     }
-    p.collide({ x0: -half, z0: rz - 0.1, x1: half, z1: rz + 0.1 });
+    sun.collide({ x0: -half, z0: rz - 0.1, x1: half, z1: rz + 0.1 });
   }
   // openings: the inverter pad at the corner (three 6 kW units on a rack), combiner box, conduit run, the disconnect and a grounding rod
   p.layer = 'openings';
-  const ix = half + 0.5 * M, iz = D / 2 - 1.0 * M;
-  p.add('concrete', box(1.8 * M, 0.4 * M, 1.0 * M, ix + 0.5 * M, -0.005 - 0.2 * M, iz));   // (the inverter slab: a block 0.4 m deep with its top where the thin slab's was, so on a slope its downhill edge reaches the ground and the uphill one is buried; geometry audit: the thin slab hovered 0.08 u)
+  const ix = W / 2 - 2.6 * M, iz = D / 2 - 1.0 * M;   // (inside the fence, on the sunny strip below the last row: it used to stand out past the plot's side)
+  sun.add('concrete', box(1.8 * M, 0.4 * M, 1.0 * M, ix + 0.5 * M, -0.005 - 0.2 * M, iz));   // (the inverter slab: a block 0.4 m deep with its top where the thin slab's was, so on a slope its downhill edge reaches the ground and the uphill one is buried; geometry audit: the thin slab hovered 0.08 u)
   for (let k = 0; k < 3; k++) {
-    p.add('enamel', box(0.5 * M, 0.7 * M, 0.2 * M, ix + (0.1 + k * 0.55) * M, 0.06 * M, iz - 0.2 * M));
-    p.add('paint_green', box(0.08 * M, 0.04 * M, 0.01 * M, ix + (0.1 + k * 0.55) * M, 0.5 * M, iz - 0.09 * M));
+    sun.add('enamel', box(0.5 * M, 0.7 * M, 0.2 * M, ix + (0.1 + k * 0.55) * M, 0.06 * M, iz - 0.2 * M));
+    sun.add('paint_green', box(0.08 * M, 0.04 * M, 0.01 * M, ix + (0.1 + k * 0.55) * M, 0.5 * M, iz - 0.09 * M));
   }
-  p.add('steel', box(0.06 * M, 1.2 * M, 0.06 * M, ix + 1.45 * M, 0, iz));
-  p.add('iron', box(0.4 * M, 0.5 * M, 0.2 * M, ix + 1.45 * M, 0.8 * M, iz + 0.05 * M));
-  p.add('paint_red', box(0.08 * M, 0.08 * M, 0.02 * M, ix + 1.55 * M, 1.1 * M, iz + 0.17 * M));
-  p.add('rubber', tube([[ix + 0.4 * M, 0.006, iz + 0.2 * M], [ix + 0.4 * M, 0.006, D / 2], [ix + 0.4 * M, 0.006, D / 2 + 0.2]], 0.02 * M, 5));   // conduit laid on the ground
+  sun.add('steel', box(0.06 * M, 1.2 * M, 0.06 * M, ix + 1.45 * M, 0, iz));
+  sun.add('iron', box(0.4 * M, 0.5 * M, 0.2 * M, ix + 1.45 * M, 0.8 * M, iz + 0.05 * M));
+  sun.add('paint_red', box(0.08 * M, 0.08 * M, 0.02 * M, ix + 1.55 * M, 1.1 * M, iz + 0.17 * M));
+  sun.add('rubber', tube([[ix + 0.4 * M, 0.006, iz + 0.2 * M], [ix + 0.4 * M, 0.006, D / 2 - 0.03]], 0.02 * M, 5));   // conduit laid on the ground
   // a perimeter of wire-mesh fence on posts around the field with a gate at the access side
   p.layer = 'roof';
-  const fx = W / 2 - 0.02, fz = D / 2 - 0.02;
+  const fx = FW / 2 - 0.02, fz = FD / 2 - 0.02;
   for (const [ax, az, bx, bz] of [[-fx, -fz, fx, -fz], [-fx, -fz, -fx, fz], [fx, -fz, fx, fz]] as const) {
     const L = Math.hypot(bx - ax, bz - az), a = Math.atan2(bz - az, bx - ax);
     p.add('wire_mesh', box(L, 1.4 * M, 0.004, 0, 0.1 * M, 0).rotateY(-a).translate((ax + bx) / 2, 0, (az + bz) / 2));
