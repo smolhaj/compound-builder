@@ -43,7 +43,7 @@ try {
     if (what === 'tee') { const e = w.county.end, z = e.z - e.dir * 0.4; rl.qaSet([car('semi', e.dir, z, 0.2), car('sedan', -e.dir, z + e.dir * 3.4, 0.1), car('pickup', e.dir, z - e.dir * 5, 0.5), car('suv', -e.dir, z + e.dir * 6, 0.8)]); return spot(z); }
     if (what === 'dead') { rl.freeze(true); set(g => { g.gate.pending = null; g.gate.incoming = { e: enc('gang', 9), from: g.clock.t - 0.38, at: g.clock.t + 0.02 }; }); return spot(gz - w.county.end.dir * 5); }
     if (what === 'bend') { const z = 67 + 40; rl.qaSet([{ spec: { id: 'c', cls: 'convoy', dir: -1, speed: 0, lights: true, heads: 6, members: [M('suv', -1), M('military', -1, 1.9), M('military', -1, 3.8)] }, z }, car('bus', 1, z + 3)]); return spot(z); }
-    if (what === 'truck') { w.truck.qaHold([{ material: 'lumber', qty: 4 }], w.truck.inLength - w.truck.driveLength - 1.2); return spot(gz); }
+    if (what === 'truck') { const way = w.truck.ways()[0], [dx, dz] = w.access.drive[0]; let d = 0, best = 1e9, at = 0; for (let i = 1; i < way.length; i++) { d += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); const e = Math.hypot(way[i][0] - dx, way[i][1] - dz); if (e < best) { best = e; at = d; } } w.truck.qaHold([{ material: 'lumber', qty: 4 }], at - 0.8); return spot(gz); }
     void T;
     rl.qaSet([]); rl.freeze(false); set(g => { g.gate.pending = enc('trader', 1); });
     return spot(gz);
