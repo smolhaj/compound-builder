@@ -181,16 +181,17 @@ const waiting = (x: BoardItem, s: GameState): TodoRow | null => {
 function suggestionRow(x: Suggestion, s: GameState): TodoRow | null {
   // a "Show me" button beside a line to draw (the loose-wiring card): the line is the real fix, one click (the Projects page has both)
   const a = x.acts?.find(y => y.act.type === 'tool') ?? x.acts?.[0];
-  const title = x.title ?? (x.kind && KIT[x.kind] ? `Stake a ${KIT[x.kind].name.toLowerCase()}` : x.kind);
-  if (!a && !x.kind) return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: x.why };
+  const why = x.why.charAt(0).toUpperCase() + x.why.slice(1);   // (a kit suggestion's reason is written to follow a colon; here it is its own line)
+  const title = x.title ?? (x.kind && KIT[x.kind] ? `Stake ${/^[aeiou]/i.test(KIT[x.kind].name) ? 'an' : 'a'} ${KIT[x.kind].name.toLowerCase()}` : x.kind);
+  if (!a && !x.kind) return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: why };
   const act = a ? fix(a.act, s, a.label) : { label: 'Stake it', act: { type: 'stake' as const, kind: x.kind } };
-  return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: x.why, act };
+  return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: why, act };
 }
 
 /** One order toward a peace-year stock goal, in the goods the goal counts: a quarter of food, a stack of cordwood, the courses of medicine still wanted. Null when nothing is wanted or the shelf is shut. */
 function stockStep(s: GameState, id: string): { label: string; lines: OrderLine[]; usd: number } | null {
   let label = '', lines: OrderLine[] = [];
-  if (id === 'pp_food') { const m = staplesToDays(s, Math.min(365 * FOOD_YEARS + 1, Math.floor(foodDaysAhead(s)) + 90), foodDaysAhead(s)); if (m) { label = 'Stock another 90 days of staples'; lines = m.lines; } }
+  if (id === 'pp_food') { const end = 365 * FOOD_YEARS + 1, to = Math.min(end, Math.floor(foodDaysAhead(s)) + 90), m = staplesToDays(s, to, foodDaysAhead(s)); if (m) { label = to === end ? `Stock the last of ${FOOD_YEARS} years` : 'Stock another 90 days of staples'; lines = m.lines; } }
   else if (id === 'pp_fuel') { label = `Order ${WOOD_STEP} face cords of firewood`; lines = [{ material: 'firewood', qty: WOOD_STEP }]; }
   else if (id === 'pp_clinic') { const n = 6 - courses(s); if (n > 0) { label = `Order ${pluralize(n, 'course')} of antibiotics`; lines = [{ material: 'antibiotics', qty: n }]; } }
   // (one truck at a time: the same goods already on order are not offered again)
@@ -343,5 +344,5 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
 /** A cheap key: the card is worked out again only when one of these changes (the day, a build, a card, a person, the cash in 50 steps). */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  return `${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
+  return `${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }

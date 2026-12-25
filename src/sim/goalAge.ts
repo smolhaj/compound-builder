@@ -25,7 +25,9 @@ export const firstStuck = (s: GameState, first: FirstHour): boolean => dayIndex(
 /** The tier that leads the card once Get operational is all ticked (the same choice `whatToDo` makes), with the tier it came from. */
 export function activeTier(s: GameState, first: FirstHour, chainUp: boolean, dismissed: boolean): FirstHour {
   const stuck = !chainUp && firstStuck(s, first);
-  const mid = !chainUp && (first.complete || stuck) && !dismissed && midOpen(s) ? midGoals(s) : null;
+  // (a save opened in another browser has no goal memory: every basic already stands, so the list is empty, not done, and the later tiers never opened there)
+  const none = first.goals.length === 0 && dayIndex(s.clock.t) >= FIRST_YEAR;
+  const mid = !chainUp && (first.complete || stuck || none) && !dismissed && midOpen(s) ? midGoals(s) : null;
   const peace = mid && !dismissed && peaceOpen(s) ? peaceGoals(s) : null;
   const elder = mid && !dismissed && elderOpen(s) && (!peace || peace.done >= peace.total - 2) ? elderGoals(s) : null;
   const tier = elder && !elder.complete ? elder : peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;

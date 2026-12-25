@@ -1,7 +1,7 @@
 /** The What-to-do card in years 2 to 20 (playthru 111): beds, infections, and rows that sat for years. */
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
-import { whatToDo } from './whatToDo';
+import { todoKey, whatToDo } from './whatToDo';
 import { bedRow, DEAD_HOME_DAYS } from './bedRow';
 import { infectionRow } from './infectionRow';
 import { CARD_AGE_DAYS, CARD_KEY, noteCard, rotateAged } from './cardAge';
@@ -106,6 +106,15 @@ describe('years on, a goal with idle cash carries a step', () => {
 });
 
 describe('rows that sit', () => {
+  it('a save with no goal memory (another browser) still gets the later tiers once a year is out', () => {
+    const g = newGame(4); g.clock.t = 900;
+    const none = { ...firstHour(g), goals: [], current: null, complete: false, done: 0, total: 0 };
+    expect(activeTier(g, none, false, false).heading).toBeTruthy();
+  });
+  it('the card is worked out again when medicine or its policy changes while the clock stands', () => {
+    const g = newGame(4), k = todoKey(g); g.stock.antibiotics = (g.stock.antibiotics ?? 0) + 1; const k2 = todoKey(g);
+    expect(k2).not.toBe(k); setPolicy(g, 'all'); expect(todoKey(g)).not.toBe(k2);
+  });
   it('a project whose building is already going up does not offer a second one', () => {
     const g = newGame(4), [x, z] = home(g), farm = () => peaceGoals(g).goals.find(q => q.id === 'pp_farm')!;
     expect(farm().act?.label).toBe('Stake a field');
