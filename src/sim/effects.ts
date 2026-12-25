@@ -26,6 +26,7 @@ import { threatOn } from './threatState';
 import { fxDaily, fxMedical, fxStructureDamage, fxSupplyMods } from './disasterFx';
 import { feltDaily } from './felt/daily';
 import { aquiferK } from './landGives';
+import { fireWaterAt } from './farmPond';
 import { droughtWellFix } from './droughtWell';
 import { fireDepthOn, fireMult, frontDue, stanceOf } from './fireResponse';
 import { adultsOf } from './felt/cardFx';
@@ -110,7 +111,7 @@ export function effectsDay(s: GameState): string[] {
     for (const st of s.structures.filter(isFinished)) {
       if (st.kind.startsWith('bunker_') || st.kind === 'root_cellar') continue;
       const near = fuel[st.id] ?? 6;
-      const home = isHome(st.kind), p = burnChance(near, emberFactor(st.kind), home ? emberK(s) : 1) * (deep ? fireMult(s, home, stance, adults) : 1);   // stone, earth and steel shed the embers (sim/housingStyles.ts)
+      const home = isHome(st.kind), p = burnChance(near, emberFactor(st.kind), home ? emberK(s) : 1) * (deep ? fireMult(s, home, stance, adults, fireWaterAt(s, [st.x, st.z])) : 1);   // stone, earth and steel shed the embers (sim/housingStyles.ts)
       if (r() > p || domeImmune(s, 'fire', { structure: st })) continue;   // the fire stops at the shell of a standing, powered arcology (sim/domeShelter.ts)
       if (!burnStructure(s, st)) continue;
       if (home) homeBurned = true;

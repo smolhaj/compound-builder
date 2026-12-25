@@ -10,6 +10,7 @@ import type { RegionId } from './regions';
 import { REGIONS } from './regions';
 import { mulberry32 } from './rng';
 import { ownedAcres } from './wildlife';
+import { hasFarmPond } from './farmPond';
 
 export const landDepthOn = (s: GameState): boolean => (s.disaster.difficulty ?? 'standard') === 'standard';
 
@@ -102,7 +103,7 @@ export function pressureDay(s: GameState): void {
 /** Ducks and geese come down the flyway in the fall and stay while the water is open. */
 export const waterfowlSeason = (doy: number): boolean => doy >= 275 || doy <= 45;
 export function waterfowlHere(s: GameState): boolean {
-  return REGIONS[s.site.region].game.includes('waterfowl') && (s.site.creek || s.structures.some(x => x.kind === 'pond' && x.stage >= 5));
+  return REGIONS[s.site.region].game.includes('waterfowl') && (s.site.creek || s.structures.some(x => x.kind === 'pond' && x.stage >= 5) || hasFarmPond(s));
 }
 /** Fall and winter, when furs are prime and the small game is moving. */
 export const trapSeason = (doy: number): boolean => doy >= 290 || doy <= 75;

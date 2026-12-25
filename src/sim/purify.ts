@@ -36,13 +36,13 @@ export const RAIN_RISK = 0.25;
 export const CLEAN_WELL = 0.05;
 
 export type Source = 'creek' | 'well' | 'rain' | 'clean';
+const ownWell = (s: GameState): boolean => s.structures.some(x => (x.kind === 'well_drilled' || x.kind === 'well_hand') && x.stage >= 5);
 /** What the drinking water comes from and how fouled it is before any treatment (0–1). */
 export function sourceOf(s: GameState): { kind: Source; risk: number } {
   if (s.utilities.hauling) return { kind: 'creek', risk: 1 };
   const f = wellFouling(s);
   if (f >= CLEAN_WELL) return { kind: 'well', risk: f };
-  const hasWell = s.structures.some(x => (x.kind === 'well_drilled' || x.kind === 'well_hand') && x.stage >= 5);
-  if (!hasWell && s.structures.some(x => (x.kind === 'cistern' || x.kind === 'water_tower') && x.stage >= 5)) return { kind: 'rain', risk: RAIN_RISK };
+  if (!ownWell(s) && s.structures.some(x => (x.kind === 'cistern' || x.kind === 'water_tower') && x.stage >= 5)) return { kind: 'rain', risk: RAIN_RISK };
   return { kind: 'clean', risk: 0 };
 }
 
@@ -149,7 +149,7 @@ export function waterReadout(s: GameState): WaterReadout {
   const methodDays = auto ? Infinity : supplyDays(s, pref);
   let line: string, tone: WaterReadout['tone'] = 'good';
   if (shed) line = 'The filtration shed treats all of it. Safe to drink.';
-  else if (src.risk <= 0) line = 'Your water is from a clean well: nothing to treat.';
+  else if (src.risk <= 0) line = ownWell(s) ? 'Your water is from a clean well: nothing to treat.' : s.site.spring ? 'No well yet: your water is from the spring.' : 'No well yet: the place has no water of its own to treat.';
   else if (auto) { line = `Drinking ${SRC_NAME[src.kind]}. The old rule: any filter, firewood on hand or a filtration shed counts as treated.`; tone = 'warn'; }
   else if (used === 'none') { line = pref === 'none' ? `Drinking ${SRC_NAME[src.kind]} untreated (your choice).` : `Drinking ${SRC_NAME[src.kind]} untreated: nothing to treat it with today.`; tone = 'bad'; }
   else if (used === 'clean' || used === 'shed') { line = `Drinking ${SRC_NAME[src.kind]}. Nothing has been treated yet today: the family will ${pref === 'boil' ? 'boil it' : pref === 'filter' ? 'filter it' : pref === 'bleach' ? 'bleach it' : pref === 'sun' ? 'set it in the sun' : 'leave it'} when the day runs.`; tone = 'warn'; }

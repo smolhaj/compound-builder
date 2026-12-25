@@ -23,6 +23,7 @@ import { arrivalMin } from './floodMath';
 import { omoriP } from './quake';
 import { FLOOD_PREP, floodDepthOn, levelAt, moveOf, sandbagOf, familyOf } from './floodResponse';
 import { floodDepthFt } from './disasters/dam_flood';
+import { fireWaterAt } from './farmPond';
 import { fireDepthOn, fireMult, FIRE_BREAK_HAND_HOURS, FIRE_PREP_USD, stanceOf } from './fireResponse';
 import { WELL_RIG_EARLY_USD, droughtWellFix, wellWorkOf } from './droughtWell';
 import { adultsOf, charge, costProblem } from './felt/cardFx';
@@ -251,8 +252,8 @@ export function gauges(s: GameState): string[] {
 /** The house's chance to burn, in tenths, by the stand taken, with the preparation made so far (what the Fire overlay's ring would become). */
 export function fireOdds(s: GameState): { home: number; byStance: Record<'go' | 'stay' | 'crew', number> } {
   const h = mainHome(s), fuel = s.disaster.fuel ?? {}, near = h ? fuel[h.id] ?? 6 : 6;
-  const base = burnChance(near, h ? emberFactor(h.kind) : 1, emberK(s)), adults = adultsOf(s).length;
-  const at = (st: 'go' | 'stay' | 'crew') => Math.round(Math.min(1, base * fireMult(s, true, st, adults)) * 10);
+  const base = burnChance(near, h ? emberFactor(h.kind) : 1, emberK(s)), adults = adultsOf(s).length, water = h ? fireWaterAt(s, [h.x, h.z]) : 0;
+  const at = (st: 'go' | 'stay' | 'crew') => Math.round(Math.min(1, base * fireMult(s, true, st, adults, water)) * 10);
   return { home: at('go'), byStance: { go: at('go'), stay: at('stay'), crew: at('crew') } };
 }
 

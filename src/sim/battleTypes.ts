@@ -28,6 +28,8 @@ export interface BattleUnit {
   post?: 'tower' | 'building' | 'wall' | 'sandbags' | 'open';
   /** Height above ground when on a post (tower ≈ 0.9). */
   y?: number;
+  /** Keeps low: down on one knee whenever they are not on the move (the pair that tests the line). */
+  low?: boolean;
   /** What they're wearing (drawn: a plate carrier, a soft vest, a helmet). */
   armor?: { plate: boolean; soft: boolean; helmet: boolean };
   /** Not a person: a remote turret on a tower (drawn as part of the tower, not as a figure). */

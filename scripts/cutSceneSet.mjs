@@ -1,7 +1,7 @@
 // Scene-set capture for the raid cutscene (QA of the quiet scenes: burial, cleanup, vigil, hostage, white flag, parley, day and night).
 // Same deterministic pump as raidMovie.mjs, but the encounter day is found by what the staged raid contains, and a frame is saved every --every pumps
 // (default one a second). Each frame's overlay text (caption, scene label, hour, camera shot kind, audit) goes to log.json, so a frame can be read with its caption.
-//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
+//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|probe|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -80,6 +80,7 @@ try {
         : find === 'hostage' ? (res !== 'overrun' && any(e => e.kind === 'hostage' && e.t < 60))   // (a yard grab in the first minute; an overrun assault's house fight starts after 100 s)
         : find === 'flag' ? any(e => e.kind === 'flag')
         : find === 'fire' ? any(e => e.kind === 'fire')
+        : find === 'probe' ? st.plan.scenes[0].kind === 'probe'   // (the pair that tests the line comes first)
         : find === 'parley' ? any(e => e.kind === 'parley')
         : true;
       if (ok) { ed = d; seen.push({ d, res, scenes: st.plan.scenes.map(s => s.kind), drama: !!st.drama }); }

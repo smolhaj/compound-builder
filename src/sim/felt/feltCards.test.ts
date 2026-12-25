@@ -7,8 +7,9 @@ import { ensureFelt, feltCardPending, feltOf } from './state';
 import type { DecisionCard, FeltKind, FeltPhase } from './types';
 import { answerCard, cardsFor, eligibleCards, feltCards, optionProblem, timeoutDays, PHASE_BUDGET } from './cards';
 import { feltDaily } from './daily';
-import { THEME, genericCards, isSharedCardId } from './cardLibrary';
+import { THEME, THIN_SHELF_DAYS, genericCards, isSharedCardId } from './cardLibrary';
 import { decisionOpen } from '../clockResume';
+import { daysOfFood, FOODS } from '../needs';
 import { stealthOf } from '../stealthState';
 
 const ctx = (s: GameState) => ({ day: 0, r: mulberry32(1), once: () => true, ...{ s } });
@@ -244,3 +245,19 @@ describe('answering changes real state', () => {
 });
 
 export type { DecisionCard };
+
+describe('the food card (polish 152)', () => {
+  const card = (g: GameState) => cardsFor('wildfire').find(c => c.id === 'wildfire:the_pantry_is_thinning')!.text(g) + '|' + cardsFor('wildfire').find(c => c.id === 'wildfire:the_pantry_is_thinning')!.title(g);
+  it('says the shelf is thin only when it is, and names the days it has', () => {
+    const g = at('wildfire', 20);
+    for (const f of FOODS) g.stock[f] = 0;
+    g.stock.canned = 5000;
+    const full = Math.floor(daysOfFood(g));
+    expect(full).toBeGreaterThan(THIN_SHELF_DAYS);
+    expect(card(g)).toContain(`${full} days`); expect(card(g)).not.toMatch(/thinning|back of the shelf/);
+    g.stock.canned = 5000 * 10 / full;
+    expect(card(g)).toMatch(/about (9|10) days of food left.*back of the shelf.*\|The pantry is thinning$/);
+    g.stock.canned = 0;
+    expect(card(g)).toMatch(/^The shelf is bare\./);
+  });
+});

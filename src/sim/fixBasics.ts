@@ -91,6 +91,13 @@ export function fixBasicsLabel(plan: FixBasics): string {
   return `${verb} ${list} ($${Math.round(plan.total).toLocaleString('en-US')})`;
 }
 
+/** The line above the button: what it is for ("Buy a crew ($32,200)" stood there with nothing said). */
+const STEP_WHY: Record<FixStepId, string> = { food: 'under two weeks of food is put by', motel: 'not everyone has a roof tonight', crew: 'a crew of four would finish the house sooner than the family alone' };
+export function fixBasicsReason(plan: FixBasics): string {
+  const w = plan.steps.map(x => STEP_WHY[x.id]), t = w.length > 1 ? `${w.slice(0, -1).join(', ')}, and ${w[w.length - 1]}` : w[0] ?? '';
+  return t && t[0].toUpperCase() + t.slice(1);
+}
+
 export function applyFixBasics(s: GameState): { done: FixStepId[]; note: string } {
   const plan = fixBasicsPlan(s), done: FixStepId[] = [];
   for (const st of plan.steps) {
