@@ -605,8 +605,17 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         col = mix(col, tundra * (0.8 + 0.3 * nb), alpine);
         // Rock on steep faces (and more of it up high)
         float rk = smoothstep(uRockSlope - 0.12 * alpine, uRockSlope + 0.15 - 0.12 * alpine, slope + (nb - 0.5) * 0.18);
-        // rock: mottled, with faint bedding following the altitude
         float camDc = length(vRPos - cameraPosition);
+        // near the camera the edge of the rock is a ragged, wider one with bare soil showing through the thin grass around it: a steep patch under a graded
+        // pad's wall came out as two smooth gray lobes with a clean strip of pale grass between, which read as a hole
+        float closeK = 1.0 - smoothstep(60.0, 130.0, camDc);
+        if (closeK > 0.0 && slope > uRockSlope - 0.28) {
+          float rg = rTriN(vRPos, tw, 1.3) * 0.6 + rTriN(vRPos, tw, 4.1) * 0.4;
+          float sR = slope + (nb - 0.5) * 0.1 + (rg - 0.5) * 0.34 - uRockSlope + 0.12 * alpine;
+          rk = mix(rk, smoothstep(0.0, 0.3, sR), closeK);
+          col = mix(col, mix(col * 0.72, uRock * vec3(0.62, 0.54, 0.42), 0.55) * (0.8 + 0.4 * rg), closeK * 0.7 * smoothstep(-0.2, 0.06, sR));
+        }
+        // rock: mottled, with faint bedding following the altitude
         float nearK = 1.0 - smoothstep(250.0, 500.0, camDc);   // fine detail only where it resolves
         vec3 rockC = uRock * (0.68 + 0.5 * na) * (0.85 + 0.3 * mix(0.5, nc, nearK)) * (1.0 + nearK * 0.1 * sin(alt * 0.55 + na * 7.0));
         // Rock face detail (the cliff band is a few units tall, far finer than the ranges' own noise): sedimentary strata that warp and pinch out,

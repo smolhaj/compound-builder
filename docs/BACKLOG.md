@@ -696,11 +696,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 
 ## Regress 142 (2026-12-24): main after 18 merges (frames in `/tmp/claude-0/regress142/`)
 - [M, OWNER QUESTION] (regress142, Great Plains Standard, first day) Orders with heavy goods placed in mud season wait until about May 17 in the cold regions (`upkeep.weatherDelay`), and the game starts on April 12: the starter compound's first order arrives in 37 days and one permit-free garden waits with it. The toast now says why, but the first month of a Plains or Mountain West start has little to do. Split the light goods off such an order, or let the first order through?
-- [S] (regress142, `mw-y3` Oct 12) A joiner who loses practice writes one Log line a skill the same day ("Opal is getting rusty at wiring", then at animals, the kitchen, the radio ... nine in a row): fold them into one line a person.
-- [S] (regress142, `mw-y3` Nov 13) "The pantry is thinning: you are eating from the back of the shelf" was offered with 111 days of food on hand (Cozy, 11 people): test the shelf, not only the stores being shut.
-- [S] (regress142, `oz-y3`, `desert-y3` raid scene 1) "Two men at the edge of the field, crouched, looking at the line" shows one man lying flat and one standing upright with his rifle at port: give the second man a crouch, or change the caption.
-- [S] (regress142, `mw-y3/*-hit*`) From above, the wildfire front on the ridge is a row of blown-out white and yellow discs; the flame sprites need a cap on how far they stack when the camera looks down on them.
-- [S] (regress142, wizard) The land step's list and wish chips are fine at 1280x800, but the parcel cards start below the fold: a newcomer sees only filters and Next (the default lot is named in the footer).
 - [S] (regress142) New England's painted field walls (`TerrainRenderer` `uStoneWalls`) are darker and broken now, but from 200 ft up they are still soft pale lines: near the camera they want real stones (`region/lineFences` has the geometry), or a fade within about 150 ft.
 
 ## Verify 141 (2026-12-24): live-frame check of the week's merged visuals (frames in `/tmp/claude-0/verify141/`)
@@ -717,4 +712,3 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (fix140, lodge-dormer-e frame) The lodge's deck woodpile now has its log ends outward but stands in front of two glass doors on the east wall (it covers part of both); move it to a stretch of wall without openings (`housingStyleBuildings.ts` furnishLodge, the `Clutter.woodpile` line) and run clipAudit.
 - [S] (fix140) Item 5 (two raiders on one spot, play138 layB/10-raid-6) was fixed in `BattleRenderer._apartFromOthers` (raiders' move targets spread from other raiders') from reading the code only: no new raid frame was taken; check `scripts/raidMovie.mjs` frames at dawn on an open place.
 - [S] (fix140) The Build drawer's own "Buy staples ..." button (no card rows to compare against) still repeats the What-to-do card's when both show; hide it while the card is up.
-- [S] (regress142, `tarp-2`, mountain lot) A steep patch under a retaining pad's downhill wall gets the gray rock tint in two lobes with a strip of pale grass between, which from above reads as a hole at the wall's foot (the wall itself reaches the ground): blend the slope's rock tint, or carry it along the whole wall.
