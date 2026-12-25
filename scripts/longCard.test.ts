@@ -4,7 +4,8 @@
  * card, the longest spell with people in no bed and no row for it, infections that lasted over 40 days, and the row ids by days shown.
  *   LONGCARD=1 [SEEDS=1,2] [DIFF=standard] [REGION=appalachia] [YEARS=20] [FLOOR=200000] [OUT=/tmp/lc.txt] [DUMP=/tmp/save DUMP_YEARS=6,12] npx vitest run scripts/longCard.test.ts
  * QUIET=/tmp/q.jsonl also writes one JSON line a game with every choice the game put to the player, day by day (gate cards, weekly asks, decision cards,
- * card presses, chores, births and deaths) for `node scripts/quietSpells.mjs`; HARNESS_RESUME / HARNESS_UNTIL play a sweep in chunks. GATE=fair answers the
+ * card presses, chores, births and deaths) for `node scripts/quietSpells.mjs`; HARNESS_RESUME / HARNESS_UNTIL play a sweep in chunks. MODE=surprise plays a game with its
+ * collapse and its eras; without it this harness is a Free build, where no disaster ever comes and the years are peace to the end. GATE=fair answers the
  * gate like a decent household (arrivals by the food, friendly visitors yes, raids by the odds) instead of `defend` to everything; ARM names the arm.
  */
 import { describe, it } from 'vitest';
@@ -29,7 +30,7 @@ import { layCloseRing } from '../src/sim/closeRing';
 import { doneKeys, timeUp } from './harnessResume';
 import { choiceLog, fairCards, fairStance } from './quietLog';
 import type { RegionId } from '../src/sim/regions';
-import type { Difficulty } from '../src/sim/disaster';
+import type { Difficulty, Mode } from '../src/sim/disaster';
 
 const E = process.env, OUT = E.OUT ?? '/tmp/longcard.txt', YEARS = Number(E.YEARS ?? 20), FLOOR = Number(E.FLOOR ?? 0);
 
@@ -66,7 +67,7 @@ describe.skipIf(!E.LONGCARD)('the card over a long game', () => {
     if (done.has(keyOf(seed)) || timeUp()) return;
     const log2 = choiceLog();
     const say = (x: string) => appendFileSync(OUT, x + '\n');
-    let s = newGame(seed, 105, 2027, { site: siteFor(seed, (E.REGION ?? 'appalachia') as RegionId), peace: 'medium', grid: true, dayJobs: true, difficulty: (E.DIFF ?? 'standard') as Difficulty });
+    let s = newGame(seed, 105, 2027, { site: siteFor(seed, (E.REGION ?? 'appalachia') as RegionId), mode: E.MODE as Mode | undefined, peace: 'medium', grid: true, dayJobs: true, difficulty: (E.DIFF ?? 'standard') as Difficulty });
     placeAll(s); setAutopilot(s, 'steward');
     const log: BotLog = { placed: 1, orders: 0, crews: 0 }, n = { v: 0 }, shown = new Map<string, number>(), inf = new Map<string, { from: number; care: Set<string> }>();
     let run = 0, best = 0, bestCard = '', last = '', bedRun = 0, bedBest = 0, presses = 0, quiet = 0, quietBest = 0; const infOut: string[] = [];
@@ -95,7 +96,7 @@ describe.skipIf(!E.LONGCARD)('the card over a long game', () => {
       quiet = presses === before ? quiet + 10 : 0; quietBest = Math.max(quietBest, quiet);
       if (d % Number(E.EVERY ?? 730) === 0) say(`  s${seed} y${(day / 365).toFixed(1)} $${Math.round(s.money / 1000)}k ${s.disaster.phase} people ${s.people.length} noBed ${noBed} meds ${s.stock.meds.toFixed(1)} abx ${s.stock.antibiotics ?? 0}: ${w.rows.map(r => `[${r.title} -> ${r.act?.label ?? '-'}${r.act?.off ? ' OFF' : ''}]`).join(' ')} +${w.more}`);
     }
-    if (Q) appendFileSync(Q, JSON.stringify({ key: keyOf(seed), arm: E.ARM ?? '', diff: E.DIFF ?? 'standard', region: E.REGION ?? 'appalachia', seed, floor: FLOOR, gate: E.GATE ?? 'defend', days: dayIndex(s.clock.t), wiped: !s.people.some((_, i) => s.personState[i]?.needs.died == null), ...log2.out() }) + '\n');
+    if (Q) appendFileSync(Q, JSON.stringify({ key: keyOf(seed), arm: E.ARM ?? '', diff: E.DIFF ?? 'standard', region: E.REGION ?? 'appalachia', seed, mode: E.MODE ?? 'sandbox', floor: FLOOR, gate: E.GATE ?? 'defend', days: dayIndex(s.clock.t), wiped: !s.people.some((_, i) => s.personState[i]?.needs.died == null), ...log2.out() }) + '\n');
     for (const [k, e] of inf) if (dayIndex(s.clock.t) - e.from > 40) infOut.push(`${k} d${e.from}+ open ${dayIndex(s.clock.t) - e.from}: ${[...e.care].join('; ')}`);
     say(`== s${seed} ${E.DIFF ?? 'standard'} ${E.REGION ?? 'appalachia'} day ${dayIndex(s.clock.t)}: same card ${best}d ${bestCard}; no bed and no row ${bedBest}d; quiet ${quietBest}d; presses ${presses}\n   rows ${[...shown].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${v}`).join(', ')}\n   long infections ${infOut.length}: ${infOut.slice(0, 8).join(' || ')}`);
   });

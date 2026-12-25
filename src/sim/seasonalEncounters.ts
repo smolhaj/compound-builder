@@ -83,6 +83,10 @@ export const SEASONAL = {
   RECENT_DAYS: 300, RECENT_K: 0.15,
   /** Peace-year road visits (docs/depth/cozy_years.md): the first is no sooner than this day, and the gap between visits is this many times longer than after the hit. */
   PEACE_FROM: 30, PEACE_GAP_K: 2.2,
+  /** The longest gap between two road visits in peace (docs/depth/quiet_spells.md): the slow tail on Cozy used to run to 154 days. */
+  PEACE_MAX: 105,
+  /** In peace a road visit waits until this many days after the last visitor of any kind (a relative, a neighbor), so the quiet is shared out and two cards do not come together. */
+  PEACE_APART: 12,
 } as const;
 /** The switch the before/after harnesses flip (SEASONAL_OFF=1 in a Node run turns the new cards off). */
 export const SEASONAL_SWITCH = { on: !((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SEASONAL_OFF === '1') };
@@ -97,14 +101,15 @@ export const quietBetweenEras = (s: GameState): boolean => (s.lineage?.era ?? 1)
 /**
  * Peace-year road visits (docs/depth/cozy_years.md). The gate used to be shut to every seasonal card until the collapse (or era 2), so years 1 to 3
  * of a Cozy or Standard game brought no trader, no stranger and no work crew up the road. Now the low-stakes ones come, slowly (never a hostile
- * party, never the neighbor and stranger chains), while the law works and the warning signs are not up. Hardcore keeps its silence.
+ * party, never the neighbor and stranger chains), while the law works and the warning signs are not up. Hardcore had none, which left spells of 317 to
+ * 559 days with nobody at the gate before its first hit; it now sees the same visitors at Standard's pace (docs/depth/quiet_spells.md).
  */
 export const PEACE_SAFE: ReadonlySet<SeasonalId> = new Set<SeasonalId>([
   'peddler', 'peddler_returns', 'seed_swap', 'wandering_smith', 'smith_returns', 'harvest_hands', 'hands_return', 'canning_bee', 'woodcutters',
   'road_fiddlers', 'stuck_truck', 'bee_swarm', 'ice_cutters', 'first_frost',
 ]);
 export const peaceRoadOpen = (s: GameState): boolean =>
-  (s.disaster.difficulty ?? 'standard') !== 'hardcore' && s.disaster.phase === 'peace' && s.disaster.tracks.law >= 0.5 && dayIndex(s.clock.t) >= SEASONAL.PEACE_FROM && !quietBetweenEras(s);
+  s.disaster.phase === 'peace' && s.disaster.tracks.law >= 0.5 && dayIndex(s.clock.t) >= SEASONAL.PEACE_FROM && !quietBetweenEras(s);
 
 export const STANCE_OF_OPT: readonly Stance[] = ['opt_a', 'opt_b', 'opt_c'];
 /** The answer an encounter's stance picks (the last answer is `turn_away`). */
@@ -859,6 +864,15 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
   return peace ? out.filter(([id]) => PEACE_SAFE.has(id)) : out;
 }
 
+/** The day of the year `on`, read from today. */
+const doyOn = (s: GameState, today: number, on: number): number => (calendarOf(s.clock).doy - 1 + (on - today)) % 365 + 1;
+
+/** Days from one road visit to the next, for a roll `u` in 0..1. In peace it is slower than after the hit, never faster on Hardcore than on Standard, and never longer than PEACE_MAX. */
+export function roadGap(s: GameState, peace: boolean, u: number): number {
+  const c = diffOf(s.disaster).cadence, days = SEASONAL.GAP + SEASONAL.SPREAD * u;
+  return Math.round(peace ? Math.min(SEASONAL.PEACE_MAX, days * Math.max(1, c) * SEASONAL.PEACE_GAP_K) : days * c);
+}
+
 /**
  * The seasonal card for today, or null. Called by `gateDay` once the gate is free and nothing else is due (no wave in its warning days, nobody
  * absent). A chain card that has come due goes first; otherwise a roll among the kinds in season, weighted by region, no sooner than the gap
@@ -880,9 +894,10 @@ export function seasonalDay(s: GameState, day: number): Encounter | null {
     (st.last ??= {})[c.id] = day;
     return build(s, c.id, day, c, r);
   }
-  const k = diffOf(s.disaster).cadence * (peace ? SEASONAL.PEACE_GAP_K : 1);
+  const c = diffOf(s.disaster).cadence, k = peace ? Math.max(1, c) * SEASONAL.PEACE_GAP_K : c;
   if (st.next < 0) { st.next = day + Math.round(SEASONAL.GAP * k * (0.5 + r())); return null; }
   if (day < st.next) return null;
+  if (peace && day - (s.gate.history[s.gate.history.length - 1]?.day ?? -999) < SEASONAL.PEACE_APART) return null;
   const { doy } = calendarOf(s.clock);
   // a kind that came lately is rolled at a fraction of its weight (it still comes when it is the only one in season)
   const w = seasonalWeights(s, doy).map(([id, v]) => [id, st.last?.[id] !== undefined && day - st.last[id]! < SEASONAL.RECENT_DAYS ? v * SEASONAL.RECENT_K : v] as [SeasonalId, number]);
@@ -891,7 +906,9 @@ export function seasonalDay(s: GameState, day: number): Encounter | null {
   let x = r() * tot, pick = w[0][0];
   for (const [id, v] of w) { x -= v; if (x <= 0) { pick = id; break; } }
   (st.last ??= {})[pick] = day;
-  st.next = day + Math.round((SEASONAL.GAP + SEASONAL.SPREAD * r()) * k);
+  st.next = day + roadGap(s, peace, r());
+  // the friendly kinds leave three holes in the year (mid April, the turn of July, early December): a visit that would fall in one comes a little sooner, not weeks later
+  if (peace) for (let n = 0, d0 = st.next; n < 30 && !seasonalWeights(s, doyOn(s, day, st.next)).length; n++) { if (st.next - 1 <= day + SEASONAL.GAP) { st.next = d0; break; } st.next--; }
   return build(s, pick, day, {} as Pick<ChainEntry, 'nid' | 'who' | 'mood' | 'deal'>, r);
 }
 
