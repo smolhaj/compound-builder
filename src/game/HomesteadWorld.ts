@@ -196,6 +196,7 @@ import type { VehicleKind } from '../sim/vehicles';
 import { setTruckNight } from './props/truckGeometry';
 import { parkedCars } from '../sim/guards';
 import { buildStockpile } from './props/stockpileGeometry';
+import { roofOf } from './props/structureDamage';
 import { DeliveryTruck } from './DeliveryTruck';
 import { RoadTraffic } from './RoadTraffic';
 import { DustTrailFx } from '../engine/world/fx/DustTrailFx';
@@ -1477,6 +1478,7 @@ export class HomesteadWorld {
       roadX: z => this.county.x(z), roadHalf: ROAD_W / 2, gateZ: this._truckRoute()[0][1],
       creekPt: (u, lat = 0) => creekXZ(this.parcel.creek, u, this.parcel.creek.zAt(u) + lat), creekNear: (x, z) => creekNear(this.parcel.creek, x, z), creekWaterY: (x, z) => creekY(this.parcel.creek, x, z), creekFar: this.parcel.creek.frame ? (x, z) => creekDist(this.parcel.creek, x, z) : undefined,
       farms: this.farms,
+      roofOf: id => { const b = this._built.get(id); return b ? roofOf(b.group) : null; },
       boxOf: id => {
         const b = this._built.get(id); if (!b) return undefined;
         const b3 = new THREE.Box3().setFromObject(b.group);

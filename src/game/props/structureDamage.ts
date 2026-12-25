@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../sim/rng';
 import { type DamageLook, isDamaged, lookKey } from '../../sim/damageLooks';
+import type { RoofShape } from '../felt/markPlacement';
 import { burnPieces, emberGlow, rubblePieces, scorchPieces } from './RaidDamageRenderer';
 
 /** What was measured on a built building, in world space. */
@@ -30,6 +31,16 @@ const DOOR_MAT = /^kit_(door(_\w+)?|paint_(green|red|yellow))$/;
 const GLASS_MAT = /^kit_(broken_)?glass$/;
 const EXCLUDE_ROOF = /chimney|snow|pine_panel|wood_dark/;
 const matName = (m: THREE.Mesh): string => ((m.userData.baseMat as THREE.Material | undefined) ?? (m.material as THREE.Material))?.name ?? '';
+
+/** The roof of a built group in world space (no chimney, snow or ceiling boards), or null when it has none. */
+export function roofOf(group: THREE.Object3D): RoofShape | null {
+  group.updateWorldMatrix(true, true);
+  const roof = new THREE.Box3();
+  group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.layer === 'roof' && !EXCLUDE_ROOF.test(matName(m))) roof.union(new THREE.Box3().setFromObject(m)); });
+  if (roof.isEmpty()) return null;
+  const w = roof.max.x - roof.min.x, d = roof.max.z - roof.min.z, ridgeZ = d >= w;
+  return { cx: (roof.min.x + roof.max.x) / 2, cz: (roof.min.z + roof.max.z) / 2, across: (ridgeZ ? w : d) / 2, along: (ridgeZ ? d : w) / 2, eaveY: roof.min.y + 0.02, ridgeY: roof.max.y, ridgeZ };
+}
 
 /** Measure a built group (after its world matrix is current). */
 export function measure(id: string, group: THREE.Object3D, isHomeKind: boolean): Frame | null {
