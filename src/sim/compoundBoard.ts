@@ -228,11 +228,15 @@ export function hurtSig(s: GameState): string {
   return `${n}.${w}`;
 }
 
+/** The wiring and plumbing jobs asked for and finished. */
+export const fitSig = (s: GameState): string => { let n = 0; for (const f of s.utilities.fittings) if (f.finishedAt !== null) n++; return `${s.utilities.fittings.length}/${n}`; };
+
+/** (The HUD keeps one of these for as long as the page is open, across games: the seed is in the key. A fitting too: its line on the board is a button.) */
 export function boardCache(): (s: GameState, drive?: readonly Pt[]) => CompoundBoard {
   let key = '', last: CompoundBoard | null = null;
   return (s, drive) => {
     const fin = s.structures.reduce((a, st) => a + (isFinished(st) ? 1 : 0), 0);
-    const k = `${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
+    const k = `${s.seed}|${fitSig(s)}|${s.orders.length}|${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
     if (!last || k !== key) { last = compoundBoard(s, drive); key = k; }
     return last;
   };

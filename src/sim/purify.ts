@@ -24,6 +24,7 @@ import { regionFor } from './climate';
 import { wellFouling } from './sanitation';
 import { kitchenPowered } from './kitchen';
 import { gallonsText } from './units';
+import { domeWellHousehold } from './dome/live';
 import { DRINK_L, JUG_L, waterDaysStored } from './water';
 import { isAuto, METHOD_LABEL, waterCareOf, waterMethod, WATER_METHODS, type WaterCare, type WaterMethod } from './waterTreat';
 
@@ -37,6 +38,10 @@ export const CLEAN_WELL = 0.05;
 
 export type Source = 'creek' | 'well' | 'rain' | 'clean';
 const ownWell = (s: GameState): boolean => s.structures.some(x => (x.kind === 'well_drilled' || x.kind === 'well_hand') && x.stage >= 5);
+/** Where clean water comes from on a place with no well of its own kind, in words (null: nowhere, it is bought or carried in). */
+const otherSource = (s: GameState): string | null => domeWellHousehold(s).litersPerDay > 0 ? 'Your water is from the well under the dome: nothing to treat.'
+  : s.site.spring ? 'No well yet: your water is from the spring.'
+  : s.structures.some(x => x.kind === 'reservoir' && x.stage >= 5) && (hasShed(s) || stock(s, 'water_filter') >= 1 || stock(s, 'ro_system') >= 1) ? 'No well yet: your water is from the reservoir, through the filter.' : null;
 /** What the drinking water comes from and how fouled it is before any treatment (0–1). */
 export function sourceOf(s: GameState): { kind: Source; risk: number } {
   if (s.utilities.hauling) return { kind: 'creek', risk: 1 };
@@ -149,7 +154,7 @@ export function waterReadout(s: GameState): WaterReadout {
   const methodDays = auto ? Infinity : supplyDays(s, pref);
   let line: string, tone: WaterReadout['tone'] = 'good';
   if (shed) line = 'The filtration shed treats all of it. Safe to drink.';
-  else if (src.risk <= 0) line = ownWell(s) ? 'Your water is from a clean well: nothing to treat.' : s.site.spring ? 'No well yet: your water is from the spring.' : 'No well yet: the place has no water of its own to treat.';
+  else if (src.risk <= 0) line = ownWell(s) ? 'Your water is from a clean well: nothing to treat.' : otherSource(s) ?? 'No well yet: the place has no water of its own to treat.';
   else if (auto) { line = `Drinking ${SRC_NAME[src.kind]}. The old rule: any filter, firewood on hand or a filtration shed counts as treated.`; tone = 'warn'; }
   else if (used === 'none') { line = pref === 'none' ? `Drinking ${SRC_NAME[src.kind]} untreated (your choice).` : `Drinking ${SRC_NAME[src.kind]} untreated: nothing to treat it with today.`; tone = 'bad'; }
   else if (used === 'clean' || used === 'shed') { line = `Drinking ${SRC_NAME[src.kind]}. Nothing has been treated yet today: the family will ${pref === 'boil' ? 'boil it' : pref === 'filter' ? 'filter it' : pref === 'bleach' ? 'bleach it' : pref === 'sun' ? 'set it in the sun' : 'leave it'} when the day runs.`; tone = 'warn'; }
