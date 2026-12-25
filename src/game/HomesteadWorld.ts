@@ -2583,9 +2583,12 @@ export class HomesteadWorld {
     const gradedDome = def.level === 'cover' && isGradedTier(tierOfKind(p.kind));
     // inside a graded dome the ground is the dome's level pad: what is built there later is graded from that, not from the hill under it (no mini terraces)
     const lvl = (x: number, z: number): number | null => { for (const d of this._domeLevels.values()) if (x >= d.x0 && x <= d.x1 && z >= d.z0 && z <= d.z1) return d.y; return null; };
+    // (a building set on the earth banked against a dome's wall stands on the bank, not in a hole down to the hill under it)
+    const banks = this.parcel.pads.filter(q => q.bank && q.x0 - q.bank.reach < r.x1 && q.x1 + q.bank.reach > r.x0 && q.z0 - q.bank.reach < r.z1 && q.z1 + q.bank.reach > r.z0);
+    const hill = (x: number, z: number): number => lvl(x, z) ?? banks.reduce((h, q) => bankedGround(q, x, z, h), this._naturalH(x, z));
     const { pad, wall, y: padLevel, climb } = sitePad(def, p, {
-      natural: (x, z) => lvl(x, z) ?? this._naturalH(x, z), seen: this.parcel.height,
-      padHeight: (x0, z0, x1, z1) => lvl((x0 + x1) / 2, (z0 + z1) / 2) ?? this.parcel.padHeight(x0, z0, x1, z1),
+      natural: hill, seen: this.parcel.height,
+      padHeight: (x0, z0, x1, z1) => lvl((x0 + x1) / 2, (z0 + z1) / 2) ?? (banks.length ? padMean(hill, x0, z0, x1, z1) : this.parcel.padHeight(x0, z0, x1, z1)),
       isLot: !!this.parcel.lot, touchesAccess: (rr, m) => this._touchesAccess(rr, m),
       waterLevel: (x, z) => this.parcel.waterLevel(x, z),
       near: [...this._built.values()].filter(b => !b.under && !b.cover && b.placed.id !== p.id).map(b => b.wall?.rect ?? b.fpPorch),
@@ -2664,7 +2667,7 @@ export class HomesteadWorld {
         this._digKeys.delete(p.id);
       }
     }
-    if (pad) { this.terrain.refresh(this._terrainSource, pad.x0 - pad.skirt - 1, pad.z0 - pad.skirt - 1, pad.x1 + pad.skirt + 1, pad.z1 + pad.skirt + 1); this._refoot({ x0: pad.x0 - pad.skirt - 1, z0: pad.z0 - pad.skirt - 1, x1: pad.x1 + pad.skirt + 1, z1: pad.z1 + pad.skirt + 1 }, p.id); }
+    if (pad) { const m = Math.max(pad.skirt, pad.bank?.reach ?? 0) + 1; this.terrain.refresh(this._terrainSource, pad.x0 - m, pad.z0 - m, pad.x1 + m, pad.z1 + m); this._refoot({ x0: pad.x0 - m, z0: pad.z0 - m, x1: pad.x1 + m, z1: pad.z1 + m }, p.id); }
     if (below) this._syncUnderground();
     if (this._batchDepth > 0) this._plantDirty = true; else if (this._quality) this._plant(this._quality);
     this._applyView(this._built.get(p.id)!);
@@ -3867,6 +3870,8 @@ export class HomesteadWorld {
         for (const t of this.walls.toeBands().slice(0, 400)) {   // (the layer holds 1024 decals in all, and the people's come after these)
           // (short, narrow pieces: a flat quad on a slope that falls away from a fill wall stays within a hair of the ground)
           const mx = (t.x0 + t.x1) / 2 + t.ox * W / 2, mz = (t.z0 + t.z1) / 2 + t.oz * W / 2;
+          // (where the mesh smears the step at the wall into a steep ramp there is no flat ground at its foot: the pieces stood out of the ramp like stacked cards, dome159)
+          if (Math.abs(this.groundAt(mx - t.ox * W / 2, mz - t.oz * W / 2) - this.groundAt(mx + t.ox * W / 2, mz + t.oz * W / 2)) > BAND_DROP) continue;
           c.strip(t.x0, t.z0, t.x1, t.z1, this.groundAt(mx, mz), t.ox, t.oz, W, Math.min(0.85, 0.5 + t.h * 1.3), groundNormal(this.groundAt, mx, mz, this._cN));
         }
       }

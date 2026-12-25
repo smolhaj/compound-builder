@@ -5,7 +5,7 @@
  */
 import { CELL, climbOf, footprint, type KitPieceDef, type Placed } from './kit';
 import { isEntry, isUnderground } from './underground';
-import { WALLLESS, planPad, type Natural, type PadPlan, type Rect } from '../../sim/retainPlan';
+import { WALLLESS, planPad, wallStretches, type Natural, type PadPlan, type Rect } from '../../sim/retainPlan';
 import { YARD_SITE, yardPadHalf } from './yardSite';
 import type { Pad } from '../parcel/parcelTerrain';
 import { isGradedTier } from '../../sim/dome/grading';
@@ -98,6 +98,23 @@ export interface SitePad {
   climb: ReturnType<typeof climbOf> | null;
 }
 
+/**
+ * The earth banked against a walled dome pad's fill side (u): the wall stands this far out of the ground (8 ft), the bank falls away from its foot at this grade (grass, not rock)
+ * and runs at most this far. A 60 u wall on a hillside otherwise stood 1.4 u (28 ft) high at one corner and was buried in a ragged ramp everywhere else (dome159).
+ */
+export const DOME_BANK = { drop: 0.4, slope: 0.45, reach: 8, least: 1.2 } as const;
+
+/** How far a dome's bank may run: short of a road and of what stands near (each keeps its own ground). Under `DOME_BANK.least` there is no room for one. */
+export function bankReach(r: Rect, near: readonly Rect[], touchesAccess: (r: Rect, m: number) => boolean): number {
+  let reach: number = DOME_BANK.reach;
+  for (const o of near) {
+    const gap = Math.max(r.x0 - o.x1, o.x0 - r.x1, r.z0 - o.z1, o.z0 - r.z1);
+    if (gap > 0) reach = Math.min(reach, gap - GENTLE_SKIRT);
+  }
+  while (reach >= DOME_BANK.least && touchesAccess(r, reach)) reach -= 0.4;
+  return reach >= DOME_BANK.least ? reach : 0;
+}
+
 /** Pieces that stand across the drive by design. */
 const ON_DRIVE = /^(gate_garage|motor_court)$/;
 /** How far (u) the levelled lane eases into the road's bench past a garage or court: long enough that the road is no steeper than a ramp. */
@@ -137,6 +154,13 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
     if (wall.runs.length && ctx.touchesAccess(wall.rect, RW_ACCESS_MARGIN)) wall = null;
     if (wall && wall.runs.length) pad = { x0: wall.rect.x0, z0: wall.rect.z0, x1: wall.rect.x1, z1: wall.rect.z1, y: wall.y, skirt: wall.skirt };
     else wall = null;
+    const reach = wall && pad && isGradedTier(tierOfKind(p.kind)) ? bankReach(wall.rect, ctx.near, ctx.touchesAccess) : 0;
+    if (wall && pad && reach > 0) {
+      pad = { ...pad, bank: { drop: DOME_BANK.drop, slope: DOME_BANK.slope, reach } };
+      // (the courses the bank covers are not laid)
+      const runs = wall.runs.map(q => ({ ...q, h: q.h.map(v => Math.max(v, -DOME_BANK.drop)) }));
+      wall = { ...wall, runs, maxH: Math.max(0, ...runs.flatMap(q => wallStretches(q).flatMap(([a, b]) => q.h.slice(a, b + 1).map(Math.abs)))) };
+    }
   }
   // a glass or arcology dome's plant yard stands partly outside the square footprint: with no retaining wall the level pad takes in the yard's wall ring and tower slab (and a margin), so the yard's wall is seated on flat ground and the bank falls away beyond it, never under it
   if (pad && !wall && def.level === 'cover' && isGradedTier(tierOfKind(p.kind))) {
