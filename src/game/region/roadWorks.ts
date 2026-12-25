@@ -380,7 +380,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     const lift = o.built ? (o.joins ? 0.019 : 0.024) : 0.006, tail = b === n - 1 ? (o.endTaper ?? 0) * (w / o.driveW) : 0;   // (the two-track lies lower than a laid path, 0.016, so it passes under the gravel where they cross)
     line = drapeLine(line, ground, { half: line.map(() => w / 2), color: line.map(() => [1, 1, 1, 1] as const), lift }).line.map(q => [q[0], q[1]] as [number, number]);
     const m = new THREE.Mesh(buildRibbon(line, w, ground, lift, 4, tail), o.built ? o.surface : o.track);
-    m.receiveShadow = true; group.add(m);
+    m.name = o.joins ? 'drive_ribbon2' : 'drive_ribbon'; m.receiveShadow = true; group.add(m);
   }
   if (!o.built) return group;
   // ── the edge of the road blends into the ground: a gravel shoulder that fades out across and away at the ends, a ditch on the cut side ──

@@ -41,10 +41,10 @@ describe('two gates', () => {
   it('take a set each: the first is at the drive, the line then names the other gate', () => {
     const g = two(), [front, side] = approachesOf(g);
     expect(bollardGates(g)).toBe(2); expect([bollardSet(g, front), bollardSet(g, side)]).toEqual([1, 2]);
-    expect(bollardAdvice(g)!.line).toMatch(/^The gate on the south road/);
+    expect(bollardAdvice(g)!.line).toMatch(/^Neither gate has bollards.* first goes to the gate on the south road, the next to the gate on the west road/);
     g.stock.bollards = 1;   // (what an older save has: it stays at the drive)
     expect(bollardSpots(g).map(x => x.fitted)).toEqual([true, false]);
-    expect(bollardAdvice(g)!.line).toMatch(/^The gate on the west road/);
+    expect(bollardAdvice(g)!.line).toMatch(/^The gate on the south road has its bollards; the gate on the west road still needs a set/);
     const m = g.money; expect(fitBollards(g)).toBeNull(); expect(m - g.money).toBe(MATERIALS.bollards.price); expect(g.stock.bollards).toBe(2);
     expect(bollardAdvice(g)).toBeNull(); expect(fitBollardsProblem(g)).toMatch(/already/);
   });

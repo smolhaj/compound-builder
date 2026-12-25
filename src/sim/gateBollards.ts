@@ -34,12 +34,17 @@ export function fitBollards(s: GameState): string | null {
 }
 
 /**
- * The line shown where a wall gets its road gate: a crew comes in by the drive (sim/roadSide.ts), and a truck goes for the gate. It names the gate that lacks them. Null
+ * The line shown where a wall gets its road gate: a crew comes in by the drive (sim/roadSide.ts), and a truck goes for the gate. It names the gate that lacks them, and with two gates says how both stand. Null
  * without a vehicle gate in a wall that stops people, once every gate has its set, or when the stores that sell and set them are shut.
  */
 export function bollardAdvice(s: GameState): { line: string; price: number; problem: string | null } | null {
   if (s.disaster.tracks.stores < 0.5) return null;
   if (!s.perimeter.some(r => PERIMETER[r.kind].blocks.people >= 0.5 && r.gates.some(g => !g.sally && !g.breach && g.w >= MIN_VEHICLE_GATE))) return null;
-  const bare = bollardSpots(s).find(x => !x.fitted);
-  return bare ? { line: `${bare.name[0].toUpperCase()}${bare.name.slice(1)} has no bollards, and raiders who come by road can ram it with a truck. A set turns 7 such trucks in 10.`, price: bollardPrice(), problem: fitBollardsProblem(s) } : null;
+  const spots = bollardSpots(s), bare = spots.filter(x => !x.fitted);
+  if (!bare.length) return null;
+  const cap = (w: string) => w[0].toUpperCase() + w.slice(1), risk = 'Raiders who come by road can ram a gate with a truck; a set turns 7 such trucks in 10.';
+  const line = spots.length < 2 ? 'The road gate has no bollards, and raiders who come by road can ram it with a truck. A set turns 7 such trucks in 10.'
+    : bare.length > 1 ? `Neither gate has bollards, and each needs its own set. The first goes to ${bare[0].name}, the next to ${bare[1].name}. ${risk}`
+    : `${cap(spots.find(x => x.fitted)!.name)} has its bollards; ${bare[0].name} still needs a set. ${risk}`;
+  return { line, price: bollardPrice(), problem: fitBollardsProblem(s) };
 }

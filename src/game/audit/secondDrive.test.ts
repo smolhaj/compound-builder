@@ -1,5 +1,6 @@
 /** A corner lot's second gate on real ground (docs/DECISIONS.md, "Gate 154"): opened in a built-up place, walked as drawn, and closed up again. */
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import type { RegionId } from '../../sim/regions';
 import { CLASSIC, HOME_RECT, type Site } from '../../sim/site';
 import { LONG_TEST_MS } from '../../testTime';
@@ -8,16 +9,28 @@ import { cutRoadGates, ungatedCrossings } from '../../sim/roadGate';
 import { sideRoute } from '../../sim/sideRoad';
 import { drivablePrefix } from '../paths/groundMovers';
 import { distToLine } from '../region/access';
-import { buildAuditWorld } from './harness';
+import { buildAuditWorld, type AuditWorld } from './harness';
 import { roadMoverHits } from './roadMovers';
 
 const CASES: Array<[RegionId, 'cornerL' | 'cornerR', 'bare' | 'built', number]> = [
   ['plains', 'cornerL', 'built', 7], ['ozarks', 'cornerR', 'built', 5], ['new_england', 'cornerL', 'bare', 5], ['hill_country', 'cornerR', 'bare', 5], ['mountain_west', 'cornerL', 'bare', 3],
 ];
+/** Half the width of the first drive's gravel at its very end (0.275 is the full drive: a square cut). */
+function tipHalfWidth({ world, scene }: AuditWorld): number {
+  const pts = world.plan.pts, e = pts[pts.length - 1], v = new THREE.Vector3();
+  let w = 0;
+  scene.traverse(o => {
+    if (!(o instanceof THREE.Mesh) || o.name !== 'drive_ribbon') return;
+    const pos = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const d = Math.hypot(v.x - e.x, v.z - e.z); if (d < 0.3) { const q = pts[pts.length - 2], l = Math.hypot(e.x - q.x, e.z - q.z), along = ((v.x - e.x) * (e.x - q.x) + (v.z - e.z) * (e.z - q.z)) / l; if (Math.abs(along) < 0.02) w = Math.max(w, d); } }
+  });
+  return w;
+}
 describe('the second drive on the ground', () => {
   for (const [region, road, mode, seed] of CASES) it(`${region} ${road} (${mode})`, { timeout: LONG_TEST_MS }, () => {
     const site: Site = { ...CLASSIC, region, acres: 40, home: HOME_RECT[40], creek: false, layout: { facing: 'E', road } };
-    const { world, g } = buildAuditWorld(site, seed, mode), before = world.groundAt(30, road === 'cornerL' ? 3 : 64), trees = world.treeSpecs.length;
+    const built = buildAuditWorld(site, seed, mode), { world, g } = built, before = world.groundAt(30, road === 'cornerL' ? 3 : 64), trees = world.treeSpecs.length;
+    const tip = tipHalfWidth(built);
     g.money = 1e6;
     const o = secondGateOptions(g), i = suggestedSide(o);
     expect(i, JSON.stringify(o.map(q => q.problem))).toBeGreaterThanOrEqual(0);
@@ -29,6 +42,8 @@ describe('the second drive on the ground', () => {
     const plan = o[i].plan.plan;
     expect(world.secondDrive!.pts.length).toBe(plan.pts.length);
     expect(ungatedCrossings(g, world.access.drive)).toEqual([]);
+    // the first drive keeps its rounded end, however near it the second one joins (it was cut off square)
+    if (mode === 'bare') { expect(tipHalfWidth(built)).toBeCloseTo(tip, 3); expect(tip).toBeLessThan(0.2); }
     // the ground lies at the drive's level all the way, nothing solid stands on it, and every wall lets it through
     const bad: string[] = [];
     for (const p of plan.pts) {

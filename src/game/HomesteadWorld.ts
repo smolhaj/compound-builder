@@ -1290,8 +1290,9 @@ export class HomesteadWorld {
     if (this._cross) this._roads.add(buildCrossroads(this._cross, this.groundAt, roadMat));
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
+    // (the end is rounded with a second drive joining near it too: the round of gravel at the join covers a drive's width, not the last steps past it, and they ended in a square cut)
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn || (this._sideOn && this.plan.lengthU - this._side!.joinS < 1.5) ? 0 : DRIVE_W * 0.8, mouthAt: this._sideOn ? this._side!.joinS : undefined }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : DRIVE_W * 0.8, mouthAt: this._sideOn ? this._side!.joinS : undefined }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
