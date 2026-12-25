@@ -14,7 +14,7 @@ import type { MaterialId } from './materials';
 import { MATERIALS } from './materials';
 import { SHELVES, type ShelfTab } from './shelves';
 import type { GameState, OrderLine } from './state';
-import { foodLine, onOrder, orderCost, payWith, prices } from './economy';
+import { foodLine, onOrder, orderPrice, payWith } from './economy';
 import { daysOfFood, needOf } from './needs';
 import { committedCrewWages, spendCheckCommitted } from './spendGuard';
 import { FOOD, KITS, kitUnits, type FoodItemId } from './pantry';
@@ -214,7 +214,7 @@ export function pantryTopUp(needKcal: number, coveredDays: number, targetDays: n
  * structures, so running it again right after adds nothing. Walks priority 1 to 3 (cheapest first) so a short budget buys the essentials.
  */
 export function planQuickBuy(s: GameState, cart: Partial<Record<MaterialId, number>>, foodCart: Partial<Record<FoodItemId, number>>, opts: QuickOpts): QuickPlan {
-  const hh = householdOf(s), k = prices(s), horizon = opts.horizonDays ?? 30, stay = opts.stayInBudget !== false;
+  const hh = householdOf(s), horizon = opts.horizonDays ?? 30, stay = opts.stayInBudget !== false;
   const skipped: Skip[] = [];
   const add: Partial<Record<MaterialId, number>> = {}, food: Partial<Record<FoodItemId, number>> = {};
   const baseLines = (): OrderLine[] => [
@@ -231,7 +231,7 @@ export function planQuickBuy(s: GameState, cart: Partial<Record<MaterialId, numb
       ...(Object.entries(f) as Array<[FoodItemId, number]>).filter(([, n]) => n > 0).map(([id, n]) => foodLine(id, n)),
     ];
   };
-  const costOf = (lines: OrderLine[]) => orderCost(lines, k);
+  const costOf = (lines: OrderLine[]) => orderPrice(s, lines);
   const funds = fundsOf(s), committed = committedCrewWages(s);
   const fits = (lines: OrderLine[]) => {
     const c = costOf(lines);

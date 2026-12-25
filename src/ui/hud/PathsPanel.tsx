@@ -12,7 +12,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { layShares, worthLaying, type PathSummaryEdge } from '../../game/paths/pathNet';
 import { LAID_BLURB, LAID_KINDS, LAID_NAME, billPrice, laidBill, planLay, type LaidKind } from '../../sim/paths';
-import { orderCost, orderProblem, prices } from '../../sim/economy';
+import { orderProblem, orderPrice } from '../../sim/economy';
 import { billText, type MaterialId } from '../../sim/materials';
 import { Note } from './common';
 import { btn, DIM, LINE, usd } from './style';
@@ -68,7 +68,7 @@ export function PathsPanel({ startOpen = false }: { startOpen?: boolean }) {
         : <>
           <div>Lay paths between my buildings: <b>{todo.length}</b> walk{todo.length > 1 ? 's' : ''}, <b>{lengthText(plan.lenM)}</b> of new {LAID_NAME[kind].toLowerCase()}</div>
           <div style={{ color: DIM, fontSize: 12 }}>Needs {billText(plan.bill)} (about {usd(plan.cost)} at the yard); the family lays it in an afternoon.</div>
-          {lines.length > 0 && <Note tone="warn">Short: {billText(plan.short)}. <button style={{ ...btn(), padding: '0 6px', fontSize: 12 }} disabled={!!orderWhy} title={orderWhy ? 'Cannot order that now (money, or nobody delivering)' : undefined} onClick={() => { g.order(lines); }}>Order it ({usd(orderCost(lines, prices(game)))})</button></Note>}
+          {lines.length > 0 && <Note tone="warn">Short: {billText(plan.short)}. <button style={{ ...btn(), padding: '0 6px', fontSize: 12 }} disabled={!!orderWhy} title={orderWhy ? 'Cannot order that now (money, or nobody delivering)' : undefined} onClick={() => { g.order(lines); }}>Order it ({usd(orderPrice(game, lines))})</button></Note>}
           <button style={{ ...btn(true), width: '100%', marginTop: 4 }} disabled={lines.length > 0} onClick={() => lay(todo, kind)}>Lay paths between my buildings: {usd(plan.cost)}</button>
         </>}
       {note && <Note tone={note.tone}>{note.text}</Note>}

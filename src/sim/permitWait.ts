@@ -7,7 +7,7 @@ import { isFinished, canGoOn } from './construction';
 import { needsPermit } from './paperwork';
 import { housingShortfall, TENT_PRICE, TENT_SEATS } from './housing';
 import { KIT } from '../game/buildkit/kit';
-import { orderCost, prices } from './economy';
+import { orderPrice } from './economy';
 import type { GameState, OrderLine } from './state';
 import { sentenceName } from './kindName';
 
@@ -46,7 +46,7 @@ export function permitWait(s: GameState, need: readonly OrderLine[]): PermitWait
   const lines = need.map(l => ({ ...l }));
   return {
     days: Math.ceil((longest.permitAt ?? 0) - s.clock.t), waiting: [...new Set(under.map(st => nameOf(st.kind)))], working: [...new Set(working)], stakeFree, lines,
-    linesUsd: lines.length ? orderCost(lines, prices(s)) : 0, tents, tentUsd: tents * TENT_PRICE, longestId: longest.id,
+    linesUsd: lines.length ? orderPrice(s, lines) : 0, tents, tentUsd: tents * TENT_PRICE, longestId: longest.id,
   };
 }
 

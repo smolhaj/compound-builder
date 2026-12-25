@@ -12,7 +12,7 @@ import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firs
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
 import { issueOf } from './issueIds';
-import { orderCost, orderProblem, orderShortfall, prices } from './economy';
+import { orderProblem, orderShortfall, orderPrice } from './economy';
 import { committedCrewWages, foodNudge, livingReserve, monthOfStaples, spendCheck, spendCheckCommitted, staplesToDays, usdShort } from './spendGuard';
 import { drawLabel, needsHookup } from './hookups';
 import { KIT } from '../game/buildkit/kit';
@@ -149,7 +149,7 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   } else if (hurt && !(openingHour(s) && scratchesOnly(s)) && !longMendLine(s)) {
     // no medical kit on the shelf and someone hurt or ill: the chip's problem gets its one tap (playthru 74: flu on five of six, meds 0, the only button was "Open People")
     const kit: OrderLine[] = [{ material: 'meds', qty: 1 }], kitDue = Math.min(...s.orders.filter(o => o.status === 'ordered' && o.lines.some(l => l.material === 'meds')).map(o => o.dueAt)), kitOnOrder = Number.isFinite(kitDue), noKit = (s.stock.meds ?? 0) < 0.1 && !kitOnOrder, prob = noKit ? orderProblem(s, kit) : null;
-    const order = noKit && (prob === null || prob === 'cannot_afford') ? fix({ type: 'order', lines: kit }, s, `Order a medical kit (${usdShort(orderCost(kit, prices(s)))})`) : undefined;
+    const order = noKit && (prob === null || prob === 'cannot_afford') ? fix({ type: 'order', lines: kit }, s, `Order a medical kit (${usdShort(orderPrice(s, kit))})`) : undefined;
     out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`,
       // (playthru 92: the row offered the same kit again on every card for a month while one was already on order)
       sub: order ? 'No medical kit on the shelf. Dressings and medicine help most.' : kitOnOrder && (s.stock.meds ?? 0) < 0.1 ? `A medical kit is on order${kitDue > s.clock.t ? `, due in ${pluralize(Math.max(1, Math.ceil(kitDue - s.clock.t)), 'day')}` : ', late'}. Dressings and rest help meanwhile.` : 'Dressings, rest and medicine help most.',
@@ -197,7 +197,7 @@ function stockStep(s: GameState, id: string): { label: string; lines: OrderLine[
   else if (id === 'pp_clinic') { const n = 6 - courses(s); if (n > 0) { label = `Order ${pluralize(n, 'course')} of antibiotics`; lines = [{ material: 'antibiotics', qty: n }]; } }
   // (one truck at a time: the same goods already on order are not offered again)
   if (!lines.length || s.orders.some(o => o.status === 'ordered' && o.lines.some(l => l.material === lines[0].material)) || orderProblem(s, lines)) return null;
-  return { label, lines, usd: orderCost(lines, prices(s)) };
+  return { label, lines, usd: orderPrice(s, lines) };
 }
 
 /** "About $12k of materials; you have $320k." under a stake button. */

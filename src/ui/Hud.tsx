@@ -67,7 +67,7 @@ import { kinTitle } from '../sim/kin';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../sim/state';
 import { BACKGROUND_NAME, backgroundOf, fullName } from '../sim/family';
 import { MATERIALS, MATERIAL_IDS, qtyText, type MaterialId } from '../sim/materials';
-import { onOrder, orderCost, orderProblem, prices } from '../sim/economy';
+import { onOrder, orderProblem, prices, orderPrice } from '../sim/economy';
 import { isFinished } from '../sim/construction';
 import { projectNeedsYou } from '../sim/projectsAlert';
 import { climbable, weakSpots } from '../sim/wallTops';
@@ -571,7 +571,7 @@ export function Hud() {
                 </div>
                 <Note>Pond: {pond.fish}.</Note>
                 <Note>{pondFishNeeds(game, hasLicense(game, 'fishing'), inSeason(game, 'fishing'), lawful(game)) ?? 'The family fishes it now, out of the Hunt hours.'}</Note>
-                {game.stock.fishing_gear < 1 && !(pending.fishing_gear) && (() => { const lines = [{ material: 'fishing_gear' as MaterialId, qty: 1 }], why = orderProblem(game, lines); return <button data-testid="order-fishing-gear" style={btn(!why)} disabled={!!why} title={why ?? 'Rods, reels and a tackle box, delivered'} onClick={() => g.order(lines)}>Order fishing gear ({usd(orderCost(lines, prices(game)))})</button>; })()}
+                {game.stock.fishing_gear < 1 && !(pending.fishing_gear) && (() => { const lines = [{ material: 'fishing_gear' as MaterialId, qty: 1 }], why = orderProblem(game, lines); return <button data-testid="order-fishing-gear" style={btn(!why)} disabled={!!why} title={why ?? 'Rods, reels and a tackle box, delivered'} onClick={() => g.order(lines)}>Order fishing gear ({usd(orderPrice(game, lines))})</button>; })()}
               </>}
               {lawful(game) ? <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
                 {(['deer', 'elk', 'small', 'fishing'] as License[]).filter(l => l !== 'elk' || REGIONS[game.site.region].game.includes('elk')).map(l => hasLicense(game, l)
@@ -603,7 +603,7 @@ export function Hud() {
                   {f.fromStores && <Hint more="Stock canned food and bulk staples for when the stores close.">Groceries come from town for now.</Hint>}
                   {short && <>
                     <Note tone="warn">{f.fromStores ? 'The warning signs are out: if the stores close, this is all there is.' : 'The trucks are running: buy food while you can.'}</Note>
-                    <button style={{ ...btn(!why), width: '100%' }} disabled={!!why} title={why ?? undefined} onClick={() => g.order(lines)}>Order three months of staples ({usd(orderCost(lines, prices(game)))})</button>
+                    <button style={{ ...btn(!why), width: '100%' }} disabled={!!why} title={why ?? undefined} onClick={() => g.order(lines)}>Order three months of staples ({usd(orderPrice(game, lines))})</button>
                   </>}
                 </>;
               })()}

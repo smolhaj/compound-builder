@@ -16,7 +16,7 @@ import type { Pt } from './perimeter';
 import { PERIMETER, UTILITY_LINES, runFinished } from './perimeter';
 import { BLUEPRINTS, HOME_BEDS, homeBeds, isHome, totalHours } from './blueprints';
 import { isFinished } from './construction';
-import { affordableFirstStep, onOrder, orderCost, orderProblem, orderShortfall, prices } from './economy';
+import { affordableFirstStep, onOrder, orderProblem, orderShortfall, orderPrice } from './economy';
 import { homeAdvice, kitUsd } from './homeAdvice';
 import { buildOff, costPer100m, perimeterOff, plansNeedLines, type SuggestionAct } from './guidance';
 import { operational, type OpId, type OpItem } from './operational';
@@ -239,7 +239,7 @@ export function shortOrder(s: GameState, lines: ReturnType<typeof plansNeedLines
   const need = `Need ${usdShort(orderShortfall(s, lines))} more`;
   const first = affordableFirstStep(s, lines);
   if (first.length && !orderProblem(s, first)) {
-    return { label: `Order the first part now (~${usd(orderCost(first, prices(s)))})`, act: { type: 'order', lines: first }, note: `The full order is ~${usd(cost)}. ${need}.` };
+    return { label: `Order the first part now (~${usd(orderPrice(s, first))})`, act: { type: 'order', lines: first }, note: `The full order is ~${usd(cost)}. ${need}.` };
   }
   return { label: `Order what the plans need (~${usd(cost)})`, act: { type: 'order', lines }, off: need, note: `${need}.` };
 }
@@ -247,7 +247,7 @@ export function shortOrder(s: GameState, lines: ReturnType<typeof plansNeedLines
 /** Raw state of one goal, before the memory decides what "met" means: met, placed-and-unfinished, and the buttons. */
 function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnType<typeof crewNudge>): { /** Cannot be done at all now (nobody takes the job): not a goal. */ skip?: boolean; met: boolean; evidence: boolean; line: string; placed: boolean; act?: FirstHourGoal['act'] } {
   const needLines = plansNeedLines(s);
-  const needCost = needLines.length ? orderCost(needLines, prices(s)) : 0;
+  const needCost = needLines.length ? orderPrice(s, needLines) : 0;
   const order = (): FirstHourGoal['act'] | undefined => {
     if (!needLines.length) return undefined;
     const off = orderProblem(s, needLines);
@@ -315,8 +315,8 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
 /** What a button spends (0 when it spends nothing, or the starter plan prices its own pieces). */
 function actCost(s: GameState, a: GoalAct): number {
   if (a.type === 'stake') return kitCost(s, a.kind);
-  if (a.type === 'order') return orderCost(a.lines, prices(s));
-  if (a.type === 'crew') { const st = s.structures.find(x => x.id === a.id) ?? s.perimeter.find(x => x.id === a.id); return st ? crewQuote(st).usd + (a.lines ? orderCost(a.lines, prices(s)) : 0) : 0; }
+  if (a.type === 'order') return orderPrice(s, a.lines);
+  if (a.type === 'crew') { const st = s.structures.find(x => x.id === a.id) ?? s.perimeter.find(x => x.id === a.id); return st ? crewQuote(st).usd + (a.lines ? orderPrice(s, a.lines) : 0) : 0; }
   if (a.type === 'ringWall') return closeRingCost(s);
   if (a.type === 'hookup') return driveQuote(s.site.improvements, s.site, s.seed).usd;
   if (a.type === 'rent') { const q = rentalQuote(s, a.kind); return q.upfront + q.nightly; }

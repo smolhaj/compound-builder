@@ -11,7 +11,7 @@
 import { BLUEPRINTS } from './blueprints';
 import { isFinished } from './construction';
 import { CREW_RATE, CREW_SIZE, crewProblem, crewQuote, hoursLeft } from './crews';
-import { onOrder, orderCost, prices } from './economy';
+import { onOrder, orderPrice } from './economy';
 import { livingPerDay } from './engine';
 import { MATERIAL_IDS, MATERIALS, type MaterialId } from './materials';
 import { paceOf, weeksFor } from './pace';
@@ -107,7 +107,7 @@ export function nextStageOrder(s: GameState, ahead = 1): StageOrder | null {
       if (need) picked.push({ index: i, name: stages[i].name, hours: stages[i].hours });
     }
     const order = (Object.entries(lines) as Array<[MaterialId, number]>).map(([material, qty]) => ({ material, qty }));
-    if (order.length) return { id: st.id, kind: st.kind, name: sentenceName(st.kind), stages: picked, lines: order, cost: orderCost(order, prices(s)), hours: picked.reduce((a, x) => a + x.hours, 0) };
+    if (order.length) return { id: st.id, kind: st.kind, name: sentenceName(st.kind), stages: picked, lines: order, cost: orderPrice(s, order), hours: picked.reduce((a, x) => a + x.hours, 0) };
   }
   return null;
 }

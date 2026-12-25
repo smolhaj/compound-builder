@@ -5,7 +5,7 @@ import { REGION_IDS, PLAYABLE, type RegionId } from '../regions';
 import { DIFFICULTY, type Difficulty } from '../difficulty';
 import { SURPRISE_POOL, type DisasterKind } from '../disaster';
 import { waiters, missLines, stuckProject, cameWithLand, STALL_DAYS } from '../stalls';
-import { orderCost, orderProblem, prices, onOrder } from '../economy';
+import { orderProblem, onOrder, orderPrice } from '../economy';
 import { plansNeedLines, suggestions } from '../guidance';
 import { logWait } from '../stalls';
 import { planStructure } from '../construction';
@@ -84,7 +84,7 @@ export function fuzz(seed: number, days = DAYS, opts: FuzzOpts = {}): FuzzRun {
     // shelter: after SHELTER_LIMIT days, with the crew and the order affordable (plus a margin) for two weeks running, somebody is still outside
     const sh = housingShortfall(g), homes = g.structures.filter(st => isHome(st.kind) && !st.unplaced);
     const open = homes.filter(h => !isFinished(h));
-    const q = open.reduce((a, h) => a + crewQuote(h).usd, 0), need = orderCost(plansNeedLines(g), prices(g));
+    const q = open.reduce((a, h) => a + crewQuote(h).usd, 0), need = orderPrice(g, plansNeedLines(g));
     const crewed = open.some(h => (g.crews ?? []).some(c => c.target === h.id));   // a crew on the job is progress, not a stall
     if (sh.outside > 0 && open.length && !crewed && g.money >= q + need + 9000) richSince ??= now; else richSince = null;
     if (day >= SHELTER_LIMIT && richSince !== null && now - richSince >= 14) add('shelter-unresolved', day, `${sh.outside} outside at day ${day}, open homes ${open.map(h => `${h.kind}@${h.stage}`).join(',')}, cash $${Math.round(g.money)} >= crew $${q} + order $${Math.round(need)}; crews ${(g.crews ?? []).length}`);

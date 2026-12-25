@@ -11,7 +11,7 @@ import { foodRecommended, fundsOf, headroom, householdOf, ownedLabel, planPreset
 import { MATERIALS, billText, type MaterialId } from '../sim/materials';
 import { useSpendGuard } from './hud/useSpendGuard';
 import { usdShort } from '../sim/spendGuard';
-import { foodLine, orderCost, orderProblem, payWith, prices } from '../sim/economy';
+import { foodLine, orderPrice, orderProblem, payWith, prices } from '../sim/economy';
 import { FOOD, KITS, kitUnits, lifeDays, pantryRows, SHOP_FOOD, type FoodItemId } from '../sim/pantry';
 import { needOf } from '../sim/needs';
 import {
@@ -28,7 +28,7 @@ import { shopIconArt } from './shopIcons';
 import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROUP, GUNS, groupOf, ammoPrices, gunPrices, issue, NFA_STAMP, practice, shopOpen, skillOf, stateBan, takeClass, type Caliber, type GunGroup, type GunModel } from '../sim/armory';
 import { pluralize } from '../sim/words';
 import { readinessLine } from '../sim/drillsGate';
-import { DELIVERY_FEE, tripLine, tripQuote } from '../sim/deliveryTrips';
+import { tripLine, tripQuote } from '../sim/deliveryTrips';
 import { caloriesShort } from '../sim/units';
 
 type Tab = ShelfTab | 'tools' | 'guns' | 'metals' | 'money';
@@ -244,8 +244,8 @@ export function ShopWindow() {
   const addFood = (id: FoodItemId, d: number) => setFoodCart(c => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) }));
   const [fetchIt, setFetchIt] = useState(false);
   const quote = lines.length ? tripQuote(game, lines, { fetch: fetchIt }) : null;
-  const total = lines.length ? orderCost(lines, k) - (quote?.mode === 'fetch' ? DELIVERY_FEE : 0) : 0;
-  const why = lines.length ? orderProblem(game, lines) : 'empty';
+  const total = orderPrice(game, lines, { fetch: fetchIt });
+  const why = lines.length ? orderProblem(game, lines, { fetch: fetchIt }) : 'empty';
   const pay = payWith(game);
   const onWay = game.orders.filter(o => o.status === 'ordered');
   const hh = householdOf(game);
@@ -278,7 +278,7 @@ export function ShopWindow() {
         {needLines.length > 0 && <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '7px 16px', borderBottom: `1px solid ${C.line}`, background: 'rgba(216,201,160,0.08)', flexWrap: 'wrap' }}>
           <span style={{ flex: 1, minWidth: 200 }} title={`The plans still lack: ${billText(Object.fromEntries(needLines.map(l => [l.material, l.qty])))}. Marked "need" below.`}>Plans are short <b>{needLines.length}</b> material{needLines.length > 1 ? 's' : ''}</span>
           <button style={btn()} onClick={() => setCart(c => { const n = { ...c }; for (const l of needLines) n[l.material] = Math.max(n[l.material] ?? 0, l.qty); return n; })}>Add them to the order</button>
-          <button style={btn(true, !!orderProblem(game, needLines))} disabled={!!orderProblem(game, needLines)} onClick={() => guard(orderCost(needLines, k), () => { if (g.order(needLines)) setMsg(null); })}>Order what the plans need (~{usdShort(orderCost(needLines, k))}, leaves {usdShort(game.money - orderCost(needLines, k))})</button>
+          <button style={btn(true, !!orderProblem(game, needLines))} disabled={!!orderProblem(game, needLines)} onClick={() => guard(orderPrice(game, needLines), () => { if (g.order(needLines)) setMsg(null); })}>Order what the plans need (~{usdShort(orderPrice(game, needLines))}, leaves {usdShort(game.money - orderPrice(game, needLines))})</button>
         </div>}
         <div style={{ display: 'flex', flex: 1, minHeight: 0, flexDirection: narrow ? 'column' : 'row' }}>
           <div style={{ flex: 1, overflowY: 'auto', padding: 14, minHeight: narrow ? 120 : undefined }}>

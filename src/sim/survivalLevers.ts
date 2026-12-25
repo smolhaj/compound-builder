@@ -1,7 +1,7 @@
 /** The famine card's four levers (the shop, the neighbors). Kept apart from survivalCards.ts so the daily step stays out of the shop's import graph. */
 import type { GameState, OrderLine } from './state';
 import { dayIndex } from './state';
-import { foodLine, orderCost, placeOrder, prices, payWith, log } from './economy';
+import { foodLine, placeOrder, payWith, log, orderPrice } from './economy';
 import { dailyNeed, foodDaysCovered, fundsOf, pantryTopUp } from './shopQuickBuy';
 import { livingReserve } from './spendGuard';
 import { applyFx, homeNeighbors } from './felt/cardFx';
@@ -18,7 +18,7 @@ export function famineBuy(s: GameState): { lines: OrderLine[]; usd: number; days
   for (const target of [360, 270, 180, 120, 90]) {
     const units = pantryTopUp(need, covered, target);
     if (!units.length) return null;
-    const lines = units.map(([id, n]) => foodLine(id, n)), usd = orderCost(lines, prices(s));
+    const lines = units.map(([id, n]) => foodLine(id, n)), usd = orderPrice(s, lines);
     if (usd <= spare) return { lines, usd, days: target };
   }
   return null;

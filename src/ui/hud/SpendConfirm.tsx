@@ -4,7 +4,7 @@
  */
 import type { CSSProperties } from 'react';
 import { useGameStore } from '../../store/gameStore';
-import { orderCost, orderProblem, prices } from '../../sim/economy';
+import { orderProblem, orderPrice } from '../../sim/economy';
 import { useSpendGuard } from './useSpendGuard';
 import { runOver } from '../../sim/wipe';
 import { usdShort } from '../../sim/spendGuard';
@@ -15,7 +15,7 @@ import { btn, usd } from './style';
 export function PlansOrderButton({ lines, style, label = 'Order what the plans need' }: { lines: OrderLine[]; style?: CSSProperties; label?: string }) {
   const g = useGameStore();
   const { guard, node } = useSpendGuard();
-  const game = g.game, cost = orderCost(lines, prices(game)), why = orderProblem(game, lines);
+  const game = g.game, cost = orderPrice(game, lines), why = orderProblem(game, lines);
   if (runOver(game)) return null;   // nothing to order once the family is gone
   return <>
     <button style={{ ...btn(true), width: '100%', ...style }} disabled={!!why} title={why ? 'Cannot order that now' : `Everything the plans still lack, in one order. Cash now ${usd(game.money)}.`} onClick={() => guard(cost, () => g.order(lines))}>

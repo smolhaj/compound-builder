@@ -11,7 +11,7 @@ import { isHome } from './blueprints';
 import { homeAdvice, kitUsd } from './homeAdvice';
 import { planProblem } from './construction';
 import { crewProblem, crewQuote, hoursLeft } from './crews';
-import { orderCost, prices } from './economy';
+import { orderPrice } from './economy';
 import { GUARD_MONTH, guardCount, guardProblem, MAX_GUARDS } from './guards';
 import { metalsValue } from './finance';
 import { structureNeedLines } from './structureNeed';
@@ -84,7 +84,7 @@ export function idleCash(s: GameState): IdleCash | null {
   if (phase !== 'peace' && phase !== 'warning') return null;
   if (s.weekend?.mode === 'split') return null;   // the weekender has its own weekday-crew card (sim/weekendPlan.ts)
   let claimed = 0;
-  for (const st of s.structures) if (!st.unplaced && !st.pre && !isFinished(st)) claimed += orderCost(structureNeedLines(s, st), prices(s));
+  for (const st of s.structures) if (!st.unplaced && !st.pre && !isFinished(st)) claimed += orderPrice(s, structureNeedLines(s, st));
   const spare = Math.round(s.money - Math.max(livingReserve(s.money), IDLE_FLOOR) - committedCrewWages(s) - claimed);
   if (spare < IDLE_MIN) return null;
 
@@ -96,7 +96,7 @@ export function idleCash(s: GameState): IdleCash | null {
       .filter(st => blueprintOf(st).stages.slice(st.supplied ? st.stage + 1 : st.stage).reduce((a, g) => a + (g.materials.logs ?? 0), 0) <= s.stock.logs)
       .sort((a, b) => rank(a.kind) - rank(b.kind) || hoursLeft(b) - hoursLeft(a));
     for (const st of open) {
-      const q = crewQuote(st), lines = structureNeedLines(s, st), total = q.usd + orderCost(lines, prices(s));
+      const q = crewQuote(st), lines = structureNeedLines(s, st), total = q.usd + orderPrice(s, lines);
       if (total > spare * IDLE_CREW_SHARE) continue;
       crew = { id: st.id, name: sentenceName(st.kind), weeks: q.weeks, usd: q.usd, totalUsd: total, lines };
       break;

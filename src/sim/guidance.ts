@@ -21,7 +21,7 @@ import { enclosure } from './enclosure';
 import { hardenCost } from './hardening';
 import { blueprintOf, isFinished, planProblem } from './construction';
 import { countyWorks, needsPermit, permitFee, reviewDays } from './paperwork';
-import { onOrder, orderCost, orderProblem, prices } from './economy';
+import { onOrder, orderCost, orderProblem, orderPrice } from './economy';
 import { firewoodLead, firewoodOutlook, leadWatch } from './heating';
 import { FIT, UTILITY } from './utilities';
 import { nagHidden, snoozable } from './nagSnooze';
@@ -258,7 +258,7 @@ export function landSuggestions(s: GameState): Suggestion[] {
       const lines: OrderLine[] = short > 0 ? [{ material: 'fieldstone', qty: short }] : [];
       out.push({ id: 'retaining', kind: '', title: 'This slope needs a retaining wall', urgency: 94,
         why: `the ${name} is staked on a ${Math.round((cut.grade ?? 0) * 100)}% slope: the pad is cut into the hill and held by a dry-stack wall${wall ? ` (up to ${lengthText(wall.heightM)} high and ${lengthText(wall.lenM)} long, with ${wall.stairs ? 'a stair' : 'no stair'} set in it${wall.tall ? '; a wall that tall needs a drainage channel above it' : ''})` : ''}, about ${extra} pallets of fieldstone more than level ground${short > 0 ? '' : have ? ' (you have them)' : coming ? ' (they are on order)' : ''}. The wall goes up with the foundation and is paid for by those pallets`,
-        acts: [...(lines.length ? [{ label: `Order ${short} pallet${short > 1 ? 's' : ''} of fieldstone${short > extra ? ' for all your plans' : ''} (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: cut.id } }] });   // (playthru 92: "Order 99 pallets ($109,993)" under a one-wall title was every plan's stone; the label now says so)
+        acts: [...(lines.length ? [{ label: `Order ${short} pallet${short > 1 ? 's' : ''} of fieldstone${short > extra ? ' for all your plans' : ''} (${usd(orderPrice(s, lines))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: cut.id } }] });   // (playthru 92: "Order 99 pallets ($109,993)" under a one-wall title was every plan's stone; the label now says so)
     }
     // a retaining wall that let go (sim/retaining.ts): the stone to put it back
     const down = slumped(s)[0];
@@ -267,14 +267,14 @@ export function landSuggestions(s: GameState): Suggestion[] {
       const lines: OrderLine[] = short > 0 ? [{ material: 'fieldstone', qty: short }] : [];
       out.push({ id: 'wall_down', kind: '', title: 'A retaining wall came down', urgency: 61,
         why: `the wall behind the ${sentenceName(down.st.kind)} let go: ${need} pallet${need > 1 ? 's' : ''} of fieldstone to restack it${short > 0 ? '' : ' (you have them: the family does it in a few days)'}. A drainage channel above a tall wall stops it happening again`,
-        acts: [...(lines.length ? [{ label: `Order ${short} pallet${short > 1 ? 's' : ''} of fieldstone (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: down.st.id } }] });
+        acts: [...(lines.length ? [{ label: `Order ${short} pallet${short > 1 ? 's' : ''} of fieldstone (${usd(orderPrice(s, lines))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: down.st.id } }] });
     }
     const doy = ((s.clock.startDoy + Math.floor(s.clock.t) - 1) % 365 + 365) % 365 + 1;
     if (s.stock.plow < 1 && roadDifficulty(s.site, s.seed) >= 1 && doy >= 230 && doy <= 345) {
       const lines: OrderLine[] = [{ material: 'plow', qty: 1 }];
       out.push({ id: 'plow', kind: '', title: 'The road closes in snow: buy a plow', urgency: 56,
         why: `${winterRoadLine(s) ?? 'the way in is steep and high'} A plow blade on the truck keeps the road open and the deliveries coming`,
-        acts: [{ label: `Order a plow blade (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order', lines } }] });
+        acts: [{ label: `Order a plow blade (${usd(orderPrice(s, lines))})`, act: { type: 'order', lines } }] });
     } }
   return out;
 }
@@ -406,8 +406,8 @@ function everySuggestion(s: GameState): Suggestion[] {
       out.push({ id: 'reroof', kind: '', title: 'Re-roof your home', urgency: 97,
         why: lines.length ? `the ${name} lost its roof and the family cannot live in it; the roof needs ${lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')} more` : `the ${name} lost its roof; the crew is on it, and it is the first thing to finish`,
         // the one tap first: order what is missing and hire the crew in one press (a bare "Order" leaves the roof unbuilt)
-        acts: [...(canHire ? [{ label: `${lines.length ? 'Order and hire a crew' : 'Hire a crew'} (~${usd(crewQuote(bare).usd + (lines.length ? orderCost(lines, prices(s)) : 0))})`, act: { type: 'crew' as const, id: bare.id, ...(lines.length ? { lines } : {}) } }] : []),
-          ...(lines.length ? [{ label: `Order the roof materials (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []),
+        acts: [...(canHire ? [{ label: `${lines.length ? 'Order and hire a crew' : 'Hire a crew'} (~${usd(crewQuote(bare).usd + (lines.length ? orderPrice(s, lines) : 0))})`, act: { type: 'crew' as const, id: bare.id, ...(lines.length ? { lines } : {}) } }] : []),
+          ...(lines.length ? [{ label: `Order the roof materials (${usd(orderPrice(s, lines))})`, act: { type: 'order' as const, lines } }] : []),
           { label: 'Show me', act: { type: 'select', id: bare.id } }] });
     } }
   // a power source the weather, fire or a wreck took back to a job: say so and offer the rebuild (sim/powerLoss.ts)
@@ -417,8 +417,8 @@ function everySuggestion(s: GameState): Suggestion[] {
     const canHire = !(s.crews ?? []).some(c => c.target === st.id) && !crewProblem(s, st);
     out.push({ id: `power_lost_${st.id}`, kind: '', title: `Rebuild the ${nm}`, urgency: 88,
       why: `The ${nm} was lost and makes no power${lines.length ? `; the rebuild needs ${lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')}` : '; the materials are in and it is waiting on work'}.`,
-      acts: [...(canHire ? [{ label: `${lines.length ? 'Order and hire a crew' : 'Hire a crew'} (~${usd(crewQuote(st).usd + (lines.length ? orderCost(lines, prices(s)) : 0))})`, act: { type: 'crew' as const, id: st.id, ...(lines.length ? { lines } : {}) } }] : []),
-        ...(lines.length ? [{ label: `Order the materials (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []),
+      acts: [...(canHire ? [{ label: `${lines.length ? 'Order and hire a crew' : 'Hire a crew'} (~${usd(crewQuote(st).usd + (lines.length ? orderPrice(s, lines) : 0))})`, act: { type: 'crew' as const, id: st.id, ...(lines.length ? { lines } : {}) } }] : []),
+        ...(lines.length ? [{ label: `Order the materials (${usd(orderPrice(s, lines))})`, act: { type: 'order' as const, lines } }] : []),
         { label: 'Show me', act: { type: 'select' as const, id: st.id } }] });
   }
   // a home that still has the old roof it came with: a blizzard can bring it down (sim/weatherThreats.ts). Said months ahead, in the cold regions.
@@ -429,7 +429,7 @@ function everySuggestion(s: GameState): Suggestion[] {
       out.push({ id: 'roof_winter', kind: '', title: 'Fix the roof before winter', urgency: risk.days === 0 ? 96 : urgent ? 90 : 64,
         why: `The ${name} roof will not take a snowload; fix it before winter. ${risk.days === 0 ? 'Blizzard season is on now.' : `Blizzards can start in about ${pluralize(Math.max(1, Math.round(risk.days / 7)), 'week')}.`} If it caves in, the family is out in tents until a crew re-roofs it${risk.lines.length ? `. The roof needs ${risk.lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')}` : ''}.`,
         acts: [...(canHire ? [{ label: `${risk.lines.length ? 'Order and hire a crew' : 'Hire a crew'} for the roof (~${usd(risk.totalUsd)})`, act: { type: 'crew' as const, id: risk.st.id, ...(risk.lines.length ? { lines: risk.lines } : {}) } }] : []),
-          ...(risk.lines.length ? [{ label: `Order the roofing (${usd(orderCost(risk.lines, prices(s)))})`, act: { type: 'order' as const, lines: risk.lines } }] : []),
+          ...(risk.lines.length ? [{ label: `Order the roofing (${usd(orderPrice(s, risk.lines))})`, act: { type: 'order' as const, lines: risk.lines } }] : []),
           { label: 'Show me', act: { type: 'select', id: risk.st.id } }] });
     } }
   const growing = hasKind(s, 'garden', 'field', 'greenhouse', 'orchard');
@@ -453,7 +453,7 @@ function everySuggestion(s: GameState): Suggestion[] {
     if (sw) {
       const n = Math.max(1, sw.fields), hybrid: OrderLine[] = [{ material: 'seed', qty: n }], heirloom: OrderLine[] = [{ material: 'seed_heirloom', qty: n }];
       out.push({ id: 'seed', kind: '', title: sw.tone === 'bad' && /came up/.test(sw.text) ? 'Fields came up weedy' : 'Seed for the fields', urgency: sw.tone === 'bad' ? 83 : 67, why: sw.text,
-        acts: [{ label: `Order ${n} hybrid (${usd(orderCost(hybrid, prices(s)))})`, act: { type: 'order', lines: hybrid } }, { label: `${n} heirloom (${usd(orderCost(heirloom, prices(s)))})`, act: { type: 'order', lines: heirloom } }, { label: 'Open the Farm tab', act: { type: 'open', right: 'supplies', supplies: 'farm' } }] });
+        acts: [{ label: `Order ${n} hybrid (${usd(orderPrice(s, hybrid))})`, act: { type: 'order', lines: hybrid } }, { label: `${n} heirloom (${usd(orderPrice(s, heirloom))})`, act: { type: 'order', lines: heirloom } }, { label: 'Open the Farm tab', act: { type: 'open', right: 'supplies', supplies: 'farm' } }] });
     } }
 
   out.push(...landSuggestions(s));
@@ -469,13 +469,13 @@ function everySuggestion(s: GameState): Suggestion[] {
     const lines: OrderLine[] = [{ material: 'firewood', qty: n }];
     out.push({ id: 'firewood', kind: '', title: 'Wood for the winter ahead', urgency: firewoodOutlook(s).coldNow && s.stock.firewood < 1 ? 85 : open ? 72 : 66,
       why: `${open ? 'The shop will stop selling wood when it comes.' : 'The shop is closed.'} About ${Math.ceil(lead.need)} face cords for the cold ahead, ${Math.floor(lead.have)} on hand: green wood takes about nine months to season (it burns, half again as much), so mark trees now.`,
-      acts: [...(open ? [{ label: `Order ${n} face cords ($${Math.round(orderCost(lines, prices(s))).toLocaleString('en-US')})`, act: { type: 'order' as const, lines } }] : []), { label: `Mark ${trees} trees`, act: { type: 'markTrees' as const, n: trees } }] });
+      acts: [...(open ? [{ label: `Order ${n} face cords ($${Math.round(orderPrice(s, lines)).toLocaleString('en-US')})`, act: { type: 'order' as const, lines } }] : []), { label: `Mark ${trees} trees`, act: { type: 'markTrees' as const, n: trees } }] });
   }
   // the woodpile: out in the cold, or too thin for the next two months
   { const w = firewoodOutlook(s);
     if (!(lead && lead.short >= 3) && w.short >= 1 && (w.coldNow || w.have < 2 || w.short >= 4)) {
       const n = Math.max(2, Math.min(10, Math.ceil(w.short)));
-      const cost = orderCost([{ material: 'firewood', qty: n }], prices(s));
+      const cost = orderPrice(s, [{ material: 'firewood', qty: n }]);
       const lines: OrderLine[] = [{ material: 'firewood', qty: n }];
       // out of wood on a cold night is a red problem, not a hint: a standing goal row ("A year of food put by") must not hide it (playthru 74: six people, the old couple among them, with no wood from December to March and the card silent)
       out.push({ id: 'firewood', kind: '', title: 'Firewood', urgency: w.coldNow && w.have < 1 ? 85 : 55, ...(w.coldNow && w.have < 1 ? { tone: 'alarm' as const } : {}),
@@ -530,7 +530,7 @@ function everySuggestion(s: GameState): Suggestion[] {
       if (med.needs.some(x => x.includes('rehydration'))) lines.push({ material: 'ors', qty: 1 });
       if (med.needs.some(x => x.includes('dressings'))) lines.push({ material: 'meds', qty: 1 });
       out.push({ id: 'sick', kind: '', title: 'The sick need care', urgency: 74, why: med.needs.slice(0, 2).join('; '),
-        ...(lines.length && s.disaster.tracks.deliveries >= 0.25 ? { acts: [{ label: `Order ${lines.map(l => MATERIALS[l.material].name.toLowerCase()).join(', ')} (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] } : {}) });
+        ...(lines.length && s.disaster.tracks.deliveries >= 0.25 ? { acts: [{ label: `Order ${lines.map(l => MATERIALS[l.material].name.toLowerCase()).join(', ')} (${usd(orderPrice(s, lines))})`, act: { type: 'order' as const, lines } }] } : {}) });
     }
     const low = s.people.filter((p, i) => p.conditions?.length && s.personState[i]?.needs.died == null && (s.body.rx[p.id] ?? 30) < 21);
     if (low.length && pharmacyOpen(s)) out.push({ id: 'rx', kind: '', title: 'Medicine running low', urgency: 56, why: `${joinNames(low.map(p => p.first))} ${low.length === 1 ? 'has' : 'have'} under three weeks of medicine and the pharmacy is still open`, acts: [{ label: 'Fill prescriptions 90 days ahead', act: { type: 'rx' } }] });
@@ -545,7 +545,7 @@ function everySuggestion(s: GameState): Suggestion[] {
       if (!gatheringProblem(s, 'campfire')) acts.push({ label: 'Campfire tonight', act: { type: 'gather', kind: 'campfire' } });
       if (!gatheringProblem(s, 'service') && s.people.some((p, i) => s.personState[i]?.needs.died == null && faithOf(s, p))) acts.push({ label: 'Hold a service', act: { type: 'gather', kind: 'service' } });
       const lines = moodOrderLines(s, mood);
-      if (lines.length && s.disaster.tracks.stores >= 0.5) acts.push({ label: `Order ${lines.map(l => MATERIALS[l.material].name.toLowerCase()).join(' and ')} (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order', lines } });
+      if (lines.length && s.disaster.tracks.stores >= 0.5) acts.push({ label: `Order ${lines.map(l => MATERIALS[l.material].name.toLowerCase()).join(' and ')} (${usd(orderPrice(s, lines))})`, act: { type: 'order', lines } });
       out.push({ id: 'mood', kind: '', title: mood.breaking ? `${names}: not coping` : `${names}: under stress`, urgency: mood.breaking ? 77 : 48,
         why: `${top.why}${ps?.weighs?.length ? `; mostly ${ps.weighs.slice(0, 2).map(w => w[0]).join(' and ')}` : ''}. Rest, company and an evening off help more than pushing on`,
         ...(acts.length ? { acts } : {}) });
@@ -571,7 +571,7 @@ export function courseSuggestion(s: GameState): Suggestion | null {
   if (mode) acts.push({ label: `${p.first} takes it ${COURSE_MODE_NAME[mode.mode]}${mode.mode === 'online' ? ` ($${def.online})` : ''}`, act: { type: 'enroll', course: idea.course, pid: p.id, mode: mode.mode, ...(mode.teacher ? { teacher: mode.teacher } : {}) } });
   else if (s.stock[def.book] < 1 && s.disaster.tracks.deliveries >= 0.25) {
     const lines: OrderLine[] = [{ material: def.book, qty: 1 }];
-    acts.push({ label: `Order the book set (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order', lines } });
+    acts.push({ label: `Order the book set (${usd(orderPrice(s, lines))})`, act: { type: 'order', lines } });
   }
   return { id: 'course', kind: '', title: `A course: ${def.name.toLowerCase()}`, urgency: 36, why: `${idea.why}; ${p.first} could take the ${def.hours}-hour course in the evenings (it ends with a certificate)`, ...(acts.length ? { acts } : {}) };
 }
