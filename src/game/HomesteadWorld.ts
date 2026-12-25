@@ -1139,7 +1139,7 @@ export class HomesteadWorld {
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
     const road = new THREE.Mesh(buildCrownedRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
-    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
+    const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -1; return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
     road.receiveShadow = true; this._roads.add(road);
     // a corner lot's second road, running in from the country behind to the crossroads
     const sideRd = this.county.side;
