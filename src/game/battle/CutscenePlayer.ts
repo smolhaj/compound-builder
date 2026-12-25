@@ -11,6 +11,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useBattleStore } from '../../store/battleStore';
 import { useCutsceneView } from '../../store/cutsceneStore';
 import type { CutsceneState } from '../../store/gameStore';
+import { captionForPoses } from '../../sim/captionPose';
 import { hourAfter, locate, segments, sceneCaption, sceneTitle, sceneWindow } from '../../sim/siege';
 import { lightLabel } from './lightLabel';
 import { Director, auditPose, chestOf, poseAt, type PoseAudit, type V3, type Box, type Shot } from './director';
@@ -172,6 +173,7 @@ export class CutscenePlayer {
       this._startedScene = seg.scene; this._seen = false;
       // (dark clothes and moonlight only while the sky is dark: a raid that runs into the dawn is drawn in the dawn's light)
       battle.lightNight = lightLabel(hourAfter(plan, seg.game0 + seg.gameLen / 2)) === 'Night';
+      battle.holdNext = true;
       useBattleStore.getState().playBattle(this._ready(c.battles[seg.scene]));
     }
     battle.hold = !loc.done && seg.kind === 'lead';
@@ -364,7 +366,8 @@ export class CutscenePlayer {
     const plan = c.plan, loc = locate(plan, this._real), sc = plan.scenes[loc.segment.scene];
     const kind = loc.segment.kind;
     const part = kind === 'gap' ? 'gap' : kind === 'tail' ? 'tail' : 'lead';
-    const caption = sceneCaption(plan, sc, kind === 'fight' ? 'fight' : part, this.d.seed);
+    // (the lead-in holds the crew still: its line says how they are drawn; the frame before they are, it says nothing)
+    const crew = kind === 'lead' ? this.d.battle.crewPostures() : [], line = sceneCaption(plan, sc, kind === 'fight' ? 'fight' : part, this.d.seed), caption = crew ? captionForPoses(line, crew) : '';
     useCutsceneView.getState().set({
       scene: sc.index, scenes: plan.scenes.length, sceneLabel: sceneTitle(sc, kind), seg: kind,
       hour: hourAfter(plan, kind === 'gap' && c.offer == null ? loc.segment.game0 + loc.segment.gameLen : loc.game), game: loc.game, caption,

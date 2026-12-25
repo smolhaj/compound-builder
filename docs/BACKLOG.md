@@ -5,11 +5,13 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 
+## Raid look 158 (2026-12-25): seen in the after frames
+- [S] (raidlook158, `after/raid/f00002.jpg`: `scripts/cutSceneSet.mjs --angle --find probe --hour 2.25 --seek-ev 'at=3:22'`, seed 7) At 22 seconds of the assault the picture is the empty yard, nobody in frame, while the crew's leader says "Moving up on the left": the director holds a house shot with no figure in it.
+- [S] (raidlook158, `after/raid/f00000.jpg`) In the night lead-in one field on the right stays a saturated daylight green beside the dark meadow: the far field's color does not take the night grade as the ground does.
+- [S] (raidlook158, `rifles-*-night`) A raider's lantern light falls on the ground a step in front of him and blows out his own face on one knee; the flame itself is a flat diamond (`BattleRenderer` pips). A small lantern shape would read better up close.
+- [S] (raidlook158, `rifles-kneel`) Hands on the rifle are right in place but look white on the sunlit side (the figure rim light on skin): lower the rim on small parts.
 ## Polish 152 (2026-12-25): seen in the after frames
-- [S] (polish152, `after/raid/f00000.jpg`: `scripts/cutSceneSet.mjs --angle --find probe --hour 21 --seek-ev 'at=0:-3'`, seed 7, Medium) The night horizon behind the raid's lead-in has dark flat-topped slabs with square steps on the right, like cut-out blocks, with a straight vertical end and a gap beside it. Not traced; most likely the far ridge ring seen at eye level at night. Soften its top edge and fade it into the sky.
 - [S] (polish152, `slope-day-low`, PNW hillside) The pale yellow-green patch in the saddle at the foot of a pad's downhill wall is still there, softer now that the slope around it is soil and broken rock: find what makes it pale (the grass tint of a sunlit steep face, most likely; the cliff rims have the same tone).
-- [S] (polish152, `fire-*-eye`) The dark puffs at the foot of the wildfire's smoke read as balls at eye level; they are fainter and larger now, but a stretched, torn sprite for the first few puffs would do it.
-- [S] (polish152, `raid-front`) A rifle at port arms is held near its fore end with the stock low, standing or on one knee; on one knee the stock lies across the front thigh. The rig's port arms want a proper two-hand grip (`figureKit` `agRifle`).
 ## Visuals and graphics
 - [S] (done 2026-12-21, claude/regionpaint79: the source was the terrain shader far-canopy tint `fo` painting the forest mask where no crowns stand, now weak and tight-edged near and mid range; open: a faint shade oval remains left-low in the Hill Country noon aerial) (region sweep 76, ranked 1) Hill Country aerials: large dark oval shade blobs on open ground with no tree under them (noon and dusk aerial, left third); find which far-tree shadow or ground-shade decal draws them and cull it where no crown stands
 - [S] (done 2026-12-21, claude/regionpaint79: same `fo` tint for the desert stains, the pivot circle now has soft sectors, blotches and dry-grass warmth in `TerrainRenderer.ts`) (region sweep 76, ranked 1b) Desert and Plains: see docs/graphics/regions76.md; open: Plains pivot still reads fairly green and bright in the farm frame
