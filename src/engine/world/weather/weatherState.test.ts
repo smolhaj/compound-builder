@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  WeatherSim, pickNextKind, weatherSeasonFor, morningFogCurve, hash01, isWeatherMode, SEASON_WEIGHTS,
+  WeatherSim, decayFlash, pickNextKind, weatherSeasonFor, morningFogCurve, hash01, isWeatherMode, SEASON_WEIGHTS,
   WEATHER_KINDS, WEATHER_MODES, KIND_TARGETS, STORM_APPROACH, supercellCurve, marineLayerCurve,
   regionSky, snowShownUnderRain, forcedKind,
   type WeatherKind,
@@ -325,5 +325,14 @@ describe('weather state machine (clear / partly / overcast / rain / storm / fog 
       // west = −x: cos(az) < 0
       expect(Math.cos(sim.stormAz)).toBeLessThan(0);
     }
+  });
+});
+
+describe('decayFlash', () => {
+  it('only ever fades: a backward step neither brightens it nor lifts it past 1', () => {
+    expect(decayFlash(0, -1.16, 4.5)).toBe(0);
+    expect(decayFlash(1, -1, 4.5)).toBe(1);
+    expect(decayFlash(1, 0.1, 4.5)).toBeCloseTo(0.55);
+    expect(decayFlash(0.2, 0.1, 4.5)).toBe(0);
   });
 });

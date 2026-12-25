@@ -5,7 +5,7 @@
  * here they get only their gate posts. Sizes follow scale.test.ts (1 m = 1/6).
  */
 import { creekDist, type CreekFrame } from '../../sim/creekLine';
-import { walkTube } from './walkTube';
+import { LINING_FLOOR_V, LINING_WALL_V, walkTube } from './walkTube';
 import { MOAT, breakHalf, waterBed, waterHalf, type MoatChannel } from './moatChannel';
 import { deckGrade } from './bridgeDeck';
 import * as THREE from 'three';
@@ -377,6 +377,22 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         // the floor: chords, then a plank deck
         beam(a.x, a.z, b.x, b.z, FLH - 0.12 * M, 0.06 * M, span, tier === 'earthen' ? 'fieldstone' : 'steel');
         beam(a.x, a.z, b.x, b.z, FLH - 0.06 * M, 0.025 * M, iw, 'deck');
+        // the walls and the floor inside, as those bulbs light them (gfx155: only the ceiling was lit, between black walls at night). A thin sheet with one bay of baked lamplight; no real light
+        if (lit) {
+          // (across positions u0 / u1 and heights y0 / y1 of its lower and upper v edges; it faces the inside)
+          const ya = ground(a.x, a.z), yb = ground(b.x, b.z);
+          const quad = (u0: number, y0: number, u1: number, y1: number, v0: number, v1: number): void => {
+            const A0 = side(u0, a), B0 = side(u0, b), A1 = side(u1, a), B1 = side(u1, b);
+            const p = [[A0.x, ya + y0, A0.z, 0, v0], [B0.x, yb + y0, B0.z, 1, v0], [B1.x, yb + y1, B1.z, 1, v1], [A1.x, ya + y1, A1.z, 0, v1]];
+            const g = new THREE.BufferGeometry(), tri = ((u0 > 0) !== (u0 === u1) ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(q => p[q]);
+            g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(0, 3)), 3));
+            g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
+            add('link_lining', g);
+          };
+          const iu = hw2 - 0.29 * M, fu = solid ? iu : iw / 2, fy = FLH - 0.03 * M;   // (just clear of the wall's face and its plaster course, and of the planks)
+          if (solid) for (const sg of [-1, 1]) quad(sg * iu, fy, sg * iu, FLH + H, LINING_WALL_V, 1);
+          quad(fu, fy, -fu, fy, 0.005, LINING_FLOOR_V - 0.005);
+        }
         // a ceiling light at the middle of the bay (lit with power)
         add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.075 * M, 10, 7).scale(1, 0.7, 1).translate(mid.x, ground(mid.x, mid.z) + FLH + H - 0.18 * M, mid.z));
       });

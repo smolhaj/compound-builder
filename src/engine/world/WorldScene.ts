@@ -490,6 +490,8 @@ export class WorldScene {
   private static readonly MOON_COLOR = new THREE.Color(0.62, 0.74, 1.0);
 
   private _quarter = 0;
+  /** The rig and the sky palette hold a real hour (updateDayNight has run). */
+  private _lit = false;
   /** Quarter turns from the scene's axes to the compass (0: +x is east, +z is south): the sun and the moon keep to the real sky whichever way a place is laid in the scene. */
   setCompass(quarterTurns: number): void { this._quarter = quarterTurns & 3; setSouth(this._quarter); }
   private _turn(v: THREE.Vector3): void {
@@ -500,6 +502,7 @@ export class WorldScene {
 
   /** Sun position and lighting for a time of day (0–24): sky, fog, light rig, PMREM bakes. */
   updateDayNight(timeOfDay: number): void {
+    this._lit = true;
     const angle = ((timeOfDay / 24) * Math.PI * 2) - Math.PI / 2;
     const radius = 100;
     const elevation = Math.sin(angle) * 80;
@@ -895,7 +898,9 @@ export class WorldScene {
         this._postProcessingEnabled = true;
         if (this._ssaoPass) this._ssaoPass.enabled = tier === 'high';
         if (this._colorGradingPass) this._colorGradingPass.enabled = true;
+        // (the hour's own haze color, not the day's: the mist bank copies this color before the next updateDayNight, so going up a tier at dawn or at night drew one frame under a pale blue noon mist: gfx155, scripts/flashCheck.mjs)
         this.scene.fog = new THREE.FogExp2(this._fogConfig.color, this._fogConfig.density);
+        if (this._lit) this.scene.fog.color.copy(this._skyState.fog);
         this._lastEnvUpdateHour = -999;
         if (this._sky) { this._sky.mesh.visible = true; this._sky.lowMesh.visible = false; }
         this.scene.background = null;
