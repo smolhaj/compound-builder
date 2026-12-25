@@ -19,6 +19,7 @@ import { levelFor } from './skills';
 import { ledgerOf, CREDIT_CAP } from './neighborLedger';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
+import { once } from './readOnce';
 
 /** Settle-in goals done (of 6) that open the peace-year projects: the card no longer waits on the last two (owner goals pass, 2026-12-01). */
 export const PEACE_OPENS_AT = 4;
@@ -104,7 +105,7 @@ function specs(s: GameState): Spec[] {
 
 /** The tier opens once "Settle in" is done, after the first full year and in peacetime. */
 export const peaceOpen = (s: GameState): boolean => dayIndex(s.clock.t) >= 365 && s.disaster.phase !== 'impact' && s.disaster.phase !== 'survival' && midGoals(s).done >= PEACE_OPENS_AT;
-export const peaceGoals = (s: GameState): FirstHour => tierOf(PEACE_HEADING, goingUp(s, specs(s)));
+export const peaceGoals = (s: GameState): FirstHour => once(s, 'peaceGoals', () => tierOf(PEACE_HEADING, goingUp(s, specs(s))));
 
 // ---- dynasty tiers ----
 export interface DynastyTier { id: string; name: string; points: number; perk: string }

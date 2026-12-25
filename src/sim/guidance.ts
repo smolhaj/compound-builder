@@ -71,6 +71,7 @@ import { lengthText } from './units';
 import { fxCards, fxGoal } from './disasterFx';
 import { chainWindowOpen } from './felt/goalWindow';
 import { sentenceName } from './kindName';
+import { once } from './readOnce';
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
@@ -107,7 +108,8 @@ export function plansNeed(s: GameState): Partial<Record<MaterialId, number>> {
 }
 
 /** The buyable part of `plansNeed` as order lines (own logs and spoil are not for sale). */
-export function plansNeedLines(s: GameState): OrderLine[] {
+export const plansNeedLines = (s: GameState): OrderLine[] => once(s, 'plansNeedLines', () => plansNeedLinesNow(s));
+function plansNeedLinesNow(s: GameState): OrderLine[] {
   const need = plansNeed(s);
   return MATERIAL_IDS.filter(k => (need[k] ?? 0) > 0 && MATERIALS[k].price !== null).map(k => ({ material: k, qty: need[k]! }));
 }
@@ -287,7 +289,9 @@ export function terraceSuggestion(s: GameState): Suggestion | null {
 /** A calm nag the player snoozed, or that something in flight covers (sim/nagSnooze.ts); a card that is already an alarm (hunger that hurts) is never hidden. */
 const nagIsHidden = (s: GameState, id: string, tone?: string): boolean => { const n = snoozable(id, tone); return !!n && nagHidden(s, n); };
 
-export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>): Suggestion[] {
+export const suggestions = (s: GameState, limit = 3, skip?: ReadonlySet<string>): Suggestion[] => once(s, 'suggestions', () => everySuggestion(s)).filter(x => !skip?.has(x.id)).slice(0, limit);
+/** Every suggestion there is now, most urgent first (`suggestions` picks from it). */
+function everySuggestion(s: GameState): Suggestion[] {
   if (nobodyHome(s)) return [];   // children fostered, nobody on the place: nothing to suggest (the HUD says so: orphans.fosterNote)
   const people = s.people.length;
   const homes = s.structures.filter(st => isHome(st.kind));
@@ -554,7 +558,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   { const c = courseSuggestion(s); if (c) out.push(c); }
   { const d = drillsSuggestion(s); if (d) out.push(d); }
   escalateNeeds(s, out);
-  return out.filter(x => !skip?.has(x.id) && !nagIsHidden(s, x.id, x.tone)).sort((x, y) => y.urgency - x.urgency).slice(0, limit);
+  return out.filter(x => !nagIsHidden(s, x.id, x.tone)).sort((x, y) => y.urgency - x.urgency);
 }
 
 /** A course worth taking (sim/courses.ts): a skill the place lacks that an evening class would give, with a one-click start when a way is open. Never required. */

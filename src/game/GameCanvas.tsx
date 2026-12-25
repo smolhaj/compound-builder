@@ -184,7 +184,7 @@ export function GameCanvas() {
     const unplaced = useGameStore.getState().game.structures.filter(x => x.unplaced);
     if (unplaced.length) {
       const query: SiteQuery = {
-        height: (x, z) => world.parcel.natural(x, z).h,
+        height: (x, z) => world.parcel.naturalH(x, z),
         owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
         water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
         lot: !!world.parcel.lot,
@@ -369,16 +369,17 @@ export function GameCanvas() {
     const showBoundary = () => { boundary.visible = useWorldStore.getState().showBoundary || !!useGameStore.getState().tool?.startsWith('fence:'); };
     rebuildBoundary(); showBoundary();
     const siteQ: SiteQuery = {
-      height: (x, z) => world.parcel.natural(x, z).h,
+      height: (x, z) => world.parcel.naturalH(x, z),
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
       water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => world.onCamp(x, z) || world.onAccess(x, z, 0.1) || world.onRoadBed(x, z),
       lat: REGION_LAT[useGameStore.getState().game.site.region],
       south: southOf(useGameStore.getState().game.site),
+      rev: () => { const g = useGameStore.getState().game; return `${world.groundRev}|${[g.site.home, ...ownedRects(g)].map(r => `${r.x0},${r.z0},${r.x1},${r.z1}`).join(';')}`; },
     };
     // open water for the fortress planners: the lake, or the creek's channel (a low dry pocket is not water); the same test the placement sweep holds walls to
     const openWater = (x: number, z: number): boolean => world.parcel.openWater(x, z);
-    useWorldStore.getState().setSiteGeo({ creekZ: (x: number) => world.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(world.parcel.creek, x, z), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), water: openWater, bedDelta: (x, z) => { const n = world.parcel.natural(x, z).h, b = world.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; }, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h, site: { ...siteQ, lot: !!world.parcel.lot } });
+    useWorldStore.getState().setSiteGeo({ creekZ: (x: number) => world.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(world.parcel.creek, x, z), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), water: openWater, bedDelta: (x, z) => { const n = world.parcel.naturalH(x, z), b = world.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; }, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.naturalH(x, z), site: { ...siteQ, rev: undefined, lot: !!world.parcel.lot } });
     useWorldStore.getState().setSiteQuery(siteQ);
     const starter = new StarterPreview(ws.scene, world);
     world.setBurnedFarms(burnedFarms(useGameStore.getState().game));
@@ -448,7 +449,7 @@ export function GameCanvas() {
         const gm = useGameStore.getState().game;
         const todo = gm.structures.filter(x => x.joiner && !x.joiner.spotted);
         const query: SiteQuery = {
-          height: (x, z) => world.parcel.natural(x, z).h,
+          height: (x, z) => world.parcel.naturalH(x, z),
           owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
           water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
           blocked: (x, z) => world.onCamp(x, z, 0.4) || world.onAccess(x, z, 0.4) || world.onRoadBed(x, z),

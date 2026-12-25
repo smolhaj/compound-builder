@@ -43,18 +43,19 @@ export const COUNTY_DEV = 2;
  */
 export function limitGrade(s: Float64Array, pin: Uint8Array, lim: number, dev = Infinity, ref: Float64Array = s): Float64Array {
   const n = s.length, y = Float64Array.from(s), d = lim * STEP;
-  const tube = () => { for (let i = 0; i < n; i++) y[i] = Math.max(ref[i] - dev, Math.min(ref[i] + dev, y[i])); };
+  const lo = new Float64Array(n), hi = new Float64Array(n);
+  for (let i = 0; i < n; i++) { lo[i] = ref[i] - dev; hi[i] = ref[i] + dev; }
   for (let it = 0; it < 4000; it++) {
     let worst = 0;
     for (let i = 0; i + 1 < n; i++) {
-      const diff = y[i + 1] - y[i], over = Math.abs(diff) - d;
+      const diff = y[i + 1] - y[i], over = (diff < 0 ? -diff : diff) - d;
       if (over <= 0) continue;
-      worst = Math.max(worst, over);
-      const sg = Math.sign(diff);
+      if (over > worst) worst = over;
       if (pin[i] && pin[i + 1]) continue;
-      if (pin[i]) y[i + 1] -= sg * over; else if (pin[i + 1]) y[i] += sg * over; else { y[i] += sg * over / 2; y[i + 1] -= sg * over / 2; }
+      const by = diff < 0 ? -over : over;
+      if (pin[i]) y[i + 1] -= by; else if (pin[i + 1]) y[i] += by; else { y[i] += by / 2; y[i + 1] -= by / 2; }
     }
-    tube();
+    for (let i = 0; i < n; i++) { const v = y[i], c = v < hi[i] ? v : hi[i]; y[i] = c > lo[i] ? c : lo[i]; }
     if (worst < 1e-4) break;
   }
   return y;

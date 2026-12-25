@@ -41,6 +41,25 @@ export interface PlantOptions {
    */
   rect?: { x0: number; z0: number; x1: number; z1: number };
   idBase?: number;
+  /** The natural ground at this grid's points, kept by the caller from one plan to the next (start with `newKept()`; one per parcel, planner, margin or rect). Nothing graded is kept: see `readerOf`. */
+  kept?: KeptGround;
+}
+
+/** Height and cover of the natural ground at each cell's point, by cell number. */
+export interface KeptGround { h: number[]; forest: number[] }
+export const newKept = (): KeptGround => ({ h: [], forest: [] });
+
+/**
+ * The ground a tree is planned on: `t.sample`, but the natural part (which never changes under a parcel, and is nearly all of the cost) comes from `kept`. A point that a pad, a road,
+ * a ditch, a cutting or a pit can reach is read whole every time, so a tree beside new grading is planned on the ground as it now lies.
+ */
+function readerOf(t: ParcelTerrain, kept: KeptGround | undefined): (cell: number, x: number, z: number) => { h: number; forest: number } {
+  if (!kept) return (_cell, x, z) => t.sample(x, z);
+  const { h, forest } = kept;
+  return (cell, x, z) => {
+    if (h[cell] === undefined) { const n = t.natural(x, z); h[cell] = n.h; forest[cell] = n.forest; }
+    return t.regraded(x, z, h[cell]) ? t.sample(x, z) : { h: h[cell], forest: forest[cell] };
+  };
 }
 
 /** A parcel tree: a forest spec plus a stable id (its grid cell), so marks and stumps survive replanting. */
@@ -59,6 +78,7 @@ export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[]
   const rnd = mulberry32(t.seed * 7919 + 17 + (o.idBase ?? 0));
   const out: ParcelTree[] = [];
   let cell = -1;
+  const read = readerOf(t, o.kept);
   const lo = -o.margin, hi = PARCEL_SIZE + o.margin;
   const [x0, x1, z0, z1] = o.rect ? [o.rect.x0, o.rect.x1, o.rect.z0, o.rect.z1] : [lo, hi, lo, hi];
   const density = o.density ?? 1;
@@ -72,7 +92,7 @@ export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[]
       // an old orchard: standards on the square, 34 ft apart, a few gaps where one has died
       const row = inOrchard(t.orchard, gx + CELL / 2, gz + CELL / 2);
       if (row) { x = gx + CELL / 2 + (x - gx - CELL / 2) * 0.08; z = gz + CELL / 2 + (z - gz - CELL / 2) * 0.08; }
-      const s = t.sample(x, z);
+      const s = read(cell, x, z);
       if (row) {
         if (roll > 0.93 || s.forest < 0.2 || o.blocked?.(x, z) || creekDist(t.creek, x, z) < t.creek.halfWidth + 1.5 || s.h < creekYNear(t.creek, x, z) + 0.08) continue;
         out.push({ id: (o.idBase ?? 0) + cell, x, y: s.h, z, kind: 'broad', scale: 0.4 + sRoll * 0.13, sx: 1.05 + sxR * 0.2, sy: 0.82 + syR * 0.14, rotY, cr });
@@ -149,6 +169,7 @@ export function planUnderstory(t: ParcelTerrain, o: PlantOptions): ParcelTree[] 
   const rnd = mulberry32(t.seed * 4513 + 101 + (o.idBase ?? 0));
   const out: ParcelTree[] = [];
   let cell = -1;
+  const read = readerOf(t, o.kept);
   const lo = -o.margin, hi = PARCEL_SIZE + o.margin;
   const [x0, x1, z0, z1] = o.rect ? [o.rect.x0, o.rect.x1, o.rect.z0, o.rect.z1] : [lo, hi, lo, hi];
   const density = o.density ?? 1;
@@ -159,7 +180,7 @@ export function planUnderstory(t: ParcelTerrain, o: PlantOptions): ParcelTree[] 
       const roll = rnd(), sRoll = rnd();
       const cr: [number, number, number, number] = [rnd(), rnd(), rnd(), rnd()];
       const rotY = rnd() * Math.PI * 2, sxR = rnd(), syR = rnd();
-      const s = t.sample(x, z);
+      const s = read(cell, x, z);
       const thick = s.forest > 0.6, edge = s.forest > 0.3 && s.forest <= 0.6;
       if (!thick && !edge) continue;
       if (roll > (thick ? 0.6 : 0.4) * density) continue;

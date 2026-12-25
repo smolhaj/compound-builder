@@ -100,6 +100,7 @@ import { markKind, takeMark } from './roadPassers';
 import { letGoCard } from './catCare';
 import { lineFactor } from './watchcraft';
 import { peaceRoadOpen, quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
+import { once } from './readOnce';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Neighbors
@@ -182,7 +183,8 @@ export interface Posture {
   safeRoom?: boolean;
 }
 
-export function postureOf(s: GameState): Posture {
+export const postureOf = (s: GameState): Posture => once(s, 'postureOf', () => postureNow(s));
+function postureNow(s: GameState): Posture {
   const fin = s.structures.filter(isFinished);
   const homes = fin.filter(st => isHome(st.kind));
   const lit = s.utilities.lit.some(id => homes.some(h => h.id === id));

@@ -60,7 +60,7 @@ export function terrainSense(sc: Scene): Sense[] {
   gradeAll(sc);
   const out: Sense[] = [], add = (check: string, detail: string) => out.push({ check, detail });
   const { g, parcel } = sc;
-  const nat = (x: number, z: number) => parcel.natural(x, z).h;
+  const nat = (x: number, z: number) => parcel.naturalH(x, z);
   const seen = (x: number, z: number) => parcel.height(x, z);
   const named = (st: { kind: string; id: string; x: number; z: number }) => `${st.kind} ${st.id} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`;
   const surface = g.structures.filter(st => !st.unplaced && surfaceDef(KIT[st.kind]));
