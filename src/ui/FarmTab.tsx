@@ -248,7 +248,9 @@ function AnimalsView({ game }: { game: GameState }) {
     {why && <span style={{ fontSize: 12, color: DIM, maxWidth: 140, lineHeight: 1.25 }}>{why[0].toUpperCase() + why.slice(1)}</span>}
   </span>;
   const hives = apiaries(game), bush = hasMaples(game);
+  const empty = !have.length && sows(game) + boars(game) <= 0 && !hives.length && !(bush && woodsTaps(game) > 0);
   return <>
+    {empty && <Note>No livestock or bees yet. Stake a chicken coop, a barnyard or an apiary (Build, Food), then buy the animals in the Shop.</Note>}
     {(have.length > 0 || sows(game) + boars(game) > 0) && <Section title="Barnyard">
       {have.map(a => {
         const c = game.livestock?.condition[a] ?? 1, sick = h.sick[a] ?? 0;

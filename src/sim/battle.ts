@@ -782,7 +782,12 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     f.bleed = kit && (limb || medic) ? 0 : medic ? f.bleed * 0.2 : f.bleed * (kit ? 0.3 : 0.5);
     ev.push({ t: r2(t), kind: 'aid', unit: f.id, by: by.id, what: limb && kit ? 'tourniquet' : kit ? 'chest seal' : 'pressure' });
   };
-  const explode = (x: number, z: number, t: number, radius: number, wreck?: PostSpot) => {
+  /**
+   * A blast at (x, z); `wreck` is the post it lands on. Only a rocket (`heavy`) can open the wall behind a wall post: a hand grenade ruins the position and hurts
+   * who is in it, and a wall is opened by a truck, a satchel (sim/breachMeans.ts) or a rocket. (It used to open any wall, so the first man posted ON the wall drew the
+   * grenade that knocked it down, and adding guards lost raids: docs/review/guards-monotone.md.)
+   */
+  const explode = (x: number, z: number, t: number, radius: number, wreck?: PostSpot, heavy = false) => {
     const hits: string[] = [];
     for (const u of F) {
       if (u.dead || u.escaped || (u.side === 'home' && u.shelter && hardShelter)) continue;
@@ -793,7 +798,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       hurt(u, (60 + r() * 50) * (1 - d / radius * 0.6) * (u.side === 'home' && u.shelter ? 0.35 : 1) * (u.post === wreck ? 1 : Math.max(0.4, u.cover)) * (u.armor.plate || u.armor.soft ? 0.7 : 1) * (u.armor.helmet ? 0.85 : 1), t);   // armor takes some of the fragments
     }
     let wrecks: 'post' | 'wall' | undefined;
-    if (wreck && wreck.kind !== 'open') { wreck.wrecked = true; smokeFrom = Math.min(smokeFrom, t); wrecks = wreck.kind === 'wall' ? 'wall' : 'post'; if (wreck.kind === 'wall' && !(wallKind in PERIMETER && PERIMETER[wallKind as PerimeterKind].impervious) && (!isShellKind(wallKind) || r() < SHELL_ODDS[tierOfShell(wallKind)!].blast)) wallDown = true; }   // (an arcology's panels are not a wall a rocket brings down)
+    if (wreck && wreck.kind !== 'open') { wreck.wrecked = true; smokeFrom = Math.min(smokeFrom, t); const opens = heavy && wreck.kind === 'wall'; wrecks = opens ? 'wall' : 'post'; if (opens && !(wallKind in PERIMETER && PERIMETER[wallKind as PerimeterKind].impervious) && (!isShellKind(wallKind) || r() < SHELL_ODDS[tierOfShell(wallKind)!].blast)) wallDown = true; }   // (an arcology's panels are not a wall a rocket brings down)
     ev.push({ t: r2(t), kind: 'explosion', x: r2(x), z: r2(z), radius, hits, ...(wrecks ? { wrecks } : {}) });
   };
   // how organized they are: later in the collapse, armored, more of them carry rifles
@@ -1435,7 +1440,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         if (pt) {
           f.rockets--; say(t - 0.3, v(lead(), ['RPG! RPG! Get down!', 'Oh shit. They\'ve got a rocket.'], ['RPG. Get off the tower.']), lead()); ev.push({ t, kind: 'rocket', from: f.id, x: r2(pt.x), z: r2(pt.z), ...(pt.y ? { y: pt.y } : {}) });
           const onTarget = r() < 0.6;
-          explode(pt.x + (onTarget ? 0 : (r() - 0.5) * 3), pt.z + (onTarget ? 0 : (r() - 0.5) * 3), t + 1, 1.2, onTarget ? pt : undefined);
+          explode(pt.x + (onTarget ? 0 : (r() - 0.5) * 3), pt.z + (onTarget ? 0 : (r() - 0.5) * 3), t + 1, 1.2, onTarget ? pt : undefined, true);
           continue;
         }
       }

@@ -86,7 +86,7 @@ const hash = (seed: number, id: string): number => { let h = seed >>> 0; for (le
 /** The item's own pace: 0.8 to 1.2 of the nominal life, fixed by the seed and its id. */
 export const lifeFactor = (seed: number, id: string): number => 0.8 + 0.4 * mulberry32(hash(seed, id))();
 
-const kindName = sentenceName;
+const kindName = (kind: string): string => sentenceName(kind);   // (called, never copied: scripts/importOrder.test.ts)
 
 /** The daily chance an item fails (zero below the tired line). */
 export function hazard(wear: number, deferred: number): number {

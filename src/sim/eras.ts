@@ -55,7 +55,7 @@ export function erasDay(s: GameState): string[] {
   L.settling = false;
   s.disaster = nextEraDisaster(d, t, s.seed, L.era, REGIONS[s.site.region].odds);
   s.ending = null;
-  if (s.gate.waves) s.gate.waves.n = carriedWaves(s.gate.waves.n, s.disaster);   // (Standard: the new collapse builds up again from half)
+  if (s.gate.waves) s.gate.waves.n = carriedWaves(s.gate.waves.n, s.disaster);   // (Standard and Cozy: the new collapse builds up again from half)
   s.stats = emptyStats();
   s.wild.done = [];
   // the town works again: whoever lost a job when it hit finds work; the grown kids too

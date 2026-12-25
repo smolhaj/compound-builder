@@ -28,6 +28,8 @@ export interface PlaceHost {
   creekFar?: ((x: number, z: number) => number) | undefined;
   farms: ReadonlyArray<{ x: number; z: number; rot: number }>;
   boxOf(structureId: string): Box | undefined;
+  /** The roof a tarp lies on (absent or null: no roof to cover, no tarp). */
+  roofOf?(structureId: string): RoofShape | null;
   /** Inside a building, the drive, a neighbor yard or a fence line: nothing is laid there. */
   blocked(x: number, z: number): boolean;
   /** Open water (the pond, the creek channel, the lake). */
@@ -37,7 +39,9 @@ export interface PlaceHost {
 export type DecalCell = 0 | 1 | 2 | 3;   // crack, soft dark, ash patch, dried-mud polygons
 export interface Decal { x: number; y: number; z: number; rot: number; size: number; cell: DecalCell; r: number; g: number; b: number; a: number; markId: string }
 export type PropType = 'barrier' | 'sandbags' | 'sign' | 'flag' | 'tent' | 'post' | 'figure' | 'tarp' | 'tag' | 'plank' | 'cone' | 'log' | 'tape' | 'slot';
-export interface Prop { type: PropType; x: number; y: number; z: number; rot: number; scale: number; color: number; markId: string }
+export interface Prop { type: PropType; x: number; y: number; z: number; rot: number; scale: number; color: number; markId: string; /** A tarp's size on its roof: along the ridge, down the slope, and the pitch (rad). */ sheet?: { w: number; l: number; pitch: number } }
+/** One building's roof (world space): its middle, half the span across the ridge, half the ridge, the eave and ridge heights, and whether the ridge runs along z. */
+export interface RoofShape { cx: number; cz: number; across: number; along: number; eaveY: number; ridgeY: number; ridgeZ: boolean; /** Where the chimney or stovepipe comes out (world x, z). */ pipe?: [number, number] }
 export interface Placed { flood: { feet: number; sev: number } | null; decals: Decal[]; props: Prop[]; fires: FireSource[]; farms: FarmLook[]; dropped: number }
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -226,7 +230,13 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
         // a tarp lies on a roof: not on a tower, a long wall or a mast (their box is tall or long, which hung a slab in the air), and never bigger than a roof
         if (m.kind === 'tarp') {
           if (b.h > 1.6 || Math.max(b.w, b.d) > 3.5) { out.dropped++; break; }
-          prop(m, 'tarp', b.cx, b.cz, r() * 0.4, Math.min(1.3, Math.max(b.w, b.d) * 0.7), r() < 0.5 ? 0x3d6fb0 : 0x8a8f94, b.y0 + Math.min(b.h * 0.92, 1.1) - h.groundAt(b.cx, b.cz));
+          // laid on one slope of the real roof (regress 142: a level sheet at the ridge's height stood over the house like a table top)
+          const f = h.roofOf?.(a.id); if (!f) { out.dropped++; break; }
+          // (on the slope without the stovepipe: a sheet laid over a pipe had it, and its smoke, coming up through the cloth)
+          const u = r(), off = f.pipe ? (f.ridgeZ ? f.pipe[0] - f.cx : f.pipe[1] - f.cz) : 0, side = Math.abs(off) > 0.05 ? -Math.sign(off) : u < 0.5 ? 1 : -1, rise = Math.max(0, f.ridgeY - f.eaveY), pitch = Math.atan2(rise, f.across), nx = f.ridgeZ ? side : 0, nz = f.ridgeZ ? 0 : side;
+          const x = f.cx + nx * f.across * 0.52, z = f.cz + nz * f.across * 0.52;
+          prop(m, 'tarp', x, z, Math.atan2(nx, nz), 1, r() < 0.5 ? 0x3d6fb0 : 0x8a8f94, f.eaveY + rise * 0.48 + 0.02 / Math.cos(pitch) - h.groundAt(x, z));
+          out.props[out.props.length - 1].sheet = { w: f.along * 1.1, l: Math.hypot(rise, f.across) * 0.7, pitch };
         }
         else prop(m, 'tag', b.cx, b.cz + b.d / 2 + 0.06, 0, 1, 0xd8432b, b.y0 + 0.28 - h.groundAt(b.cx, b.cz));
         break;
