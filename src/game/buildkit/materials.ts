@@ -1027,7 +1027,30 @@ function paintLinkGlow(): HTMLCanvasElement {
   g.putImageData(img, 0, 0);
   return c;
 }
-const LINK_FRAME_DAY = 0.05, LINK_FRAME_NIGHT = 0.62, LINK_HAZE_NIGHT = 0.11;
+/**
+ * What the lamps of a walkway throw at night (`link_haze`, added over what is there): the lower half of v is the plank floor with a pool under the bay's bulb, the upper half the
+ * faint light standing in the glass (`LINK_HAZE_WALL` of the pool's strength).
+ */
+function paintLinkHaze(): HTMLCanvasElement {
+  const N = 128, [c, g] = canvas(N), dk = paintDeck();
+  g.drawImage(dk, 0, 0, dk.width, dk.height * 0.76, 0, N / 2, N, N / 2);
+  const img = g.getImageData(0, 0, N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const q = (y * N + x) * 4, s = (x + 0.5) / N;
+    if (y < N / 2) { const v = 255 * Math.pow(LINK_HAZE_WALL * linkLight('wall', s, 1 - (y + 0.5) / (N / 2)), 1 / 2.2); img.data[q] = img.data[q + 1] = img.data[q + 2] = v; continue; }
+    const m = Math.pow(linkPool(s, (y + 0.5 - N / 2) / (N / 2)), 1 / 2.2);   // (the boards' own grain, lifted: a flat veil over them read as fog)
+    for (let k = 0; k < 3; k++) img.data[q + k] = Math.min(255, 60 + img.data[q + k] * 1.6) * m;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+const LINK_HAZE_WALL = 0.16;
+/** The pool one bulb throws on the boards (`s` 0..1 along the bay, `t` 0..1 across): bright under the lamp, a third of it halfway to the next, so each lamp has its own pool. */
+export function linkPool(s: number, t: number): number {
+  const dx = (s - 0.5) / 0.3, dz = (t - 0.5) / 0.55;
+  return 0.16 + 0.84 * Math.exp(-(dx * dx + dz * dz));
+}
+const LINK_FRAME_DAY = 0.05, LINK_FRAME_NIGHT = 0.62, LINK_HAZE_NIGHT = 0.7;
 
 /** Shared kit material (cached; never dispose these per building). */
 export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
@@ -1044,7 +1067,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'link_ceiling': { m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); m.emissive.set(0xffeedd); m.emissiveMap = m.map; m.emissiveIntensity = LINK_CEILING_DAY; break; }
     case 'link_lining': { const cv = paintLinkLining(false); m = texMat(id, () => cv, 1.2, 0.95, 0, 0.8); const lit = new THREE.CanvasTexture(paintLinkLining(true)); lit.colorSpace = THREE.SRGBColorSpace; m.emissive.set(0xffe6c4); m.emissiveMap = lit; m.emissiveIntensity = LINK_LINING_DAY; break; }
     case 'link_frame': case 'link_haze': {
-      const glow = new THREE.CanvasTexture(paintLinkGlow()); glow.wrapS = THREE.RepeatWrapping; glow.colorSpace = THREE.SRGBColorSpace;
+      const glow = new THREE.CanvasTexture(id === 'link_frame' ? paintLinkGlow() : paintLinkHaze()); glow.wrapS = THREE.RepeatWrapping; glow.colorSpace = THREE.SRGBColorSpace;
       m = id === 'link_frame' ? new THREE.MeshStandardMaterial({ color: 0x6f757b, roughness: 0.7, metalness: 0.1, emissive: 0xc8a878, emissiveMap: glow, emissiveIntensity: LINK_FRAME_DAY })
         : new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, emissive: 0xffd9a8, emissiveMap: glow, emissiveIntensity: 0 });
       if (id === 'link_haze') m.visible = false;

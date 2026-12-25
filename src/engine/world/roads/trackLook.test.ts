@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { trackSample } from './roadTextures';
 import { TURN, buildTurnaround, turnReach } from './RoadRibbon';
-import { linkLight } from '../../../game/buildkit/materials';
+import { linkLight, linkPool } from '../../../game/buildkit/materials';
 import { CARD, CARD_SIZE } from '../ground/groundCoverPlan';
 
 describe('two-track (gfx155)', () => {
@@ -16,6 +16,7 @@ describe('walkway lamplight (gfx155)', () => {
   it('is brightest by the bulb and never black between two of them', () => {
     expect(linkLight('wall', 0.5, 0.9)).toBeGreaterThan(0.95);
     expect(linkLight('wall', 0, 0.5)).toBeGreaterThan(0.2); expect(linkLight('floor', 0, 0.5)).toBeGreaterThan(0.2);
+    expect(linkPool(0.5, 0.5)).toBe(1); expect(linkPool(0, 0.5)).toBeLessThan(0.35); expect(linkPool(0, 0.5)).toBeCloseTo(linkPool(1, 0.5), 5);   // a pool under each lamp (dome159)
     expect(linkLight('wall', 0, 0.3)).toBeCloseTo(linkLight('wall', 1, 0.3), 1);     // one bay runs into the next
   });
 });
