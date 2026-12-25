@@ -1,6 +1,6 @@
 /**
  * Raid balance report (off by default): win / breach / overrun rates of the battle sim on the farmhouse holdouts, by difficulty and crew.
- *   RAID_BALANCE=40 [RAID_LAYERS=1] RAID_BALANCE_OUT=/path/out.json npx vitest run scripts/raidBalance.test.ts
+ *   RAID_BALANCE=40 [RAID_LAYERS=1] [RAID_DIFFS=standard] RAID_BALANCE_OUT=/path/out.json npx vitest run scripts/raidBalance.test.ts
  */
 import { describe, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
@@ -58,7 +58,7 @@ describe.skipIf(!N)('raid balance', () => {
     // QA: RAID_HC=odds,truck,satchel overrides the Hardcore means row (to try a softer Hardcore)
     if (process.env.RAID_HC) { const [o, t, c] = process.env.RAID_HC.split(',').map(Number); Object.assign(MEANS_DIFF.hardcore, { odds: o, truck: t, satchel: c }); }
     const out: Record<string, Record<string, number>> = {};
-    for (const diff of ['cozy', 'standard', 'hardcore'] as Difficulty[]) for (const [sn, site] of Object.entries(SITES)) for (const [cn, crew] of Object.entries(CREWS)) {
+    for (const diff of (process.env.RAID_DIFFS?.split(',') ?? ['cozy', 'standard', 'hardcore']) as Difficulty[]) for (const [sn, site] of Object.entries(SITES)) for (const [cn, crew] of Object.entries(CREWS)) {
       const c: Record<string, number> = { repelled: 0, fled: 0, breached: 0, overrun: 0, homeDead: 0, homeWounded: 0 };
       for (let i = 0; i < N; i++) {
         const g = afterHit(1 + (i % 8), diff); site(g);
