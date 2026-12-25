@@ -26,6 +26,15 @@ function tangentAt(line: readonly Pt[], i: number): Pt {
   return [tx / l, tz / l];
 }
 
+/** Direction at a point as the bisector of the two legs' unit directions (`tangentAt` is the chord, which leans to the longer leg and skews the joint). */
+function bisectorAt(line: readonly Pt[], i: number): Pt {
+  const p = line[i], a = line[i - 1], b = line[i + 1];
+  if (!a || !b) return tangentAt(line, i);
+  const l1 = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, l2 = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
+  const tx = (p[0] - a[0]) / l1 + (b[0] - p[0]) / l2, tz = (p[1] - a[1]) / l1 + (b[1] - p[1]) / l2, l = Math.hypot(tx, tz);
+  return l < 1e-3 ? tangentAt(line, i) : [tx / l, tz / l];
+}
+
 export interface RibbonOpts {
   /** Half width at each point. */
   half: readonly number[];
@@ -76,11 +85,19 @@ export function ribbon(line0: readonly Pt[], ground: Ground, o0: RibbonOpts): TH
   if (n < 2) return null;
   const pos = new Float32Array(n * (across + 1) * 3), uv = new Float32Array(n * (across + 1) * 2), col = new Float32Array(n * (across + 1) * 4);
   let v = 0;
+  /** Miter: the across line at a bend is the bisector, so it is stretched to keep the ribbon its full width on both legs (no pinch or tear at a sharp turn). */
+  const miter = (i: number): number => {
+    const a = line[i - 1], p = line[i], b = line[i + 1];
+    if (!a || !b) return 1;
+    const l1 = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, l2 = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
+    const c = ((p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])) / (l1 * l2);
+    return Math.min(1.5, 1 / Math.sqrt(Math.max(0.05, (1 + c) / 2)));
+  };
   for (let i = 0; i < n; i++) {
-    const [x, z] = line[i], [tx, tz] = tangentAt(line, i), nx = tz, nz = -tx;
+    const [x, z] = line[i], [tx, tz] = bisectorAt(line, i), nx = tz, nz = -tx, wide = o.half[i] * miter(i);
     if (i > 0) v += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
     for (let k = 0; k <= across; k++) {
-      const u = k / across, off = (u - 0.5) * 2 * o.half[i], px = x + nx * off, pz = z + nz * off, q = i * (across + 1) + k;
+      const u = k / across, off = (u - 0.5) * 2 * wide, px = x + nx * off, pz = z + nz * off, q = i * (across + 1) + k;
       pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + o.lift; pos[q * 3 + 2] = pz;
       uv[q * 2] = u; uv[q * 2 + 1] = v / rep;
       const c = o.color[i];

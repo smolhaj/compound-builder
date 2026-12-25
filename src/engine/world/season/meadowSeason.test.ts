@@ -26,6 +26,11 @@ describe('meadow through the year', () => {
       expect(at(k, c, 15).flush, k).toBe(0);
     }
   });
+  it('keeps a clear step between the July and the October prairie', () => {
+    const jul = at('plains', 'great_plains', 196), oct = at('plains', 'great_plains', 290);
+    expect(jul.flush).toBeGreaterThan(0.3); expect(jul.straw).toBe(0);
+    expect(oct.straw).toBeGreaterThan(0.6); expect(oct.flush).toBeLessThan(0.05);
+  });
   it('stays in range and moves without jumps day to day', () => {
     for (const [k, c] of REGIONS) {
       let prev = at(k, c, 365);
