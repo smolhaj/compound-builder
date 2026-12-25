@@ -1193,13 +1193,8 @@ export class HomesteadWorld {
   private _plannedBed: { plan: RoadPlan; bed: RoadBed } | null = null;
   /** Does the road (built or only planned) cut a bank or lay a fill over this ground? Nothing is staked there: the bench would bury or strand it. */
   onRoadBed(x: number, z: number): boolean {
-<<<<<<< HEAD
     if (this._plannedBed?.plan !== this.plan) this._plannedBed = { plan: this.plan, bed: bothBeds(this.plan, this._side) };
-    return bedMoves(this._plannedBed.bed, this.parcel.natural(x, z).h, x, z);
-=======
-    if (this._plannedBed?.plan !== this.plan) this._plannedBed = { plan: this.plan, bed: roadBedOf(this.plan) };
     return bedMoves(this._plannedBed.bed, this.parcel.naturalH(x, z), x, z);
->>>>>>> origin/main
   }
 
   /** Does the access (county road, driveway, yard) come within `m` of this rectangle? */
@@ -1294,11 +1289,7 @@ export class HomesteadWorld {
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-<<<<<<< HEAD
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn || (this._sideOn && this.plan.lengthU - this._side!.joinS < 1.5) ? 0 : DRIVE_W * 0.8, mouthAt: this._sideOn ? this._side!.joinS : undefined }));
-=======
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : DRIVE_W * 0.8 }));
->>>>>>> origin/main
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn || (this._sideOn && this.plan.lengthU - this._side!.joinS < 1.5) ? 0 : DRIVE_W * 0.8, mouthAt: this._sideOn ? this._side!.joinS : undefined }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -2072,11 +2063,7 @@ export class HomesteadWorld {
       const rg = r.kind === 'moat' ? { ...r, gates: openGates(r) } : r;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-<<<<<<< HEAD
-        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => (this._linkRunIds.has(r.id) ? this._linkInside(x, z) : this.onDome(x, z, 0.6)) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, drive2: drive2 ?? undefined, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
-=======
-        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => (this._linkRunIds.has(r.id) ? this._linkInside(x, z) : this.onDome(x, z, 0.6)) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.naturalH(x, z), depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
->>>>>>> origin/main
+        : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => (this._linkRunIds.has(r.id) ? this._linkInside(x, z) : this.onDome(x, z, 0.6)) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.naturalH(x, z), depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, drive2: drive2 ?? undefined, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
