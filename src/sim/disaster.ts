@@ -167,7 +167,7 @@ export const DISASTERS: Partial<Record<DisasterKind, DisasterDef>> = {
       { id: 'front', name: 'the fire front', weight: 1, curves: { grid: C(0, 0, 0, [10, 40], 10), phone: C(0, 1, 0.3, [5, 20], 5), deliveries: C(0, 1, 0.2, [10, 30], 10), stores: C(0, 2, 0.4, [10, 30], 10), fuel: C(0, 1, 0.3, [10, 30], 10) } },
     ],
     hints: [['Red flag warning: critical fire weather.', 'A smoke column over the range to the west.'], ['Ash falling in town; the sky is orange at noon.', 'The co-op cuts power to the lines in the hills ("public safety shutoff").'], ['Evacuation level GO for the valley.', 'The scanner says it jumped the highway.']],
-    hit: ['The fire front comes over the bench in the night.'],
+    hit: ['The fire front comes over the horizon in the night.'],
     chain: [],
   },
   ash_winter: {

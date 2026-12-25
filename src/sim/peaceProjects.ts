@@ -65,9 +65,9 @@ function specs(s: GameState): Spec[] {
   const kit = courses(s), clin = hasClinicHouse(s), school = hasSchoolroom(s), mill = hasGrainMill(s), post = hasTradePost(s), need = friendsNeeded(s);
   return [
     { id: 'pp_ring2', short: 'Second ring', title: 'A second ring of wall', done: rings >= 2,
-      line: rings >= 2 ? `${rings} rings hold` : `${pluralize(rings, 'ring')} holding; a second line behind the first`,
+      line: rings >= 2 ? `${rings} rings hold` : rings === 0 ? 'No ring holds yet: close the first, then a second line behind it' : `${pluralize(rings, 'ring')} holding; a second line behind the first`,
       why: 'A breach of the outer wall then costs the raiders a second fight, and the family a second chance to fall back. The Defense tab plans the inner ring.',
-      reward: { title: 'Defense in depth', line: 'The neighbors have seen a place that holds.' }, act: { label: 'Open Defense', act: { type: 'open', right: 'defense' } } },
+      reward: { title: 'Defense in depth', line: 'The neighbors have seen a place that holds.' }, act: { label: 'Open Defense', act: { type: 'open', right: 'defense', page: 'walls' } } },
     { id: 'pp_fuel', short: 'Three winters of wood', title: `${FUEL_YEARS} years of firewood`, done: fuel.endless || fuel.days >= 365 * FUEL_YEARS,
       line: `${pluralize(fuelDays, 'day')} of firewood stacked, ${365 * FUEL_YEARS} wanted`,
       why: 'Seasoned wood is the one fuel nobody can cut off. Three winters in the shed ride out a lost harvest, a sick year or a siege.',
@@ -87,7 +87,7 @@ function specs(s: GameState): Spec[] {
     { id: 'pp_friends', short: 'Friends on the road', title: 'Three households you trade with', done: friends >= need,
       line: `${friends} of ${need} households think well of you${post ? ' (the trade post counts for one)' : ''}`,
       why: 'Neighbors who trade fairly send word when trouble is coming and take in a hurt traveler. Swap goods and call in favors to earn it.',
-      reward: { title: 'A circle of friends', line: 'The road has friendly doors.' }, act: !post && friends < FRIENDS_N ? stake(s, 'trade_post', 'Stake a trade post') : { label: 'Open Outside', act: { type: 'open', right: 'outside' } } },
+      reward: { title: 'A circle of friends', line: 'The road has friendly doors.' }, act: !post && friends < FRIENDS_N ? stake(s, 'trade_post', 'Stake a trade post') : { label: 'Open Outside', act: { type: 'open', right: 'outside', page: 'neighbors' } } },
     { id: 'pp_farm', short: 'A working farm', title: 'A working farm', done: farmDone(farm, orchard, yard, mill),
       line: `${farm ? 'Field' : 'no field'}, ${orchard ? 'orchard' : 'no orchard'}, ${yard ? 'barnyard' : 'no barnyard'}${mill ? ', grain mill' : ''}`,
       why: 'Grain, fruit and animals together feed the place without the shop and give the neighbors something to trade for.',

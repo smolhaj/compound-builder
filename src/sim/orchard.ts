@@ -66,6 +66,8 @@ export const FRUIT: Record<Fruit, FruitDef> = {
   cherry: { name: 'Cherry', first: 4, full: 8,  lb: 60,  bloom: -8, bloomDays: 9,  ripe: 62,  pick: 21, keeps: 0,    insects: 0.95, pests: [], blossom: 'white', fruit: 'dark red cherries' },
   plum:   { name: 'Plum',   first: 3, full: 7,  lb: 100, bloom: -6, bloomDays: 8,  ripe: 118, pick: 35, keeps: 0.05, insects: 0.8,  pests: ['codling moth'], blossom: 'white', fruit: 'purple plums' },
 };
+/** "apples", "cherries". */
+const treesName = (f: Fruit): string => `${FRUIT[f].name.toLowerCase()}s`.replace(/ys$/, 'ies');
 
 /** The plots: the grid of trees (columns run front to back: one column, one row of trees, one kind of fruit). */
 export const ORCHARD_KINDS: readonly string[] = ['orchard', 'orchard_grove', 'orchard_terraced'];
@@ -376,7 +378,7 @@ export function orchardDay(s: GameState, choreLevel: number): string[] {
     const bearingNow = mine.some(st => bearing(f, ageOf(s, st)) > 0 && treesOf(st.kind, f) > 0);
     if (doy === cal.bloom[0] && bearingNow && logGate(s, `bloom:${f}`, 300)) {
       const bees = s.structures.some(st => st.kind === 'apiary' && isFinished(st));
-      out.push(`The ${FRUIT[f].name.toLowerCase()}s are in blossom, ${FRUIT[f].blossom} on every limb.${bees ? ' The bees are working them.' : ' No hives: it is up to the wild bees.'}`);
+      out.push(`The ${treesName(f)} are in blossom, ${FRUIT[f].blossom} on every limb.${bees ? ' The bees are working them.' : ' No hives: it is up to the wild bees.'}`);
     }
   }
   for (const st of mine) {
@@ -384,7 +386,7 @@ export function orchardDay(s: GameState, choreLevel: number): string[] {
     if (doy !== hit + 1) continue;
     const lost = FRUITS.filter(f => treesOf(st.kind, f) > 0 && bearing(f, ageOf(s, st)) > 0).map(f => ({ f, l: blossomLoss(hit, f, m) })).filter(x => x.l >= 0.15);
     if (lost.length && logGate(s, `frost:${st.id}`, 300)) {
-      const list = lost.map(x => `${FRUIT[x.f].name.toLowerCase()}s (${Math.round(x.l * 100)}%)`).join(', ');
+      const list = lost.map(x => `${treesName(x.f)} (${Math.round(x.l * 100)}%)`).join(', ');
       out.push(`A hard frost caught the orchard in blossom: it took the ${list}.${plotSite(s, st).pocket ? ' The cold air pooled in the hollow where it stands.' : ''}`);
     }
   }

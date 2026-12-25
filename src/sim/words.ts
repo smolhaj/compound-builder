@@ -136,6 +136,9 @@ export const MATERIAL_WORDS: Partial<Record<MaterialId, readonly [string, string
   games: ['game', 'games'],
   novels: ['paperback', 'paperbacks'],
   toys: ['toy', 'toys'],
+  water_jugs: ['jug of drinking water', 'jugs of drinking water'],
+  water_filter: ['gravity water filter', 'gravity water filters'],
+  plate_carrier: ['plate carrier', 'plate carriers'],
 };
 
 /** "1 door and window kit", "3 door and window kits", "1 snare dozen": a count of a material as a person says it. `name` is the store name, used when the material needs no special wording. */

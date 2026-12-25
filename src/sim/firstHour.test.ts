@@ -62,6 +62,11 @@ describe('first-hour goals', () => {
     expect(roof.money).toMatch(/\$1,500/);
     expect(roof.money).toMatch(/Tents|build smaller/);
   });
+  it('says where the roof stands and when the family moves in as two sentences (regress160)', () => {
+    const g = fresh(900_000); finish(g, 'well_drilled'); finish(g, 'garden');
+    const roof = firstHour(g).goals.find(x => x.id === 'roof')!;
+    expect(roof.line).toMatch(/^No roof yet\. Family moves in after about .*\.$/);
+  });
   it('completes when every listed goal is done', () => {
     const g = fresh();
     g.site = { ...g.site, improvements: { ...g.site.improvements, drive: true } };

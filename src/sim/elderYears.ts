@@ -56,15 +56,15 @@ function specs(s: GameState): Spec[] {
     { id: 'el_market', short: 'A market', title: `$${ELDER.MARKET_USD.toLocaleString('en-US')} sold on the road`, done: sold >= ELDER.MARKET_USD,
       line: `$${sold.toLocaleString('en-US')} sold on the standing routes, $${ELDER.MARKET_USD.toLocaleString('en-US')} wanted`,
       why: 'Flour, wool, soap and iron made here and sold along the road turn spare cash and spare hours into a name. Open routes in the trade panel.',
-      reward: { title: 'A market', line: 'The road knows what you make.' }, act: post ? { label: 'Open Outside', act: { type: 'open', right: 'outside' } } : stake(s, 'trade_post', 'Stake a trade post') },
+      reward: { title: 'A market', line: 'The road knows what you make.' }, act: post ? { label: 'Open Outside', act: { type: 'open', right: 'outside', page: 'neighbors' } } : stake(s, 'trade_post', 'Stake a trade post') },
     { id: 'el_rings', short: 'Three rings', title: `${ELDER.RINGS} rings of wall`, done: rings >= ELDER.RINGS,
       line: `${pluralize(rings, 'ring')} holding, ${ELDER.RINGS} wanted`,
       why: 'An old place is a known place. A third line behind the second makes every crew pay twice more for the same yard.',
-      reward: { title: 'Three lines', line: 'Nothing falls in one night.' }, act: { label: 'Open Defense', act: { type: 'open', right: 'defense' } } },
+      reward: { title: 'Three lines', line: 'Nothing falls in one night.' }, act: { label: 'Open Defense', act: { type: 'open', right: 'defense', page: 'walls' } } },
     { id: 'el_friends', short: 'Five friends', title: `${ELDER.FRIENDS} households that stand with you`, done: friends >= ELDER.FRIENDS,
       line: `${friends} of ${ELDER.FRIENDS} households think well of you`,
       why: 'In the long years the neighbors are the second wall. Fair swaps, kept favors and barn raisings earn it.',
-      reward: { title: 'A circle', line: 'The county stands with you.' }, act: { label: 'Open Outside', act: { type: 'open', right: 'outside' } } },
+      reward: { title: 'A circle', line: 'The county stands with you.' }, act: { label: 'Open Outside', act: { type: 'open', right: 'outside', page: 'neighbors' } } },
   ];
 }
 

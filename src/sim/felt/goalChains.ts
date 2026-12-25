@@ -178,8 +178,8 @@ const FX_KINDS: Partial<Record<FeltKind, { title: string; steps: Array<{ label: 
   pandemic: { title: 'Ride out the waves', steps: fxSteps('family') },
   bioweapon: { title: 'Keep it out', steps: fxSteps('family') },
   zombies: { title: 'Hold the wall through the winter', steps: [
-    { label: 'Go dark and quiet', short: 'Dark', act: { label: 'Open Defense and turn on lights-out', act: { type: 'open', right: 'defense' } } },
-    { label: 'A wall that holds the crowd', short: 'Wall', act: { label: 'Open Defense and strengthen the wall', act: { type: 'open', right: 'defense' } } },
+    { label: 'Go dark and quiet', short: 'Dark', act: { label: 'Open Defense and turn on lights-out', act: { type: 'open', right: 'defense', page: 'staff' } } },
+    { label: 'A wall that holds the crowd', short: 'Wall', act: { label: 'Open Defense and strengthen the wall', act: { type: 'open', right: 'defense', page: 'walls' } } },
     { label: 'Hold a stranger 24 hours in the shed', short: 'Hold a stranger', act: { label: 'Open the people tab (the bite protocol)', act: { type: 'open', right: 'family' } } },
     { label: 'Get through 30 nights', short: '30 nights', act: { label: 'Open Defense and check the watch', act: { type: 'open', right: 'defense' } } },
     { label: 'Reach the thaw with no one lost to a bite', short: 'The thaw', act: { label: 'Open the people tab', act: { type: 'open', right: 'family' } } },

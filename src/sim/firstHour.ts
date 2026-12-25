@@ -292,13 +292,13 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
     }
     // a finished home with too few beds, or no home at all
     const et = kind ? etaForKind(s, kind) : null;
-    return { ...base, ...(et ? { line: `${base.line} ${et.line}.` } : {}), ...(kind ? { act: { label: `Stake a ${adv?.name ?? (kind === 'cottage' ? 'cottage' : 'cabin')} (~${usd(kitCost(s, kind))}${adv ? `, ${pluralize(adv.beds, 'bed')}` : ''})`, act: { type: 'stake' as const, kind }, ...(buildOff(s, kind) ? { off: buildOff(s, kind)! } : {}) } } : op.act ? { act: { label: op.act.label, act: op.act.act } } : {}) };
+    return { ...base, ...(et ? { line: `${base.line.replace(/\.$/, '')}. ${et.line}.` } : {}), ...(kind ? { act: { label: `Stake a ${adv?.name ?? (kind === 'cottage' ? 'cottage' : 'cabin')} (~${usd(kitCost(s, kind))}${adv ? `, ${pluralize(adv.beds, 'bed')}` : ''})`, act: { type: 'stake' as const, kind }, ...(buildOff(s, kind) ? { off: buildOff(s, kind)! } : {}) } } : op.act ? { act: { label: op.act.label, act: op.act.act } } : {}) };
   }
   if (id === 'fence') {
     if (!anyOwnPlaced(s) && starterFits(s)) return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' }, note: STARTER_NOTE } };
     const kind = (['woven_wire', 'barbed_wire', 'split_rail'] as const).find(k => !perimeterOff(s, k));
     if (kind) return { ...base, act: { label: `Draw a ${PERIMETER[kind].name.replace(/ \(.*\)/, '').toLowerCase()} around the house (about ${usd(costPer100m(kind) * 30.48 / 100)} per 100 ft)`, act: { type: 'tool', tool: `fence:${kind}` } } };
-    return { ...base, act: { label: 'Open Defense: walls and gates', act: { type: 'open', right: 'defense' } } };
+    return { ...base, act: { label: 'Open Defense: walls and gates', act: { type: 'open', right: 'defense', page: 'walls' } } };
   }
   // finished but not working (a pump with no power, a home with no running water): the repair is waiting on materials, so the one click is the order
   if (op.act?.act.type === 'select') { const o = order(); if (o) return { ...base, act: o }; }

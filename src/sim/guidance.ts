@@ -395,7 +395,7 @@ function everySuggestion(s: GameState): Suggestion[] {
           ...(ic.crew ? [{ label: `${ic.crew.lines.length ? 'Order and hire' : 'Hire'} a crew for the ${ic.crew.name} (~${usd(ic.crew.totalUsd)})`, act: { type: 'crew' as const, id: ic.crew.id, ...(ic.crew.lines.length ? { lines: ic.crew.lines } : {}) } }] : []),
           ...(ic.stake ? [{ label: `Stake a ${ic.stake.name} (~${usd(ic.stake.usd)})`, act: { type: 'stake' as const, kind: ic.stake.kind } }] : []),
           ...ic.sinks.map(k => ({ label: `${k.name} (~${usd(k.usd)})`, act: k.act })),
-          ...(ic.guards ? [{ label: ic.guards.n > 3 ? 'A hired watch: contract guards, two to a shift (Defense tab)' : 'Contract guards (Defense tab)', act: { type: 'open' as const, right: 'defense' as const } }] : []),
+          ...(ic.guards ? [{ label: ic.guards.n > 3 ? 'A hired watch: contract guards, two to a shift (Defense tab)' : 'Contract guards (Defense tab)', act: { type: 'open' as const, right: 'defense' as const, page: 'staff' } }] : []),
           ...(ic.metals > 0 ? [{ label: 'Gold and silver shelf', act: { type: 'shop' as const, tab: 'metals' } }] : []),
         ] }); } }
   // a home that lost its roof (chimney fire, storm, looters): re-roof it before anything else, the family should not winter in tents

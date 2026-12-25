@@ -23,7 +23,7 @@ import { ammoLimit, ammoPrices, buyAmmo, buyGun, gunPrices, GUN, CALIBER, shopOp
 import { GUARD_MONTH, guardCount, guardProblem, hireGuard } from './guards';
 import { dayIndex, type GameState, type OrderLine } from './state';
 import type { MaterialId } from './materials';
-import { pluralize } from './words';
+import { materialCount, pluralize } from './words';
 
 /** The card shows only above this much in the account. */
 export const SPEND_MIN_FUNDS = 15000;
@@ -83,7 +83,7 @@ export function spendItPlan(s: GameState): SpendItPlan | null {
   }
   const lines: OrderLine[] = [], items: string[] = [];
   const bag = (q: NonNullable<typeof best>) => {
-    for (const [m, qty] of Object.entries(q.add) as Array<[MaterialId, number]>) if (qty > 0) { lines.push({ material: m, qty }); items.push(`${qty} ${MATERIALS[m].name.toLowerCase()}`); }
+    for (const [m, qty] of Object.entries(q.add) as Array<[MaterialId, number]>) if (qty > 0) { lines.push({ material: m, qty }); items.push(materialCount(m, qty, MATERIALS[m].name)); }
     for (const [id, n] of Object.entries(q.food) as Array<[FoodItemId, number]>) if (n > 0) lines.push(foodLine(id, n));
   };
   if (best) bag(best);

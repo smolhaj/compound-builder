@@ -2,7 +2,7 @@
  * Regression 160: the merged game through the real HUD, a leg at a time (each stays under the 15 min browser lock).
  *   LEG=start  QA_SEED=5 REGION='Great Plains' LOT=4 DIFF=Standard  a new game: day-0 pages, food and lumber in one order, the starter, frame gaps, a month
  *   LEG=card   SAVE=a.json     press every row of What to do now and say what each did, over CARD_DAYS days
- *   LEG=raid   SAVE=a.json HOURS=0.5,0.95   a gang by day and one at night, watched to the end in real time
+ *   LEG=raid   SAVE=a.json HOURS=0.25,0.7 (a day starts at 6 AM: 0.25 is noon)   a gang by day and one at night, watched to the end in real time
  *   LEG=fire   SAVE=a.json     a wildfire: warning, the front, the hit, after
  *   LEG=pages  SAVE=a.json     load (any version), read every page and sub page at both window sizes, a season on
  *   flock /tmp/cb.lock timeout 900 node scripts/playQa.mjs regress160 <outDir> [port]     (EXPORT=<file> keeps the last save)
@@ -43,7 +43,7 @@ export async function play(A) {
       for (const [k, name] of PAGES) {
         await page.keyboard.press(k); await wait(400); const d = page.locator('[data-drawer]:visible');
         if (!(await d.count())) { note(`${tag}: key ${k} opened no drawer (${name})`); continue; }
-        const tabs = d.first().locator('[role=tab]'), nt = Math.max(1, w === sizes[0][0] ? await tabs.count() : 1);
+        const tabs = d.first().locator('[data-testid^=page-chip-]'), nt = Math.max(1, w === sizes[0][0] ? await tabs.count() : 1);
         for (let i = 0; i < nt; i++) {
           let sub = ''; if (nt > 1) { sub = (await tabs.nth(i).innerText().catch(() => '')).replace(/\s+/g, ' '); await tabs.nth(i).click({ timeout: 2000 }).catch(() => {}); await wait(250); }
           const t = await d.first().innerText().catch(() => ''); appendFileSync(`${out}/pages-${tag}.txt`, `\n===== ${name} / ${sub} (${w})\n${t}\n`);
@@ -93,7 +93,7 @@ export async function play(A) {
       const tr = await page.evaluate(() => window.__cb.world.truck?.at ?? null); if (tr && trucks++ < 3) { await look([tr[0], tr[1]], 10, 0.5); await shot('truck', true); note(`truck day ${s.day}`); await look('camp', 34, 0.8); }
       if (i % 20 === 5) { note(`d${s.day} CARD ` + (await text('[data-testid=todo-card]')).replace(/\n+/g, ' | ').slice(0, 600)); await press1(); }
     }
-    await hour(0.5); await look('camp', 40, 0.9); await frames(10); await shot('month-aerial', true); await eye(); await shot('month-eye', true); await hour(0.93); await frames(8); await shot('month-eye-night', true); await look('camp', 34, 0.7); await shot('month-night', true); await hour(0.5);
+    await hour(0.25); await look('camp', 40, 0.9); await frames(10); await shot('month-aerial', true); await eye(); await shot('month-eye', true); await hour(0.7); await frames(8); await shot('month-eye-night', true); await look('camp', 34, 0.7); await shot('month-night', true); await hour(0.25);
     await sweep('month', ['projects', 'supplies', 'outside'], [[1280, 800]]);
   }
   /** Press the card's lead button; say what changed. */
@@ -121,10 +121,10 @@ export async function play(A) {
     note('LOG ' + await logTail(25));
   }
   if (LEG === 'raid') {
-    for (const [n, h] of (E.HOURS ?? '0.5,0.95').split(',').map(Number).entries()) {
+    for (const [n, h] of (E.HOURS ?? '0.25,0.7').split(',').map(Number).entries()) {
       await page.evaluate(([n, h, size]) => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.clock.speed = 0; g.clock.t = Math.floor(g.clock.t) + 1 + h; g.gate.card = null; g.gate.aftermath = null; g.gate.pending = { id: 'qaR' + n, kind: 'gang', day: Math.floor(g.clock.t), title: 'QA armed gang', dossier: ['Armed men at the gate.'], size, armed: true, strength: size * 2.3, wants: { canned: 2 }, stances: ['hide', 'parley', 'warn', 'defend', 'pay'] }; return { game: g, cutscene: null }; }), [n, h, Number(E.SIZE ?? 6)]);
       await page.evaluate(() => window.__cb.game.getState().advance(0.001)); await wait(1500); await lint('raid prompt'); await shot(`raid${n}-prompt`); note('PROMPT ' + (await text('[role=dialog], [data-testid*=gate]')).slice(0, 900).replace(/\n+/g, ' | '));
-      await click(/^Defend/); await wait(400); await click(/^Watch$/); let k = 0, last = '', t = Date.now(), lastShot = 0; const cap = Date.now() + (left() - 60) * 1000 * (n ? 1 : 0.5);
+      await click(/^Defend/); await wait(400); await click(/^Watch$/); let k = 0, last = '', t = Date.now(), lastShot = 0; const cap = Date.now() + (left() - 60) * 1000 * (n || !(E.HOURS ?? ',').includes(',') ? 1 : 0.5);
       while (Date.now() < cap) {
         const c = await st(); if (c.cutscene !== 'playing') { if (c.pending && !c.cutscene) { await click(/^Defend/); await click(/^Watch$/); await wait(500); if (Date.now() - t < 15000) continue; } if (c.cutscene === 'prompt') { await click(/^Watch$/); await wait(500); continue; } break; }
         const words = await page.evaluate(() => { const v = document.body.innerText; return v.replace(/\n+/g, ' | ').slice(0, 420); }); if (words !== last) { last = words; note(`  ${Math.round((Date.now() - t) / 1000)}s ${words}`); await scanText('raid'); }
@@ -135,6 +135,15 @@ export async function play(A) {
     }
     await sweep('after', ['family', 'defense', 'board'], [[1280, 800]]);
   }
+  if (LEG === 'gate') {   // does the drive go through a gate in the ring, and has a hired guard a gate to stand at
+    const at = (E.AT ?? '41.3,30.9').split(',').map(Number);
+    await hour(0.25); await look(at, 7, 0.45, 1.2); await frames(12); await shot('ring-crossing', true); await look(at, 5, 1.2, 0); await shot('ring-crossing-top', true); await look('gate', 9, 0.4, 1.0); await frames(8); await shot('site-gate', true);
+    await press1(); await shot('guard-page'); const t = await dtext(); note('DEFENSE ' + t.replace(/\n+/g, ' | ').slice(0, 1500));
+    const dr = page.locator('[data-drawer]:visible'); await dr.getByRole('button', { name: /^Hire a guard/ }).first().click().catch(e => issue('no hire button on the page the card opened: ' + e.message.slice(0, 80))); await wait(700); await click(/Do it anyway/); await wait(500);
+    note('GUARDS ' + JSON.stringify(await page.evaluate(() => window.__cb.game.getState().game.guards ?? null)).slice(0, 400)); await shot('guard-hired');
+    await page.locator('[data-testid=page-chip-walls]').click().catch(() => {}); await wait(400); await shot('missing-gate-note'); note('CUT ' + (await click(/^Add a gate where the road comes in/))); await wait(600); note('LOG ' + await logTail(3)); await esc();
+    await look(at, 7, 0.45, 1.2); await frames(12); await shot('ring-crossing-after', true); await page.evaluate(() => window.__cb.game.getState().advance(0.6)); await hour(0.25); await look('gate', 9, 0.4, 1.0); await frames(12); await shot('site-gate-guard', true); await hour(0.7); await frames(8); await shot('site-gate-guard-night', true);
+  }
   if (LEG === 'fire') {
     await page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game), d = Math.floor(g.clock.t); g.clock.t = d + 0.4; g.gate.pending = null; g.gate.card = null; g.disaster.kind = 'wildfire'; g.disaster.warnAt = d + 1; g.disaster.hitAt = d + 5; g.disaster.phase = 'calm'; return { game: g }; }));
     let lastPh = ''; for (let i = 0; i < 60 && left() > 200; i++) {
@@ -142,10 +151,10 @@ export async function play(A) {
       const ph = s.dphase + (s.day >= s.hit ? '+' : ''); if (ph !== lastPh || i % 6 === 0) { lastPh = ph; note(`FIRE d${day} hit ${s.hit} ${s.dphase} CARD ` + (await text('[data-testid=todo-card]')).replace(/\n+/g, ' | ').slice(0, 500)); await scanText('fire'); await lint('fire ' + ph); await look('camp', 34, 0.8); await frames(10); await shot(`fire-${i}-hud`); await shot(`fire-${i}-high`, true); await eye(); await shot(`fire-${i}-eye`, true); if (i % 12 === 0) { await press1(); await esc(); } }
       if (s.hit && day >= s.hit + 10) break; await page.evaluate(() => window.__cb.game.getState().advance(0.25)); await frames(2);
     }
-    await hour(0.93); await look('camp', 40, 0.7); await frames(8); await shot('fire-night', true); note('LOG ' + await logTail(40)); await sweep('fire', ['land', 'board', 'utilities'], [[1280, 800]]);
+    await hour(0.7); await look('camp', 40, 0.7); await frames(8); await shot('fire-night', true); note('LOG ' + await logTail(40)); await sweep('fire', ['land', 'board', 'utilities'], [[1280, 800]]);
   }
   if (LEG === 'pages') {
-    await sweep('load', 'all'); await look('gate', 22, 0.6, 1.2); await shot('gate', true); await eye(); await shot('eye', true); await hour(0.95); await frames(6); await shot('eye-night', true); await look('camp', 40, 0.9); await shot('night', true); await hour(0.5);
+    await sweep('load', 'all'); await look('gate', 22, 0.6, 1.2); await shot('gate', true); await eye(); await shot('eye', true); await hour(0.7); await frames(6); await shot('eye-night', true); await look('camp', 40, 0.9); await shot('night', true); await hour(0.25);
     const d0 = (await st()).day; for (let i = 0; i < 40 && left() > 90; i++) { const s = await st(); if (s.day > d0 + Number(E.DAYS ?? 120) || (s.ending && !s.continued)) break; await calm(); await page.evaluate(() => window.__cb.game.getState().advance(4)); if (i % 8 === 0) { note(`d${s.day} CARD ` + (await text('[data-testid=todo-card]')).replace(/\n+/g, ' | ').slice(0, 500)); await look('camp', 40, 0.9); await frames(6); await shot('season', true); } }
     note('LOG ' + await logTail(25));
   }
