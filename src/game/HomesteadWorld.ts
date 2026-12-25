@@ -401,7 +401,7 @@ export class HomesteadWorld {
   /** Current building view (cutaway / x-ray toggle). */
   private _view: BuildingView = 'full';
   /** Atmosphere for the frame (set by the canvas before tick). */
-  readonly air = { hour: 12, wind: 0.2, daylight: 1, ash: 0, viewportH: 800 };
+  readonly air = { hour: 12, wind: 0.2, daylight: 1, /** How much of the day's light a disaster's sky lets through (ash, smoke). */ dim: 1, ash: 0, viewportH: 800 };
   /** Neighboring farmsteads (seeded). */
   readonly farms: Farmstead[];
   /** The family's camp (until a home stands; it stays as the work yard). */
@@ -4580,7 +4580,7 @@ export class HomesteadWorld {
     this._updateBuildingBatch(dt);
     this.walls.update(this._ws.camera.position, this._quality ?? 'medium', this.groundAt, dt);
     if (this.walls.version !== this._wallVer) { this._wallVer = this.walls.version; this.paths.invalidate(); }
-    for (const { smoke, finished } of this._built.values()) smoke?.update(this._clock, finished ? fire : 0, wx, wz, a.daylight, a.viewportH);
+    for (const { smoke, finished } of this._built.values()) smoke?.update(this._clock, finished ? fire : 0, wx, wz, a.daylight * a.dim, a.viewportH);
     if (seasonState.plants !== this._plantSeason) {
       this._plantSeason = seasonState.plants;
       this.stream.setSeason(this._plantSeason);

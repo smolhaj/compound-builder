@@ -42,7 +42,8 @@ export function roofOf(group: THREE.Object3D): RoofShape | null {
   const base = new THREE.Box3().setFromObject(group).min.y, span = Math.min(roof.max.x - roof.min.x, roof.max.z - roof.min.z) / 2;
   if (roof.min.y - base < 0.3 || roof.max.y - roof.min.y > span * 1.2) return null;
   const w = roof.max.x - roof.min.x, d = roof.max.z - roof.min.z, ridgeZ = d >= w;
-  return { cx: (roof.min.x + roof.max.x) / 2, cz: (roof.min.z + roof.max.z) / 2, across: (ridgeZ ? w : d) / 2, along: (ridgeZ ? d : w) / 2, eaveY: roof.min.y + 0.02, ridgeY: roof.max.y, ridgeZ };
+  const top = group.userData.chimneyTop as THREE.Vector3 | null | undefined, pipe = top ? group.localToWorld(top.clone()) : null;
+  return { cx: (roof.min.x + roof.max.x) / 2, cz: (roof.min.z + roof.max.z) / 2, across: (ridgeZ ? w : d) / 2, along: (ridgeZ ? d : w) / 2, eaveY: roof.min.y + 0.02, ridgeY: roof.max.y, ridgeZ, ...(pipe ? { pipe: [pipe.x, pipe.z] as [number, number] } : {}) };
 }
 
 /** Measure a built group (after its world matrix is current). */
