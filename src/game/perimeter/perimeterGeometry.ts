@@ -392,6 +392,28 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           const iu = hw2 - 0.29 * M, fu = solid ? iu : iw / 2, fy = FLH - 0.03 * M;   // (just clear of the wall's face and its plaster course, and of the planks)
           if (solid) for (const sg of [-1, 1]) quad(sg * iu, fy, sg * iu, FLH + H, LINING_WALL_V, 1);
           quad(fu, fy, -fu, fy, 0.005, LINING_FLOOR_V - 0.005);
+          if (!solid) {
+            // a glazed tube: a thin sheet on the inner face of every sill, rail, post and brace, lit by the bay's own bulb, and the lamplight standing in the glass (dome159: a warm plank floor between cold black frames)
+            const e = 0.003, sheet = (m: 'link_frame' | 'link_haze', sg: number, inn: number, at: ReadonlyArray<readonly [number, number]>): void => {   // corners as (share of the bay, height over the floor), counterclockwise seen from outside
+              const p = at.map(([k, h]) => { const Q = side(sg * (hw2 - inn), { ...a, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }); return [Q.x, ya + (yb - ya) * k + FLH + h, Q.z, k, Math.min(0.98, Math.max(0.02, h / H))]; });
+              const g = new THREE.BufferGeometry(), tri = (sg > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).map(q => p[q]);
+              g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(0, 3)), 3));
+              g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
+              add(m, g);
+            };
+            const bar = (sg: number, y0: number, h: number, th: number): void => sheet('link_frame', sg, th / 2 + e, [[0, y0], [1, y0], [1, y0 + h], [0, y0 + h]]);
+            const sill = big ? 0.9 * M : 0.4 * M, pw = 0.045 * M / len;
+            for (const sg of [-1, 1]) {
+              bar(sg, 0, sill, big ? 0.06 * M : 0.05 * M);
+              bar(sg, H - 0.09 * M, 0.09 * M, 0.09 * M);
+              bar(sg, H * 0.5, 0.05 * M, 0.06 * M);
+              if (tier === 'glass') bar(sg, H * 0.25, 0.04 * M, 0.05 * M);
+              sheet('link_frame', sg, 0.045 * M + e, [[0, 0], [pw, 0], [pw, H], [0, H]]);                 // the post stands half in this bay, half in the one before
+              sheet('link_frame', sg, 0.045 * M + e, [[1 - pw, 0], [1, 0], [1, H], [1 - pw, H]]);
+              if (tier === 'geodesic') { const t = 0.0175 * M, y0 = 0.1 * M, y1 = H - 0.1 * M; sheet('link_frame', sg, t + e, sg > 0 ? [[0, y0 - t], [1, y1 - t], [1, y1 + t], [0, y0 + t]] : [[0, y1 - t], [1, y0 - t], [1, y0 + t], [0, y1 + t]]); }
+              if (!big) sheet('link_haze', sg, 0.02 * M, [[0, sill], [1, sill], [1, H - 0.09 * M], [0, H - 0.09 * M]]);
+            }
+          }
         }
         // a ceiling light at the middle of the bay (lit with power)
         add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.075 * M, 10, 7).scale(1, 0.7, 1).translate(mid.x, ground(mid.x, mid.z) + FLH + H - 0.18 * M, mid.z));
@@ -1281,7 +1303,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (!geo) continue;
     const kmat = kitMaterial(m);
     const mesh = new THREE.Mesh(compactGeometry(geo, kmat), kmat);
-    mesh.castShadow = m !== 'wire_mesh' && !(run.kind === 'moat' && m === 'fieldstone');   // (a moat's stone lip is a ribbon on the ground: no shadow triangles)
+    mesh.castShadow = m !== 'wire_mesh' && m !== 'link_haze' && m !== 'link_frame' && !(run.kind === 'moat' && m === 'fieldstone');   // (a moat's stone lip is a ribbon on the ground: no shadow triangles)
     mesh.receiveShadow = true;
     group.add(mesh);
   }

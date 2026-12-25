@@ -61,6 +61,8 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'metal_roof_green' | 'metal_roof_grey' | 'adobe' | 'plaster'
   // the plastered ceiling of a lit dome walkway: it carries the bulbs' own bounce light, since nothing else in the scene lights a downward face
   | 'link_ceiling' | 'link_lining'
+  // the same for a glazed walkway: its steelwork as the bulbs light it, and the lamplight standing in its glass at night
+  | 'link_frame' | 'link_haze'
   // kit variants (buildkit/variants.ts): painted lap siding, brick, a red metal roof, trim and door colors
   | 'lap_sage' | 'lap_blue' | 'lap_butter' | 'lap_red' | 'lap_grey' | 'brick' | 'metal_roof_red' | 'trim_dark' | 'trim_green' | 'trim_red' | 'trim_blue' | 'door_blue'
   // a house's shipping container, painted (less metal sheen than the perimeter's)
@@ -75,7 +77,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
 
 /** World units covered by one texture repeat. Fieldstone: 0.25 u (1.5 m) a repeat, so a stone reads 9-21 cm (0.14 gave pebbles on a cottage). */
 const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
-  timber_lap: 0.5, fieldstone: 0.25, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, link_ceiling: 0.5, link_lining: 1, deck: 0.5, door: 0.2,
+  timber_lap: 0.5, fieldstone: 0.25, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, link_ceiling: 0.5, link_lining: 1, link_frame: 1, link_haze: 1, deck: 0.5, door: 0.2,
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
   lap_white: 0.5, lap_sage: 0.5, lap_blue: 0.5, lap_butter: 0.5, lap_red: 0.5, lap_grey: 0.5, brick: 0.3, metal_roof_red: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
@@ -1018,6 +1020,14 @@ function paintLinkLining(lit: boolean): HTMLCanvasElement {
   g.putImageData(img, 0, 0);
   return c;
 }
+/** One bay of a glazed walkway's wall as the bulbs light it (u along the bay, v up the wall): light only, tinted by the material. */
+function paintLinkGlow(): HTMLCanvasElement {
+  const N = 32, [c, g] = canvas(N), img = g.createImageData(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = 255 * Math.pow(linkLight('wall', (x + 0.5) / N, 1 - (y + 0.5) / N), 1 / 2.2), q = (y * N + x) * 4; img.data[q] = img.data[q + 1] = img.data[q + 2] = v; img.data[q + 3] = 255; }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+const LINK_FRAME_DAY = 0.05, LINK_FRAME_NIGHT = 0.3, LINK_HAZE_NIGHT = 0.1;
 
 /** Shared kit material (cached; never dispose these per building). */
 export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
@@ -1033,6 +1043,13 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'plaster': m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); break;
     case 'link_ceiling': { m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); m.emissive.set(0xffeedd); m.emissiveMap = m.map; m.emissiveIntensity = LINK_CEILING_DAY; break; }
     case 'link_lining': { const cv = paintLinkLining(false); m = texMat(id, () => cv, 1.2, 0.95, 0, 0.8); const lit = new THREE.CanvasTexture(paintLinkLining(true)); lit.colorSpace = THREE.SRGBColorSpace; m.emissive.set(0xffe6c4); m.emissiveMap = lit; m.emissiveIntensity = LINK_LINING_DAY; break; }
+    case 'link_frame': case 'link_haze': {
+      const glow = new THREE.CanvasTexture(paintLinkGlow()); glow.wrapS = THREE.RepeatWrapping; glow.colorSpace = THREE.SRGBColorSpace;
+      m = id === 'link_frame' ? new THREE.MeshStandardMaterial({ color: 0x6f757b, roughness: 0.7, metalness: 0.1, emissive: 0xc9b393, emissiveMap: glow, emissiveIntensity: LINK_FRAME_DAY })
+        : new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, emissive: 0xffd9a8, emissiveMap: glow, emissiveIntensity: 0 });
+      if (id === 'link_haze') m.visible = false;
+      break;
+    }
     case 'deck': m = texMat(id, paintDeck, 1.6, 0.85); break;
     case 'door': m = texMat(id, paintDoor, 1.5, 0.75); break;
     case 'trim': m = new THREE.MeshStandardMaterial({ color: 0xcdc5b0, roughness: 0.78 }); break;   // (was 0xe9e2cf: cream trim against dark walls in moonlight read as a bright outline around every roof and corner at night; a static albedo trim-down, a night dim like VEG_NIGHT would be the full fix)
@@ -1264,7 +1281,7 @@ export function nightRoofRgb(base: readonly [number, number, number], k: number)
   return [base[0] * (1 - 0.3 * kc), base[1] * (1 - 0.24 * kc), base[2] * (1 - (0.12 + 0.33 * redness) * kc)];
 }
 /** Bare metal that glints white under the moon (see setWindowGlow), and the albedo it loses at full night. */
-const NIGHT_METAL_IDS: readonly KitMaterialId[] = ['steel', 'wire_mesh'];
+const NIGHT_METAL_IDS: readonly KitMaterialId[] = ['steel', 'aluminum', 'wire_mesh'];
 const NIGHT_METAL_DIM = 0.4;
 
 /** The big pale wall finishes dim less than trim (a whole wall at half value reads as a different paint, not as night). */
@@ -1331,6 +1348,9 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
   { const cr = _cache.get('crop') as THREE.MeshStandardMaterial | undefined; if (cr) { cr.emissive.set(0x142a3a); cr.emissiveIntensity = 0.8 * Math.max(0, Math.min(1, k)); } }
   { const lc = _cache.get('link_ceiling'); if (lc) lc.emissiveIntensity = LINK_CEILING_DAY + (LINK_CEILING_NIGHT - LINK_CEILING_DAY) * Math.max(0, Math.min(1, k)); }
   { const ll = _cache.get('link_lining'); if (ll) ll.emissiveIntensity = LINK_LINING_DAY + (LINK_LINING_NIGHT - LINK_LINING_DAY) * Math.max(0, Math.min(1, k)); }
+  { const kn = Math.max(0, Math.min(1, k)), fr = _cache.get('link_frame'), hz = _cache.get('link_haze');
+    if (fr) fr.emissiveIntensity = LINK_FRAME_DAY + (LINK_FRAME_NIGHT - LINK_FRAME_DAY) * kn;
+    if (hz) { hz.emissiveIntensity = LINK_HAZE_NIGHT * kn; hz.visible = kn > 0.02; } }
   const ar = _cache.get('arcology');
   if (ar) ar.emissiveIntensity = 0.12 + 0.3 * kk;
   // an oil lamp's flame breathes; electric light holds steady; a blackout curtain lets a glimmer around its edges

@@ -179,7 +179,7 @@ import { roadClosedFor } from '../sim/slope';
 import { roadBedOf, type RoadPlan } from '../sim/roadPlan';
 import { bedMoves, type RoadBed } from '../sim/roadBed';
 import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
-import { gravelMaterial, roadMaterial, trackMaterial } from '../engine/world/roads/roadTextures';
+import { gravelMaterial, roadMaterial, trackMaterial, yardGravelMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
 import { placeShrubs, planShrubSites, type ShrubSites } from './parcel/shrubPlan';
@@ -1146,7 +1146,7 @@ export class HomesteadWorld {
     this._roads.clear();
     // the county road the region's way (gravel, blacktop, caliche); the drive is gravel (caliche in the desert)
     const mud = <M extends THREE.Material>(m: M): M => { m.defines = { ...m.defines, SEA_MUD: '', SEA_MUD_UV: '' }; return m; };   // mud season: the surface goes soft and the tire tracks hold water (season patch)
-    const mat = mud((this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche' ? roadMaterial('caliche') : gravelMaterial());
+    const pale = (this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche', mat = mud(pale ? roadMaterial('caliche') : gravelMaterial());
     // crowned surface with a rolled shoulder that runs out under the ground; the verge tint rides on vertex colors, so the road gets its own material (textures shared)
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
@@ -1174,7 +1174,7 @@ export class HomesteadWorld {
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : DRIVE_W * 0.8 }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : DRIVE_W * 0.8, yard: yardGravelMaterial(pale), grain: pale ? 2 : 1.5 }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interiorPlan, LANE_W, PATH_W, BENCH, type Obstacle } from './domeInteriorPlan';
+import { BED, interiorPlan, plantRoom, LANE_W, PATH_W, BENCH, type Obstacle } from './domeInteriorPlan';
 
 const R = 6, angles = [0, 2.094, 4.189];
 const clear = (o: readonly Obstacle[], pts: Array<{ x: number; z: number }>, pad: number): boolean => pts.every(p => !o.some(q => Math.abs(p.x - q.x) < q.hx + pad && Math.abs(p.z - q.z) < q.hz + pad));
@@ -45,4 +45,28 @@ describe('dome interior plan', () => {
     }
   });
   it('a bench is person scale (seat under a person, back under a doorway)', () => { expect(BENCH.seat).toBeLessThan(0.28 / 2); expect(BENCH.back).toBeLessThan(0.28); });
+});
+
+describe('where plants may grow (dome159)', () => {
+  const cases = [['geodesic', 3], ['glass', 6], ['arcology', 9.35], ['arcology', 15]] as const;
+  for (const [tier, r] of cases) it(`${tier} at ${r}: no plant on a path, the plaza, a prop, an airlock floor or the grow hall, and the borders run beside the paths`, () => {
+    const p = interiorPlan(tier, r, [0.4, 2.4], [], 1, [4.2]), room = plantRoom(p);
+    expect(p.locks.length).toBe(3);
+    for (const s of p.segs) { expect(room.free(s.x, s.z)).toBe(false); const w = (s.w ?? PATH_W) / 2 + 0.03; expect(room.free(s.x + Math.cos(s.rot) * w, s.z - Math.sin(s.rot) * w)).toBe(false); }
+    if (p.plaza) for (let a = 0; a < 6.3; a += 0.2) for (const k of [0, 0.5, 1]) expect(room.free(Math.sin(a) * p.plaza.r * k, Math.cos(a) * p.plaza.r * k)).toBe(false);
+    for (const q of [...p.benches, ...p.planters, ...p.crates, ...p.signs, ...p.lamps]) expect(room.free(q.x, q.z)).toBe(false);
+    for (const l of p.locks) for (let rho = l.r0; rho < l.r1; rho += 0.1) for (const k of [-1, 0, 1]) expect(room.free(Math.sin(l.a) * rho + Math.cos(l.a) * l.half * k, Math.cos(l.a) * rho - Math.sin(l.a) * l.half * k)).toBe(false);
+    if (p.hydro) expect(room.free(p.hydro.x, p.hydro.z)).toBe(false);
+    let bed = 0, lawn = 0;
+    for (let x = -r; x < r; x += 0.07) for (let z = -r; z < r; z += 0.07) {
+      if (Math.hypot(x, z) > r * 0.8) continue;
+      const t = room.bed(x, z); if (t < 0) { lawn++; continue; }
+      bed++;
+      expect(t).toBeLessThanOrEqual(1);
+      const d = Math.min(p.plaza ? Math.hypot(x, z) - p.plaza.r : Infinity, ...p.segs.map(s => Math.hypot(s.x - x, s.z - z) - PATH_W));
+      expect(d).toBeLessThan(BED.off + BED.deep + 0.25);
+    }
+    expect(bed).toBeGreaterThan(20); expect(lawn).toBeGreaterThan(bed);
+  });
+  it('an earthen dome still knows its airlock floors', () => { expect(interiorPlan('earthen', 1, [0], []).locks.length).toBe(1); });
 });

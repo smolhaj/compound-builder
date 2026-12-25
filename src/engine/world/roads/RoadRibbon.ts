@@ -107,3 +107,40 @@ export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (
   g.computeBoundingSphere();
   return g;
 }
+
+
+/** The turnaround's outline (u): `R` round the end of the drive, drawn out in a tongue `TONGUE` long back over the lane so there is no line where the two meet. */
+export const TURN = { R: 0.62, TONGUE: 1.3, BACK: 0.14 } as const;
+/** How far the worn gravel reaches from its middle at angle `th` off the way back up the drive (radians), for a lane `half` wide each side. Pure. */
+export function turnReach(th: number, half: number): number {
+  return Math.max(TURN.R, Math.min(TURN.TONGUE, half / Math.max(1e-3, Math.abs(Math.sin(th)))) * (Math.cos(th) > 0 ? 1 : 0));
+}
+
+/**
+ * The worn, round turnaround where a drive ends in the yard: the gravel is whole in the middle, thins out over the last third and stops at a ragged line, with the loop the truck's
+ * wheels have pressed a little darker. `end` is the end of the drive, `dir` the unit way it runs. One mesh of about 400 triangles, draped on the ground.
+ */
+export function buildTurnaround(end: Pt, dir: Pt, half: number, ground: (x: number, z: number) => number, lift = 0.026): THREE.BufferGeometry {
+  const N = 40, F = [0, 0.3, 0.5, 0.66, 0.82, 1], A = [1, 1, 1, 0.95, 0.45, 0], W = [1, 0.96, 0.84, 0.9, 1, 1];
+  const [dx, dz] = dir, cx = end[0] - dx * TURN.BACK, cz = end[1] - dz * TURN.BACK;
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
+  const rag = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7 + end[0] * 17.3 + end[1] * 9.1) * 43758.5453; return s - Math.floor(s) - 0.5; };
+  for (let k = 0; k < F.length; k++) for (let i = 0; i < N; i++) {
+    const th = i / N * Math.PI * 2, r = turnReach(th, half) * F[k] * (1 + (k > 2 ? 0.2 : k > 0 ? 0.05 : 0) * rag(i, k));
+    const b = Math.cos(th) * r, a = Math.sin(th) * r, x = cx - dx * b - dz * a, z = cz - dz * b + dx * a;
+    pos.push(x, ground(x, z) + lift * (k === F.length - 1 ? 0.3 : 1), z);
+    uv.push(x, z); col.push(W[k], W[k] * 0.99, W[k] * 0.97, A[k]);
+  }
+  for (let k = 0; k < F.length - 1; k++) for (let i = 0; i < N; i++) {
+    const p = k * N + i, q = k * N + (i + 1) % N, s = p + N, t = q + N;
+    if (k > 0) idx.push(p, q, s);
+    idx.push(q, t, s);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // (faces up whichever way the drive runs)
+  if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); }
+  return g;
+}
