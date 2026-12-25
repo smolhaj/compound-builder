@@ -72,9 +72,11 @@ export function foodNagDay(s: GameState): void {
   const now = s.clock.t, thin = s.people.length > 0 && dailyNeed(s) > 0 && foodDaysAhead(s) < FOOD_NUDGE_DAYS;
   if (!thin) { if (s.stalls?.[FOOD_NAG_KEY]) delete s.stalls[FOOD_NAG_KEY]; return; }
   const was = s.stalls?.[FOOD_NAG_KEY];
-  const m = { since: was?.since ?? now, seen: now };
+  const m: NonNullable<GameState['stalls']>[string] = { since: was?.since ?? now, seen: now, ...(was?.folded ? { folded: true as const } : {}) };
   (s.stalls ??= {})[FOOD_NAG_KEY] = m;   // (not `said`: the store toasts a disaster line whenever a `said` flag appears)
-  if (was && (was.seen ?? was.since) - m.since < FOOD_FOLD_DAYS && now - m.since >= FOOD_FOLD_DAYS && s.disaster.phase === 'peace') {
+  // (said on the day the line really folds: with under 3 days on the shelf the card keeps asking, and the Log must not say it stopped)
+  if (!m.folded && foodNagFolded(s)) {
+    m.folded = true;
     log(s, `The shelf is still thin (${pluralize(Math.max(0, Math.floor(foodDaysAhead(s))), 'day')} of food put by). The card stops asking; the Board and Supplies keep the count, and the shop has a month of staples whenever you want it.`);
   }
 }

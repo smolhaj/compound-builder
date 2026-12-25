@@ -84,12 +84,14 @@ export function pickPage(d: DrawerId, saved: string | undefined, nonEmpty?: Read
   return (defs.find(p => ok(p.id)) ?? defs[0]).id;
 }
 
+/** The page to open on when nothing was picked: the one that wants attention, red before amber. */
+export function wantedPage(alerts: Partial<Record<string, string | undefined>> | undefined): string | undefined {
+  const on = Object.entries(alerts ?? {}).filter(([, t]) => !!t);
+  return (on.find(([, t]) => t === 'bad') ?? on[0])?.[0];
+}
+
 /** The pages worth a chip: those with something in them (the pages the player picked are kept even if empty so the row does not jump). */
 export function visiblePages(d: DrawerId, nonEmpty: ReadonlySet<string> | null): readonly PageDef[] {
   const defs = pagesOf(d);
   return nonEmpty ? defs.filter(p => nonEmpty.has(p.id)) : defs;
 }
-
-/** The page a drawer opens on while nothing is picked and a page wants attention: red before amber. A body that mounts one page only (Supplies' farm views in Hud.tsx) must ask this too, or the drawer opens blank. */
-export const wantedPage = (alerts: Partial<Record<string, string | undefined>> | undefined): string | undefined =>
-  Object.entries(alerts ?? {}).filter(([, t]) => !!t).sort(([, a], [, b]) => (a === 'bad' ? 0 : 1) - (b === 'bad' ? 0 : 1))[0]?.[0];

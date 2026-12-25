@@ -15,8 +15,8 @@ const seasonOf = (t: number): number => Math.floor(t / SEASON_DAYS);
 
 const KINDS: readonly FoldKind[] = [
   { key: 'pipes', test: /^The pipes froze and burst in the /, back: 40, days: 400, span: 100000 },
-  { key: 'plumbed', test: /^The [a-z ]+ is plumbed: water on tap\.$/, back: 40, days: 400, span: 100000 },
-  { key: 'wired', test: /^The [a-z ]+ is wired: lights on\.$/, back: 40, days: 400, span: 100000 },
+  { key: 'plumbed', test: /^The .+ is plumbed: water on tap\.$/, back: 40, days: 400, span: 100000 },
+  { key: 'wired', test: /^The .+ is wired: lights on\.$/, back: 40, days: 400, span: 100000 },
   { key: 'fog', test: /^(?:Fog this morning|Valley fog this morning)/, back: 60, days: SEASON_DAYS, span: SEASON },
   { key: 'forecast', test: /^Forecast: (?:valley fog|a winter inversion|low cloud|a gray, overcast)/, back: 60, days: SEASON_DAYS, span: SEASON },
   { key: 'snowshut', test: /^Snow has shut the road up to the place/, back: 60, days: SEASON_DAYS, span: SEASON },

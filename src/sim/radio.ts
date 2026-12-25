@@ -115,7 +115,9 @@ export const SOURCE: Record<RadioSet, string[]> = {
 };
 
 /** Is this ticker line something the radio said (so the feed leaves it out: only the radio can be wrong)? */
-export const isRadioNews = (text: string): boolean => text.startsWith('You have no working radio') || Object.values(SOURCE).some(xs => xs.some(p => text.startsWith(p)));
+/** Does a line come from this source? (The phrase without its colon: "Someone at the crossroads says" had none until save v161, and older lines are still on file.) */
+export const fromSource = (text: string, phrase: string): boolean => text.startsWith(phrase.replace(/:$/, ''));
+export const isRadioNews = (text: string): boolean => text.startsWith('You have no working radio') || Object.values(SOURCE).some(xs => xs.some(p => fromSource(text, p)));
 
 /** One day of radio after the hit; returns lines for the log. */
 export function radioDay(s: GameState): string[] {

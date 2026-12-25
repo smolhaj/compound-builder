@@ -4,7 +4,7 @@
  * the sim (cached: the stats walk the whole rect), and a builder for a place
  * on a given lot. Pure.
  */
-import { ALT_RANGE, LOT_BLURB, LOT_NAME, lotField, lotStats, profileLine, type LotField, type LotKind, type LotSpec, type LotStats } from './lots';
+import { ALT_RANGE, LOT_BLURB, LOT_NAME, lotField, lotKey, lotStats, profileLine, type LotField, type LotKind, type LotSpec, type LotStats } from './lots';
 import { HOME_RECT, sitePrice, RAW, type Acres, type Fact, type Site } from './site';
 import type { RegionId } from './regions';
 import { compassRot, quarterTurns, southOf, turnWords } from './compass';
@@ -28,9 +28,9 @@ const fieldCache = new Map<string, LotField>(), turnedStats = new Map<string, Lo
 export function siteLot(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Site, 'layout'>>): { field: LotField; stats: LotStats } | null {
   const spec = site.lot;
   if (!spec) return null;
-  const h = site.home, key = `${spec.kind}:${spec.seed}:${spec.relief}:${spec.flip}:${spec.creek ? 1 : 0}:${spec.cutbank ? 1 : 0}:${spec.outlier ? 1 : 0}:${spec.turn ? 1 : 0}${spec.mirror ? 1 : 0}:${h.x0},${h.z0},${h.x1},${h.z1}`;
+  const key = lotKey(spec, site.home);
   let field = fieldCache.get(key);
-  if (!field) { if (fieldCache.size > 64) fieldCache.clear(); field = lotField(spec, h); fieldCache.set(key, field); }
+  if (!field) { if (fieldCache.size > 64) fieldCache.clear(); field = lotField(spec, site.home); fieldCache.set(key, field); }
   const stats = lotStatsOf(field), south = southOf(site);
   // (which way the pad faces against the sun: the ground is the same, the compass is the place's)
   if (!south) return { field, stats };
