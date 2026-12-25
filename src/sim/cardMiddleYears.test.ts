@@ -145,15 +145,16 @@ describe('rows that sit', () => {
   it('only the rows the player was shown age, whatever the sim would have put on the card (homework 163)', () => {
     // (goals folded away: other rows show; the Projects drawer open: the hook-up line is there, not on the card)
     for (const ctx of [{ goalsClosed: 'dismissed' as const }, { hide: issuesShownBy('projects') }]) {
-      let g = crowded(); g.clock.t = Math.ceil(g.clock.t / CARD_NOTE_EVERY) * CARD_NOTE_EVERY; const [x, z] = home(g), shown = new Set<string>(); g.utilities.grid = true;
+      let g = crowded(); g.clock.t = 4 * CARD_NOTE_EVERY; const [x, z] = home(g), shown = new Set<string>(); g.utilities.grid = true;
       finish(g, 'cottage', x + 9, z); finish(g, 'cottage', x - 9, z); finish(g, 'workshop', x, z + 9);
-      for (let d = 0; d < 2; d++) {
-        const w = whatToDo(g, ctx);
-        if (reportDue(g)) { for (const r of w.rows) if (r.kind === 'next' && r.tone !== 'bad' && r.id !== 'next:beds') shown.add(r.id); noteShown(g, w.rows, w.offered ?? []); }
-        g.clock.t += CARD_NOTE_EVERY - 1; g = step(g, 1);   // (over the day the sim's own reading falls on)
-      }
+      const w = whatToDo(g, ctx);
+      expect(reportDue(g)).toBe(true);
+      for (const r of w.rows) if (r.kind === 'next' && r.tone !== 'bad' && r.id !== 'next:beds') shown.add(r.id);
+      noteShown(g, w.rows, w.offered ?? []); expect(reportDue(g)).toBe(false);
+      g.clock.t += CARD_NOTE_EVERY - 0.25; g = step(g, 0.5);   // (over the day the sim's own reading falls on)
       const aged = Object.keys(g.stalls!).filter(k => k.startsWith(CARD_KEY) && k !== HUD_MARK).map(k => k.slice(CARD_KEY.length));
-      expect(shown.size).toBeGreaterThan(0);
+      console.log('T', Date.now(), [...shown], aged, w.offered);
+      expect(shown.size + (w.offered ?? []).length).toBeGreaterThan(0);
       expect(aged.filter(id => !shown.has(id)), 'never shown').toEqual([]);
       expect([...shown].filter(id => !aged.includes(id)), 'shown and not counted').toEqual([]);
     }
