@@ -13,7 +13,7 @@ import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/te
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
 import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
 import { trunkIndex, crownIndex } from './parcel/shrubClear';
-import { CROWN_OVER, crownRadius, planParcelTrees, planUnderstory, type ParcelTree } from './parcel/parcelTrees';
+import { CROWN_OVER, crownRadius, newKept, planParcelTrees, planUnderstory, type KeptGround, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
 import { goodsKey, houseGoods } from '../sim/evenings';
@@ -1346,9 +1346,19 @@ export class HomesteadWorld {
     const margin = TREE_MARGIN;
     const inHome = (x: number, z: number) => x > -margin && x < PARCEL_SIZE + margin && z > -margin && z < PARCEL_SIZE + margin;
     const blocked = (x: number, z: number) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5) || this.onFrontage(x, z, 0.3) || this.onPerimeterLine(x, z, 0.25) || this._inPit(x, z, 0.4) || this._inKillZone(x, z);
-    // the home square, then each bought neighbor parcel (its own id range; the home square's ids never change). What the land itself grows is planned once for a density and the
-    // land owned (`_treePlan`); each replant only asks which of those trees something stands in the way of (docs/perf/speed146.md)
-    const plantAll = (density: number, block: (x: number, z: number) => boolean) => this._treePlan(density, inHome).filter(t => !block(t.x, t.z));
+    // the home square, then each bought neighbor parcel (its own id range; the home square's ids never change). The natural ground under the grid is read once for the land owned;
+    // each replant reads again only what has been graded (docs/perf/speed146.md)
+    const land = this._landKey();
+    if (this._treeGround.land !== land) this._treeGround = { land, kept: Array.from({ length: 2 + 2 * this._ownedLand.length }, newKept) };
+    const kept = this._treeGround.kept;
+    const plantAll = (density: number, block: (x: number, z: number) => boolean) => [
+      ...planParcelTrees(this.parcel, { margin, density, blocked: block, kept: kept[0] }),
+      ...planUnderstory(this.parcel, { margin, density, blocked: block, kept: kept[1] }),
+      ...this._ownedLand.flatMap((r, k) => {
+        const o = { margin, density, rect: r, idBase: 1_000_000 * (k + 1), blocked: (x: number, z: number) => inHome(x, z) || block(x, z) };
+        return [...planParcelTrees(this.parcel, { ...o, kept: kept[2 + 2 * k] }), ...planUnderstory(this.parcel, { ...o, kept: kept[3 + 2 * k] })];
+      }),
+    ];
     // (a lot with relief carries about twice the classic parcel's trees: Low plants a third of them, Medium most)
     // (a trunk is kept 0.6 u off a building; a big crown reaches 1 to 1.5 u, so a tree whose crown would cover much of a roof is not planted: it stands further off)
     const crownClear = (t: ParcelTree) => { const r = crownRadius(t); return r < 0.5 || !this.onBuilding(t.x, t.z, CROWN_OVER * r, true, true); };
@@ -1382,25 +1392,8 @@ export class HomesteadWorld {
   /** What the natural ground's cover depends on besides the parcel itself (the terrain is fixed when the world is made): the land owned and the camp's clearing. */
   private _landKey(): string { return `${JSON.stringify(this._ownedLand)}|${this.parcel.campClear?.join(',') ?? ''}|${this.parcel.sparseCover ? 1 : 0}`; }
   private _shrubSites: { key: string; sites: ShrubSites } | null = null;
-  private _treePlans: { land: string; q: Quality | null; by: Map<number, ParcelTree[]> } = { land: '', q: null, by: new Map() };
-  /** Every tree the land grows at a density, before anything built is in the way. Kept until the land owned, the camp clearing or the tier changes. */
-  private _treePlan(density: number, inHome: (x: number, z: number) => boolean): readonly ParcelTree[] {
-    const land = this._landKey(), P = this._treePlans;
-    if (P.land !== land || P.q !== this._quality) { P.land = land; P.q = this._quality; P.by.clear(); }
-    let l = P.by.get(density);
-    if (!l) {
-      const margin = TREE_MARGIN;
-      l = [
-        ...planParcelTrees(this.parcel, { margin, density }), ...planUnderstory(this.parcel, { margin, density }),
-        ...this._ownedLand.flatMap((r, k) => {
-          const o = { margin, density, rect: r, idBase: 1_000_000 * (k + 1), blocked: inHome };
-          return [...planParcelTrees(this.parcel, o), ...planUnderstory(this.parcel, o)];
-        }),
-      ];
-      P.by.set(density, l);
-    }
-    return l;
-  }
+  /** The natural ground under the tree grids (`parcelTrees.readerOf`): one entry per planner and rect. */
+  private _treeGround: { land: string; kept: KeptGround[] } = { land: '', kept: [] };
 
   private _farBuilt: { key: string; access: unknown } | null = null;
   private _buildFarTrees(q: Quality, wy: number | null, kind: RegionKind, farExtra: FarTreeOptions['extra'], inside: (x: number, z: number) => boolean): void {

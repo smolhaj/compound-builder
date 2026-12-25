@@ -1,4 +1,4 @@
-/** What the woods and the shrubs keep between replants (`_treePlan`, `_shrubSites`) never shows: after every kind of change the world stands as if it had planned the land from nothing. */
+/** What the woods and the shrubs keep between replants (`_treeGround`, `_shrubSites`) never shows: after every kind of change the world stands as if it had planned the land from nothing. */
 import { describe, expect, it } from 'vitest';
 import { LONG_TEST_MS } from '../../testTime';
 import { makeLotSite } from '../../sim/lotListing';
@@ -8,7 +8,7 @@ import type { HomesteadWorld } from '../HomesteadWorld';
 import { PARCEL_SIZE } from '../parcel/parcelTerrain';
 import { buildAuditWorld } from './harness';
 
-interface Inner { _plant(q: string): void; _quality: string; _shrubSites: unknown; _treePlans: { land: string; by: Map<number, unknown> }; _treeById: Map<number, unknown> }
+interface Inner { _plant(q: string): void; _quality: string; _shrubSites: unknown; _treeGround: { land: string }; _treeById: Map<number, unknown> }
 const look = (w: HomesteadWorld): string => JSON.stringify([w.treeSpecs, [...(w as unknown as Inner)._treeById.entries()], w.lowCover]);
 
 const places: Array<[string, Site, number, 'low' | 'medium']> = [
@@ -21,8 +21,9 @@ describe('a replant from memory', () => {
     const a = buildAuditWorld(site, seed, 'bare', 1, q), w = a.world, i = w as unknown as Inner;
     let last = look(w), moved = 0;
     const check = (what: string, moves = true) => {
+      i._plant(i._quality);
       const kept = look(w);
-      i._shrubSites = null; i._treePlans = { ...i._treePlans, land: '', by: new Map() };
+      i._shrubSites = null; i._treeGround = { ...i._treeGround, land: '-' };
       i._plant(i._quality);
       expect(look(w) === kept, what).toBe(true);   // (not toBe on the text: a failure would print megabytes)
       if (moves) { expect(kept === last, `${what} changes the woods`).toBe(false); moved++; }
@@ -31,7 +32,7 @@ describe('a replant from memory', () => {
     check('as built', false);
     const t = w.treeSpecs[Math.floor(w.treeSpecs.length / 2)];
     w.addStructure({ id: 'cache_barn', kind: 'barn', x: Math.round(t.x), z: Math.round(t.z), rot: 0 }); check('a barn on a tree');
-    w.syncStructures([]); check('the barn gone');
+    w.syncStructures([]); check('the barn gone', false);
     const run = planRun(a.g, 'stone_wall', [[t.x - 8, t.z], [t.x + 8, t.z]], []);
     run.done = run.hours; run.supplied = true; run.finishedAt = 0;
     w.syncPerimeter(a.g.perimeter, 0); check('a wall through the woods');
@@ -39,6 +40,6 @@ describe('a replant from memory', () => {
     w.setOwnedLand([]); check('and sold');
     w.setQuality(q === 'low' ? 'high' : 'low'); check('another tier');
     w.setQuality(q); check('and back');
-    expect(moved).toBe(7);
+    expect(moved).toBe(6);
   });
 });

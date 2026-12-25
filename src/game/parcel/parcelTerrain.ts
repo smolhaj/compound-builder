@@ -730,6 +730,18 @@ export class ParcelTerrain {
   /** The county road's designed surface height at z (null beyond the graded stretch). */
   countyProfileY(z: number): number | null { return this._countyY ? this._countyY(z) : null; }
 
+  /** Can anything graded (a pad's skirt, a road's banks, a berm or ditch, a cutting, a pit) reach (x, z), where the natural ground stands at `h`? False promises `sample` is `natural` there; true may be a near miss. */
+  regraded(x: number, z: number, h: number): boolean {
+    const inBox = (b: readonly [number, number, number, number]): boolean => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3];
+    for (const bed of [this._county, this._side, this._bed]) if (bed && inBox(bed.bbox)) return true;
+    // (a skirt's wobble widens it by up to 28 percent)
+    for (const p of this._pads) { const r = p.skirt * 1.3; if (x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) return true; }
+    for (const w of this._works) if (inBox(w.bbox!)) return true;
+    for (const c of this._cuts) if (inBox(c.bbox!)) return true;
+    for (const p of this._pits) if (Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1, 0) <= pitReach(Math.max(0, h - p.floor))) return true;
+    return false;
+  }
+
   sample(x: number, z: number): ParcelSample {
     const s = this.natural(x, z);
     if (this._county || this._side) { const r = this.countyGround(x, z, s.h); s.h = r.h; if (r.cleared) s.forest = 0; }
