@@ -5,6 +5,8 @@ import { CLASSIC, HOME_RECT, type Site } from '../../sim/site';
 import { LONG_TEST_MS } from '../../testTime';
 import { orderSecondGate, secondGateOptions, suggestedSide, closeSecondGate } from '../../sim/secondGate';
 import { cutRoadGates, ungatedCrossings } from '../../sim/roadGate';
+import { sideRoute } from '../../sim/sideRoad';
+import { drivablePrefix } from '../paths/groundMovers';
 import { distToLine } from '../region/access';
 import { buildAuditWorld } from './harness';
 import { roadMoverHits } from './roadMovers';
@@ -37,6 +39,8 @@ describe('the second drive on the ground', () => {
       if (world.walls.blocks(p.x, p.z)) bad.push(`a retaining wall at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
     }
     expect(bad).toEqual([]);
+    // a loaded truck can take it, all the way to the yard, wherever it is no steeper than a truck's limit
+    if (plan.maxGradePct < 11 && mode === 'bare' && drivablePrefix(world.access.drive, world.groundAt, false).ok) { const way = drivablePrefix(sideRoute(o[i].plan, world.plan), world.groundAt, false), end = way.route[way.route.length - 1]; expect(way.ok, `stops at ${end[0].toFixed(1)},${end[1].toFixed(1)} (${plan.maxGradePct} %, ${distToLine(world.access.drive, end[0], end[1]).toFixed(2)} off the first drive, ${JSON.stringify(plan.pts.slice(-14).map(q => [q.x, q.z, q.y, world.groundAt(q.x, q.z)].map(v => +v.toFixed(2))))})`).toBe(true); }
     // (a gate garage or a motor court stands on the first drive by design, and is driven through)
     expect(roadMoverHits(world).filter(h => h.what.startsWith('truck') && !(h.what.includes('building') && distToLine(world.access.drive, h.x, h.z) < 1))).toEqual([]);
     for (let k = 0; k < 20; k++) world.updateRoadLife(0.1, g, 1);

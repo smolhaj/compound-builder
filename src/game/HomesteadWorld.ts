@@ -617,8 +617,12 @@ export class HomesteadWorld {
   /** A delivery truck on the way it takes now: in by the gate nearer the yard (sim/secondGate.ts `gateForTrip`). */
   private _newTruck(): DeliveryTruck {
     const bySide = this._sideOn && this._byGate.deliveries === 'side', cr = this._cross!;
-    return new DeliveryTruck(this._ws.scene, bySide ? sideRoute(this._side!, this.plan) : this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z),
+    const t = new DeliveryTruck(this._ws.scene, bySide ? sideRoute(this._side!, this.plan) : this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z),
       bySide ? { at: v => cr.world(...roadAt(cr.road, v)), from: cr.turned(this._side!.plan.pts[0].x, this._side!.plan.pts[0].z)[1], dead: 0 } : this._truckWay());
+    if (!bySide || !t.stopsShort) return t;
+    // (the nearer way is too steep for a loaded truck: it takes the first drive, as it did before)
+    t.dispose(); this._byGate = { ...this._byGate, deliveries: 'front' };
+    return this._newTruck();
   }
 
   /** How the delivery truck comes: round the corner where the road ends at a T, and by the open end of a dead end. */
@@ -2638,7 +2642,7 @@ export class HomesteadWorld {
     if (!this._drive) return [];
     const gz = this.access.gate.z;
     const out = [{ x: this.county.x(gz) - ROAD_W / 2 - 0.5, z: gz, w: DRIVE_W + 0.6, d: 0.95, rot: Math.PI / 2 }];
-    if (this._sideOn) { const a = this._side!.plan.pts[0], k = this._side!.side === 'L' ? 1 : -1; out.push({ x: a.x, z: a.z + k * 0.45, w: DRIVE_W + 0.6, d: 0.95, rot: 0 }); }
+    if (this._sideOn) { const a = this._side!.plan.pts[0], k = this._side!.side === 'L' ? 1 : -1; out.push({ x: a.x, z: a.z + k * 0.45, w: DRIVE_W + 0.32, d: 0.95, rot: 0 }); }   // (no wider than the bench: on a fill a wider one hung over the bank)
     return out;
   }
 

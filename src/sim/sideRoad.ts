@@ -166,7 +166,7 @@ export function joinFirst(p: RoadPlan, first: RoadPlan): { plan: RoadPlan; joinS
   const pts = [...kept, end], off = hit.y - last.y, S = end.s;
   // the last stretch eases onto the first drive's level, so a truck turns off one onto the other without a step (but never a deck or a slab)
   const hard = p.structures.filter(x => x.kind !== 'culvert' && x.kind !== 'arch_culvert' && x.kind !== 'cattle_guard' && x.kind !== 'pass');
-  const from = Math.max(S - Math.max(EASE, Math.abs(off) * 40), 0, ...hard.filter(x => x.s0 < S).map(x => Math.min(S - 0.5, x.s1)));
+  const from = Math.max(S - Math.max(EASE, Math.abs(off) * 100), 0, ...hard.filter(x => x.s0 < S).map(x => Math.min(S - 0.5, x.s1)));
   for (const q of kept) if (q.s > from) { q.y += off * sst((q.s - from) / Math.max(0.5, S - from)); q.bank *= 1 - sst((q.s - from) / Math.max(0.5, S - from)); }
   const structures = p.structures.filter(x => x.s1 <= S - 0.2), clip = <T extends { s0: number; s1: number }>(l: T[]): T[] => l.filter(x => x.s0 < S - 1).map(x => ({ ...x, s1: Math.min(x.s1, S - 0.5) }));
   const k = S / Math.max(1e-6, p.lengthU), gone = new Map<string, number>();
