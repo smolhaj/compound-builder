@@ -11,6 +11,8 @@ import { countyWorks } from '../../sim/paperwork';
 import { setSidePreview } from '../../game/roadPreview';
 import { DIM, TONE, btn, usd } from './style';
 import { pluralize } from '../../sim/words';
+import { lengthText } from '../../sim/units';
+import { PARCEL_SIZE } from '../../game/parcel/parcelTerrain';
 
 export function SecondGateCard() {
   const game = useGameStore(s => s.game), order = useGameStore(s => s.orderSecondGate), close = useGameStore(s => s.closeSecondGate);
@@ -43,7 +45,7 @@ export function SecondGateCard() {
           {options.map((o, i) => (
             <div key={o.x} onMouseEnter={() => setSidePreview(o.problem ? null : o.plan.plan.pts.map(p => [p.x, p.z] as [number, number]))} style={{ padding: '5px 7px', borderRadius: 6, background: 'rgba(255,255,255,0.05)', border: i === best ? `1px solid ${TONE.good}` : '1px solid transparent' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center' }}>
-                {o.problem ? <span style={{ color: DIM }}>No drive here: {o.problem}</span> : <span><b>{usd(o.usd)}</b> <span style={{ color: DIM }}>· {pluralize(o.days, 'day')}</span></span>}
+                {o.problem ? <span style={{ color: DIM }}>No drive here: {o.problem}</span> : <span><b>{usd(o.usd)}</b> <span style={{ color: DIM }}>· {pluralize(o.days, 'day')} · {lengthText((PARCEL_SIZE - o.x) * 6)} from the corner</span></span>}
                 {i === best && <span style={{ color: TONE.good, fontSize: 12 }}>Suggested</span>}
               </div>
               {!o.problem && <div style={{ color: DIM, fontSize: 12, lineHeight: 1.35, marginTop: 2 }}>{o.note}.</div>}

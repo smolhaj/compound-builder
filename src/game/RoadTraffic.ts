@@ -283,9 +283,11 @@ export class RoadTraffic {
       if (T?.kind === 'tee') for (const b of lanes) {
         if (b.spec.dir === a.spec.dir) continue;
         const la = this._extent(a.spec), lb = this._extent(b.spec), nose = (l: Live) => (T.z - l.z) * l.spec.dir;   // (to the corner; negative past it)
-        if (Math.max(la, lb) < 1.8 || nose(a) < 3 || nose(a) > 3.6 + a.spec.speed * w) continue;
+        // (where each waits: farther back the longer it is, so its front bumper and not its middle is clear of the one coming round, and more so when both are long)
+        const line = (l: Live) => 3 + Math.max(0, LENGTH[l.spec.members[0].kind] / 2 - 0.5) + (Math.min(la, lb) >= 1.8 ? 1 : 0), A = line(a), B = line(b);
+        if (Math.max(la, lb) < 1.8 || nose(a) < A || nose(a) > A + 0.6 + a.spec.speed * w) continue;
         // (each way round has its own right of way: the one already in the corner, else the one leaving the county road)
-        if ((nose(b) < 3 && nose(b) > -3 - lb) || (nose(b) >= 3 && nose(b) < 3.6 + b.spec.speed * w && b.spec.dir === T.dir)) v = 0;
+        if ((nose(b) < B && nose(b) > -3 - lb) || (nose(b) >= B && nose(b) < B + 0.6 + b.spec.speed * w && b.spec.dir === T.dir)) v = 0;
       }
       // an animal on the road ahead: slow, and stop short of it until it is across
       if (this._crossers.length && Math.abs(a.spec.members[0].lat) < 0.9) {
@@ -334,8 +336,8 @@ export class RoadTraffic {
       if (ahead > 0 && off < 0.3 && o.hx * hx + o.hz * hz > 0.6) { const rear = ahead - o.half - half; v = Math.min(v, o.speed * (rear < 0.3 ? 0.3 : 0.95) + Math.max(0, rear - 0.6) / Math.max(w, 1e-3)); }
     }
     if (this._line) {
-      const nose = (T.z - a.z) * k;   // (to the corner; negative past it)
-      if (nose >= 3 && nose <= 3.6 + a.spec.speed * w && rivals.some(o => { const cx = C[0] - o.x, cz = C[1] - o.z, d = Math.hypot(cx, cz), to = cx * o.hx + cz * o.hz; return d < 4 + o.half || (to > 0 && to < 4 + o.half + o.speed * 3.5); })) return 0;
+      const nose = (T.z - a.z) * k, line = 3 + Math.max(0, half - 0.5);   // (to the corner; negative past it)
+      if (nose >= line && nose <= line + 0.6 + a.spec.speed * w && rivals.some(o => { const cx = C[0] - o.x, cz = C[1] - o.z, d = Math.hypot(cx, cz), to = cx * o.hx + cz * o.hz; return d < 4 + o.half || (to > 0 && to < 4 + o.half + o.speed * 3.5); })) return 0;
     } else {
       const cx = C[0] - p.x, cz = C[1] - p.z, to = cx * hx + cz * hz;
       // (only for one that crosses its way: one going the same way is followed, above)

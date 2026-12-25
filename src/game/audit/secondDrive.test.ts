@@ -5,6 +5,7 @@ import { CLASSIC, HOME_RECT, type Site } from '../../sim/site';
 import { LONG_TEST_MS } from '../../testTime';
 import { orderSecondGate, secondGateOptions, suggestedSide, closeSecondGate } from '../../sim/secondGate';
 import { cutRoadGates, ungatedCrossings } from '../../sim/roadGate';
+import { distToLine } from '../region/access';
 import { buildAuditWorld } from './harness';
 import { roadMoverHits } from './roadMovers';
 
@@ -36,7 +37,8 @@ describe('the second drive on the ground', () => {
       if (world.walls.blocks(p.x, p.z)) bad.push(`a retaining wall at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
     }
     expect(bad).toEqual([]);
-    expect(roadMoverHits(world).filter(h => h.what.startsWith('truck'))).toEqual([]);
+    // (a gate garage or a motor court stands on the first drive by design, and is driven through)
+    expect(roadMoverHits(world).filter(h => h.what.startsWith('truck') && !(h.what.includes('building') && distToLine(world.access.drive, h.x, h.z) < 1))).toEqual([]);
     for (let k = 0; k < 20; k++) world.updateRoadLife(0.1, g, 1);
     // and closed up again the ground, the woods and the walls are as they were
     expect(closeSecondGate(g)).toBeNull();

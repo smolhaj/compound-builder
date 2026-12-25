@@ -261,7 +261,7 @@ describe('the crossroads of a corner lot with a second gate', () => {
           if (off > (d.kind === 'semi' || d.kind === 'bus' ? 0.4 : 0.06)) expect.fail(`${region} ${road}: ${d.kind} at (${d.x.toFixed(1)}, ${d.z.toFixed(1)}) is ${off.toFixed(2)} off the road`);
         }
         const near = all.filter(d => Math.hypot(d.x - J[0], d.z - J[1]) < 12);
-        near.forEach((a, m) => { for (const b of near.slice(m + 1)) if (overlap(a, b)) { met++; if (met === 1) console.log(`${region} ${road} step ${i}: a ${a.kind} at (${a.x.toFixed(2)}, ${a.z.toFixed(2)}) in a ${b.kind} at (${b.x.toFixed(2)}, ${b.z.toFixed(2)})`); } });
+        near.forEach((a, m) => { for (const b of near.slice(m + 1)) if (overlap(a, b)) { met++; if (met < 5) console.log(`${region} ${road} step ${i}: ${JSON.stringify([side.includes(a), a, side.includes(b), b])}`); } });
       }
       expect(seen, `${region} ${road}`).toBeGreaterThan(500); expect(met, `${region} ${road}: vehicles in each other`).toBe(0);
       r.side.dispose(); r.rl.dispose();

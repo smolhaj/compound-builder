@@ -132,7 +132,7 @@ function planSide(site: SideSite, seed: number, sd: Side, xc: number, avoid: Sec
   const inside = plan.pts.filter(q => q.s > plan.pts[plan.gateAt].s);
   if (plan.pts.some(q => p.pond && p.pondOff(q.x, q.z) < 0.4)) problem = 'the pond is in the way';
   else if (inside.some(q => keep.some(a => inRect(a, q.x, q.z, 0.45)))) problem = 'a building stands in the way';
-  else if (plan.phase === 4) problem = 'the ground is too steep, or there is no way through';
+  else if (plan.phase === 4 || plan.maxGradePct > 22) problem = 'the ground is too steep, or there is no way through';
   else if (plan.lengthU < 3) problem = 'the first drive already runs along that side';
   return { side: sd, plan, joinS, problem };
 }
