@@ -256,6 +256,15 @@ export class RoadTraffic {
           v = Math.min(v, b.speed * (rear < 0.3 ? 0.3 : 0.95) + Math.max(0, rear - 0.6) / Math.max(w, 1e-3));
         }
       }
+      // the corner of a T: a rig 40 or 60 ft long swings across both lanes, so whoever meets it there waits short of the corner until it is round
+      const T = this._county.end;
+      if (T?.kind === 'tee') for (const b of lanes) {
+        if (b.spec.dir === a.spec.dir) continue;
+        const la = this._extent(a.spec), lb = this._extent(b.spec), nose = (l: Live) => (T.z - l.z) * l.spec.dir;   // (to the corner; negative past it)
+        if (Math.max(la, lb) < 1.8 || nose(a) < 3 || nose(a) > 3.6 + a.spec.speed * w) continue;
+        // (each way round has its own right of way: the one already in the corner, else the one leaving the county road)
+        if ((nose(b) < 3 && nose(b) > -3 - lb) || (nose(b) >= 3 && nose(b) < 3.6 + b.spec.speed * w && b.spec.dir === T.dir)) v = 0;
+      }
       // an animal on the road ahead: slow, and stop short of it until it is across
       if (this._crossers.length && Math.abs(a.spec.members[0].lat) < 0.9) {
         const nose = LENGTH[a.spec.members[0].kind] / 2;

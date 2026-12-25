@@ -105,7 +105,7 @@ export function stopSigns(c: CountyRoad, ground: Ground): THREE.Mesh {
     const face = (r: number, d: number, hex: number) => parts.push(tinted(new THREE.CylinderGeometry(r, r, 0.004, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2).rotateY(ry).translate(px - dx * d, y + 0.34, pz - dz * d), hex));
     face(0.062, 0.008, WHITE); face(0.054, 0.0105, RED);
   };
-  if (e?.kind === 'tee') { const z = e.z - e.dir * (ROAD_W / 2 + 0.5); put(c.x(z), z, 0, e.dir); }
+  if (e?.kind === 'tee') { const z = e.z - e.dir * (ROAD_W / 2 + CORNER_R + 0.25); put(c.x(z), z, 0, e.dir); }
   else if (sd.x0 > c.x(0) - 8) { const x = sd.x0 + ROAD_W / 2 + 0.5; put(x, sd.z(x), -1, 0); }
   else { const x = sd.x1 - ROAD_W / 2 - 0.5; put(x, sd.z(x), 1, 0); }
   return painted(parts, 'stop_signs');

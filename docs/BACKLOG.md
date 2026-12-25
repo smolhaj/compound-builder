@@ -717,3 +717,4 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (roads147) Disaster marks on the road (`felt/markPlacement.ts` `onRoad`) stand on a copy of the road 13 u from the camp and up to 38 u either way of the gate, also past a dead end or a T.
 - [S] (roads147) The day's passers-by and a crew on its way (`_passes`, `_incoming`) are not seen by `_follow`: the few ambient vehicles left after the hit (a bus, a tractor) can pass through them.
 - [S] (roads147) `scripts/playQa.layout134.mjs` still counts ambient cars over 8 seconds of road time and will nearly always say 0: draw 600 frames at a weekday 7:30, or use `roadLife.qaSet`.
+- [S] (roads147) The low-water slab over a creek laid along the front (Appalachia and Ozarks, seed 3) lies 0.12 u (2.4 ft) under the water: the truck wades it. A slab should be inches under, or the planner should bridge.

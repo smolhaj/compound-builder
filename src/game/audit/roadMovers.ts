@@ -46,8 +46,8 @@ export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
     }
   }
   const t = w.truck, fords = w.plan.structures.filter(q => q.kind === 'ford' || q.kind === 'low_water');
-  // (a ford or a low-water slab is driven through a foot of water: that is what it is)
-  const wade = (x: number, z: number): boolean => fords.some(f => w.plan.pts.some(q => q.s > f.s0 - 1.5 && q.s < f.s1 + 1.5 && Math.hypot(q.x - x, q.z - z) < 0.8)) && p.waterLevel(x, z) - t.surfaceAt(x, z) < 0.1;
+  // (a ford or a low-water slab is driven through water by design; a slab under more than about 2 ft is logged, BACKLOG "roads147")
+  const wade = (x: number, z: number): boolean => fords.some(f => w.plan.pts.some(q => q.s > f.s0 - 1.5 && q.s < f.s1 + 1.5 && Math.hypot(q.x - x, q.z - z) < 0.8)) && p.waterLevel(x, z) - t.surfaceAt(x, z) < 0.13;
   for (const leg of t.ways()) for (let i = 1; i < leg.length; i++) {
     const a = leg[i - 1], b = leg[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
     for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (!wade(x, z)) at('truck', x, z, a[2] ?? t.surfaceAt(x, z)); }

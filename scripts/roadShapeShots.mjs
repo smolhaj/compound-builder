@@ -40,7 +40,7 @@ try {
     const enc = (kind, size) => ({ id: 'q_' + kind, kind, size, armed: true, day: 3, title: '', dossier: [], strength: 1, wants: {}, stances: ['defend'] });
     const spot = z => { const [x, zz] = C.roadAt(w.county, z), [bx, bz] = C.roadAt(w.county, z + 1); return [x, zz, Math.atan2(bx - x, bz - zz)]; };
     const set = f => { const g = structuredClone(G.getState().game); f(g); G.setState({ game: g }); };
-    if (what === 'tee') { const e = w.county.end, z = e.z - e.dir * 0.4; rl.qaSet([car('semi', e.dir, z, 0.2), car('sedan', -e.dir, z - e.dir * 0.6, 0.1), car('pickup', e.dir, z - e.dir * 5, 0.5), car('suv', -e.dir, z + e.dir * 5, 0.8)]); return spot(z); }
+    if (what === 'tee') { const e = w.county.end, z = e.z - e.dir * 0.4; rl.qaSet([car('semi', e.dir, z, 0.2), car('sedan', -e.dir, z + e.dir * 3.4, 0.1), car('pickup', e.dir, z - e.dir * 5, 0.5), car('suv', -e.dir, z + e.dir * 6, 0.8)]); return spot(z); }
     if (what === 'dead') { rl.freeze(true); set(g => { g.gate.pending = null; g.gate.incoming = { e: enc('gang', 9), from: g.clock.t - 0.38, at: g.clock.t + 0.02 }; }); return spot(gz - w.county.end.dir * 5); }
     if (what === 'bend') { const z = 67 + 40; rl.qaSet([{ spec: { id: 'c', cls: 'convoy', dir: -1, speed: 0, lights: true, heads: 6, members: [M('suv', -1), M('military', -1, 1.9), M('military', -1, 3.8)] }, z }, car('bus', 1, z + 3)]); return spot(z); }
     if (what === 'truck') { w.truck.qaHold([{ material: 'lumber', qty: 4 }], 149); return spot(gz); }
@@ -59,7 +59,7 @@ try {
       cam.target.set(x, y + (view === 'eye' ? 0.15 : 0), z); cam.radius = view === 'eye' ? 4.2 : 15; cam.pitch = view === 'eye' ? 0.12 : 0.95; cam.yaw = h + (view === 'eye' ? 2.6 : 2.2);
       if (view === 'eye') { const fx = x + Math.cos(h) * 0.85, fz = z - Math.sin(h) * 0.85; w.qaFigure(fx, fz); }
     }, [at, view]);
-    await page.evaluate(() => window.__cb.qa.renderFull('medium')); await page.waitForTimeout(150);
+    await page.evaluate(() => window.__cb.qa.renderFull('medium')); await page.evaluate(() => window.__cb.qa.renderFull('medium')); await page.waitForTimeout(150);
     await page.screenshot({ path: `${out}/${only}-${view}.png` });
     console.log(`${only}-${view}`, JSON.stringify(await page.evaluate(() => ({ drawn: window.__cb.world.roadLife.drawnNow().map(d => [d.kind, +d.x.toFixed(1), +d.z.toFixed(1), +d.yaw.toFixed(2)]).slice(0, 8), truck: window.__cb.world.truck.at }))));
   }

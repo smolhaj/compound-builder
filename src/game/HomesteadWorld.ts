@@ -1137,7 +1137,10 @@ export class HomesteadWorld {
     // crowned surface with a rolled shoulder that runs out under the ground; the verge tint rides on vertex colors, so the road gets its own material (textures shared)
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
-    const road = new THREE.Mesh(buildCrownedRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
+    const line = roadLine(this.county, 1), te = this.county.end?.kind === 'tee' ? this.county.end : null;
+    if (te) for (let z = te.z - te.dir * 0.75; te.dir * (te.z - z) < 14; z -= te.dir * 0.25) line.push([this.county.x(z), z]);
+    if (te) { line.sort((a, b) => a[1] - b[1]); for (let i = line.length - 1; i > 0; i--) if (line[i][1] - line[i - 1][1] < 0.1) line.splice(i, 1); }
+    const road = new THREE.Mesh(buildCrownedRibbon(line, ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
     const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
     road.receiveShadow = true; this._roads.add(road);
     // a corner lot's second road, running in from the country behind to the crossroads
@@ -1146,7 +1149,9 @@ export class HomesteadWorld {
       // (it stops at the edge of the county road, on whichever side it meets it; the cross road of a T runs on through)
       const tee = this.county.end?.kind === 'tee', out = sideRd.x0 > PARCEL_SIZE, from = out ? sideRd.x0 + ROAD_W * 0.42 : sideRd.x0;
       const pts: Array<[number, number]> = [], end = sideRd.x1 - (tee || out ? 0 : ROAD_W * 0.42);
-      for (let x = from; x < end; x += 1) pts.push([x, sideRd.z(x)]);
+      // (close rows round a T, which lies past the terrain's fine core: with a row a unit the creases of the ground between two rows stood through the road)
+      const jx = tee ? this.county.x(this.county.end!.z) : NaN;
+      for (let x = from; x < end; x += Math.abs(x - jx) < 14 ? 0.25 : 1) pts.push([x, sideRd.z(x)]);
       pts.push([end, sideRd.z(end)]);
       const lane = new THREE.Mesh(buildCrownedRibbon(pts, ROAD_W * 0.86, (x, z) => this.groundAt(x, z), () => 1), roadMat);
       lane.receiveShadow = true; this._roads.add(lane);
