@@ -9,7 +9,7 @@
 export type RoadSurface = 'gravel' | 'asphalt' | 'caliche';
 import * as THREE from 'three';
 import { generateNormalMap } from '../materials/normalMapGen';
-import { addNightFill, ROAD_NIGHT_FILL, ROAD_NIGHT_TINT } from '../materials/nightFill';
+import { addNightFill, ROAD_NIGHT_FILL, ROAD_NIGHT_TINT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT } from '../materials/nightFill';
 import { VEG_NIGHT } from '../trees/treeGeometry';
 
 const _mats = new Map<RoadSurface, THREE.MeshStandardMaterial>();
@@ -111,5 +111,54 @@ export function roadMaterial(surface: RoadSurface, lengthRepeat = 2): THREE.Mesh
   });
   addNightFill(mat, VEG_NIGHT, ROAD_NIGHT_FILL, ROAD_NIGHT_TINT);   // (the drive printed pure black beside the moon-lit ground at night: its dark gravel has no floor of its own)
   _mats.set(surface, mat);
+  return mat;
+}
+
+const _tracks = new Map<string, THREE.MeshStandardMaterial>();
+/** The two-track's look across its width at (u across, v along, both 0..1), pure: `rut` 0..1 how deep in a wheel rut, `a` the bare earth's opacity (the lawn itself shows on the crown and at the ragged edge). */
+export function trackSample(u: number, edge: number, patch: number): { rut: number; a: number } {
+  const rut = Math.min(1, Math.exp(-(((u - 0.27) / 0.085) ** 2)) + Math.exp(-(((u - 0.73) / 0.085) ** 2)));
+  const d = Math.min(u, 1 - u) - 0.09 * edge, s = Math.max(0, Math.min(1, d / 0.13)), side = s * s * (3 - 2 * s);
+  const crown = Math.exp(-(((u - 0.5) / 0.1) ** 2)) * Math.max(0, Math.min(1, (patch - 0.25) * 2.2));   // grass comes back between the wheels, in clumps
+  return { rut, a: side * (1 - 0.85 * crown * (1 - rut)) };
+}
+
+/**
+ * The unbuilt drive: two wheel ruts of bare, trodden dirt with the lawn between them and a ragged edge that fades into the grass. (gfx155: it was the
+ * gravel road's texture tinted dark brown and squeezed to a third of its width, so its stones and wear drew out into long fibers like bark.)
+ * `pale` for the desert's caliche. One shared material per tone, fade included: never dispose it with the road.
+ */
+export function trackMaterial(pale: boolean, lengthRepeat = 1.2): THREE.MeshStandardMaterial {
+  const key = String(pale), have = _tracks.get(key);
+  if (have) return have;
+  const NW = 128, NH = 512;
+  const c = document.createElement('canvas'), hc = document.createElement('canvas');
+  c.width = hc.width = NW; c.height = hc.height = NH;
+  const g = c.getContext('2d')!, hg = hc.getContext('2d')!;
+  const img = g.createImageData(NW, NH), hi = hg.createImageData(NW, NH), r = lcg(155);
+  // (the tile is 1 across by 4 along in the world: every noise has 4 times the cells along, so a clod is round, never a streak)
+  const nClod = tileNoise(61, 9, 36), nLump = tileNoise(67, 4, 16), nEdge = tileNoise(71, 6, 30), nPatch = tileNoise(73, 3, 12), nFine = tileNoise(79, 34, 136);
+  const [R, G, B] = pale ? [178, 154, 118] : [122, 97, 68];
+  for (let y = 0; y < NH; y++) for (let x = 0; x < NW; x++) {
+    const u = (x + 0.5) / NW, v = y / NH, clod = nClod(u, v), lump = nLump(u, v), fine = nFine(u, v), n = r();
+    const { rut, a } = trackSample(u, nEdge(u, v) * 1.4 - 0.2 + (fine - 0.5) * 0.5, nPatch(u, v));
+    // loose crumbs are lighter; the rut is pressed smooth, a little darker, damp where it lies low
+    let t = 0.8 + 0.2 * clod * (1 - 0.6 * rut) + 0.16 * lump + (fine - 0.5) * 0.24 * (1 - 0.5 * rut) + (n - 0.5) * 0.12;
+    t *= 1 - 0.2 * rut - 0.16 * rut * Math.max(0, lump - 0.5) * 2;
+    if (r() < 0.012) t *= 1.25;   // a pebble
+    const k = (y * NW + x) * 4;
+    img.data[k] = R * t; img.data[k + 1] = G * t; img.data[k + 2] = B * t * (1 - 0.05 * rut); img.data[k + 3] = a * 255;
+    const h = 150 - 95 * rut + 40 * (clod - 0.5) * (1 - 0.6 * rut) + 26 * (fine - 0.5);
+    hi.data[k] = hi.data[k + 1] = hi.data[k + 2] = h; hi.data[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); hg.putImageData(hi, 0, 0);
+  const map = new THREE.CanvasTexture(c), nm = generateNormalMap(hc, 2);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  for (const t of [map, nm]) { t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 1 / lengthRepeat); }
+  const mat = new THREE.MeshStandardMaterial({ map, normalMap: nm, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.97, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  mat.name = 'two_track';
+  mat.defines = { ...mat.defines, SEA_MUD: '', SEA_MUD_UV: '' };   // (mud season: soft, and the ruts hold water)
+  addNightFill(mat, VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT);
+  _tracks.set(key, mat);
   return mat;
 }

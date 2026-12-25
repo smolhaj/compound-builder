@@ -160,12 +160,13 @@ const CARD_PAINT: Array<(c: Ctx, r: () => number) => void> = [
   },
   // 10 BRAMBLE: arching canes with toothed broad leaves
   (c, r) => {
-    for (let f = 0; f < 4; f++) {
-      const a = (f / 3 - 0.5) * 2, ex = 64 + a * 56, ey = B - 70 - r() * 30 + Math.abs(a) * 24;
-      stem(c, 64, B, ex, ey, 2.6, 75);
-      for (let i = 1; i < 9; i++) {
-        const t = i / 9, x = 64 + (ex - 64) * t, y = B + (ey - B) * (t * (2 - t) * 0.98) + 6;
-        for (const sg of [-1, 1]) dot(c, x + sg * 7, y - 4 + sg * 2, 9, 5.6, 140 + r() * 80, 0, sg * 0.7 + (r() - 0.5));
+    // (gfx155: four canes of leaves so broad they ran together into one lobed star: more canes of uneven reach, small leaves with gaps between)
+    for (let f = 0; f < 7; f++) {
+      const a = (f / 6 - 0.5) * 2 + (r() - 0.5) * 0.2, k = 0.6 + r() * 0.4, ex = 64 + a * 56 * k, ey = B - (62 + r() * 40) * k + Math.abs(a) * 16;
+      stem(c, 64, B, ex, ey, 2, 70);
+      for (let i = 2; i < 12; i++) {
+        const t = i / 12, x = 64 + (ex - 64) * t, y = B + (ey - B) * (t * (2 - t) * 0.98) + 5;
+        for (const sg of [-1, 1]) if (r() < 0.85) dot(c, x + sg * (4 + r() * 3), y - 3 + sg * 2, 4.6 + r() * 1.6, 2.7 + r(), 120 + r() * 110, 0, sg * 0.7 + (r() - 0.5));
       }
     }
   },

@@ -567,3 +567,6 @@ export function snowShownUnderRain(cover: number, rain: number, mode: WeatherMod
   if (mode === 'rain' || mode === 'storm') return 0;
   return cover * Math.max(0, 1 - rain * 2.2);
 }
+
+/** A lightning flash dies away at `rate` per second and stays 0-1: a stray backward step (dt below 0) must never brighten it (it lights the whole scene). */
+export function decayFlash(level: number, dt: number, rate: number): number { return Math.min(1, Math.max(0, level - Math.max(0, dt) * rate)); }
