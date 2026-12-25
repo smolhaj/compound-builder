@@ -1086,7 +1086,7 @@ export class HomesteadWorld {
   /** Does the road (built or only planned) cut a bank or lay a fill over this ground? Nothing is staked there: the bench would bury or strand it. */
   onRoadBed(x: number, z: number): boolean {
     if (this._plannedBed?.plan !== this.plan) this._plannedBed = { plan: this.plan, bed: roadBedOf(this.plan) };
-    return bedMoves(this._plannedBed.bed, this.parcel.naturalH(x, z), x, z);
+    return bedMoves(this._plannedBed.bed, this._naturalH, x, z);
   }
 
   /** Does the access (county road, driveway, yard) come within `m` of this rectangle? */

@@ -13,7 +13,7 @@ import { parcelFor, roadPlanFor } from '../../sim/roadState';
 import { pickCamp } from '../parcel/campSpot';
 import { accessFromPlan, distToLine } from '../region/access';
 import { ownsAt } from '../../sim/land';
-import { KIT, footprint, snapCenter, type SiteQuery } from '../buildkit/kit';
+import { KIT, domeCuts, footprint, snapCenter, type SiteQuery } from '../buildkit/kit';
 import { siteProblem } from '../buildkit/underground';
 import { padClash } from '../buildkit/padRules';
 import { planStructure, planProblem } from '../../sim/construction';
@@ -136,7 +136,7 @@ export function stockAuditWorld(a: AuditWorld, per = 4, steps = 400): AuditWorld
 }
 
 /**
- * Stake and finish one dome by the camp of a built world, on the spot the perf scenes "dome_*" use (`GameCanvas` `&domekind=`: the nearest place the placement tool allows),
+ * Stake and finish one dome by the camp of a built world, where the placement tool would first allow it (as the perf scenes "dome_*" do, `GameCanvas` `&domekind=`),
  * and run the world until its plant, ports and retaining walls stand. Returns the spot.
  */
 export function stakeDome(a: AuditWorld, kind: string): Pt {
@@ -148,6 +148,7 @@ export function stakeDome(a: AuditWorld, kind: string): Pt {
   const find = (): Pt | null => {
     for (let r = 0; r <= 60; r += 0.5) for (let i = 0, n = Math.max(1, Math.ceil(2 * Math.PI * r / 0.5)); i < n; i++) {
       const t = (i / n) * Math.PI * 2, [x, z] = snapCenter(def, a.camp[0] - 1 + Math.cos(t) * r, a.camp[1] - 1 + Math.sin(t) * r, 0);
+      if (domeCuts(def, x, z, g.structures)) continue;
       if (siteProblem(def, x, z, 0, site, g.structures) === null && !padClash(def, x, z, 0, site.height, g.structures, site.blocked, site.lot)) return [x, z];
     }
     return null;
