@@ -431,10 +431,10 @@ export const LODGE_PLINTH: KitPieceDef = {
   blurb: 'The lodge for level ground: the same log house, wraparound deck and glass gable on a raised fieldstone plinth with a vented crawl space instead of a basement. Cheaper and quicker; no cold cellar and no family room below.',
   maxSlope: 0.2, floorY: 0.2, walkoutFall: undefined, light: [0, 0.4, 0],
 };
-/** The lodge with 25 × 400 W panels on its south roof slope (≈ 10 kW). */
+/** The lodge with 25 × 400 W panels on the roof slope nearest south (≈ 10 kW). */
 export const LODGE_SOLAR: KitPieceDef = {
   ...LODGE, id: 'lodge_solar', name: 'Lodge with a solar roof',
-  blurb: 'The same lodge with 25 × 400 W panels on its south roof slope: about 10 kW, 36 kWh on a summer day. Wire it to a battery shed beside it.',
+  blurb: 'The same lodge with 25 × 400 W panels on the roof slope that faces south (tilted up on frames when a gable end does): about 10 kW, 36 kWh on a summer day. Wire it to a battery shed beside it.',
 };
 /** The stone house: 9 × 12 m, two stories of 45 cm fieldstone walls. */
 export const STONE_HOUSE: KitPieceDef = {
@@ -549,7 +549,7 @@ export const METAL_GARAGE: KitPieceDef = {
 };
 export const GARAGE_SOLAR: KitPieceDef = {
   ...METAL_GARAGE, id: 'garage_solar', name: 'Metal garage with solar roof', category: 'power',
-  blurb: 'The same 30 × 40 ft steel garage with 20 × 400 W panels on its south roof: ≈ 8 kW, about 29 kWh a summer day.',
+  blurb: 'The same 30 × 40 ft steel garage with 20 × 400 W panels on the roof slope that faces south (tilted up on frames when a gable end does): ≈ 8 kW, about 29 kWh a summer day.',
 };
 
 const DEEP = new Set(['well_hand', 'well_drilled', 'septic']);

@@ -38,7 +38,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
     approach: {
       scouts: ['Two windows lit. One dog.', 'Count the vehicles. Stay off the fence.', 'Quiet. Roofline first, then the gate.', 'Man on the tower. Mark it.', 'Light in the barn. Remember that.', 'Stay low. Just looking.', 'Don\'t know if they saw us.', 'Back a little. Slow.'],
       crowd: ['Lights are on. They\'re home.', 'Come out! We know you\'ve got food!', 'Spread out. Make some noise.', 'Bang on the gate. Let them hear.', 'We\'re hungry, damn it! Open up!', 'Get the fence. Go.'],
-      crew: ['Two left, two right. Walk it in.', 'Eyes on the roofline. Hold at the ditch.', 'No talking. Wait for me.', 'Tower, east corner. Marked.', 'Slow. Let them fire first.', 'Five yards apart. Check your spacing.', 'Dog\'s up. Hold here.', 'Fuck. Wire on the left. Mark it.', 'Gate\'s chained. Note it.', 'Truck at the barn. Count it.', 'Quiet. Wait for the signal.', 'Lights in the upstairs. Note it.'],
+      crew: ['Two left, two right. Walk it in.', 'Eyes on the roofline. Hold at the ditch.', 'No talking. Wait for me.', 'Tower, near corner. Marked.', 'Slow. Let them fire first.', 'Five yards apart. Check your spacing.', 'Dog\'s up. Hold here.', 'Fuck. Wire on the left. Mark it.', 'Gate\'s chained. Note it.', 'Truck at the barn. Count it.', 'Quiet. Wait for the signal.', 'Lights in the upstairs. Note it.'],
       families: ['Please. We just need water.', 'Anybody there? We have kids.', 'We\'re not armed. Please open the gate.', 'Two days on foot. Just a little food.', 'Hands out where they can see. Slow.', 'Stay behind me. Close.'],
       opportunists: ['Nice setup. Check the shed first.', 'Lights off. Roll up slow.', 'Grab what you can carry.', 'Anybody home? Looks quiet.', 'Kill the engine. We walk from here.', 'Fuel cans by the barn. See them?'],
     },
@@ -70,7 +70,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
       scouts: ['Seen enough. Out the way we came.', 'Pull back. Quiet.'],
     },
     fire: {
-      any: ['Light it. Keep them on the barn.', 'More fuel on it.', 'It\'s catching. Keep it fed.', 'Pile more on. Wet wood, anything.', 'While they\'re busy, east side.'],
+      any: ['Light it. Keep them on the barn.', 'More fuel on it.', 'It\'s catching. Keep it fed.', 'Pile more on. Wet wood, anything.', 'While they\'re busy, far side.'],
     },
     looting: { any: ['Hands up! Stay where you are!', 'Nobody move.', 'Check the house. Find the food.', 'Grab the cans and the fuel. Fast.', 'Load it up.', 'That\'s all we need. Let\'s go.'] },
     breach: { any: ['Are we through? We\'re through.', 'Who\'s inside? Anybody?', 'Wait for the rest. Wait.', 'We\'re through! Go!', 'Wall\'s down. Everybody in!', 'Inside the fence. Push!', 'Get to the house!', 'Spread out across the yard.', 'Keep moving. Not in the open.', 'Porch. Get to the porch!', 'Go, go, don\'t stop!'] },
@@ -96,7 +96,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
       scouts: ['Two of them. They\'re counting us.', 'Stay low. Don\'t give them a reason.'],
     },
     first_shots: { any: ['Contact! At the fence!', 'They\'re shooting! Heads down!', 'Return fire. Aim low.', 'Stay on your spot. Don\'t chase.', 'Shots from the left!', 'Everybody okay? Call out.', 'Behind the wall. Let them waste ammo.'] },
-    fight: { any: ['Steady. Pick one.', 'Watch your ammo.', 'They\'re working around the east side.', 'Stay on your post.', 'Call out if you\'re hit.', 'Reload. I\'ve got you.', 'Short bursts.', 'Anybody see the one on the left?', 'Head down between shots.', 'Say again? Left or right?', 'Missed. Missed him. Again.', 'What? I can\'t hear you. Say it again.', 'Was that you? Who fired?'] },
+    fight: { any: ['Steady. Pick one.', 'Watch your ammo.', 'They\'re working around the side.', 'Stay on your post.', 'Call out if you\'re hit.', 'Reload. I\'ve got you.', 'Short bursts.', 'Anybody see the one on the left?', 'Head down between shots.', 'Say again? Left or right?', 'Missed. Missed him. Again.', 'What? I can\'t hear you. Say it again.', 'Was that you? Who fired?'] },
     raider_down: { any: ['One down.', 'Got one. He\'s not getting up.', 'He\'s down by the ditch.', 'That one\'s hit. Watch the rest.', 'Down. He\'s down.', 'One by the gate. Not moving.'] },
     mate_down: { any: ['Who\'s hit? Is that {n}?', '{n}! {n}, talk to me!', '{n}\'s hit! Medic!', 'No. {n}. Stay with me.', 'Cover me. Going to {n}.', '{n}\'s down! Somebody help!'] },
     defender_hit: { any: ['I\'m hit. I\'m hit!', 'My arm!', 'Leg. I can still shoot.', 'It\'s bad. I need help.', 'Graze. Keep firing.', 'I can\'t feel my hand.', 'Somebody help me. I\'m hit.'] },
@@ -111,7 +111,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
     held: { any: ['Okay. Okay. Take it.', 'There are kids in the house.', 'Don\'t shoot. We\'re done.', 'Take it and go.', 'Easy. Hands are up.'] },
     tend: { any: ['Hold still. This will sting.', 'Press here. Harder.', 'Look at me. You\'ll be fine.', 'Bleeding\'s slowed. Don\'t move.', 'Gauze. Hand me the gauze.', 'Breathe. In. Out.'] },
     grief: {
-      any: ['He was just... he was right here.', 'Somebody say something. Anybody.', '{n} never complained once.', '{n} stood that wall for all of us.', 'I\'m so sorry, {n}.', 'Somebody bring a blanket.', 'We needed more on the east side.', 'Nobody goes out there tonight.'],
+      any: ['He was just... he was right here.', 'Somebody say something. Anybody.', '{n} never complained once.', '{n} stood that wall for all of us.', 'I\'m so sorry, {n}.', 'Somebody bring a blanket.', 'We needed more on that side.', 'Nobody goes out there tonight.'],
       partner: ['No. No, no. Look at me. Look... hey.', 'Don\'t. Don\'t you. Not now.', 'No. No, no, no. Please.', 'Look at me. Please look at me.', 'I\'m here. I\'m right here.', 'I can\'t do this without you.'],
       family: ['{n}? No. Come on. {n}...', 'I told you to stay down. I told you.', 'Not you. Not you, {n}.', 'Come back. Please.', 'That should have been me.', 'I\'m sorry. I\'m so sorry.'],
       ofChild: ['Not my child. Not my child.', 'Oh, sweetheart. No.', 'I should have kept you inside.'],

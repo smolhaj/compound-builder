@@ -131,22 +131,27 @@ export function countyDeckY(p: ParcelTerrain, county: { x(z: number): number }, 
   return deckY(g, z, g.wet ? water + 0.35 : -Infinity);
 }
 
+/** Half the level platform of a T junction (units: 110 ft each way). */
+const TEE_FLAT = 5.5;
 /**
  * Grade the county road into this ground (sim/countyBed.ts): a smooth profile within the road grade, its bench and banks cut into the
  * terrain the parcel returns. Everything that builds a ParcelTerrain for a place calls this before it reads the ground.
  */
 export function attachCountyBed(p: ParcelTerrain): void {
   const county = countyRoad(p.regionId, p.seed, p.layout), gaps = countyGapsFor(p, county);
-  const profile = countyProfile(z => p.naturalH(county.x(z), z), z => { const g = onGap(gaps, z); return g ? countyDeckY(p, county, g, z) : null; }, COUNTY_Z0, COUNTY_Z1);
+  // (a T junction is a level platform a rig can turn on, both roads coming in at its height: it lies past the terrain's fine core, so it is wider than the ground's cells there)
+  const e = county.end, tee = e?.kind === 'tee' ? p.naturalH(county.x(e.z), e.z) : null;
+  const profile = countyProfile(z => p.naturalH(county.x(z), z), z => { const g = onGap(gaps, z); return g ? countyDeckY(p, county, g, z) : tee !== null && Math.abs(z - e!.z) < TEE_FLAT ? tee : null; }, COUNTY_Z0, COUNTY_Z1);
+  const wide = (d: number): number => COUNTY_HALF + (TEE_FLAT - COUNTY_HALF) * Math.max(0, Math.min(1, (TEE_FLAT + 1 - Math.abs(d)) / 2));
   // (a road that ends has no bench past its turnaround)
-  const e = county.end, over = TURNAROUND_R + 0.5, none: CountyGap[] = e ? [{ z0: e.dir < 0 ? -1e6 : e.z + over, z1: e.dir < 0 ? e.z - over : 1e6 } as CountyGap] : [];
-  p.setCountyBed(countyBedOf(profile, county.x, none.length ? [...gaps, ...none] : gaps, e?.kind === 'dead' ? z => (Math.abs(z - e.z) < TURNAROUND_R + 0.4 ? TURNAROUND_R + 0.35 : COUNTY_HALF) : undefined), profile);
+  const over = TURNAROUND_R + 0.5, none: CountyGap[] = e ? [{ z0: e.dir < 0 ? -1e6 : e.z + over, z1: e.dir < 0 ? e.z - over : 1e6 } as CountyGap] : [];
+  p.setCountyBed(countyBedOf(profile, county.x, none.length ? [...gaps, ...none] : gaps, e?.kind === 'dead' ? z => (Math.abs(z - e.z) < TURNAROUND_R + 0.4 ? TURNAROUND_R + 0.35 : COUNTY_HALF) : e?.kind === 'tee' ? z => wide(z - e.z) : undefined), profile);
   const sd = county.side;
   if (sd) {
     // the second road (a corner lot's, a T junction's) is graded the same way and meets the first at its own level
     const jx = e?.kind === 'tee' ? county.x(e.z) : sd.x0 > PARCEL_SIZE ? sd.x0 : sd.x1, join = p.countyProfileY(sd.z(jx)), z = (x: number) => sd.z(x);
-    const pr = countyProfile(x => p.naturalH(x, z(x)), x => (join !== null && Math.abs(x - jx) < 1.5 ? join : null), sd.x0, Math.floor(sd.x1));
-    const pts = Array.from(pr.y, (y, i) => ({ x: pr.z0 + i * pr.step, z: z(pr.z0 + i * pr.step), y, half: COUNTY_HALF, reach: COUNTY_REACH }));
+    const pr = countyProfile(x => p.naturalH(x, z(x)), x => (join !== null && Math.abs(x - jx) < (tee !== null ? TEE_FLAT : 1.5) ? join : null), sd.x0, Math.floor(sd.x1));
+    const pts = Array.from(pr.y, (y, i) => ({ x: pr.z0 + i * pr.step, z: z(pr.z0 + i * pr.step), y, half: tee !== null ? wide(pr.z0 + i * pr.step - jx) : COUNTY_HALF, reach: COUNTY_REACH }));
     p.setSideBed(new RoadBed(pts, pts.map(() => false)));
   }
 }

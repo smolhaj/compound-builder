@@ -9,6 +9,7 @@ import { bunkerSite } from '../sim/dome/bunkerLive';
 import { coverOf, footingBill, footingYd } from '../sim/dome/bunker';
 import { useWorldStore } from '../store/worldStore';
 import { buildGhost } from './buildkit/buildings';
+import { FACES_SUN, sunSide } from './buildkit/sunSide';
 import type { HomesteadWorld } from './HomesteadWorld';
 import { REGION_LAT } from '../sim/shade';
 import { groundNote } from '../sim/siting';
@@ -59,6 +60,8 @@ export class PlacementTool {
   private _parked: { x: number; y: number } | null = null;
   private _at: [number, number] | null = null;
   private _ok = false;
+  /** The turn the ghost was drawn for. */
+  private _ghostRot = 0;
   /** The nearest clear spot when the pad clashes with a neighbour's (S jumps there). */
   private _snap: [number, number] | null = null;
   /** The spot just staked: the cursor is still over it, so say nothing about it. */
@@ -144,6 +147,17 @@ export class PlacementTool {
     return true;
   }
 
+  /** Build the ghost of a kind (null: take it away), its solar panels toward true south at the turn it is held at. */
+  private _drawGhost(kind: string | null): void {
+    if (this._ghost) { this._scene.remove(this._ghost); this._ghost.traverse(o => (o as THREE.Mesh).geometry?.dispose()); this._ghost = null; }
+    if (!kind) return;
+    this._ghostRot = this._rot;
+    this._ghost = tierOfKind(kind) ? new THREE.Group() : buildGhost(KIT[kind], sunSide(this._world.site, this._rot));
+    this._ghost.traverse(o => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).castShadow = false; (o as THREE.Mesh).renderOrder = 5; } });
+    this._ghost.visible = false;
+    this._scene.add(this._ghost);
+  }
+
   setKind(kind: string | null): void {
     if (kind && !KIT[kind]) kind = null;          // another tool (tree marking) is active
     if (kind === this._kind) return;
@@ -153,13 +167,10 @@ export class PlacementTool {
     this._just = null;
     this._yardRot = null; this._yardFlip = false;
     this._dome.hide(); useGameStore.getState().setDomeSite(null);
-    if (this._ghost) { this._scene.remove(this._ghost); this._ghost.traverse(o => (o as THREE.Mesh).geometry?.dispose()); this._ghost = null; }
+    this._drawGhost(null);
     if (kind) {
       if (isUnderground(KIT[kind])) useWorldStore.getState().setUnderground(true);
-      this._ghost = tierOfKind(kind) ? new THREE.Group() : buildGhost(KIT[kind]);
-      this._ghost.traverse(o => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).castShadow = false; (o as THREE.Mesh).renderOrder = 5; } });
-      this._ghost.visible = false;
-      this._scene.add(this._ghost);
+      this._drawGhost(kind);
     }
     const st = useGameStore.getState();
     if (st.tool !== kind && (kind || (wasPlacing && st.tool && KIT[st.tool]))) st.setTool(kind);
@@ -234,6 +245,7 @@ export class PlacementTool {
   }
 
   private _update(): void {
+    if (this._kind && this._ghostRot !== this._rot && FACES_SUN.has(this._kind)) this._drawGhost(this._kind);
     const g = this._ghost, kind = this._kind;
     if (!g || !kind || !this._at) return;
     const def = KIT[this._placedKind()!];

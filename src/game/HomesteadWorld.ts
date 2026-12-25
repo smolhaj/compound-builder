@@ -103,6 +103,7 @@ import { lakeIceDrawn } from './lakeIceDrawn';
 import { boatsAtDock, isDock, lakeIce, waterBody } from '../sim/waterfront';
 import { hydroLine, HYDRO_HOUSE } from './buildkit/renewableBuildings';
 import { floorHatchHost, footprint, KIT, rotQ, type Placed, type SiteQuery } from './buildkit/kit';
+import { sunSide } from './buildkit/sunSide';
 import { showStage, CUTAWAY_HIDE, XRAY_LAYERS, type BuildLayer as CabinLayer, type BuildOpts } from './buildkit/shell';
 import { bunkerRoots, datums, doorsOf, DEPTH, ROOF_TOP, isEntry, isUnderground, tunnelDoorsOf, tunnelStart, type Side } from './buildkit/underground';
 import { updateScreens, updateSiteMap } from './buildkit/screenFeeds';
@@ -165,7 +166,7 @@ import { CLASSIC, type Site as LandSite } from '../sim/site';
 import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
 import { ROAD_W, countyRoad, onCountyRoad, pastRoadEnd, roadAt, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
-import { buildRoadEnd, stopSigns } from './region/roadEnd';
+import { buildCorners, buildRoadEnd, stopSigns } from './region/roadEnd';
 import { nearFarmland, surveyGrid, type FarmCtx } from './region/nearFarmland';
 import { PondRenderer } from '../engine/world/water/PondRenderer';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
@@ -505,8 +506,12 @@ export class HomesteadWorld {
   /** The place the family bought (its rect on the survey grid). */
   readonly home: { x0: number; z0: number; x1: number; z1: number };
 
+  /** Which side of the compass the place fronts (sim/compass.ts). */
+  readonly site: Pick<LandSite, 'layout'>;
+
   constructor(ws: WorldScene, gameSeed: number, site: LandSite = CLASSIC) {
     this._ws = ws;
+    this.site = { layout: site.layout };
     ws.roofLiftMaterials = (['shingle', 'metal_roof', 'metal_roof_green', 'metal_roof_grey'] as const).map(id => kitMaterial(id));      // (roofs read from above at night: engine/world/sky/nightAerial.ts)
     const seed = pinSeed(site, gameSeed);
     this._seed = seed;   // a lot's ground is the lot's own: what the listing showed is what is built
@@ -1142,7 +1147,10 @@ export class HomesteadWorld {
     // crowned surface with a rolled shoulder that runs out under the ground; the verge tint rides on vertex colors, so the road gets its own material (textures shared)
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
-    const road = new THREE.Mesh(buildCrownedRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
+    const line = roadLine(this.county, 1), te = this.county.end?.kind === 'tee' ? this.county.end : null;
+    if (te) for (let z = te.z - te.dir * 0.6; te.dir * (te.z - z) < 14; z -= te.dir * 0.1) line.push([this.county.x(z), z]);
+    if (te) { line.sort((a, b) => a[1] - b[1]); for (let i = line.length - 1; i > 0; i--) if (line[i][1] - line[i - 1][1] < 0.04) line.splice(i, 1); }
+    const road = new THREE.Mesh(buildCrownedRibbon(line, ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
     const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return addNightFill(mud(m), VEG_NIGHT, TRACK_NIGHT_FILL, TRACK_NIGHT_TINT); })();   // (the two-track: a dark-brown clone with ruts, a thin line that printed pure black beside the moon-lit ground at night, as the island causeway showed)
     road.receiveShadow = true; this._roads.add(road);
     // a corner lot's second road, running in from the country behind to the crossroads
@@ -1151,11 +1159,14 @@ export class HomesteadWorld {
       // (it stops at the edge of the county road, on whichever side it meets it; the cross road of a T runs on through)
       const tee = this.county.end?.kind === 'tee', out = sideRd.x0 > PARCEL_SIZE, from = out ? sideRd.x0 + ROAD_W * 0.42 : sideRd.x0;
       const pts: Array<[number, number]> = [], end = sideRd.x1 - (tee || out ? 0 : ROAD_W * 0.42);
-      for (let x = from; x < end; x += 1) pts.push([x, sideRd.z(x)]);
+      // (close rows round a T, which lies past the terrain's fine core: with a row a unit the creases of the ground between two rows stood through the road)
+      const jx = tee ? this.county.x(this.county.end!.z) : NaN;
+      for (let x = from; x < end; x += Math.abs(x - jx) < 14 ? 0.1 : 1) pts.push([x, sideRd.z(x)]);
       pts.push([end, sideRd.z(end)]);
       const lane = new THREE.Mesh(buildCrownedRibbon(pts, ROAD_W * 0.86, (x, z) => this.groundAt(x, z), () => 1), roadMat);
       lane.receiveShadow = true; this._roads.add(lane);
     }
+    if (this.county.end?.kind === 'tee' && sideRd) this._roads.add(buildCorners(this.county, this.groundAt, roadMat));
     if (this.county.end?.kind === 'dead') this._roads.add(...buildRoadEnd(this.county, this.groundAt, roadMat));
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
@@ -2582,7 +2593,7 @@ export class HomesteadWorld {
     if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPadCur), cp = this._campPadCur ? [this._campPadCur] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
     if (def.level === 'cover') { const d = domeFrom(p as unknown as Structure); if (d) { this._domeLite.set(p.id, { x: d.x, z: d.z, r: d.r, airlocks: d.airlocks }); this._snapCamp(); } }
     if (pad && gradedDome) { this._domeLevels.set(p.id, { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1, y: pad.y }); this._snapCamp(); }
-    const opts: BuildOpts = { region: this.regionId };
+    const opts: BuildOpts = { region: this.regionId, south: sunSide(this.site, p.rot) };
     if (p.finish) opts.finish = p.finish;
     if (climb) opts.rise = climb.rise;
     // a dome meets the hill: its stem wall and berm are draped on the natural ground (no pad), sampled from the group's own frame

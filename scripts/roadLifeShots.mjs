@@ -45,21 +45,21 @@ try {
     const mk = (cls, dir, members, lights = true) => ({ id: 'q' + Math.random(), cls, dir, speed: 0, members, lights, heads: members.length });
     const L = -0.17;
     const defs = {
-      sedan: (dir, z) => [mk('traffic', dir, [M('sedan', 0, -dir * 0.17, 0.1)]), z],
-      pickup: (dir, z) => [mk('traffic', dir, [M('pickup', 0, -dir * 0.17, 0.35)]), z],
-      suv: (dir, z) => [mk('traffic', dir, [M('suv', 0, -dir * 0.17, 0.6)]), z],
-      van: (dir, z) => [mk('traffic', dir, [M('van', 0, -dir * 0.17, 0.2)]), z],
-      bus: (dir, z) => [mk('bus', dir, [M('bus', 0, -dir * 0.17)]), z],
-      semi: (dir, z) => [mk('traffic', dir, [M('semi', 0, -dir * 0.17)]), z],
+      sedan: (dir, z) => [mk('traffic', dir, [M('sedan', 0, -dir * 0.25, 0.1)]), z],
+      pickup: (dir, z) => [mk('traffic', dir, [M('pickup', 0, -dir * 0.25, 0.35)]), z],
+      suv: (dir, z) => [mk('traffic', dir, [M('suv', 0, -dir * 0.25, 0.6)]), z],
+      van: (dir, z) => [mk('traffic', dir, [M('van', 0, -dir * 0.25, 0.2)]), z],
+      bus: (dir, z) => [mk('bus', dir, [M('bus', 0, -dir * 0.25)]), z],
+      semi: (dir, z) => [mk('traffic', dir, [M('semi', 0, -dir * 0.25)]), z],
       tractor: (dir, z) => [mk('farm', dir, [M('tractor', 0, dir * 0.33, 0.5)]), z],
-      moto: (dir, z) => [mk('traffic', dir, [M('motorcycle', 0, -dir * 0.17, 0.5)]), z],
+      moto: (dir, z) => [mk('traffic', dir, [M('motorcycle', 0, -dir * 0.25, 0.5)]), z],
       bike: (dir, z) => [mk('cycle', dir, [M('bicycle', 0, dir * 0.4, 0.5)]), z],
-      loaded: (dir, z) => [mk('traffic', dir, [M('suv', 0, -dir * 0.17, 0.3, 0, true), M('sedan', 1.3, -dir * 0.17, 0.7, 0, true)]), z],
-      mil: (dir, z) => [mk('convoy', dir, [M('suv', 0, -dir * 0.17, 0.5), M('military', 1.9, -dir * 0.17), M('military', 3.8, -dir * 0.17)]), z],
+      loaded: (dir, z) => [mk('traffic', dir, [M('suv', 0, -dir * 0.25, 0.3, 0, true), M('sedan', 1.3, -dir * 0.25, 0.7, 0, true)]), z],
+      mil: (dir, z) => [mk('convoy', dir, [M('suv', 0, -dir * 0.25, 0.5), M('military', 1.9, -dir * 0.25), M('military', 3.8, -dir * 0.25)]), z],
       walkers: (dir, z) => [mk('wanderers', dir, [M('walker', 0, dir * 0.42, 0.1, 0, true), M('walker', 0.22, dir * 0.5, 0.5, 0, true), M('walker', 0.4, dir * 0.42, 0.8)], false), z],
       cartfam: (dir, z) => [mk('refugees', dir, [M('cart', 0, dir * 0.42, 0.1, 0, true), M('walker', 0.25, dir * 0.38, 0.2, 0, true), M('walker', 0.45, dir * 0.5, 0.6), M('walker', 0.7, dir * 0.42, 0.9, 0, true)], false), z],
       lone: (dir, z) => [mk('wanderers', dir, [M('walker', 0, dir * 0.42, 0.6, 0, true)], false), z],
-      raiders: (dir, z) => [mk('raiders', dir, [M('raider', 0, -dir * 0.17, 0.1, 2), M('raider', 1.7, -dir * 0.17, 0.5, 3)], false), z],
+      raiders: (dir, z) => [mk('raiders', dir, [M('raider', 0, -dir * 0.25, 0.1, 2), M('raider', 1.7, -dir * 0.25, 0.5, 3)], false), z],
     };
     rt; // (module is loaded so the page shares the sim code)
     w.roadLife.qaSet(list.map(([name, dir, dz]) => { const [spec, z] = defs[name](dir, gz + dz); return { spec, z }; }));
