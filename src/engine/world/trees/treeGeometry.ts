@@ -1285,9 +1285,9 @@ export function buildSagePatch(seed: number, cards = true): THREE.BufferGeometry
     ];
     const crown = new THREE.Vector3(cx, r * 0.6, cz);
     // a small dark core under a ragged skin of gray leaf sprays (sage is twiggy, never a smooth ball)
-    const core = makeCrownShell(lobes, crown, cards ? 6 : 5, cards ? 4 : 3, seed + i, 0.6, true, cards ? { shrink: 0.62, holey: true } : {});
+    const core = makeCrownShell(lobes, crown, cards ? 6 : 5, cards ? 4 : 3, seed + i, 0.6, true, cards ? { shrink: 0.52, holey: true } : {});
     // (dark in fact: lit like the sprays, it showed between them at a low sun as a row of smooth tan eggs)
-    if (cards) { const c = core.getAttribute('color') as THREE.BufferAttribute; for (let k = 0; k < c.count; k++) c.setXYZ(k, c.getX(k) * 0.42, c.getY(k) * 0.42, c.getZ(k) * 0.42); }
+    if (cards) { const c = core.getAttribute('color') as THREE.BufferAttribute; for (let k = 0; k < c.count; k++) c.setXYZ(k, c.getX(k) * 0.5, c.getY(k) * 0.56, c.getZ(k) * 0.52); }
     parts.push(core);
     if (cards) {
       const lc = makeLeafCards(lobes, crown, r * 1.7, 18, 0.05, rng, { under: 0.3 });

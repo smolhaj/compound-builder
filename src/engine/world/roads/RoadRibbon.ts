@@ -61,7 +61,7 @@ const VERGE_TINT: [number, number, number] = [0.5, 0.6, 0.36];
  * mesh cleanly even where the mesh and the height function differ by a hair),
  * and a verge tint on the shoulder. `shoulder(z)` scales the shoulder width
  * (0 on a bridge deck, where the deck is its own geometry). One draw call.
- * UVs: u across the surface only (shoulder rows sample a fixed column just inside the edge),
+ * UVs: u across the surface, folded back at its edge over the shoulder (one fixed column there drew every row of grain out into a rib across the verge),
  * v along in world units; a `color` attribute (RGBA) carries the verge fade: its tint, and how much of the shoulder still covers the grass.
  */
 export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, shoulder: (x: number, z: number) => number = () => 1, crown = 0.014): THREE.BufferGeometry {
@@ -88,7 +88,7 @@ export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (
       else if (a < 0.6) h = 0.014; else h = -0.006;   // (level with the surface to where it has thinned out, then under: it used to dive at once, and the ground's facets cut a saw-toothed edge out of it)
       const q = i * S + k;
       pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + h; pos[q * 3 + 2] = pz;
-      uv[q * 2] = edge ? (o0 < 0 ? 0.045 : 0.955) : o0 + 0.5; uv[q * 2 + 1] = v;
+      uv[q * 2] = edge ? (o0 < 0 ? a - 0.5 : 1.5 - a) : o0 + 0.5; uv[q * 2 + 1] = v;
       const f = edge ? (a < 0.6 ? 0.6 : 1) : 0;                  // verge fade: none on the surface, full at the outer edge
       for (let c = 0; c < 3; c++) col[q * 4 + c] = 1 + (VERGE_TINT[c] - 1) * f;
       col[q * 4 + 3] = !edge || sh <= 0 ? 1 : a < 0.6 ? 0.55 : 0;
