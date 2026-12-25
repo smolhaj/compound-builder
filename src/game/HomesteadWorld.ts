@@ -165,7 +165,7 @@ import { CLASSIC, type Site as LandSite } from '../sim/site';
 import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
 import { ROAD_W, countyRoad, onCountyRoad, pastRoadEnd, roadAt, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
-import { buildCorners, buildRoadEnd, stopSigns } from './region/roadEnd';
+import { buildCorners, buildRoadEnd, stopSigns, turnaroundGeometry } from './region/roadEnd';
 import { nearFarmland, surveyGrid, type FarmCtx } from './region/nearFarmland';
 import { PondRenderer } from '../engine/world/water/PondRenderer';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
@@ -1246,7 +1246,7 @@ export class HomesteadWorld {
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 3.2, mouthAt: this._sideOn ? this._side!.joinS : undefined }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn || (this._sideOn && this.plan.lengthU - this._side!.joinS < 4) ? 0 : 3.2, mouthAt: this._sideOn ? this._side!.joinS : undefined }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -1261,6 +1261,9 @@ export class HomesteadWorld {
     if (this._sideOn) {
       const sp = this._side!.plan, line = sp.pts.map(p => [p.x, p.z] as [number, number]), g2 = buildGate(DRIVE_W), h2 = headingAt(line, arcNear(line, [sp.gate.x, sp.gate.z]));
       this._roads.add(buildRoadWorks(sp, this.groundAt, { built: true, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: 0, joins: true }));
+      // (where the two drives meet, a round of gravel a truck turns on: the ends of two straight ribbons met corner to corner there)
+      const je = sp.pts[sp.pts.length - 1], round = new THREE.Mesh(turnaroundGeometry(je.x, je.z, 0.52, (x, z) => this.groundAt(x, z) - 0.006), mat);
+      round.name = 'drive_junction'; round.receiveShadow = true; this._roads.add(round);
       g2.position.set(sp.gate.x, this.groundAt(sp.gate.x, sp.gate.z), sp.gate.z);
       g2.rotation.y = Math.atan2(-h2[1], h2[0]);
       g2.visible = !this._wallGateAt2;

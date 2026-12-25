@@ -23,7 +23,8 @@ describe('the second drive on the ground', () => {
     const mid = o[i].plan.plan.pts[6]; expect(world.onAccess(mid.x, mid.z)).toBe(true);
     g.site.entrance2!.due = null; cutRoadGates(g, world.access.drive);
     world.setSecondGate(g.site); world.syncPerimeter(g.perimeter, g.clock.t);
-    const d = world.secondDrive!, plan = o[i].plan.plan;
+    const plan = o[i].plan.plan;
+    expect(world.secondDrive!.pts.length).toBe(plan.pts.length);
     expect(ungatedCrossings(g, world.access.drive)).toEqual([]);
     // the ground lies at the drive's level all the way, nothing solid stands on it, and every wall lets it through
     const bad: string[] = [];

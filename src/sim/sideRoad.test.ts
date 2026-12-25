@@ -67,6 +67,7 @@ describe('the second drive', () => {
 
   it('leaves the first road alone', () => {
     const site = lot('ozarks', 'cornerR'), before = roadPlanFor(site, 7);
-    expect(roadPlanFor({ ...site, entrance2: { x: 30, avoid: [], due: null } }, 7)).toBe(before);
+    const with2: Site = { ...site, entrance2: { x: 30, avoid: [], due: null } };
+    expect(roadPlanFor(with2, 7)).toBe(before);
   });
 });

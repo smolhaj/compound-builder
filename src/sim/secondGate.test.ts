@@ -25,7 +25,7 @@ const opened = (road: 'cornerL' | 'cornerR' = 'cornerL'): GameState => {
   return g;
 };
 const front = (g: GameState): Pt[] => roadPlanOf(g).pts.map(p => [p.x, p.z]);
-const ring = (): PerimeterRun => ({ id: 'w', kind: 'palisade', pts: [[1, 1], [66, 1], [66, 66], [1, 66], [1, 1]], gates: [], done: 1, hours: 1, supplied: true, finishedAt: 0 } as unknown as PerimeterRun);
+const ring = (): PerimeterRun => ({ id: 'w', kind: 'log_palisade', pts: [[1, 1], [66, 1], [66, 66], [1, 66], [1, 1]], gates: [], done: 1, hours: 1, supplied: true, finishedAt: 0 } as unknown as PerimeterRun);
 
 describe('buying it', () => {
   it('costs the drive, takes the crew\'s days, and opens', () => {
