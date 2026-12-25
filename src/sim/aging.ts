@@ -22,6 +22,7 @@ import { PERIMETER, runFinished, type PerimeterRun } from './perimeter';
 import { pushDamage, openDamage } from './raidDamage';
 import { mulberry32 } from './rng';
 import { log } from './economy';
+import { listCapped } from './words';
 import { PRACTICED, SKILL_NAME, levelFor, teach, mentorSkill, type Practiced } from './skills';
 import type { Person } from './family';
 import type { Stock } from './materials';
@@ -263,13 +264,15 @@ function review(s: GameState, A: Aging, items: AgeItem[]): string[] {
   if (A.reviewYear === year) return [];
   A.reviewYear = year;
   const listed = items.filter(i => i.state !== 'sound' && !i.down);
+  // (two pumps read "well pump, well pump...": a name once, with its count)
+  const namesOnce = (names: string[]): string => listCapped([...new Set(names)].map(n => { const k = names.filter(x => x === n).length; return k > 1 ? `${n} ×${k}` : n; }));
   const out: string[] = [];
   for (const i of listed) {
     if (A.touched[i.id] !== year - 1 && A.touched[i.id] !== year) A.deferred[i.id] = (A.deferred[i.id] ?? 0) + 1;
   }
   if (listed.length) {
     const patch = listed.reduce((a, i) => a + i.jobs.patch.usd, 0), all = listed.reduce((a, i) => a + i.jobs.replace.usd, 0);
-    out.push(`Spring walk-around: ${listed.length} thing${listed.length > 1 ? 's' : ''} wearing out (${listed.slice(0, 3).map(i => i.name).join(', ')}${listed.length > 3 ? '...' : ''}). About $${patch.toLocaleString('en-US')} to patch them all, $${all.toLocaleString('en-US')} to replace. The Board shows each one's risk if you wait.`);
+    out.push(`Spring walk-around: ${listed.length} thing${listed.length > 1 ? 's' : ''} wearing out (${namesOnce(listed.map(i => i.name))}). About $${patch.toLocaleString('en-US')} to patch them all, $${all.toLocaleString('en-US')} to replace. The Board shows each one's risk if you wait.`);
   }
   return out;
 }

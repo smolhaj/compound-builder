@@ -65,6 +65,12 @@ export function plannedBeds(s: GameState): number {
   return s.structures.reduce((a, st) => a + (!st.unplaced && isHome(st.kind) ? HOME_BEDS[st.kind] ?? 0 : 0), 0);
 }
 
+/** Logs are only ever felled from the land's own pines and aspens: on open ground a log build can never finish. */
+export function logsNeverCome(s: GameState, kind: string): boolean {
+  const bp = BLUEPRINTS[kind], need = bp ? totalBill(bp).logs ?? 0 : 0;
+  return need > 0 && s.site.timber < 0.5 && s.stock.logs < need && s.forestry.jobs.length === 0;
+}
+
 /**
  * The home to build next, or null when the beds on the place (counting homes going up) already cover everyone.
  * `cost` prices a kit piece; the default is today's market, the Housing panel passes its own so its tests stay in dollars it chose.
@@ -75,7 +81,7 @@ function homeAdviceNow(s: GameState, cost: (kind: string) => number): HomeAdvice
   if (gap <= 0) return null;
   const hasHome = s.structures.some(st => !st.unplaced && isHome(st.kind));
   const pool = (hasHome ? MORE_HOMES : FIRST_HOMES).filter(k => BLUEPRINTS[k]);
-  const open = pool.filter(k => !planProblem(s, k)), list = open.length ? open : pool;
+  const open = pool.filter(k => !planProblem(s, k) && !logsNeverCome(s, k)), list = open.length ? open : pool;
   const rows = list.map(k => ({ k, beds: HOME_BEDS[k] ?? 0, usd: cost(k) }));
   const t = s.disaster.tracks;
   // the crew's bill for the whole kit (the same arithmetic as crews.crewQuote on a fresh stake)

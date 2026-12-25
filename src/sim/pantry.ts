@@ -457,7 +457,7 @@ export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; 
     e.age += 1 + warmExtra(s, it, warmFx);
     if (opts.rotate && it.store !== 'frozen') e.age *= 1 - 1 / 90;
     const life = lifeWith(id, cool), over = e.age - life, d = DECAY[it.decay];
-    if (over > 0 && over <= 1) out.push(`The ${name(id)} is past its best-by date: still good to eat, slowly losing flavor and food value.`);
+    if (over > 0 && over <= 1) out.push(`The ${name(id)} ${/ & |(oats|beans|meals|vegetables|potatoes|jars|snacks)$/.test(name(id)) ? 'are past their' : 'is past its'} best-by date: still good to eat, slowly losing flavor and food value.`);
     // the stores still sell: long-expired food goes out and fresh comes in (in the grocery money; home-canned just goes)
     if (opts.townOpen && over > d.long) {
       const cost = (it.price ?? 0) * e.q;
