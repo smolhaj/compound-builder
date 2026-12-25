@@ -23,7 +23,7 @@ import { EVENTS, LOT_K, hazardRegionWords } from './terrainHazardRisk';
 import { scarMult } from './fireAftermath';
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-const LABEL = sentenceName;
+const LABEL = (kind: string): string => sentenceName(kind);   // (called, never copied: scripts/importOrder.test.ts)
 const UNDER = /^(bunker_|root_cellar|escape)/;
 const LOW_KINDS = new Set(['root_cellar', 'garden', 'field', 'outhouse', 'well_hand']);
 const eventsOf = (g: HazardGround, kind: HazardKind): number => (EVENTS[kind][g.region] ?? 0) * (LOT_K[kind] ? (g.lotKind ? LOT_K[kind]![g.lotKind] ?? 0.3 : 0.3) : 1);

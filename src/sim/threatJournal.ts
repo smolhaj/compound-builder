@@ -3,14 +3,14 @@
  * the record is the lesson. Derived readouts are pure. The tally is the only state (`RadioState.ledger`).
  */
 import type { GameState } from './state';
-import { SOURCE, type Heard, type RadioSet, type RadioState } from './radio';
+import { fromSource, SOURCE, type Heard, type RadioSet, type RadioState } from './radio';
 
 export const SOURCE_NAME: Record<RadioSet, string> = { ham: 'The ham nets', shortwave: 'Shortwave and the broadcast loop', none: 'Word over the fence' };
 export type Trust = 'untested' | 'reliable' | 'mixed' | 'unreliable';
 
 /** Which source a heard line came from, by the phrase it began with. */
 export function sourceOf(text: string): RadioSet | null {
-  for (const k of ['ham', 'shortwave', 'none'] as RadioSet[]) if (SOURCE[k].some(p => text.startsWith(p))) return k;
+  for (const k of ['ham', 'shortwave', 'none'] as RadioSet[]) if (SOURCE[k].some(p => fromSource(text, p))) return k;
   return null;
 }
 

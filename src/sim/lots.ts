@@ -74,6 +74,9 @@ export interface LotSpec {
   mirror?: boolean;
 }
 
+/** What makes two lots the same ground: every cache of a lot's field or of what is read from it keys on this (never on a hand-picked list of fields: `turn` and `mirror` were missed that way). */
+export const lotKey = (spec: LotSpec, h: Rect): string => `${JSON.stringify([spec.kind, spec.seed, spec.relief, spec.flip, !!spec.creek, !!spec.cutbank, !!spec.outlier, !!spec.turn, !!spec.mirror])}:${h.x0},${h.z0},${h.x1},${h.z1}`;
+
 export interface LotField {
   spec: LotSpec;
   rect: Rect;
