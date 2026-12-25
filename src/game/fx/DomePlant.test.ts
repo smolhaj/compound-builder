@@ -77,4 +77,9 @@ describe('dome day and night lamp look (docs/BACKLOG.md dome lamps)', () => {
     expect(INTERIOR_LAMP_POOL * 0.55).toBeLessThanOrEqual(0.5);      // a pool 10 ft across its radius at most: nothing washes the ground to flat cream
     expect(INTERIOR_LAMP_POOL * 0.55 * INTERIOR_LAMP_POOL * 0.55 * INTERIOR_POOL_TINT).toBeLessThan(0.1);   // light delivered (area times strength) well under the old pool's
   });
+
+  it('its lamp pools leave the scene while their shared material is off, and come back with it', () => {
+    const f = makeDomePlant('arcology', 9, 'closed', () => 0), pools = f.group.getObjectByName('plant_pools') as THREE.InstancedMesh, m = pools.material as THREE.Material, was = m.visible;
+    try { m.visible = false; f.syncPools(); expect(pools.visible).toBe(false); m.visible = true; f.syncPools(); expect(pools.visible).toBe(true); } finally { m.visible = was; f.dispose(); }
+  });
 });
