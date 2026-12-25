@@ -22,6 +22,7 @@ import { exportJson, importJson } from '../src/sim/save/migrations';
 import { daysOfFood } from '../src/sim/needs';
 import { mulberry32 } from '../src/sim/rng';
 import type { GameState } from '../src/sim/state';
+import { doneKeys, timeUp } from './harnessResume';
 
 const DIFFS = ['cozy', 'standard', 'hardcore'] as const, LIVES = ['fulltime', 'independent', 'weekend', 'fulltime'] as const;
 /** SOAK_STRATS=expert (or a list) picks the bots a run cycles through; the default list is unchanged, so old seeds keep their cells. The expert bot takes parties in and builds beds and fields (sim/fuzz/expertBot.ts), the late-game surfaces the others never reach. */
@@ -123,8 +124,10 @@ describe.skipIf(!SOAK)('soak: every scenario x many seeds, invariants after ever
       return;
     }
     let n = 0, idx = 0;
+    const done = doneKeys(out, (r: SoakRecord) => `${r.spec.kind}:${r.spec.j}`);
     for (const kind of kinds) for (let j = from; j < from + SEEDS; j++, idx++) {
-      if (idx % shn !== sh) continue;
+      if (idx % shn !== sh || timeUp()) continue;
+      if (done.has(`${kind}:${j}`)) { n++; continue; }
       const spec = specFor(kind, j, yrs);
       const rec = soakRun(spec, { roundTrips: true });
       if (doDet && j % 4 === 0 && !rec.error) {
