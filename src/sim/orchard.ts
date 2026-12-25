@@ -67,7 +67,7 @@ export const FRUIT: Record<Fruit, FruitDef> = {
   plum:   { name: 'Plum',   first: 3, full: 7,  lb: 100, bloom: -6, bloomDays: 8,  ripe: 118, pick: 35, keeps: 0.05, insects: 0.8,  pests: ['codling moth'], blossom: 'white', fruit: 'purple plums' },
 };
 /** "apples", "cherries". */
-const treesName = (f: Fruit): string => `${FRUIT[f].name.toLowerCase()}s`.replace(/ys$/, 'ies');
+export const treesName = (f: Fruit): string => `${FRUIT[f].name.toLowerCase()}s`.replace(/ys$/, 'ies');
 
 /** The plots: the grid of trees (columns run front to back: one column, one row of trees, one kind of fruit). */
 export const ORCHARD_KINDS: readonly string[] = ['orchard', 'orchard_grove', 'orchard_terraced'];

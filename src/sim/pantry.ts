@@ -457,7 +457,7 @@ export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; 
     e.age += 1 + warmExtra(s, it, warmFx);
     if (opts.rotate && it.store !== 'frozen') e.age *= 1 - 1 / 90;
     const life = lifeWith(id, cool), over = e.age - life, d = DECAY[it.decay];
-    if (over > 0 && over <= 1) out.push(`The ${name(id)} ${/ & |(oats|beans|meals|vegetables|potatoes|jars|snacks)$/.test(name(id)) ? 'are past their' : 'is past its'} best-by date: still good to eat, slowly losing flavor and food value.`);
+    if (over > 0 && over <= 1) out.push(`The ${name(id)} ${foodMany(id) ? 'are past their' : 'is past its'} best-by date: still good to eat, slowly losing flavor and food value.`);
     // the stores still sell: long-expired food goes out and fresh comes in (in the grocery money; home-canned just goes)
     if (opts.townOpen && over > d.long) {
       const cost = (it.price ?? 0) * e.q;
@@ -486,6 +486,8 @@ export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; 
   if (lostF > 0) s.stock.frozen = Math.max(0, s.stock.frozen - lostF / CAT_KCAL.frozen);
   return out;
 }
+/** "Black beans have", "Flour has": whether a food's short name is a plural. */
+export const foodMany = (id: FoodItemId): boolean => / & |(oats|beans|meals|vegetables|potatoes|jars|snacks)$/.test(name(id));
 const name = (id: FoodItemId) => FOOD[id].name.split(',')[0].toLowerCase();
 const unitsText = (q: number) => q >= 2 ? `${Math.round(q)} units` : 'what was left';
 const TOSS_WHY: Record<Decay, string> = {
