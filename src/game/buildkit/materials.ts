@@ -880,6 +880,19 @@ function paintLeaves(base: [number, number, number], seed: number): () => HTMLCa
   };
 }
 
+/**
+ * Cap the sun's glint on a material: a flat field of glass at the mirror angle (a solar farm facing the noon sun, seen from the air) sent the whole highlight to the camera and drew as
+ * flat white, like snow. The highlight now rises softly to `cap` and stops, so the glass keeps its blue with a sheen on it.
+ */
+function capGlint(m: THREE.MeshStandardMaterial, cap: number): THREE.MeshStandardMaterial {
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { vec3 gs = reflectedLight.directSpecular; reflectedLight.directSpecular = gs / ( 1.0 + max( gs.r, max( gs.g, gs.b ) ) / ${cap.toFixed(3)} ); }`);
+  };
+  m.customProgramCacheKey = () => `glint${cap}`;
+  return m;
+}
+
 /** Solar panel face: dark blue cells with silver busbars and a frame line. */
 function paintSolar(): HTMLCanvasElement {
   const N = 256;
@@ -1120,7 +1133,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'sampler': m = texMat(id, paintSampler, 0.8, 0.95); break;
     case 'curtain': m = texMat(id, paintGingham([60, 90, 140]), 0.6, 0.95); (m as THREE.MeshStandardMaterial).side = THREE.DoubleSide; break;
     case 'curtain_red': m = texMat(id, paintGingham([170, 50, 40]), 0.6, 0.95); (m as THREE.MeshStandardMaterial).side = THREE.DoubleSide; break;
-    case 'solar_cell': m = texMat(id, paintSolar, 0.3, 0.32, 0.1); break;
+    case 'solar_cell': m = capGlint(texMat(id, paintSolar, 0.3, 0.32, 0.1), 0.12); break;
     case 'poly_tank': m = new THREE.MeshStandardMaterial({ color: 0x3b4a32, roughness: 0.55 }); break;
     case 'blue_tank': m = new THREE.MeshStandardMaterial({ color: 0x3a63a0, roughness: 0.4, metalness: 0.2 }); break;
     case 'flowers': m = new THREE.MeshStandardMaterial({ color: 0xe0a33a, roughness: 0.6, emissive: new THREE.Color(0.12, 0.06, 0) }); break;
