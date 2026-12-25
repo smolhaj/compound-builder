@@ -39,6 +39,7 @@ import { Atmosphere, type AtmosBuilding, type AtmosFrame } from './atmosphere/At
 import { PathLayer } from './paths/PathLayer';
 import { LivedLayer } from './lived/LivedLayer';
 import { NightBeacons } from '../engine/world/fx/NightBeacons';
+import { beaconFromAbove } from '../engine/world/sky/nightAerial';
 import { yardLamp } from './lived/LivedRenderer';
 import { LAMP_POOL_NAME, LAMP_POOL_OPACITY, lampPoolMaterial } from './fx/lampPool';
 import type { Mode } from './lived/livedPlan';
@@ -616,7 +617,9 @@ export class HomesteadWorld {
         if (!b.finished || b.under || !this.atmos.isLit(b.placed.id)) continue;
         // (the room light's spot when the building has one, else its middle; the pool may have switched the light itself off at this range)
         if (b.light) b.light.getWorldPosition(this._beaconV); else b.group.getWorldPosition(this._beaconV);
-        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z });
+        // (from above the windows are under the eaves and the halo stands in for them; from the side they are in plain sight, and the halo hung over the roof as a second, floating light)
+        const e = this._ws.camera.position, down = (e.y - this._beaconV.y) / Math.max(1e-3, e.distanceTo(this._beaconV)), k = beaconFromAbove(down);
+        if (k > 0.02) spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z, k });
       }
       if (yardLamp(night, this._blackout) > 0.4) for (const lm of this.lived.renderer.lamps) spots.push(lm);
       // a floodlight tower: a faint standby glow while its lamps wait for a threat (the lens hint, seen from the air), full strength when they are lit
