@@ -123,8 +123,17 @@ export function bankExtent(diffAt: (o: number) => number, reach: number, step = 
  * road; a taller bank keeps its earth above the facing's top line. Without the cap a 10 ft cut was veneered 14 ft up the slope, a gray slab wider than the road itself.
  */
 export const FACING_MAX_HEIGHT = 0.2;
-/** Facing stones are laid this much larger than the kit's fieldstone (0.4: blocks of about a foot, not pebbles that alias into a hatched pattern from above). */
-export const FACING_UV_SCALE = 0.4;
+/** Facing stones are laid at the kit's own scale: 9 to 12 in across, what a man lays by hand (at 0.4 they were flat cobbles 2 to 3 ft wide beside a person). */
+export const FACING_UV_SCALE = 1;
+/** The facing's own look: the kit's fieldstone, fading out by vertex alpha at its outer edge and its ends, so it dies away into the grass and is never cut off square. */
+let FACING_MAT: THREE.MeshStandardMaterial | null = null;
+const facingMat = (): THREE.MeshStandardMaterial => {
+  if (FACING_MAT) return FACING_MAT;
+  const src = kitMaterial('fieldstone'), m = src.clone();
+  m.onBeforeCompile = src.onBeforeCompile; m.customProgramCacheKey = src.customProgramCacheKey;
+  m.vertexColors = true; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1;
+  return (FACING_MAT = m);
+};
 
 /** The horizontal reach of a facing on a bank `heightU` tall: the capped height at the bank's batter, plus a hand's width. Pure, tested. */
 export function facingReachMax(heightU: number, ratio: number): number {
@@ -182,7 +191,7 @@ export function facingWindingUp(f0: { x: number; z: number; nx: number; nz: numb
  * dies away along the slope instead of ending square; a row with no bank collapses to a line.
  */
 function bankStrip(fr: readonly Frame[], i0: number, i1: number, sg: number, reachMax: number, ground: Ground, natural: Ground, lift: number): THREE.BufferGeometry | null {
-  const rows = i1 - i0 + 1, across = 4, pos = new Float32Array(rows * (across + 1) * 3), uv = new Float32Array(rows * (across + 1) * 2), idx: number[] = [];
+  const rows = i1 - i0 + 1, across = 8, col = new Float32Array(rows * (across + 1) * 4), pos = new Float32Array(rows * (across + 1) * 3), uv = new Float32Array(rows * (across + 1) * 2), idx: number[] = [];
   let sAcc = 0, any = false;
   const at = (r: number, o: number): [number, number] => { const f = fr[i0 + r]; return [f.x + f.nx * sg * (BED.halfW + o), f.z + f.nz * sg * (BED.halfW + o)]; };
   // how far the bank reaches at each row, smoothed along the road: the top edge of the facing is the line of the bank's crest, one clean line, not the jagged outline of a
@@ -210,6 +219,7 @@ function bankStrip(fr: readonly Frame[], i0: number, i1: number, sg: number, rea
       // texture coordinates along the road and up the slope (the length of the stone's face, not its plan), in the larger facing scale
       const slope = k === 0 ? 0 : arcRow + Math.hypot(o - prevO, pos[q * 3 + 1] - pos[(q - 1) * 3 + 1]);
       arcRow = slope; prevO = o;
+      col[q * 4] = col[q * 4 + 1] = col[q * 4 + 2] = 1; col[q * 4 + 3] = smooth01((1 - k / across) / 0.4) * smooth01(reach / (reachMax * 0.6));
       uv[q * 2] = sAcc * FACING_UV_SCALE; uv[q * 2 + 1] = slope * FACING_UV_SCALE;
     }
   }
@@ -220,6 +230,7 @@ function bankStrip(fr: readonly Frame[], i0: number, i1: number, sg: number, rea
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
@@ -317,7 +328,13 @@ export interface RoadWorksOpts {
   natural: Ground;
   /** A dead-end drive: the last this-many units round off (not for a road that ends under a sally port's apron). */
   endTaper?: number;
+  /** This drive ends in another one (a corner lot's second drive): its surface lies a hair under the other's where they meet. */
+  joins?: boolean;
+  /** Another drive joins this one here (units along it): no wall, rail or post stands across its mouth. */
+  mouthAt?: number;
 }
+/** Half the opening kept where another drive joins (units: 40 ft of it in all, a truck's turn). */
+const MOUTH = 1;
 
 /** The same line with stations no further apart than `step` over its last `len` units (and at the point where they begin). */
 export function fineEnd(line: ReadonlyArray<[number, number]>, len: number, step: number): Array<[number, number]> {
@@ -354,12 +371,13 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     if (j - i >= 1) runs.push([i, j]);
     i = j + 1;
   }
+  const shut = (i: number): boolean => o.mouthAt !== undefined && Math.abs(plan.pts[Math.min(n - 1, Math.max(0, i))].s - o.mouthAt) < MOUTH;
   const w = o.built ? o.driveW : o.driveW * 0.55;
   for (const [a, b] of runs) {
     let line = fr.slice(a, b + 1).map(f => [f.x, f.z] as [number, number]);
     if (b === n - 1 && o.endTaper) line = fineEnd(line, o.endTaper * (w / o.driveW), 0.08);   // (the rounded end needs close stations)
     // (stations are added where the ground bulges between two of them: a two-track over lumpy ground dived under it and came up again, in torn pieces)
-    const lift = o.built ? 0.024 : 0.006, tail = b === n - 1 ? (o.endTaper ?? 0) * (w / o.driveW) : 0;   // (the two-track lies lower than a laid path, 0.016, so it passes under the gravel where they cross)
+    const lift = o.built ? (o.joins ? 0.019 : 0.024) : 0.006, tail = b === n - 1 ? (o.endTaper ?? 0) * (w / o.driveW) : 0;   // (the two-track lies lower than a laid path, 0.016, so it passes under the gravel where they cross)
     line = drapeLine(line, ground, { half: line.map(() => w / 2), color: line.map(() => [1, 1, 1, 1] as const), lift }).line.map(q => [q[0], q[1]] as [number, number]);
     const m = new THREE.Mesh(buildRibbon(line, w, ground, lift, 4, tail), o.built ? o.surface : o.track);
     m.receiveShadow = true; group.add(m);
@@ -382,11 +400,12 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     // (a few stations either side: the facing fades out along the slope where the bank dies away, never ends square on the grass)
     const g = bankStrip(fr, Math.max(0, i0 - 6), Math.min(n - 1, i1 + 6), sg, reach, ground, o.natural, 0.014);
     if (!g) continue;
-    const mesh = new THREE.Mesh(g, kitMaterial('fieldstone'));
-    mesh.receiveShadow = true; mesh.castShadow = false;
+    const mesh = new THREE.Mesh(g, facingMat());
+    mesh.renderOrder = 1; mesh.receiveShadow = true; mesh.castShadow = false;
     group.add(mesh);
     // (a parapet of one unbroken course, lower toward each end: the curb does not stop square)
     if (wl.kind === 'fill') for (let i = i0; i < i1; i += 2) {
+      if (shut(i)) continue;
       const f = fr[i], ox = f.x + f.nx * sg * (BED.halfW + 0.02), oz = f.z + f.nz * sg * (BED.halfW + 0.02);
       const ramp = Math.min(1, (i - i0 + 2) / 6, (i1 - i + 2) / 6), hgt = (0.06 + 0.01 * ((i * 7) % 3)) * (0.35 + 0.65 * ramp);
       stone.box('fieldstone', ox, ground(ox, oz) + hgt / 2, oz, 0.07, hgt, 1.04, f.rot);
@@ -402,6 +421,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     let prev: V3 | null = null;
     for (let i = i0; i <= i1; i += 3) {
       const f = fr[i], x = f.x + f.nx * sg * (BED.halfW - 0.02), z = f.z + f.nz * sg * (BED.halfW - 0.02), y = ground(x, z);
+      if (shut(i)) { prev = null; continue; }
       if (rail === 'steel') {
         parts.box('steel', x, y + 0.05, z, 0.02, 0.1, 0.02, f.rot);
         const top: V3 = [x, y + 0.095, z];
@@ -440,6 +460,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     parts.add('paint_yellow', sign);
     // delineator posts around the apex
     for (let k = stationAt(h.s - 2.5); k < n && plan.pts[k].s < h.s + 2.5; k += 5) {
+      if (shut(k)) continue;
       const q = fr[k], px = q.x + q.nx * outSide * (BED.halfW + 0.03), pz = q.z + q.nz * outSide * (BED.halfW + 0.03);
       parts.box('white', px, ground(px, pz) + 0.035, pz, 0.014, 0.07, 0.014, q.rot);
     }
@@ -469,7 +490,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
   if (style.laneWall) {
     const gate = plan.gateAt;
     for (const sg of [1, -1]) for (let i = gate + 6; i < n - 8; i += 2) {
-      if (cover[i]) continue;
+      if (cover[i] || shut(i)) continue;
       const f = fr[i], x = f.x + f.nx * sg * (BED.halfW + 0.14), z = f.z + f.nz * sg * (BED.halfW + 0.14), y = ground(x, z);
       if (Math.abs(y - f.y) > 0.14 || fr[Math.max(0, i - 2)] === undefined) continue;
       // gaps: a gate gap now and then and where the road bends hard

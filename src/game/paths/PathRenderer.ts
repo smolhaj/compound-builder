@@ -298,7 +298,7 @@ export class PathRenderer {
     this._apronKey = key;
     if (this._aprons) { this.group.remove(this._aprons); this._aprons.geometry.dispose(); this._aprons = null; }
     if (!list.length) return;
-    const nx = 6, nz = 4, geos: THREE.BufferGeometry[] = [];
+    const nx = 16, nz = 12, soft = 0.22, geos: THREE.BufferGeometry[] = [];
     for (const a of list) {
       const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
       const cs = Math.cos(a.rot), sn = Math.sin(a.rot);
@@ -307,8 +307,9 @@ export class PathRenderer {
         const x = a.x + lx * cs + lz * sn, z = a.z - lx * sn + lz * cs;
         pos.push(x, ground(x, z) + 0.013, z);
         uv.push(i / nx, j / nz * a.d / 0.5);
-        const edge = i === 0 || j === 0 || i === nx || j === nz;
-        col.push(0.66, 0.63, 0.57, edge ? 0 : 0.97);
+        // (it fades out over its outer fifth on a close grid: with one coarse cell of fade, a bank rose through it in jagged teeth and cut it off square)
+        const e = Math.min(i / nx, 1 - i / nx, j / nz, 1 - j / nz) / soft, f = Math.min(1, e);
+        col.push(0.66, 0.63, 0.57, 0.97 * f * f * (3 - 2 * f));
       }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = j * (nx + 1) + i; idx.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); }
       const g = new THREE.BufferGeometry();

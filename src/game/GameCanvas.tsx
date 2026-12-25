@@ -121,7 +121,7 @@ import { yieldToBrowser, warmShaders, warmLater, bootMark, traceMethods } from '
 import { StarterPreview } from './StarterPreview';
 import { integrityLog } from './integrity/integrity';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
-import { entrancePick, nearestSpot, onEntrancePreview, setEntrancePreview } from './roadPreview';
+import { entrancePick, nearestSpot, onEntrancePreview, onSidePreview, setEntrancePreview } from './roadPreview';
 import { WorldQuickTask } from '../ui/QuickTaskMenu';
 import { useQuickTaskStore } from '../store/quickTaskStore';
 
@@ -463,6 +463,8 @@ export function GameCanvas() {
       useGameStore.subscribe(s => s.game.site.improvements.drive, on => world.setDrive(on)),
       useGameStore.subscribe(s => s.game.roadBridge?.down ?? false, on => world.setBridgeDown(on)),
       useGameStore.subscribe(s => s.game.site.entrance ?? null, () => { world.replan(useGameStore.getState().game.site); world.previewEntrance(useGameStore.getState().game.site, null); }),
+      useGameStore.subscribe(s => { const e = s.game.site.entrance2; return e ? `${e.x}|${e.due === null}` : ''; }, () => world.setSecondGate(useGameStore.getState().game.site)),
+      onSidePreview(l => world.previewLine(l)),
       onEntrancePreview(z => world.previewEntrance(useGameStore.getState().game.site, z)),
       // a neighbor's farm burned (sim/neighborLife.ts): drawn charred once the family knows
       useGameStore.subscribe(s => burnedFarms(s.game).join(), () => world.setBurnedFarms(burnedFarms(useGameStore.getState().game))),
