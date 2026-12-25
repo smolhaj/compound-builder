@@ -11,6 +11,6 @@ export function foodDaysAhead(s: GameState): number {
   const need = dailyNeed(s);
   if (need <= 0) return Infinity;
   let kcal = 0;
-  for (const o of s.orders) if (o.status === 'ordered') for (const l of o.lines) if ((FOODS as string[]).includes(l.material)) kcal += l.qty * KCAL[l.material as keyof typeof KCAL];
+  for (const o of [...s.orders.filter(x => x.status === 'ordered'), ...(s.roadside ?? [])]) for (const l of o.lines) if ((FOODS as string[]).includes(l.material)) kcal += l.qty * KCAL[l.material as keyof typeof KCAL];
   return Math.max(0, daysOfFood(s)) + kcal / need;
 }

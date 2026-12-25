@@ -30,6 +30,8 @@ export interface SiteLayout {
   camp?: CampLay;
   /** A farm pond (a dug stock pond, a third of an acre or so) on ordinary ground. */
   pond?: 'yes';
+  /** `easy`: on the survey grid the drive takes the plain way to the yard in long bends. Absent (every Plains save before this): square jogs along the section lines, where their fences and gates stand. */
+  drive?: 'easy';
 }
 
 /** Regions whose ordinary ground climbs steadily away from the road: a place there never faces its slope north (nothing would grow and no panel would earn). */
@@ -76,7 +78,7 @@ export function rollLayout(r: () => number, region: RegionId, acres: Acres, lot:
   const [a, b, c, d, e] = [r(), r(), r(), r(), r()];
   const sides = facingsFor(region, lot, acres);
   const facing = pick(a, sides.map(f => [f, 1 / (1 + 3 * used.filter(u => u === f).length)] as const));
-  const out: SiteLayout = { facing };
+  const out: SiteLayout = { facing, ...(region === 'plains' ? { drive: 'easy' as const } : {}) };
   if (lot) return out;   // (an archetype brings its own water, woods and camp)
   const roomy = acres !== 5;
   if (creek) {
@@ -125,7 +127,7 @@ export function layText(l: SiteLayout | null | undefined, creek: boolean, lot: b
 export function parseLayout(q: string | null | undefined): SiteLayout | null {
   if (!q) return null;
   const out: Record<string, string> = {};
-  const ok: Record<string, readonly string[]> = { facing: FACINGS, creek: ['diagL', 'diagR', 'front', 'back'], road: ['bendL', 'bendR', 'cornerL', 'cornerR', 'across', 'teeL', 'teeR', 'deadL', 'deadR'], woods: ['front', 'back', 'left', 'right', 'belt', 'meadow', 'orchard'], pond: ['yes'], camp: ['front', 'back', 'left', 'right'] };
+  const ok: Record<string, readonly string[]> = { facing: FACINGS, creek: ['diagL', 'diagR', 'front', 'back'], road: ['bendL', 'bendR', 'cornerL', 'cornerR', 'across', 'teeL', 'teeR', 'deadL', 'deadR'], woods: ['front', 'back', 'left', 'right', 'belt', 'meadow', 'orchard'], pond: ['yes'], drive: ['easy'], camp: ['front', 'back', 'left', 'right'] };
   for (const part of q.split(',')) { const [k, v] = part.split(':'); if (ok[k]?.includes(v)) out[k] = v; }
   return Object.keys(out).length ? out as SiteLayout : null;
 }

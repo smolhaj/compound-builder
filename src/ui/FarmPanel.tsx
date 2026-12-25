@@ -8,7 +8,7 @@ import type { GameState } from '../sim/state';
 import { calendarOf } from '../sim/state';
 import { finishedOf, greenhouseCareOf, hasWorkshop, YARD_BAYS, yardBays } from '../sim/farm';
 import { GH_TIER, greensFactor, greenhouseGreens, inGreensSeason, isHeated, heatNeed, GH_WOOD_RICKS } from '../sim/greenhouse';
-import { FRUIT, orchardPest, plotReport } from '../sim/orchard';
+import { orchardPest, plotReport, treesName } from '../sim/orchard';
 import { pollination } from '../sim/bees';
 import { harvestPond, harvestProblem, pondReport, stockPond, stockProblem, TABLE_G } from '../sim/pond';
 
@@ -64,7 +64,7 @@ export function FarmPanel({ game }: { game: GameState }) {
         return <div key={st.id} style={{ marginBottom: 6 }}>
           <Row label={`${r.trees} trees`} value={r.unpruned ? 'unpruned this year' : 'a row each of apple, pear, cherry and plum'} tone={r.unpruned ? 'warn' : undefined} />
           {site && <Note tone={r.site.pocket ? 'warn' : 'good'}>This plot stands {site}.</Note>}
-          {r.fruits.map(f => <Row key={f.fruit} label={`${FRUIT[f.fruit].name}s (${f.trees})`}
+          {r.fruits.map(f => <Row key={f.fruit} label={`${treesName(f.fruit).replace(/^./, c => c.toUpperCase())} (${f.trees})`}
             value={f.bearing > 0 ? `bearing ${Math.round(f.bearing * 100)} %${f.lostThisYear >= 0.05 ? ` · frost took ${Math.round(f.lostThisYear * 100)}%` : ''}` : `${Math.max(1, f.yearsToFruit)} ${f.yearsToFruit <= 1 ? 'year' : 'years'} to first fruit`}
             title={`Blossom ${dayText(f.bloom[0])} to ${dayText(f.bloom[1])}, picked ${dayText(f.pick[0])} to ${dayText(f.pick[1])}. A hard frost in an ordinary year takes about ${Math.round(f.risk * 100)}% of the crop here.${f.kcal > 0 ? ` About ${kcal(f.kcal)} this year.` : ''}`}
             tone={f.risk >= 0.15 ? 'warn' : undefined} />)}

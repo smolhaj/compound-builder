@@ -400,7 +400,8 @@ export function courseIdea(s: GameState): CourseIdea | null {
     ['carpentry', bestLevel(s, 'builder') < 2, 'the building goes slowly with no carpenter'],
   ];
   for (const [course, need, why] of wants) {
-    if (!need || C.enrolled.some(e => e.course === course)) continue;
+    // (one certificate in the house is what this asks for: it leaves a hand at level 2, under the teaching level, so the same course was offered to everyone in turn as "nobody here is trained", regress160)
+    if (!need || C.enrolled.some(e => e.course === course) || s.people.some(p => here(s, p.id) && hasCert(s, p.id, course))) continue;
     // the student: whoever already has the most of the skill (the best base to build on), who is free of a course
     const def = COURSES[course];
     const cands = adults.filter(p => p.age >= def.minAge && !hasCert(s, p.id, course) && !enrollmentOf(s, p.id)).sort((a, b) => levelOf(s, b.id, def.skill) - levelOf(s, a.id, def.skill));

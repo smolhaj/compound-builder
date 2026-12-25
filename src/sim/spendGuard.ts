@@ -95,7 +95,8 @@ export function foodNudge(s: GameState, below = FOOD_NUDGE_DAYS): FoodNudge | nu
   const perDay = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
   if (perDay <= 0) return null;
   // staples already ordered and on the truck count (play 121: the card kept offering the same order for days, and a second tap bought a second month)
-  const inTransit = s.orders.filter(o => o.status === 'ordered').reduce((a, o) => a + o.lines.reduce((b, l) => b + (l.material === 'staples' ? l.qty : 0), 0), 0) * KCAL.staples / perDay;
+  // (and what the truck left at the road, no drive yet: a delivered month of staples was offered again until it was carried in)
+  const inTransit = [...s.orders.filter(o => o.status === 'ordered'), ...(s.roadside ?? [])].reduce((a, o) => a + o.lines.reduce((b, l) => b + (l.material === 'staples' ? l.qty : 0), 0), 0) * KCAL.staples / perDay;
   const days = daysOfFood(s) + inTransit;
   if (days >= below) return null;
   const qty = Math.max(1, Math.ceil((FOOD_NUDGE_TARGET_DAYS - Math.max(0, days)) * perDay / KCAL.staples));

@@ -6,7 +6,7 @@ import { emptyStock } from './materials';
 import { crewQuote } from './crews';
 import { homeAdvice, homeAdviceText, kitUsd, plannedBeds } from './homeAdvice';
 import { housingFixes } from './housing';
-import { suggestions } from './guidance';
+import { buildOff, suggestions } from './guidance';
 import { firstHour } from './firstHour';
 import { operational } from './operational';
 
@@ -84,5 +84,20 @@ describe('money buys speed: the fastest home when crews are affordable', () => {
     expect(homeAdvice(rich)!.crewWeeks).toBeLessThanOrEqual(2);
     expect(homeAdvice(poor)!.kind).not.toBe('modular_home');
     expect(homeAdvice(poor)!.stillShort).toBe(0);
+  });
+});
+
+describe('regress160: open ground', () => {
+  it('never recommends a home whose logs would never come (the Build list says so; "put it to work" offered one)', () => {
+    for (const people of [1, 3, 5, 7]) {
+      const g = fresh(people, 900_000); g.site = { ...g.site, timber: 0.3 }; g.forestry.jobs = [];
+      const a = homeAdvice(g)!;
+      expect(a.kind).not.toBe('log_house');
+      expect(buildOff(g, a.kind), a.kind).toBeNull();
+    }
+  });
+  it('a dry lot says why it takes no dock and no water turbine', () => {
+    const g = fresh(4, 900_000); g.site = { ...g.site, creek: false, lot: undefined };
+    expect(buildOff(g, 'marina')).toMatch(/no lake/); expect(buildOff(g, 'boat_dock')).toMatch(/no lake/); expect(buildOff(g, 'micro_hydro')).toMatch(/no creek/);
   });
 });

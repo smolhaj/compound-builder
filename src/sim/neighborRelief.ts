@@ -9,7 +9,7 @@
  *             cases and a day's work if it answers neighbors and can spare it (credit, goodwill, humanity); a pact
  *             member left without help cools. Answered once per fire.
  */
-import { familyLabel } from './words';
+import { familyLabel, listText } from './words';
 import { addWork, blockedReason, isFinished } from './construction';
 import { barterOf, barterPrices, LABOR_DAY, WORK_PARTY_H } from './barter';
 import type { Neighbor } from './encounters';
@@ -53,7 +53,7 @@ export function reliefDay(s: GameState): string[] {
       recordFavor(s, n.id, -0.5 * (cases * p.canned + (hours / 8) * (p.labor || LABOR_DAY)));
       n.disposition = Math.min(100, n.disposition + 1);
     }
-    if (who.length) out.push(`${who.map(word).join(' and ')} came over after the trouble with ${who.reduce((a, n) => a + Math.min(4, n.members), 0)} cases of food and ${lost ? 'a full day of hands' : 'a few hands'}.`);
+    if (who.length) out.push(`${listText(who.map((n, i) => i ? familyLabel(n.name) : word(n)))} came over after the trouble with ${who.reduce((a, n) => a + Math.min(4, n.members), 0)} cases of food and ${lost ? 'a full day of hands' : 'a few hands'}.`);
   }
   // a barn raising for a neighbor whose farm burned
   for (const n of s.neighbors) {

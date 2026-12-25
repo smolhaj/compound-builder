@@ -454,18 +454,18 @@ const targetText = (t: Target) => t === 'stock' ? 'the stock' : t === 'hens' ? '
 function sighting(sp: SpeciesId, n: number, sd: Species, season: string, r: () => number, hr: (a: number, b: number) => number): string {
   const where = ['the north field', 'the creek bank', 'the edge of the timber', 'the back pasture', 'the road end of the place', 'the meadow'][Math.floor(r() * 6)];
   const many = Math.min(n, hr(sd.group[0], sd.group[1]));
-  const word = (single: string, plural: string) => many > 1 ? `${many > 5 ? 'A herd of ' : ''}${many} ${plural}` : single;
+  const word = (single: string, plural: string, herd = 'A herd of') => many > 1 ? `${many > 5 ? `${herd} ` : ''}${many} ${plural}` : single;
   switch (sp) {
     case 'deer': return `${word('A doe', 'deer')} grazed ${where} at first light.`;
     case 'elk': return `${word('A bull elk', 'elk')} crossed ${where}${season === 'fall' ? ', bugling in the dark' : ''}.`;
     case 'moose': return `A moose stood in the shallows near ${where}.`;
     case 'antelope': return `${word('A pronghorn', 'pronghorn')} ran the fence line along ${where}.`;
     case 'javelina': return `${word('A javelina', 'javelina')} rooted along ${where}.`;
-    case 'turkey': return `${word('A tom turkey', 'wild turkeys')} scratched through ${where}.`;
+    case 'turkey': return `${word('A tom turkey', 'wild turkeys', 'A flock of')} scratched through ${where}.`;
     case 'rabbit': return `A cottontail froze at ${where}, one ear up.`;
     case 'squirrel': return `A squirrel scolded the family from the nearest tree.`;
     case 'grouse': return `A grouse drummed from the timber.`;
-    case 'waterfowl': return `${word('A duck', 'ducks')} dropped onto the water ${season === 'winter' ? 'where the ice had opened' : 'near the creek'}.`;
+    case 'waterfowl': return `${word('A duck', 'ducks', 'A flock of')} dropped onto the water ${season === 'winter' ? 'where the ice had opened' : 'near the creek'}.`;
     default: return `${cap1(sd.name.toLowerCase())} on ${where}.`;
   }
 }

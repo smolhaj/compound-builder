@@ -6,11 +6,11 @@
 import { calendarOf, type GameState } from './state';
 import { seasons } from './regions';
 import { gardenSeason, hasGreenhouse, inGreensSeason } from './greenhouse';
-import { ORCHARD_KINDS, FRUIT, FRUITS, PRUNE_FROM, calendarOfFruit, medianFrost, orchardExpectedKcal, pruneDay, WATER_DAYS } from './orchard';
+import { ORCHARD_KINDS, FRUIT, FRUITS, PRUNE_FROM, calendarOfFruit, medianFrost, orchardExpectedKcal, pruneDay, treesName, WATER_DAYS } from './orchard';
 import { sowWindow, fieldsOf, fieldRows, seedOnHand, seedTarget, plotFor, gardensOf, seedsOf } from './crops';
 import { bestGardener, FIELD_KCAL, KCAL, needOf } from './needs';
 import { SOIL_YIELD } from './site';
-import { pantryRows, FOOD } from './pantry';
+import { foodMany, pantryRows, FOOD } from './pantry';
 import { cellarCapacity, cellarKcal, cellarTempC, binShrink, freshSpoilRate, overflow, hasCellar, pantryRoom, pantryLoad } from './storage';
 import { capacities, freezerOn, hasCanner, hasKitchen, hasOven, kitchenOf, METHOD_NAME, type Capacity } from './kitchen';
 import { cookRatio } from './daily';
@@ -60,7 +60,7 @@ export function calendar(s: GameState): CalItem[] {
     { id: 'prune', group: 'garden', label: 'Prune the orchard', from: PRUNE_FROM, to: pruneDay(s), note: 'Before the buds break; an unpruned orchard bears a fifth less.', here: orchards },
     { id: 'bloom', group: 'garden', label: 'Orchard in blossom', from: calendarOfFruit(medianFrost(s), 'cherry').bloom[0], to: calendarOfFruit(medianFrost(s), 'apple').bloom[1], note: 'A hard frost now takes the open blossom: cherries and plums first. Bees on the blossom set more fruit.', here: orchards },
     { id: 'water-trees', group: 'garden', label: 'Water the young trees', from: WATER_DAYS[0], to: WATER_DAYS[1], note: 'About 1.8 gal a day for each tree under three years; the drip line does it, the Garden duty keeps it running.', here: orchards },
-    ...FRUITS.map(f => ({ id: `pick-${f}`, group: 'garden' as const, label: `Pick the ${FRUIT[f].name.toLowerCase()}s`, from: calendarOfFruit(medianFrost(s), f).pick[0], to: calendarOfFruit(medianFrost(s), f).pick[1], note: FRUIT[f].keeps >= 0.5 ? 'They keep in the cellar bins.' : 'Soft fruit: eaten fresh, then jars and the dryer within days.', here: orchards })),
+    ...FRUITS.map(f => ({ id: `pick-${f}`, group: 'garden' as const, label: `Pick the ${treesName(f)}`, from: calendarOfFruit(medianFrost(s), f).pick[0], to: calendarOfFruit(medianFrost(s), f).pick[1], note: FRUIT[f].keeps >= 0.5 ? 'They keep in the cellar bins.' : 'Soft fruit: eaten fresh, then jars and the dryer within days.', here: orchards })),
     { id: 'greens', group: 'garden', label: 'Winter greens in the greenhouse', from: 274, to: 120, note: 'Benches of greens and starts through the cold months.', here: hasGreenhouse(s) },
     { id: 'canning', group: 'preserve', label: 'Jars, dryer and crocks', from: g0 + 30, to: se.harvest[1], note: 'Anything beyond five days\' eating is preserved the day it comes in, while the cook has time.', here: hasKitchen(s) },
     { id: 'sun', group: 'preserve', label: 'Sun-drying weather', from: 140, to: 270, note: 'Screens in the sun on dry days, in jars by evening.', here: hasKitchen(s) },
@@ -152,7 +152,7 @@ export function spoilageRisks(s: GameState): Risk[] {
   const o = overflow(s);
   if (o > 0.1) out.push({ text: `Supplies ${Math.round(o * 100)}% past the shelves (${caloriesShort(pantryLoad(s))} stored, room for ${caloriesShort(pantryRoom(s))}): cool-kept goods keep worse.`, tone: 'warn' });
   if (cellarKcal(s) > 100_000 && cellarTempC(s) > 9) out.push({ text: `The cellar is ${tempText(cellarTempC(s))}: the bins lose ${shrinkText(cellarTempC(s))} a day. Eat the potatoes first.`, tone: 'warn' });
-  for (const r of pantryRows(s, need).filter(x => FOOD[x.id].kcal > 0 && x.left < 90).slice(0, 3)) out.push({ text: `${FOOD[r.id].name.split(',')[0]} ${r.left <= 0 ? 'is past its date' : `keeps ${Math.max(0, Math.round(r.left))} more days`}.`, tone: r.left <= 0 ? 'bad' : 'warn' });
+  for (const r of pantryRows(s, need).filter(x => FOOD[x.id].kcal > 0 && x.left < 90).slice(0, 3)) out.push({ text: `${FOOD[r.id].name.split(',')[0]} ${r.left <= 0 ? (foodMany(r.id) ? 'are past their date' : 'is past its date') : `${foodMany(r.id) ? 'keep' : 'keeps'} ${Math.max(0, Math.round(r.left))} more days`}.`, tone: r.left <= 0 ? 'bad' : 'warn' });
   if (s.stock.frozen > 0.05 && !freezerOn(s)) out.push({ text: 'Frozen meat with no power to the cellar freezer: it thaws and spoils.', tone: 'bad' });
   return out;
 }

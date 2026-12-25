@@ -36,12 +36,12 @@ export interface HomeEta {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_START = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 
-/** "May 14": the calendar date `days` from now. */
+/** "May 14": the calendar date `days` from now; "Apr 23, 2028" when it is half a year off or more and in another year ("Apr 23" on Apr 12 read as next week, regress160). */
 export function dateAfter(s: GameState, days: number): string {
-  const { doy } = calendarOf(s.clock, s.clock.t + days);
+  const { doy, year } = calendarOf(s.clock, s.clock.t + days);
   let m = 11;
   while (m > 0 && doy <= MONTH_START[m]) m--;
-  return `${MONTHS[m]} ${doy - MONTH_START[m]}`;
+  return `${MONTHS[m]} ${doy - MONTH_START[m]}${days >= 180 && year !== calendarOf(s.clock).year ? `, ${year}` : ''}`;
 }
 
 /** A home the player has set going: ordered for, crewed, supplied or begun. A home that is only staked is not (the nudge to order comes first). */
