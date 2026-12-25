@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import type { GabledSpec, Parts, WallOpening } from './shell';
 import { rng } from './clutter';
+import { northness } from './sunSide';
 
 type Face = { nx: number; nz: number; list: readonly WallOpening[] | undefined };
 
@@ -91,11 +92,13 @@ export function addRoofDecals(parts: Parts, s: GabledSpec, f: { yE: number; pitc
     parts.add('age_wear', g, 'roof');
   };
   const len = f.z1 - f.z0;
+  /** Share of the blotches that are moss: half on the slope that faces north, a few on the sunny one. */
+  const mossy = (side: number): number => 0.325 + 0.175 * northness(parts.opts.south, side, 0);
   for (const side of [-1, 1]) {
-    // blotches: rust-dark and moss (more on the shaded side, -x), pale chalk streaks
+    // blotches: rust-dark and moss (more on the slope that faces north), pale chalk streaks
     for (let k = 0; k < 5; k++) {
       const along = 0.05 + r() * (f.slopeLen - 0.1), zc = f.z0 + r() * len, w = 0.08 + r() * 0.16, d = 0.06 + r() * 0.12;
-      const col: [number, number, number, number] = r() < (side < 0 ? 0.5 : 0.15) ? [0.2, 0.34, 0.1, 0.85] : r() < 0.5 ? [0.27, 0.19, 0.15, 0.38] : [0.62, 0.58, 0.55, 0.5]; // (rust is a muted brown stain, not paint: low alpha and little saturation, so a blotch from the yard camera never reads orange)
+      const col: [number, number, number, number] = r() < mossy(side) ? [0.2, 0.34, 0.1, 0.85] : r() < 0.5 ? [0.27, 0.19, 0.15, 0.38] : [0.62, 0.58, 0.55, 0.5]; // (rust is a muted brown stain, not paint: low alpha and little saturation, so a blotch from the yard camera never reads orange)
       place(new THREE.CircleGeometry(0.5, 5).scale(w, d, 1).rotateX(-Math.PI / 2), side, along, zc, col, true);
     }
     // a couple of replaced sheets: a full strip of lighter metal, from eave to ridge

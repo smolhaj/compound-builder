@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ROAD_W, TURNAROUND_R, type CountyRoad } from './countyRoad';
+import { ROAD_W, CORNER_R, TURNAROUND_R, type CountyRoad } from './countyRoad';
 
 type Ground = (x: number, z: number) => number;
 
@@ -34,6 +34,39 @@ export function turnaroundGeometry(cx: number, cz: number, r: number, ground: Gr
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+
+/** One rounded corner where the county road ends at a cross road (`side` +1 / -1: the corner past the place, or on its side): the pavement between the two roads' edges and the curb return. */
+export function cornerGeometry(c: CountyRoad, side: 1 | -1, ground: Ground): THREE.BufferGeometry {
+  const e = c.end!, sd = c.side!, N = 10, h1 = ROAD_W / 2, h2 = ROAD_W * 0.43, pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
+  // `a` out from the county road's center line, `b` back from the cross road's
+  const at = (a: number, b: number, lift: number, dark: number): void => {
+    const z0 = e.z - e.dir * b, x = c.x(z0) + side * a, z = b < h2 + CORNER_R * 0.6 ? sd.z(x) - e.dir * b : z0;
+    pos.push(x, ground(x, z) + lift, z); uv.push(0.64 + 0.26 * (a / (h1 + CORNER_R)), b); col.push(1 - 0.5 * dark, 1 - 0.4 * dark, 1 - 0.64 * dark);
+  };
+  const ka = h1 - 0.08, kb = h2 - 0.08, K = [0.35, 0.7, 1];
+  at(ka, kb, 0.018, 0);
+  for (let i = 0; i <= N; i++) {
+    const f = (i / N) * Math.PI / 2, a = h1 + CORNER_R * (1 - Math.cos(f)), b = h2 + CORNER_R * (1 - Math.sin(f));
+    for (const k of K) at(ka + (a - ka) * k, kb + (b - kb) * k, 0.02, k === 1 ? 0.3 : 0);
+    at(a + 0.12 * Math.cos(f), b + 0.12 * Math.sin(f), -0.03, 1);
+  }
+  const n = K.length + 1, v = (i: number, k: number) => 1 + i * n + k, flip = side * e.dir > 0;
+  const tri = (p: number, q: number, r: number) => (flip ? idx.push(p, r, q) : idx.push(p, q, r));
+  for (let i = 0; i < N; i++) {
+    tri(0, v(i, 0), v(i + 1, 0));
+    for (let k = 0; k < n - 1; k++) { tri(v(i, k), v(i, k + 1), v(i + 1, k)); tri(v(i + 1, k), v(i, k + 1), v(i + 1, k + 1)); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+/** The two rounded corners of a T, in the road's own surface. */
+export function buildCorners(c: CountyRoad, ground: Ground, surface: THREE.Material): THREE.Mesh {
+  const parts = ([1, -1] as const).map(s => cornerGeometry(c, s, ground)), m = new THREE.Mesh(mergeGeometries(parts), surface);
+  m.name = 'road_corners'; m.receiveShadow = true; for (const p of parts) p.dispose();
+  return m;
 }
 
 const tinted = (g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => {
@@ -72,7 +105,7 @@ export function stopSigns(c: CountyRoad, ground: Ground): THREE.Mesh {
     const face = (r: number, d: number, hex: number) => parts.push(tinted(new THREE.CylinderGeometry(r, r, 0.004, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2).rotateY(ry).translate(px - dx * d, y + 0.34, pz - dz * d), hex));
     face(0.062, 0.008, WHITE); face(0.054, 0.0105, RED);
   };
-  if (e?.kind === 'tee') { const z = e.z - e.dir * (ROAD_W / 2 + 0.5); put(c.x(z), z, 0, e.dir); }
+  if (e?.kind === 'tee') { const z = e.z - e.dir * (ROAD_W / 2 + CORNER_R + 0.25); put(c.x(z), z, 0, e.dir); }
   else if (sd.x0 > c.x(0) - 8) { const x = sd.x0 + ROAD_W / 2 + 0.5; put(x, sd.z(x), -1, 0); }
   else { const x = sd.x1 - ROAD_W / 2 - 0.5; put(x, sd.z(x), 1, 0); }
   return painted(parts, 'stop_signs');
