@@ -16,7 +16,10 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 page.setDefaultTimeout(300000);
 page.on('pageerror', e => console.error('PAGEERROR', e.message));
-const shot = async n => { await page.waitForTimeout(700); await page.screenshot({ path: `${out}/${n}.png`, timeout: 200000 }); console.log('shot', n); };
+/** Draw the world (lowrender paints only when asked), look at the pond, then the frame. */
+const shot = async n => {
+  await page.evaluate(() => { const w = window.__cb; if (!w?.world?.parcel?.pond || !w.qa?.renderFull) return; const p = w.world.parcel.pond; w.cam.target.set(p.x, p.y, p.z); w.cam.radius = 26; w.cam.phi = 1.15; w.qa.renderFull('high'); }).catch(e => console.error('render', e.message));
+  await page.waitForTimeout(6000); await page.screenshot({ path: `${out}/${n}.png`, timeout: 200000 }); console.log('shot', n); };
 const click = async (re, exact) => { await page.getByRole('button', { name: re, exact }).first().click({ timeout: 15000 }).catch(e => console.error('click', String(re), e.message.split('\n')[0])); };
 try {
   if (want('listing')) {
@@ -29,17 +32,18 @@ try {
     await shot('listing');
   }
   if (['land', 'water', 'food', 'fish', 'pond'].some(want)) {
-    await page.goto(`http://localhost:${port}/?region=ozarks&nocreek&seed=7&lay=facing:N,road:deadR,woods:back,pond:yes&lowrender=0.8`);
+    await page.goto(`http://localhost:${port}/?region=ozarks&nocreek&seed=7&lay=facing:N,road:deadR,woods:back,pond:yes&lowrender=0.8&looktier=high`);
     await page.waitForFunction(() => window.__cb?.qa?.renderNow && window.__cb.world?.parcel, null);
     await page.evaluate(() => {
       const cb = window.__cb, G = cb.game; G.getState().setSpeed(0);
-      G.setState(s => { const g = structuredClone(s.game); g.clock.t += (160 - g.clock.startDoy + 365) % 365; g.stock.goat = 6; g.stock.fishing_gear = 1; g.wild.pond = 0.55; return { game: g }; });
+      G.setState(s => { const g = structuredClone(s.game); g.clock.t += (160 - g.clock.startDoy + 365) % 365; g.stock.goat = 6; g.wild.pond = 0.55; return { game: g }; });
       cb.store.getState().setHudHidden(false); G.getState().dismissCard?.();
     });
     if (want('land')) { await click(/^Land/); await click(/What it gives/); await shot('land'); await page.keyboard.press('Escape'); }
     if (want('water')) { await click(/^(Systems|Power|Utilities)/); await click(/^Water/); await shot('water'); await page.keyboard.press('Escape'); }
-    if (want('food')) { await click(/^Supplies/); await click(/^Stores/); await shot('food'); }
-    if (want('fish')) { await click(/^Supplies/); await click(/^Keeping/); await click(/Hunting & fishing/); await shot('fish'); }
+    if (want('food')) { await click(/^Supplies/); await click(/^Stores/); await shot('food'); await page.keyboard.press('Escape'); }
+    if (want('fish')) { await click(/^Supplies/); await click(/Keeping/); await click(/Hunting & fishing/); await page.getByTestId('pond-fish').scrollIntoViewIfNeeded(); await shot('fish');
+      await page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.stock.fishing_gear = 1; g.wild.pond = 1; return { game: g }; })); await shot('fish-license'); }
     if (want('pond')) {
       await page.keyboard.press('Escape');
       await page.evaluate(() => {

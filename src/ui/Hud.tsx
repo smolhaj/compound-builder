@@ -77,7 +77,7 @@ import { keeping, KEPT } from '../sim/shelf';
 import { CONDITION, pharmacyOpen, rxDaysOf } from '../sim/body';
 import { netWorth } from '../sim/finance';
 import { campNeed, trialCamps } from '../sim/trial';
-import { pondFish, pondLine } from '../sim/farmPond';
+import { pondFish, pondFishNeeds, pondLine, pondRest } from '../sim/farmPond';
 import { HAND_PUMP_MAX_M, JUG_L, orderTanker } from '../sim/water';
 import { waterPlanLines, waterReadout } from '../sim/purify';
 import { METHOD_LABEL, WATER_METHODS, waterCareOf } from '../sim/waterTreat';
@@ -570,6 +570,8 @@ export function Hud() {
                   <div style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${pondFish(game) * 100}%`, height: '100%', background: pondFish(game) < 0.4 ? TONE.bad : '#9cc070', borderRadius: 2 }} /></div>
                 </div>
                 <Note>Pond: {pond.fish}.</Note>
+                <Note>{pondFishNeeds(game, hasLicense(game, 'fishing'), inSeason(game, 'fishing'), lawful(game)) ?? 'The family fishes it now, out of the Hunt hours.'}</Note>
+                {game.stock.fishing_gear < 1 && !(pending.fishing_gear) && (() => { const lines = [{ material: 'fishing_gear' as MaterialId, qty: 1 }], why = orderProblem(game, lines); return <button data-testid="order-fishing-gear" style={btn(!why)} disabled={!!why} title={why ?? 'Rods, reels and a tackle box, delivered'} onClick={() => g.order(lines)}>Order fishing gear ({usd(orderCost(lines, prices(game)))})</button>; })()}
               </>}
               {lawful(game) ? <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
                 {(['deer', 'elk', 'small', 'fishing'] as License[]).filter(l => l !== 'elk' || REGIONS[game.site.region].game.includes('elk')).map(l => hasLicense(game, l)
@@ -578,7 +580,6 @@ export function Hud() {
               </div> : <Note>No seasons, no wardens now. Everyone is hunting: the game is thinning out.</Note>}
               {game.wild.hotUntil >= Math.floor(game.clock.t) && <Note tone="bad">Fallout: game and fish read hot for months.</Note>}
               {game.stock.fishing_gear < 1 && game.site.creek && <Note>A creek full of {REGIONS[game.site.region].game.find(x => ['trout', 'bass', 'catfish', 'salmon', 'panfish'].includes(x)) ?? 'fish'}, and no fishing gear.</Note>}
-              {game.stock.fishing_gear < 1 && !game.site.creek && pond && <Note>Fish in the farm pond, and no fishing gear: the Shop has it.</Note>}
             </Group>
             <Group id="sup-wild" title="Wildlife on the land" defaultOpen={false} extra={predatorLine(game).ok ? 'predators: ok' : 'predators: watch'}>
               {populations(game).map(p => <Row key={p.sp} label={p.name} value={<span style={{ color: p.predator ? (p.count ? TONE.warn : DIM) : p.count < p.cap * 0.5 ? TONE.warn : undefined }}>{p.count} <span style={{ color: DIM }}>of ~{p.cap < 1 ? '<1' : Math.round(p.cap)}</span></span>} title={p.predator ? 'A predator: a danger to stock, dogs and kids if the place is careless; kept out by a wall that holds it; a good shot fills the freezer' : 'Counts follow the acres you own, the timber, open ground and water, and what has been hunted'} />)}
@@ -596,7 +597,7 @@ export function Hud() {
                 const why = orderProblem(game, lines);
                 return <>
                   <Row label="Food on hand" value={d === Infinity ? '—' : d >= 365 ? `${pluralize((d / 365).toFixed(1), 'year')}` : `${Math.floor(d)} ${Math.floor(d) === 1 ? 'day' : 'days'}`} tone={short ? 'warn' : undefined} />
-                  {pond && <Row label="Fish in the pond" value={pondFish(game) > 0.7 ? 'plenty' : pondFish(game) > 0.35 ? 'fished down' : 'fished out: rest it'} tone={pondFish(game) > 0.35 ? undefined : 'warn'} title="A small extra: a catch every few weeks with fishing gear and Hunt hours. Fishing is under Keeping, Hunting & fishing." />}
+                  {pond && <Row label="Fish in the pond" value={!pondRest(game) ? 'plenty' : `${pondFish(game) > 0.35 ? 'fewer' : 'few left'}: plenty again after ${pondRest(game)}' rest`.replace("month' rest", "month's rest")} tone={pondFish(game) > 0.35 ? undefined : 'warn'} title="A small extra: a catch every few weeks with fishing gear and Hunt hours. Fishing is on the Keeping & wild page, under Hunting & fishing." />}
                   {f.producedKcal > 0 && <Row label="Grown yesterday" value={`${caloriesText(f.producedKcal)}`} />}
                   {!f.fromStores && <Row label="Ate / needed" value={`${Math.round(f.ateKcal).toLocaleString('en-US')} / ${Math.round(f.needKcal).toLocaleString('en-US')}`} tone={f.ateKcal < f.needKcal * 0.95 ? 'bad' : undefined} />}
                   {f.fromStores && <Hint more="Stock canned food and bulk staples for when the stores close.">Groceries come from town for now.</Hint>}

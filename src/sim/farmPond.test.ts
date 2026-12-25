@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, SAVE_VERSION, type GameState } from './state';
 import { ANY_WISH, CLASSIC, HOME_RECT, listings, siteFacts, type Site } from './site';
-import { farmPond, fireWaterAt, hasFarmPond, pondFish, pondFishChance, pondIce, pondLine, POND_MIN, STOCK_WATER_K, stockWater } from './farmPond';
+import { farmPond, fireWaterAt, hasFarmPond, pondFish, pondFishChance, pondFishNeeds, pondIce, pondLine, pondRest, POND_MIN, STOCK_WATER_K, stockWater } from './farmPond';
 import { buyLicense, wildDay } from './wildfood';
 import { choreRates, huntFactor } from './daily';
 import { firePower, startFires, tickRaidFires } from './raidFire';
 import { fireMult } from './fireResponse';
 import { waterfowlHere } from './landGives';
 import { landGives } from './landReadout';
+import { waterReadout } from './purify';
 import { migrate } from './save/migrations';
 import { LONG_TEST_MS } from '../testTime';
 
@@ -75,6 +76,22 @@ describe('the farm pond', () => {
     g.stock.fishing_gear = 0; g.disaster.tracks.stores = 1;
     for (let d = 720; d < 1200; d++) { g.clock.t = t0 + d; wildDay(g, true); }
     expect(pondFish(g)).toBeGreaterThan(0.9);
+  });
+
+  it('says what fished down means, when it is back, and what is missing before anyone fishes', () => {
+    const g = game('pond');
+    expect(pondRest(g)).toBe('');
+    g.wild.pond = 0.55; expect(pondLine(g)!.fish).toBe('fished down, so fewer catches; plenty again in about 2 months if you rest it');
+    g.wild.pond = POND_MIN; expect(pondRest(g)).toMatch(/about 1[123] months/);
+    expect(pondFishNeeds(g, false, true, true)).toMatch(/license/);
+    expect(pondFishNeeds(g, true, true, true)).toBeNull();
+    expect(pondFishNeeds(g, false, false, false)).toBeNull();
+    g.stock.fishing_gear = 0; expect(pondFishNeeds(g, true, true, true)).toMatch(/fishing gear/);
+  });
+
+  it('does not call the water a clean well where there is no well', () => {
+    const g = game('pond'); g.structures = [];
+    expect(waterReadout(g).line).toMatch(/^No well yet/);
   });
 
   it('nobody fishes hot water; drought and skim ice stop or thin it', () => {

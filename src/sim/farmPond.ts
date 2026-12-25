@@ -65,11 +65,27 @@ export function pondFishDay(s: GameState, storesShut: boolean, blow = 1): void {
 }
 export function takePondFish(s: GameState): void { s.wild.pond = Math.max(POND_MIN, pondFish(s) - POND_TAKE); }
 
+/** At this and over the pond is as good as full to the player. */
+const PLENTY = 0.7;
+/** How long the pond takes to be plentiful again if nobody fishes it, in words ('' when it is). */
+export function pondRest(s: GameState): string {
+  const f = pondFish(s);
+  if (f > PLENTY) return '';
+  const days = Math.log((PLENTY / (1 - PLENTY)) * ((1 - f) / f)) / (POND_GROW * (s.disaster.tracks.stores < 0.5 ? 0.5 : 1)), m = Math.max(1, Math.round(days / 30.4));
+  return m === 1 ? 'about a month' : `about ${m} months`;
+}
+/** What the family still needs before anyone fishes the pond (null: they are fishing it now, out of the Hunt hours). */
+export function pondFishNeeds(s: GameState, licensed: boolean, inSeason: boolean, law: boolean): string | null {
+  if (s.stock.fishing_gear < 1) return 'Nobody fishes it yet: it takes fishing gear.';
+  if (law && !licensed) return `Nobody fishes it yet: it takes a fishing license${inSeason ? '' : ', and the season opens in May'}.`;
+  return law && !inSeason ? 'Nobody fishes it now: the season is May to October.' : null;
+}
+
 /** One line on how the pond does now (the Land, Water and Food pages); null with no pond. */
-export function pondLine(s: GameState): { fish: string; water: string; tone?: 'good' | 'warn' } | null {
+export function pondLine(s: GameState): { fish: string; fishTone?: 'good' | 'warn'; water: string; tone?: 'good' | 'warn' } | null {
   if (!hasFarmPond(s)) return null;
   const f = pondFish(s), ice = pondIce(s);
-  const fish = hot(s) ? 'fallout in the water: leave the fish' : ice === 'skim' ? 'skim ice: no fishing until it opens or sets' : `${f > 0.7 ? 'plenty of bass and bluegill' : f > 0.35 ? 'fished down, coming back' : 'fished out: rest it about a year'}${ice === 'ice' ? ', through a hole in the ice' : ''}`;
+  const fish = hot(s) ? 'fallout in the water: leave the fish' : ice === 'skim' ? 'skim ice: no fishing until it opens or sets' : `${f > PLENTY ? 'plenty of bass and bluegill' : f > 0.35 ? `fished down, so fewer catches; plenty again in ${pondRest(s)} if you rest it` : `nearly fished out, so hardly a catch; plenty again in ${pondRest(s)} if you rest it`}${ice === 'ice' ? ', through a hole in the ice' : ''}`;
   const water = inDrought(s) ? 'low and muddy in the drought: no use for stock or a fire' : hot(s) ? 'fallout in it: stock drink from the well; good for a fire' : ice !== 'open' ? 'iced over: stock drink from the well; a hole gives water for a fire' : 'waters the stock and fights a fire; not for drinking';
-  return { fish, water, tone: inDrought(s) || hot(s) || f <= 0.35 ? 'warn' : ice === 'open' ? 'good' : undefined };
+  return { fish, fishTone: hot(s) || f <= 0.35 ? 'warn' : f > PLENTY && ice !== 'skim' ? 'good' : undefined, water, tone: inDrought(s) || hot(s) ? 'warn' : ice === 'open' ? 'good' : undefined };
 }

@@ -46,7 +46,7 @@ export function landGives(s: GameState): LandGives {
   const fish = R.game.filter(g => ['trout', 'bass', 'catfish', 'salmon', 'panfish'].includes(g));
   if (fish.length) game.push({ label: 'Fish', value: `${fish.join(', ')}${s.site.creek ? ' (the creek is yours)' : ' (the creek is off the place: a longer walk)'}` });
   const pond = pondLine(s);
-  if (pond) game.push({ label: 'Farm pond', value: pond.fish, tone: pond.tone });
+  if (pond) game.push({ label: 'Farm pond', value: pond.fish, tone: pond.fishTone });
   game.push({ label: 'Trap line', value: trapSeason(doy) ? 'sets are paying: fall and winter' : 'fur is poor now; sets pay Oct to Mar' });
   const p = pressureOf(s);
   game.push({ label: 'Hunting pressure', value: !on ? 'not tracked on this difficulty' : p < 0.05 ? 'light: the woods are full' : p < 0.3 ? `some (${pct(p)}): fewer animals near the place` : `heavy (${pct(p)}): the woods near the place are thinning, and refill slowly`, tone: p >= 0.3 ? 'bad' : p >= 0.05 ? 'warn' : 'good' });
