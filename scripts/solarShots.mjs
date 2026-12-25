@@ -7,7 +7,6 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { setSeasonDay } from './seasonQa.mjs';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -25,25 +24,24 @@ try {
     const t0 = Date.now();
     await page.goto(`http://localhost:${port}/?lowrender&looktier=high&clean&drive&region=mountain_west&nocreek&seed=16&lay=facing:${facing}`);
     await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 200000 });
-    await page.evaluate(() => { const { game, store } = window.__cb; game.getState().setSpeed(0); const s = store.getState(); s.setQuality('high'); window.__cb.qa.hideHud?.(true); s.setSeasonMode('auto'); s.setWeatherMode('clear'); });
+    await page.evaluate(() => { const { game, store } = window.__cb; game.getState().setSpeed(0); const s = store.getState(); window.__cb.qa.hideHud?.(true); s.setWeatherMode('clear'); s.setTimeOfDay(12); });
     const spots = await page.evaluate(({ rot, aged }) => {
       const cb = window.__cb, G = cb.game, c = cb.world.camp, g = structuredClone(G.getState().game), got = [];
       const q = { E: 0, S: 1, W: 2, N: 3 }[g.site.layout?.facing ?? 'E'], ES = [[1, 0, 0, 1], [0, -1, 1, 0], [-1, 0, 0, -1], [0, 1, -1, 0]][q];   // east and south in the frame
       const at = (e, s) => [c.x + e * ES[0] + s * ES[2], c.z + e * ES[1] + s * ES[3]];
       for (const [kind, e, s] of [['solar_array', -3, 5], ['solar_farm', 0, 6], ['garage_solar', 4, 5], ['lodge_solar', 9, 6]]) {
-        const [x, z] = at(e, s), sp = cb.tool.findSpot(kind, x, z, rot, 14);
+        const [x, z] = at(e, s), sp = cb.tool.findSpot(kind, x, z, rot, kind === 'lodge_solar' ? 45 : 14);
         if (!sp) { got.push([kind, null]); continue; }
         g.structures.push({ id: 'q_' + kind, kind, x: sp[0], z: sp[1], rot, stage: 99, done: 0, supplied: true, finishedAt: aged ? g.clock.t - 365 * 25 : 0 });
         G.setState({ game: structuredClone(g) }); got.push([kind, sp]);
       }
       return { q, ES, got };
     }, { rot, aged });
-    console.log(facing, JSON.stringify(spots));
-    await setSeasonDay(page, 262, { tod: 12 });
-    await page.waitForTimeout(300);
+    console.log(facing, JSON.stringify(spots), Math.round((Date.now() - t0) / 1000) + 's');
+    for (let i = 0; i < 8; i++) await page.evaluate(() => window.__cb.qa.renderNow());
     for (const v of opt('--views', 'aerial,eye').split(',')) {
       const info = await page.evaluate(({ v, spots }) => {
-        const { world, cam, ws } = window.__cb, { q, ES } = spots, P = Object.fromEntries(spots.got.filter(k => k[1])), all = Object.values(P);
+        const { world, cam, ws } = window.__cb, { q, ES } = spots, P = Object.fromEntries(spots.got.filter(k => k[1])), all = Object.entries(P).filter(k => k[0] !== 'lodge_solar').map(k => k[1]);
         const off = (p, e, s) => [p[0] + e * ES[0] + s * ES[2], p[1] + e * ES[1] + s * ES[3]];
         const orbit = (p, R, pitch, dy) => { cam.target.set(p[0], world.groundAt(p[0], p[1]) + 0.25, p[1]); cam.radius = R; cam.pitch = pitch; cam.yaw = q * Math.PI / 2 + dy; };
         if (v === 'aerial') { const m = [0, 1].map(i => (Math.min(...all.map(p => p[i])) + Math.max(...all.map(p => p[i]))) / 2), span = Math.max(...[0, 1].map(i => Math.max(...all.map(p => p[i])) - Math.min(...all.map(p => p[i])))); orbit(m, span * 1.1 + 5, 0.9, 0); }
