@@ -1,5 +1,5 @@
 {
- "_doc": "Per-tier budgets for the mountain showcase census (scripts/perfBudget.mjs, docs/DECISIONS.md). Counts are the scene-graph census (visible meshes, upper bound, no frustum culling), set at about 10 % over what was measured on 2026-10-30. Lower these when a PR makes the scene lighter; raising one needs a reason in docs/DECISIONS.md. Shadow numbers are 0 at Low (no shadow pass). loadMsFail is JS-only boot time on a slow CI box (measured 12-20 s) and only catches a blow-up. Heap is measured after a forced GC (lowest of 4 samples); the limits were lowered on 2026-12-02 to about 4 MB over what the leaner build measures (mountain 75.6 / 92.1 / 107.5 MB, limits 80 / 97 / 112; the run-to-run spread on a loaded machine is about 1.7 MB), so they still only catch a real leak or a new fat attribute. The felt_* scenes (FL2) are the mountain showcase with a disaster 30 days (or 1 day for the flood) past its hit, so the felt layer's marks are drawn; their draw-call and triangle limits are the measured value plus 6 calls and 4 % (measured 2026-11-16: the felt layer adds 4 calls, 1 to 6k triangles and no shadow casters); shadow and heap limits are the mountain's. No existing limit was raised. The dome_* scenes (domed compound slice) are the mountain showcase with one finished dome staked by the camp (&domekind=); limits are measured plus 6 calls and 4 % triangles (a dome adds about 5 calls and 3 to 30k triangles); shadow and heap limits are the mountain's. No existing limit was raised. The dome_dig_* scenes (dome under construction, &domeprogress=0.25: the crater open with its crew, haul road and spoil) are new: limits are measured plus 6 calls and 4 % triangles (the open crater adds about 22 merged draw calls; with no shell yet it has fewer triangles than the finished dome); shadow limits a little above the mountain's at Medium (new scene only). No existing limit was raised. 2026-12-02 (heap): every heapMB was lowered, none raised; dome_arcology at Low stays at 85 (measured 83 to 84, too little headroom to tighten). The grown scene (2026-12-21, game/grownScene.ts, docs/perf/grown_homestead.md) is new: the year-15 homestead of about 60 finished structures, a fence and 22 people, measured with the building batches on (1,437 draw calls without them at Medium, 303 with); limits are measured plus 10 % on calls and 4 % on triangles; its heap is the lowrender reading, where the baked batch arrays are never uploaded and freed, so it reads high. No existing limit was raised. 2026-12-22 (batch103): the grown scene's limits were TIGHTENED (calls 340 to 205/215/222, casters 215/220 to 130/135, heap 196/230/256 to 190/221/246) after the batch memory, warm-up and wall-merge pass (measured 192/200/207 calls, 185.9/216.4/240.7 MB); no limit raised. 2026-12-23 (batchlow126): the building batches now start at 4 finished buildings (40 calls saved), so the 14-building mountain showcase is batched: its calls 430 to 225/225/227 (measured 198/202/204 from 343/347/348) and casters 345/350 to 135/138 (measured 122/125 from 265/268); the grown scene's calls 205/215/222 to 200/206/214 (measured 191/197/205) and heap 190/221/246 to 150/178/203 (measured 145.9/173.4/198.4). The heap is now read net of the baked batches' CPU arrays (a ?lowrender page never uploads them, a played game frees them; BuildingBatch.stats().cpuBytes): mountain 78.3/95.2/111.6 against 78.3/94.7/111.2 before, inside the same 80/97/112 limits. No limit raised. 2026-12-23 (perf127): the terrain mesh keeps its leaves and snapped nodes in typed arrays (a leaf was a 4-field object, 8 MB of the High terrain heap): mountain heap 78.3/94.7/111.9 to 76.8/91.2/105.3 (limits 80/97/112 to 79/94/108, felt_* the same), grown 145.9/173.4/198.4 to 143.6/169.5/192.3 (limits 150/178/203 to 146/173/197); the dome_* limits are unchanged (not re-measured). No limit raised.",
+ "_doc": "Per-tier budgets for the mountain showcase census (scripts/perfBudget.mjs, docs/DECISIONS.md). Counts are the scene-graph census (visible meshes, upper bound, no frustum culling), set at about 10 % over what was measured on 2026-10-30. Lower these when a PR makes the scene lighter; raising one needs a reason in docs/DECISIONS.md. Shadow numbers are 0 at Low (no shadow pass). loadMsFail is JS-only boot time on a slow CI box (measured 12-20 s) and only catches a blow-up. Heap is measured after a forced GC (lowest of 4 samples); the limits were lowered on 2026-12-02 to about 4 MB over what the leaner build measures (mountain 75.6 / 92.1 / 107.5 MB, limits 80 / 97 / 112; the run-to-run spread on a loaded machine is about 1.7 MB), so they still only catch a real leak or a new fat attribute. The felt_* scenes (FL2) are the mountain showcase with a disaster 30 days (or 1 day for the flood) past its hit, so the felt layer's marks are drawn; their draw-call and triangle limits are the measured value plus 6 calls and 4 % (measured 2026-11-16: the felt layer adds 4 calls, 1 to 6k triangles and no shadow casters); shadow and heap limits are the mountain's. No existing limit was raised. The dome_* scenes (domed compound slice) are the mountain showcase with one finished dome staked by the camp (&domekind=); limits are measured plus 6 calls and 4 % triangles (a dome adds about 5 calls and 3 to 30k triangles); shadow and heap limits are the mountain's. No existing limit was raised. The dome_dig_* scenes (dome under construction, &domeprogress=0.25: the crater open with its crew, haul road and spoil) are new: limits are measured plus 6 calls and 4 % triangles (the open crater adds about 22 merged draw calls; with no shell yet it has fewer triangles than the finished dome); shadow limits a little above the mountain's at Medium (new scene only). No existing limit was raised. 2026-12-02 (heap): every heapMB was lowered, none raised; dome_arcology at Low stays at 85 (measured 83 to 84, too little headroom to tighten). The grown scene (2026-12-21, game/grownScene.ts, docs/perf/grown_homestead.md) is new: the year-15 homestead of about 60 finished structures, a fence and 22 people, measured with the building batches on (1,437 draw calls without them at Medium, 303 with); limits are measured plus 10 % on calls and 4 % on triangles; its heap is the lowrender reading, where the baked batch arrays are never uploaded and freed, so it reads high. No existing limit was raised. 2026-12-22 (batch103): the grown scene's limits were TIGHTENED (calls 340 to 205/215/222, casters 215/220 to 130/135, heap 196/230/256 to 190/221/246) after the batch memory, warm-up and wall-merge pass (measured 192/200/207 calls, 185.9/216.4/240.7 MB); no limit raised. 2026-12-23 (batchlow126): the building batches now start at 4 finished buildings (40 calls saved), so the 14-building mountain showcase is batched: its calls 430 to 225/225/227 (measured 198/202/204 from 343/347/348) and casters 345/350 to 135/138 (measured 122/125 from 265/268); the grown scene's calls 205/215/222 to 200/206/214 (measured 191/197/205) and heap 190/221/246 to 150/178/203 (measured 145.9/173.4/198.4). The heap is now read net of the baked batches' CPU arrays (a ?lowrender page never uploads them, a played game frees them; BuildingBatch.stats().cpuBytes): mountain 78.3/95.2/111.6 against 78.3/94.7/111.2 before, inside the same 80/97/112 limits. No limit raised. 2026-12-23 (perf127): the terrain mesh keeps its leaves and snapped nodes in typed arrays (a leaf was a 4-field object, 8 MB of the High terrain heap): mountain heap 78.3/94.7/111.9 to 76.8/91.2/105.3 (limits 80/97/112 to 79/94/108, felt_* the same), grown 145.9/173.4/198.4 to 143.6/169.5/192.3 (limits 150/178/203 to 146/173/197); the dome_* limits are unchanged (not re-measured). No limit raised. 2026-12-25 (perf156): the dome and felt scenes re-measured (docs/DECISIONS.md, Perf 156), limits only TIGHTENED: heap of the dome scenes to about 3 MB over the reading (arcology 82.5/98.7/111.9 in 85/102/115, glass 79.6/95.3/109.1 in 83/99/113, geodesic 79.3/94.3/106.9 in 82/98/111, dig 79.5/94.0/108.3 in 83/97/112), draw calls and casters of the dome and felt scenes to about 20 and 14 over it (they still allowed 401 to 440 calls from before the building batches; the readings are 202 to 242). A dome, terrain or retaining-wall change runs --scenes dome_arcology,dome_glass as well as the mountain; scripts/domeHeap.test.ts catches the arcology's heap in 35 s without a browser. No limit raised.",
  "scenes": {
   "mountain": {
    "query": "clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain",
@@ -34,7 +34,7 @@
    "query": "clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&feltkind=mega_quake&feltday=30",
    "tiers": {
     "low": {
-     "drawCalls": 401,
+     "drawCalls": 223,
      "triangles": 538324,
      "shadowTriangles": 0,
      "shadowCasters": 0,
@@ -42,18 +42,18 @@
      "loadMsFail": 60000
     },
     "medium": {
-     "drawCalls": 406,
+     "drawCalls": 227,
      "triangles": 783813,
      "shadowTriangles": 240000,
-     "shadowCasters": 345,
+     "shadowCasters": 135,
      "heapMB": 94,
      "loadMsFail": 60000
     },
     "high": {
-     "drawCalls": 406,
+     "drawCalls": 227,
      "triangles": 1084642,
      "shadowTriangles": 295000,
-     "shadowCasters": 350,
+     "shadowCasters": 138,
      "heapMB": 108,
      "loadMsFail": 60000
     }
@@ -63,7 +63,7 @@
    "query": "clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&feltkind=dam_flood&feltday=1",
    "tiers": {
     "low": {
-     "drawCalls": 402,
+     "drawCalls": 225,
      "triangles": 542734,
      "shadowTriangles": 0,
      "shadowCasters": 0,
@@ -71,18 +71,18 @@
      "loadMsFail": 60000
     },
     "medium": {
-     "drawCalls": 407,
+     "drawCalls": 228,
      "triangles": 788187,
      "shadowTriangles": 240000,
-     "shadowCasters": 345,
+     "shadowCasters": 135,
      "heapMB": 94,
      "loadMsFail": 60000
     },
     "high": {
-     "drawCalls": 407,
+     "drawCalls": 231,
      "triangles": 1089049,
      "shadowTriangles": 295000,
-     "shadowCasters": 350,
+     "shadowCasters": 138,
      "heapMB": 108,
      "loadMsFail": 60000
     }
@@ -92,27 +92,27 @@
    "query": "clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&domekind=geodesic",
    "tiers": {
     "low": {
-     "drawCalls": 406,
+     "drawCalls": 222,
      "triangles": 540814,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 83,
+     "heapMB": 82,
      "loadMsFail": 60000
     },
     "medium": {
-     "drawCalls": 411,
+     "drawCalls": 227,
      "triangles": 786324,
      "shadowTriangles": 240000,
-     "shadowCasters": 345,
-     "heapMB": 100,
+     "shadowCasters": 130,
+     "heapMB": 98,
      "loadMsFail": 60000
     },
     "high": {
-     "drawCalls": 411,
+     "drawCalls": 228,
      "triangles": 1087162,
      "shadowTriangles": 295000,
-     "shadowCasters": 350,
-     "heapMB": 115,
+     "shadowCasters": 133,
+     "heapMB": 111,
      "loadMsFail": 60000
     }
    }
@@ -121,27 +121,27 @@
    "query": "clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&domekind=glass",
    "tiers": {
     "low": {
-     "drawCalls": 406,
+     "drawCalls": 237,
      "triangles": 543040,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 84,
+     "heapMB": 83,
      "loadMsFail": 60000
     },
     "medium": {
-     "drawCalls": 420,
+     "drawCalls": 242,
      "triangles": 788512,
      "shadowTriangles": 243000,
-     "shadowCasters": 345,
-     "heapMB": 102,
+     "shadowCasters": 137,
+     "heapMB": 99,
      "loadMsFail": 60000
     },
     "high": {
-     "drawCalls": 420,
+     "drawCalls": 243,
      "triangles": 1089251,
      "shadowTriangles": 295000,
-     "shadowCasters": 350,
-     "heapMB": 117,
+     "shadowCasters": 140,
+     "heapMB": 113,
      "loadMsFail": 60000
     }
    }
@@ -150,7 +150,7 @@
    "query": "clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&domekind=arcology",
    "tiers": {
     "low": {
-     "drawCalls": 407,
+     "drawCalls": 239,
      "triangles": 550885,
      "shadowTriangles": 0,
      "shadowCasters": 0,
@@ -158,19 +158,19 @@
      "loadMsFail": 60000
     },
     "medium": {
-     "drawCalls": 423,
+     "drawCalls": 244,
      "triangles": 796372,
      "shadowTriangles": 244000,
-     "shadowCasters": 345,
-     "heapMB": 105,
+     "shadowCasters": 138,
+     "heapMB": 102,
      "loadMsFail": 60000
     },
     "high": {
-     "drawCalls": 423,
+     "drawCalls": 245,
      "triangles": 1097338,
      "shadowTriangles": 295000,
-     "shadowCasters": 350,
-     "heapMB": 120,
+     "shadowCasters": 141,
+     "heapMB": 115,
      "loadMsFail": 60000
     }
    }
@@ -179,27 +179,27 @@
    "query": "clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&domekind=arcology&domeprogress=0.25",
    "tiers": {
     "low": {
-     "drawCalls": 435,
+     "drawCalls": 257,
      "triangles": 546000,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 84,
+     "heapMB": 83,
      "loadMsFail": 60000
     },
     "medium": {
-     "drawCalls": 440,
+     "drawCalls": 261,
      "triangles": 784000,
      "shadowTriangles": 250000,
-     "shadowCasters": 360,
-     "heapMB": 100,
+     "shadowCasters": 166,
+     "heapMB": 97,
      "loadMsFail": 60000
     },
     "high": {
-     "drawCalls": 440,
+     "drawCalls": 262,
      "triangles": 1068000,
      "shadowTriangles": 295000,
-     "shadowCasters": 350,
-     "heapMB": 116,
+     "shadowCasters": 169,
+     "heapMB": 112,
      "loadMsFail": 60000
     }
    }

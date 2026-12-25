@@ -41,11 +41,13 @@ export const creekDist = (c: CreekCourse, x: number, z: number): number => Math.
 export const creekY = (c: CreekWater, x: number, z: number): number => c.waterY(creekU(c, x, z));
 /** How far from the course its water level says anything about the ground (units). */
 export const CREEK_REACH = 6;
+/** What `creekYNear` gives out of the creek's reach (and `creekY` where there is none): under any ground. */
+export const CREEK_FAR_Y = -50;
 /**
  * The water level that matters to the ground at (x, z). The old course falls with the land to the road, so land below its level is water; a turned one may run along a bench
  * with lower, dry land beyond it, so past `CREEK_REACH` it has no say (-50: nothing there is under water).
  */
-export const creekYNear = (c: CreekWater, x: number, z: number): number => (c.frame && creekDist(c, x, z) > CREEK_REACH ? -50 : creekY(c, x, z));
+export const creekYNear = (c: CreekWater, x: number, z: number): number => (c.frame && creekDist(c, x, z) > CREEK_REACH ? CREEK_FAR_Y : creekY(c, x, z));
 /** The point of the center line abreast of (x, z). */
 export const creekNear = (c: CreekCourse, x: number, z: number): [number, number] => { const u = creekU(c, x, z); return creekXZ(c, u, c.zAt(u)); };
 /** The center line at stream coordinate `u`. */

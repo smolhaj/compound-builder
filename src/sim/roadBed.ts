@@ -147,10 +147,12 @@ export function distToPolyline(pts: readonly Pt[], x: number, z: number): number
 /**
  * Does the (planned or built) road re-shape the ground at (x, z) by more than `tol` (world units, 24 cm): the bench, a cut bank or a fill slope? A building
  * graded onto ground the road's banks run over would be buried in the cut or hover over the fill, so placement keeps its pads off it. `natural` is the ground
- * height there with no road.
+ * height there with no road, asked for only where the bed reaches (a dome's search for ground asks this 2.7 million times, nearly always far from any road).
  */
-export function bedMoves(bed: RoadBed, natural: number, x: number, z: number, tol = 0.04): boolean {
+export function bedMoves(bed: RoadBed, natural: (x: number, z: number) => number, x: number, z: number, tol = 0.04): boolean {
   const b = bed.bbox;
   if (bed.empty || x < b[0] || x > b[2] || z < b[1] || z > b[3]) return false;
-  return Math.abs(bed.apply(x, z, natural).h - natural) > tol;
+  if (!bed.nearest(x, z)) return false;
+  const n = natural(x, z);
+  return Math.abs(bed.apply(x, z, n).h - n) > tol;
 }
