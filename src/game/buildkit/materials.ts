@@ -973,7 +973,7 @@ function texMat(id: KitMaterialId, paint: () => HTMLCanvasElement, strength: num
 export function nightFilled<T extends THREE.MeshStandardMaterial>(mat: T, scale = 1.6): T { addNightFill(mat, VEG_NIGHT, scale); return mat; }
 
 /** Self-light of a lit walkway's ceiling (the bulbs' bounce) by day and at night, when the eye is open wider. */
-const LINK_CEILING_DAY = 0.3, LINK_CEILING_NIGHT = 0.13;
+const LINK_CEILING_DAY = 0.3, LINK_CEILING_NIGHT = 0.24;
 
 /** Shared kit material (cached; never dispose these per building). */
 export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
@@ -987,7 +987,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'metal_roof_grey': m = texMat(id, () => paintMetalRoof([104, 110, 116]), 2.0, 0.5, 0.45, 0.9); break;
     case 'adobe': m = texMat(id, paintAdobe, 1.2, 0.97, 0, 0.8); break;
     case 'plaster': m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); break;
-    case 'link_ceiling': { m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); m.emissive.set(0xffe0b4); m.emissiveMap = m.map; m.emissiveIntensity = LINK_CEILING_DAY; break; }
+    case 'link_ceiling': { m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); m.emissive.set(0xffeedd); m.emissiveMap = m.map; m.emissiveIntensity = LINK_CEILING_DAY; break; }
     case 'deck': m = texMat(id, paintDeck, 1.6, 0.85); break;
     case 'door': m = texMat(id, paintDoor, 1.5, 0.75); break;
     case 'trim': m = new THREE.MeshStandardMaterial({ color: 0xcdc5b0, roughness: 0.78 }); break;   // (was 0xe9e2cf: cream trim against dark walls in moonlight read as a bright outline around every roof and corner at night; a static albedo trim-down, a night dim like VEG_NIGHT would be the full fix)

@@ -59,6 +59,19 @@ const TURF = 0x4f5a34, EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
 export function portalMound(w: number): { headW: number; headH: number; headT: number; openW: number; openH: number; mx: number; mLen: number; mHalfW: number; mH: number } {
   return { headW: w + 0.16, headH: 0.37, headT: 0.05, openW: w * 0.62, openH: 0.32, mx: PORTAL_LEN + 0.04 + 0.6, mLen: 0.6, mHalfW: w / 2 + 0.3, mH: 0.25 };
 }
+/** A heap of earth: a half-ellipsoid laid over the ground itself, vertex by vertex, so on a slope it neither hangs over the downhill side nor drowns on the uphill one. */
+function heap(out: THREE.BufferGeometry[], x: number, z: number, hw: number, h: number, hl: number, angle: number, color: number, ground: (x: number, z: number) => number): void {
+  let g: THREE.BufferGeometry = new THREE.SphereGeometry(1, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  g.scale(hw, h, hl); g.rotateY(angle); g.translate(x, 0, z);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)) + p.getY(i) - 0.012);
+  g.computeVertexNormals();
+  g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
+  const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); out.push(g);
+}
+
 /** A tunnel portal from the airlock's outer face (x, z) outward along `angle`: wing walls, a ramp floor, earth berms outside the wings. Exported for tests. */
 export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle: number, w: number, ground: (x: number, z: number) => number): void {
   const s = Math.sin(angle), c = Math.cos(angle), mx = x + s * PORTAL_LEN / 2, mz = z + c * PORTAL_LEN / 2;
@@ -68,28 +81,15 @@ export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle:
   for (const sg of [-1, 1]) {
     const [wx, wz] = at(sg * (w / 2 - 0.0175), PORTAL_LEN / 2);
     out.push(box(0.035, PORTAL_H, PORTAL_LEN, wx, lo + PORTAL_H / 2, wz, angle, CONC));
-    // the berm: a half-ellipsoid of earth outside the wing, sunk a little so it meets a slope
-    const [bx, bz] = at(sg * (w / 2 + 0.2), PORTAL_LEN / 2 - 0.02);
-    let g: THREE.BufferGeometry = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    g.scale(0.19, PORTAL_H * 1.1, 0.3); g.rotateY(angle); g.translate(bx, lo - 0.012, bz);
-    g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
-    const col = new THREE.Color(EARTH), n = g.attributes.position.count, arr = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); out.push(g);
+    // the berm: a heap of earth outside the wing
+    heap(out, ...at(sg * (w / 2 + 0.2), PORTAL_LEN / 2 - 0.02), 0.19, PORTAL_H * 1.1, 0.3, angle, EARTH, ground);
   }
   // the headwall across the cutting's far end (a dark opening in its face) and the spoil mound over the run beyond it
   const m = portalMound(w), [hx, hz] = at(0, PORTAL_LEN + 0.025);
   out.push(box(m.headW, m.headH, m.headT, hx, lo + m.headH / 2 - 0.01, hz, angle, CONC));
   const [ox, oz] = at(0, PORTAL_LEN - 0.004);   // (on the cutting's side: the way in from the airlock)
   out.push(box(m.openW, m.openH, 0.012, ox, lo + m.openH / 2, oz, angle, 0x0c0d0f));
-  const [ex, ez] = at(0, m.mx + 0.05);
-  let mg: THREE.BufferGeometry = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-  const mlo = Math.min(...[-1, -0.5, 0, 0.5, 1].flatMap(f => [-1, -0.5, 0, 0.5, 1].map(g => ground(...at(f * m.mHalfW * 0.9, m.mx + 0.05 + g * m.mLen * 0.9)))));   // (sunk below the lowest ground under it: on a slope it stays seated)
-  mg.scale(m.mHalfW, m.mH + (ground(ex, ez) - mlo) * 0.5, m.mLen); mg.rotateY(angle); mg.translate(ex, mlo - 0.012, ez);
-  mg = mg.index ? mg.toNonIndexed() : mg; mg.deleteAttribute('uv');
-  const mc = new THREE.Color(TURF), mn = mg.attributes.position.count, ma = new Float32Array(mn * 3);
-  for (let i = 0; i < mn; i++) { ma[i * 3] = mc.r; ma[i * 3 + 1] = mc.g; ma[i * 3 + 2] = mc.b; }
-  mg.setAttribute('color', new THREE.BufferAttribute(ma, 3)); out.push(mg);
+  heap(out, ...at(0, m.mx + 0.05), m.mHalfW, m.mH, m.mLen, angle, TURF, ground);
 }
 
 /** The link airlock module's length from the shell's door point (u), and how far its outer door stands in from its far face. */
