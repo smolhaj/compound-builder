@@ -29,7 +29,7 @@ export function SecondGateCard() {
   if (e && e.due !== null) return <div data-testid="second-gate" style={{ color: DIM, fontSize: 12, marginTop: 4 }}>Second gate on the {word} road: ready in {pluralize(Math.max(1, Math.ceil(e.due - game.clock.t)), 'day')}.</div>;
   if (e) return (
     <div data-testid="second-gate" style={{ marginTop: 4 }}>
-      <div style={{ color: DIM, fontSize: 12, lineHeight: 1.35 }}>A second gate stands on the {word} road. Half as many people again pass the place.</div>
+      <div style={{ color: DIM, fontSize: 12, lineHeight: 1.35 }}>A second gate stands on the {word} road. Half as many people again pass the place, and a raid may come this way: put a tower over each gate and bollards at each.</div>
       <button style={{ ...btn(sure), marginTop: 4 }} title={`Rip the second drive and take its gates out of the walls (${usd(CLOSE_USD)}). Opening it again costs the full price.`}
         onClick={() => { if (!sure) { setSure(true); return; } setSure(false); const why = close(); setMsg(why ? `Not now: ${why}.` : null); }}>{sure ? `Close it up for ${usd(CLOSE_USD)}?` : 'Close up the second gate'}</button>
       {msg && <div style={{ color: DIM, fontSize: 12 }}>{msg}</div>}
@@ -41,7 +41,7 @@ export function SecondGateCard() {
       <button style={btn(open)} onClick={() => { setOpen(!open); setMsg(null); setSidePreview(null); }}>{open ? 'Hide the second gate' : `Open a second gate on the ${word} road`}</button>
       {open && (
         <div style={{ marginTop: 4, display: 'grid', gap: 5 }} onMouseLeave={() => setSidePreview(null)}>
-          <div style={{ color: DIM, fontSize: 12, lineHeight: 1.35 }}>Deliveries and visitors take the nearer gate. The cost: half as many people again pass your line, and there is a second way in to guard.</div>
+          <div style={{ color: DIM, fontSize: 12, lineHeight: 1.35 }}>Deliveries and visitors take the nearer gate. The cost: half as many people again pass your line, and raiders can come by this road too. With two gates to watch you see a crew later, until a tower stands over the gate it uses, and each gate needs its own bollards.</div>
           {options.map((o, i) => (
             <div key={o.x} onMouseEnter={() => setSidePreview(o.problem ? null : o.plan.plan.pts.map(p => [p.x, p.z] as [number, number]))} style={{ padding: '5px 7px', borderRadius: 6, background: 'rgba(255,255,255,0.05)', border: i === best ? `1px solid ${TONE.good}` : '1px solid transparent' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center' }}>

@@ -51,7 +51,7 @@ import { doorTierOf, planBreach, type DoorPlan } from './doorBreach';
 import { sapperBreach } from './corridors';
 import { HEAVY_BLAST, SHELL_ODDS, SALLY_HOLD, isShellKind, tierOfShell, withDomeShell } from './dome/siege';
 import { roadStart } from './roadFx';
-import { WAY, approachesOf, onWay, pickApproach, raidDraw, sideAngle, startRd, wayIn } from './roadSide';
+import { WAY, approachesOf, bollardSet, onWay, pickApproach, raidDraw, seenShare, sideAngle, startRd, wayIn } from './roadSide';
 import { bearingOf, cardinalWord } from './compass';
 import { WALK_CLIMB_FACTOR, WALK_POST, deckSpots, walkLength, walkRuns } from './walkway';
 import { TURRET_JAM, battleTowerPosts, highBonus, litTowerIds, isTower, mountReady, towerPosture, towerPosts, towerReach, turretsReady } from './towers';
@@ -400,6 +400,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const lane = opts.terrain === false ? null : raidAngle(s, r);
   const aps = lane ? [] : approachesOf(s), way0 = lane ? null : wayIn(aps.length > 1 ? pickApproach(aps, opts.raid !== undefined ? raidDraw(s.seed, opts.raid) : r()) : aps[0], C, s.perimeter);
   const ang0 = way0 ? way0.ang + sideAngle(way0, r()) : lane!.ang;
+  // (two gates: which set of bollards is in the way, and how far off a crew by this road is seen)
+  const postSet = way0 && aps.length > 1 ? bollardSet(s, way0.approach) : 1, seenK = way0 ? seenShare(way0.approach) : 1;
   const wallMax = way0 ? WAY.WALL_MAX : undefined;   // (a property line across the drive can stand further out than a wall round the yard)
   // scouts the watch did not see: the crew knows how the place lies and comes at its weakest wall or its gate, not the near side
   let ang = ang0;
@@ -464,8 +466,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const dir = { x: ax, z: az };
   const tWall = noWall ? null : wallTarget(s.perimeter, C, dir, { width: 0.7, preferGate: false, maxD: wallMax });
   const tGate = noWall ? null : wallTarget(s.perimeter, C, dir, { width: 0.7, preferGate: true, maxD: wallMax });
-  const ramAt = (t: BreachWhere | null) => (t ? ramOdds({ wallKind: t.kind, gate: t.gate, difficulty, ...countersOf(s, t, C, t.runId) }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);   // (a gate shut and chained on the scouts' warning)
-  const blastAt = (t: BreachWhere | null) => (t ? blastOdds({ wallKind: t.kind, gate: t.gate, difficulty, heavy: means.satchels >= HEAVY_BLAST.satchels && late >= HEAVY_BLAST.late, gateBarrier: countersOf(s, t, C, t.runId).gateBarrier }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);
+  const ramAt = (t: BreachWhere | null) => (t ? ramOdds({ wallKind: t.kind, gate: t.gate, difficulty, ...countersOf(s, t, C, t.runId, postSet) }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);   // (a gate shut and chained on the scouts' warning)
+  const blastAt = (t: BreachWhere | null) => (t ? blastOdds({ wallKind: t.kind, gate: t.gate, difficulty, heavy: means.satchels >= HEAVY_BLAST.satchels && late >= HEAVY_BLAST.late, gateBarrier: countersOf(s, t, C, t.runId, postSet).gateBarrier }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);
   const ramBest = tGate && tGate.gate && ramAt(tGate) > ramAt(tWall) ? tGate : tWall;
   const how: BreachHow = noWall || !tWall ? 'climb' : chooseHow(means, ramAt(ramBest), blastAt(tWall));
   const target: BreachWhere | null = how === 'ram' ? ramBest : tWall;
@@ -712,7 +714,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // (round 4: measured from the line, where the watch stands and the sensors are, not from the house)
   // fog (sim/fog.ts): the towers and the people on watch see a crew a fraction as far out in dense fog (thermal gear keeps its reach, and it is in `detection`)
   const fogEye = fogSightK(s, 'eye');
-  const detectAt = lineR + (towerReach(s, night, lightsOn) * fogEye + Math.max(2, (6 + detection * 0.24) * (darkBlind ? 0.7 : 1), night ? 0 : (16 + detection * 0.06) * fogEye)) * env.detect + env.animalNoise;   // (storms deaden the sound, the livestock in the yard add to it: sim/raidConditions.ts)
+  const detectAt = lineR + (towerReach(s, night, lightsOn) * fogEye + Math.max(2, (6 + detection * 0.24) * (darkBlind ? 0.7 : 1), night ? 0 : (16 + detection * 0.06) * fogEye)) * env.detect * seenK + env.animalNoise;   // (storms deaden the sound, the livestock in the yard add to it: sim/raidConditions.ts)
   // powered cameras (sim/defenseTune.ts): the watch sees where the crew is, so the shots land more often by day and the dark costs the defenders less
   const camCount = powered ? n('cameras') + 2 * n('thermal_cam') : 0;
   const camAim = cameraAim(camCount), camSee = cameraNightSee(camCount);
@@ -1155,7 +1157,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         say(t + 0.3, pick(['Driver\'s hit. Truck\'s dead in the road.', 'He got the driver. It\'s stopping.']), lead());
       } else if (t >= tk.arriveT) {
         tk.done = true; dr.veh = false; dr.cover = 0.4; dr.rd = undefined; dr.x = tk.to.x; dr.z = tk.to.z;
-        const ok = mr() < tk.odds, why = ok ? 'ok' : whyRamFailed(countersOf(s, target!, C, target!.runId), target!.gate);
+        const ok = mr() < tk.odds, why = ok ? 'ok' : whyRamFailed(countersOf(s, target!, C, target!.runId, postSet), target!.gate);
         ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(tk.arriveT), ...(ok ? {} : { ok: false, why, stopX: r2(at0.x), stopZ: r2(at0.z) }), driver: dr.id, ...(tk.way ? { way: tk.way } : {}), ...(target!.gate ? { gate: r2(target!.w) } : {}) });
         attempts.push({ how: 'ram', ok, why, t, odds: tk.odds });
         ev.push({ t: r2(t), kind: 'move', unit: dr.id, x: r2(dr.x), z: r2(dr.z) });

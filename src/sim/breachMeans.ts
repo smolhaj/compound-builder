@@ -84,10 +84,10 @@ export interface MeansCounters {
   vehicleBlocked: number;
 }
 
-/** The counters at this place for a target (pure given the runs). */
-export function countersOf(s: Pick<GameState, 'stock' | 'perimeter' | 'utilities' | 'disaster'>, where: { x: number; z: number } | null, home: { x: number; z: number }, targetRun: string | null): MeansCounters {
+/** The counters at this place for a target (pure given the runs). `set`: which set of bollards guards the gate they come by (sim/roadSide.ts `bollardSet`). */
+export function countersOf(s: Pick<GameState, 'stock' | 'perimeter' | 'utilities' | 'disaster'>, where: { x: number; z: number } | null, home: { x: number; z: number }, targetRun: string | null, set = 1): MeansCounters {
   const g = s as GameState;
-  const bollards = Math.floor(s.stock.bollards ?? 0) >= 1;
+  const bollards = Math.floor(s.stock.bollards ?? 0) >= set;
   const gateBarrier = (hasGateMotor(g) ? GATE_SEC.MOTOR.barrier : 0) + (hasSallyGate(g) ? GATE_SEC.SALLY.barrier : 0);
   let blocked = 0;
   if (where) {

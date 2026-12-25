@@ -20,6 +20,8 @@ import { pinSeed } from './lotSeed';
 import { crossings } from './roadGate';
 import { routeAt, routeLength } from './laneWalk';
 import { mulberry32 } from './rng';
+import { isFinished } from './construction';
+import { isHome } from './blueprints';
 import { approachWeights, frontRead, readGate, sideApproach } from './sideApproach';
 import { sidePlanOf, sideRoute } from './sideRoad';
 import { solidRun } from './breachMeans';
@@ -35,6 +37,8 @@ export interface Approach {
   /** Distances back along the path from its inner end (`laneWalk.routeAt` reads them): the gate on the line, and the mouth of the drive on the county road. */
   gateRd: number;
   mouthRd: number;
+  /** Two gates only: how well the family watches this one (0 nobody, 1 a tower right over it: sim/sideApproach.ts). Absent on a place with one gate. */
+  watched?: number;
 }
 
 export const WAY = {
@@ -58,9 +62,31 @@ export function approachesOf(s: GameState): Approach[] {
   if (!side || !sp) return [front];
   const road = side.way.slice(0, side.way.length - sp.plan.pts.length), drive = sideRoute(sp, roadPlanOf(s));
   // (read all the way in: a yard wall past the junction stands in both ways, so it does not make the side road the open one)
-  const [wf, ws] = approachWeights([frontRead(s), readGate(s, drive, side.gate)]);
-  return [{ ...front, weight: wf }, { id: 'side', weight: ws, path: [...road, ...drive], gate: [side.gate.x, side.gate.z], gateRd: gateBack(drive, side.gate), mouthRd: routeLength(drive) }];
+  const rf = frontRead(s), rs = readGate(s, drive, side.gate), [wf, ws] = approachWeights([rf, rs]);
+  return [{ ...front, weight: wf, watched: rf.watched }, { id: 'side', weight: ws, watched: rs.watched, path: [...road, ...drive], gate: [side.gate.x, side.gate.z], gateRd: gateBack(drive, side.gate), mouthRd: routeLength(drive) }];
 }
+
+/**
+ * Two gates to watch (coordinator default for the owner: a second gate comes at the cost of a second raid approach). The eyes and ears of the place are split
+ * between two roads, so a crew is seen from this much less far off at a gate nobody stands over, and as far as ever at one a tower sees well.
+ */
+export const TWO_GATES = { UNSEEN: 0.75 } as const;
+/** The share of the usual distance a crew by this approach is seen from: 1 where there is one gate. */
+export const seenShare = (a: Pick<Approach, 'watched'>): number => (a.watched === undefined ? 1 : 1 - TWO_GATES.UNSEEN * (1 - a.watched));
+
+/** How many sets of bollards the place takes: one for the drive's gate, one more where the second gate's drive has a gate of its own in a wall. */
+export function bollardGates(s: GameState): 1 | 2 {
+  const l = approachesOf(s);
+  return l.length > 1 && ownGate(s, l) ? 2 : 1;
+}
+/** Does the side road come to the wall at another place than the drive does (past the junction both use one gate)? */
+function ownGate(s: GameState, l: readonly Approach[]): boolean {
+  const h = s.structures.find(st => isFinished(st) && isHome(st.kind)) ?? { x: l[0].path[l[0].path.length - 1][0], z: l[0].path[l[0].path.length - 1][1] };
+  const a = wayIn(l[0], h, s.perimeter).cross, b = wayIn(l[1], h, s.perimeter).cross;
+  return !!b && (!a || Math.hypot(a.x - b.x, a.z - b.z) > 2);
+}
+/** Which set of bollards stands in the way of a crew by this approach: the first bought is at the drive's gate, the second at the side road's. */
+export const bollardSet = (s: GameState, a: Approach): 1 | 2 => (a.id === 'side' ? bollardGates(s) : 1);
 
 /** The share of 0 to 1 this raid draws its road with: the same for everything that shows or fights it. */
 export const raidDraw = (seed: number, id: string): number => { let h = 17; for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0; return mulberry32((seed * 7411 + h) | 0)(); };

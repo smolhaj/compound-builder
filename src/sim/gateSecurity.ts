@@ -16,9 +16,7 @@
 import { hasGateHouse } from './richSinks';
 import { mulberry32 } from './rng';
 import { dayIndex, type GameState } from './state';
-import { MATERIALS, type MaterialId } from './materials';
-import { PERIMETER } from './perimeter';
-import { MIN_VEHICLE_GATE } from './roadGate';
+import type { MaterialId } from './materials';
 
 export const GATE_GOODS = ['gate_intercom', 'gate_motor', 'sally_gate', 'bollards'] as const satisfies readonly MaterialId[];
 export type GateGood = typeof GATE_GOODS[number];
@@ -102,16 +100,4 @@ export function fitGate(s: GameState, good: GateGood, price: number): string | n
   s.money -= price;
   s.stock[good] = n(s, good) + 1;
   return null;
-}
-
-/**
- * The line shown where a wall gets its road gate: a crew comes in by the drive (sim/roadSide.ts), and a truck goes for the gate. Null without a vehicle gate in a wall
- * that stops people, once the bollards are in, or when the stores that sell and set them are shut (then the Shop's own note says so).
- */
-export function bollardAdvice(s: GameState): { line: string; price: number; problem: string | null } | null {
-  if (n(s, 'bollards') >= 1 || s.disaster.tracks.stores < 0.5) return null;
-  const gate = s.perimeter.some(r => PERIMETER[r.kind].blocks.people >= 0.5 && r.gates.some(g => !g.sally && !g.breach && g.w >= MIN_VEHICLE_GATE));
-  if (!gate) return null;
-  const price = MATERIALS.bollards.price ?? 0;
-  return { line: 'A raid by road comes to this gate, and a truck can break it. Bollards turn 7 such trucks in 10.', price, problem: fitGateProblem(s, 'bollards', price) };
 }
