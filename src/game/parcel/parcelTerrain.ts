@@ -150,9 +150,10 @@ export interface Pad {
   /**
    * Earth banked against a fill wall (a walled dome pad): just past the wall the ground stands `drop` under the pad at the lowest and falls away at `slope` until it meets
    * the hill, at most `reach` from the pad's edge. The mesh (0.35 to 0.8 u a cell) cannot draw a tall wall's foot: it smeared the drop into a ragged ramp that buried the wall
-   * between its corners and left each corner standing as a point of stone (dome159).
+   * between its corners and left each corner standing as a point of stone (dome159). `reach` is read round the pad's edge (`edgeAt`): `n` steps a side, from the (x0, z0) corner
+   * along z0, x1, z1 and x0, so the bank stops short of a road or a building on one side and runs out on the others.
    */
-  bank?: { drop: number; slope: number; reach: number };
+  bank?: { drop: number; slope: number; n: number; reach: readonly number[] };
   /** A pad on the drive (the gate garage, the motor court): it is graded after the road's bench, so the lane under it is the pad's level and the bench eases into it over the skirt. */
   lane?: boolean;
 }
@@ -210,16 +211,26 @@ export function padMean(h: (x: number, z: number) => number, x0: number, z0: num
   return s / 25;
 }
 
+/** Where the point nearest (x, z) lies on a rect's edge, in sides from the (x0, z0) corner: 0 to 1 along z0, 1 to 2 along x1, 2 to 3 along z1, 3 to 4 along x0. A point off a corner reads that corner. */
+export function edgeAt(r: { x0: number; z0: number; x1: number; z1: number }, x: number, z: number): number {
+  const u = Math.min(1, Math.max(0, (x - r.x0) / (r.x1 - r.x0))), v = Math.min(1, Math.max(0, (z - r.z0) / (r.z1 - r.z0)));
+  if (z <= r.z0) return u;
+  if (z >= r.z1) return 3 - u;
+  return x >= r.x1 ? 1 + v : (4 - v) % 4;
+}
+
 /** The ground at (x, z) with a pad's earth bank against its fill walls (`Pad.bank`): `h` is the ground without it; ground higher than the bank keeps its own height. Pure. */
 export function bankedGround(p: Pad, x: number, z: number, h: number): number {
-  if (!p.bank) return h;
+  const b = p.bank;
+  if (!b) return h;
   const dx = Math.max(p.x0 - x, x - p.x1, 0), dz = Math.max(p.z0 - z, z - p.z1, 0), m = Math.max(dx, dz);
-  if (m <= 0 || m >= p.bank.reach) return h;
+  if (m <= 0) return h;
+  const e = edgeAt(p, x, z) * b.n, i = Math.floor(e), N = b.reach.length, reach = b.reach[i % N] + (b.reach[(i + 1) % N] - b.reach[i % N]) * (e - i);
   // square beside the wall, so the bank keeps its height round the wall's corner; round farther out
   const d = m + (Math.hypot(dx, dz) - m) * sstep(0.35, 1.6, m);
-  const top = p.y - p.bank.drop - p.bank.slope * Math.max(0, d - p.skirt);
-  const b = softMax(h, top, 0.1);
-  return b > h ? h + (b - h) * (1 - sstep(p.bank.reach * 0.6, p.bank.reach, d)) : h;
+  if (d >= reach) return h;
+  const top = p.y - b.drop - b.slope * Math.max(0, d - p.skirt), up = softMax(h, top, 0.1) - h;
+  return h + up * (1 - sstep(reach * 0.5, reach, d));
 }
 
 export class ParcelTerrain {
@@ -760,7 +771,7 @@ export class ParcelTerrain {
     const inBox = (b: readonly [number, number, number, number]): boolean => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3];
     for (const bed of [this._county, this._side, this._bed]) if (bed && inBox(bed.bbox)) return true;
     // (a skirt's wobble widens it by up to 28 percent)
-    for (const p of this._pads) { const r = Math.max(p.skirt * 1.3, p.bank?.reach ?? 0); if (x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) return true; }
+    for (const p of this._pads) { const r = Math.max(p.skirt * 1.3, p.bank ? Math.max(...p.bank.reach) : 0); if (x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) return true; }
     for (const w of this._works) if (inBox(w.bbox!)) return true;
     for (const c of this._cuts) if (inBox(c.bbox!)) return true;
     for (const p of this._pits) if (Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1, 0) <= pitReach(Math.max(0, h - p.floor))) return true;

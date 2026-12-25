@@ -5,9 +5,9 @@
  */
 import { CELL, climbOf, footprint, type KitPieceDef, type Placed } from './kit';
 import { isEntry, isUnderground } from './underground';
-import { WALLLESS, planPad, wallStretches, type Natural, type PadPlan, type Rect } from '../../sim/retainPlan';
+import { RW, WALLLESS, planPad, wallStretches, type Natural, type PadPlan, type Rect } from '../../sim/retainPlan';
 import { YARD_SITE, yardPadHalf } from './yardSite';
-import type { Pad } from '../parcel/parcelTerrain';
+import { bankedGround, type Pad } from '../parcel/parcelTerrain';
 import { isGradedTier } from '../../sim/dome/grading';
 import { TIER, cellsOfKind, shellFt, tierOfKind } from '../../sim/dome/tiers';
 import { yardGeometry } from '../../sim/dome/plantYard';
@@ -102,17 +102,24 @@ export interface SitePad {
  * The earth banked against a walled dome pad's fill side (u): the wall stands this far out of the ground (8 ft), the bank falls away from its foot at this grade (grass, not rock)
  * and runs at most this far. A 60 u wall on a hillside otherwise stood 1.4 u (28 ft) high at one corner and was buried in a ragged ramp everywhere else (dome159).
  */
-export const DOME_BANK = { drop: 0.4, slope: 0.45, reach: 8, least: 1.2 } as const;
+export const DOME_BANK = { drop: 0.4, slope: 0.45, reach: 8, n: 16 } as const;
 
-/** How far a dome's bank may run: short of a road and of what stands near (each keeps its own ground). Under `DOME_BANK.least` there is no room for one. */
-export function bankReach(r: Rect, near: readonly Rect[], touchesAccess: (r: Rect, m: number) => boolean): number {
-  let reach: number = DOME_BANK.reach;
-  for (const o of near) {
-    const gap = Math.max(r.x0 - o.x1, o.x0 - r.x1, r.z0 - o.z1, o.z0 - r.z1);
-    if (gap > 0) reach = Math.min(reach, gap - GENTLE_SKIRT);
-  }
-  while (reach >= DOME_BANK.least && touchesAccess(r, reach)) reach -= 0.4;
-  return reach >= DOME_BANK.least ? reach : 0;
+/** How far a dome's bank may run at `4 * n` places round its pad (`Pad.bank.reach`): short of a road and of what stands near, each of which keeps its own ground. */
+export function bankReach(r: Rect, near: readonly Rect[], touchesAccess: (r: Rect, m: number) => boolean): number[] {
+  const { n, reach: far } = DOME_BANK, w = r.x1 - r.x0, d = r.z1 - r.z0, C: ReadonlyArray<readonly [number, number]> = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const at = (k: number): { x: number; z: number; dirs: Array<readonly [number, number]> } => {
+    const s = Math.floor(k / n), t = (k % n) / n, N: ReadonlyArray<readonly [number, number]> = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const [x, z] = s === 0 ? [r.x0 + w * t, r.z0] : s === 1 ? [r.x1, r.z0 + d * t] : s === 2 ? [r.x1 - w * t, r.z1] : [r.x0, r.z1 - d * t];
+    return { x, z, dirs: t === 0 ? [N[(s + 3) % 4], [C[s][0] * 0.71, C[s][1] * 0.71], N[s]] : [N[s]] };
+  };
+  const clear = (x: number, z: number): boolean => !touchesAccess({ x0: x, z0: z, x1: x, z1: z }, 0.6)
+    && !near.some(o => x > o.x0 - 0.5 && x < o.x1 + 0.5 && z > o.z0 - 0.5 && z < o.z1 + 0.5);
+  const raw = Array.from({ length: 4 * n }, (_, k) => {
+    const p = at(k);
+    return Math.min(...p.dirs.map(([ux, uz]) => { let m = 0; while (m < far && clear(p.x + ux * (m + 0.3), p.z + uz * (m + 0.3))) m += 0.3; return Math.min(m, far); }));
+  });
+  const L = raw.length, low = raw.map((v, i) => Math.min(v, raw[(i + 1) % L], raw[(i + L - 1) % L]));
+  return low.map((v, i) => Math.min(v, (low[(i + L - 1) % L] + 2 * v + low[(i + 1) % L]) / 4));
 }
 
 /** Pieces that stand across the drive by design. */
@@ -154,12 +161,12 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
     if (wall.runs.length && ctx.touchesAccess(wall.rect, RW_ACCESS_MARGIN)) wall = null;
     if (wall && wall.runs.length) pad = { x0: wall.rect.x0, z0: wall.rect.z0, x1: wall.rect.x1, z1: wall.rect.z1, y: wall.y, skirt: wall.skirt };
     else wall = null;
-    const reach = wall && pad && isGradedTier(tierOfKind(p.kind)) ? bankReach(wall.rect, ctx.near, ctx.touchesAccess) : 0;
-    if (wall && pad && reach > 0) {
-      pad = { ...pad, bank: { drop: DOME_BANK.drop, slope: DOME_BANK.slope, reach } };
+    if (wall && pad && isGradedTier(tierOfKind(p.kind))) {
+      const banked: Pad = { ...pad, bank: { drop: DOME_BANK.drop, slope: DOME_BANK.slope, n: DOME_BANK.n, reach: bankReach(wall.rect, ctx.near, ctx.touchesAccess) } }, w = wall;
+      pad = banked;
       // (the courses the bank covers are not laid)
-      const runs = wall.runs.map(q => ({ ...q, h: q.h.map(v => Math.max(v, -DOME_BANK.drop)) }));
-      wall = { ...wall, runs, maxH: Math.max(0, ...runs.flatMap(q => wallStretches(q).flatMap(([a, b]) => q.h.slice(a, b + 1).map(Math.abs)))) };
+      const runs = w.runs.map(q => { const [nx, nz] = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const)[q.side]; return { ...q, h: q.h.map((v, i) => (v < -RW.MIN_H ? Math.min(-RW.MIN_H, bankedGround(banked, q.pts[i][0] + nx * RW.SKIRT, q.pts[i][1] + nz * RW.SKIRT, w.y + v) - w.y) : v)) }; });
+      wall = { ...w, runs, maxH: Math.max(0, ...runs.flatMap(q => wallStretches(q).flatMap(([a, b]) => q.h.slice(a, b + 1).map(Math.abs)))) };
     }
   }
   // a glass or arcology dome's plant yard stands partly outside the square footprint: with no retaining wall the level pad takes in the yard's wall ring and tower slab (and a margin), so the yard's wall is seated on flat ground and the bank falls away beyond it, never under it
