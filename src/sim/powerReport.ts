@@ -16,6 +16,7 @@ import type { GameState } from './state';
 import { BANK_KINDS, plant, UTILITY } from './utilities';
 import { needsHookup } from './hookups';
 import { KIT } from '../game/buildkit/kit';
+import { once } from './readOnce';
 
 /** One decimal, no trailing noise: 4.8, 20, 0.4 (never 4.800000000000001). */
 export const fmtKw = (x: number): string => {
@@ -41,7 +42,8 @@ export interface PowerSummary {
   headline: string | null;
 }
 
-export function powerSummary(s: GameState): PowerSummary {
+export const powerSummary = (s: GameState): PowerSummary => once(s, 'powerSummary', () => powerSummaryNow(s));
+function powerSummaryNow(s: GameState): PowerSummary {
   const u = s.utilities, r = u.report;
   const fin = s.structures.filter(isFinished);
   const working = fin.filter(st => !u.fried.includes(st.id));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { R_MAX, terrainAxis } from './TerrainRenderer';
-import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, retriangulate } from './terrainLod';
+import * as THREE from 'three';
+import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate } from './terrainLod';
 
 const setup = (tau = 0.055) => {
   const xs = terrainAxis(0, 100, 0.5, 1.07), zs = terrainAxis(0, 50, 0.5, 1.07);
@@ -80,5 +81,26 @@ describe('terrainLod', () => {
     expect(retriangulate(m, hv, ix, ix + 1, iz, iz + 1, NX)).toBe(true);
     expect(probe()).toBeLessThan(1e-4);                    // chosen again: they agree
     expect(retriangulate(m, hv, ix, ix + 1, iz, iz + 1, NX)).toBe(false);
+  });
+  it('the normals after a regrade are bit for bit the whole mesh worked out again', () => {
+    const { xs, zs, m, hv } = setup(), NX = xs.length, pos = new Float32Array(m.nodeOf.length * 3);
+    for (let v = 0; v < m.nodeOf.length; v++) { const n = m.nodeOf[v], i = n % NX; pos[v * 3] = xs[i]; pos[v * 3 + 1] = hv[v]; pos[v * 3 + 2] = zs[(n - i) / NX]; }
+    const whole = (): Float32Array => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos.slice(), 3)); g.setIndex(new THREE.BufferAttribute(m.index.slice(), 1)); g.computeVertexNormals(); return g.getAttribute('normal').array as Float32Array; };
+    const nor = whole().slice(), start = nor.slice();
+    const differ = (a: Float32Array, b: Float32Array): number => { let n = 0; for (let k = 0; k < a.length; k++) if (!Object.is(a[k], b[k])) n++; return n; };
+    let rewritten = 0;
+    // a pad in the fine core, one across the seam where the cells grow, a far one on coarse leaves, one at the mesh's corner
+    for (const [i0, i1, j0, j1, y] of [[xs.findIndex(x => x >= 10), xs.findIndex(x => x >= 14), zs.findIndex(z => z >= 5), zs.findIndex(z => z >= 9), 0.7], [20, 60, 20, 60, -1.3], [NX - 12, NX - 4, 30, 44, 2.2], [0, 3, 0, 3, 5]]) {
+      const moved = new Uint8Array(hv.length), dirty = new Uint8Array(hv.length), was = hv.slice();
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const v = m.vertexOf[j * NX + i]; if (v >= 0) hv[v] = y + 0.01 * i; }
+      applySnaps(hv, m.snaps);
+      for (let v = 0; v < hv.length; v++) { pos[v * 3 + 1] = hv[v]; if (hv[v] !== was[v]) moved[v] = 1; }
+      retriangulate(m, hv, i0, i1, j0, j1, NX, dirty);
+      refreshNormals(m.index, pos, nor, moved, dirty);
+      expect(differ(nor, whole()), `pad at ${i0},${j0}`).toBe(0);
+      rewritten += dirty.reduce((a, b) => a + b, 0);
+    }
+    expect(differ(nor, start)).toBeGreaterThan(0);
+    expect(rewritten).toBeLessThan(hv.length);
   });
 });

@@ -66,14 +66,22 @@ export const chestOf = (a: Actor, ground: Ground): V3 => ({ x: a.x, y: ground(a.
 /** Is a point (world y) within `m` of a box (the box stands `h` tall from the ground under the point)? */
 export function nearBox(p: V3, b: Box, ground: Ground, m: number): boolean {
   if (b.kind === 'brush') return false;   // (ground cover only hides a figure; a camera may stand among it: see `blockedBetween`)
-  if (flatDist(p.x, p.z, b) >= m) return false;
+  const dx = Math.max(b.x0 - p.x, 0, p.x - b.x1), dz = Math.max(b.z0 - p.z, 0, p.z - b.z1);
+  if (dx >= m || dz >= m || (dx > 0 && dz > 0 && Math.hypot(dx, dz) >= m)) return false;   // (`flatDist`, the root only at a corner)
   const up = p.y - ground(p.x, p.z);
   return up < b.h + m && up > (b.y0 ?? 0) - m;
 }
 
 /** Is a view point (x, z at height y) inside a box, with `m` of margin on the plan? */
 const insideBox = (p: V3, b: Box, ground: Ground, m = 0): boolean => b.kind !== 'brush' && insideAny(p, b, ground, m);
-const insideAny = (p: V3, b: Box, ground: Ground, m = 0): boolean => flatDist(p.x, p.z, b) <= m && p.y - ground(p.x, p.z) < b.h && p.y - ground(p.x, p.z) >= (b.y0 ?? 0);
+/** (Asked for every step of every sight line against every box, two thirds of what a cut costs: the plain gaps first, the root only at a corner. `m` is 0 or more.) */
+const insideAny = (p: V3, b: Box, ground: Ground, m = 0): boolean => {
+  const x = p.x, z = p.z;
+  if (b.x0 - x > m || x - b.x1 > m || b.z0 - z > m || z - b.z1 > m) return false;
+  if (m > 0 && flatDist(x, z, b) > m) return false;
+  const up = p.y - ground(x, z);
+  return up < b.h && up >= (b.y0 ?? 0);
+};
 
 /** Is `p` inside the picture of a camera at `eye` looking at `look`? Returns the depth too. */
 export function inFrame(eye: V3, look: V3, fov: number, p: V3): boolean {
@@ -222,7 +230,7 @@ export function blockedBetween(eye: V3, p: V3, boxes: readonly Box[], ground: Gr
     // (a hill, not a lip: two samples in a row below the surface; a podium's edge or a kerb a hand high does not hide a chest)
     if (!buried && q.y < ground(q.x, q.z) - 0.03) { if (++under >= 2) return true; } else under = 0;
     // a hand's breadth and a half of margin: eaves, foundation courses, posts and rails stand proud of the box
-    for (const b of boxes) if (b.kind !== 'brush' && !own.includes(b) && insideAny(q, b, ground, 0.2)) return true;
+    for (const b of boxes) if (b.kind !== 'brush' && insideAny(q, b, ground, 0.2) && !own.includes(b)) return true;
   }
   return false;
 }

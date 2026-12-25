@@ -82,7 +82,7 @@ export class PlacementTool {
     scene.add(this._dome.group);
     const _world = world, _dom = dom;
     this._site = {
-      height: (x, z) => _world.parcel.natural(x, z).h,
+      height: (x, z) => _world.parcel.naturalH(x, z),
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
       water: (x, z) => _world.parcel.isCreek(x, z) || _world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => _world.onCamp(x, z) || _world.onAccess(x, z, 0.1) || _world.onRoadBed(x, z),

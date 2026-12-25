@@ -15,7 +15,7 @@ import { SOUTH, SOUTH_PARS } from '../sky/southUniform';
 import { regionLookFor, type RegionKind, type RegionLook } from './regionalLandscape';
 import { CROP_SLOTS, cropSlotsFor, cropTexture } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
-import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, retriangulate, type AdaptiveMesh } from './terrainLod';
+import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate, type AdaptiveMesh } from './terrainLod';
 import { HEIGHT_FOG_GLSL, RUIN_FOG_POST, RUIN_FOG_PRE } from '../fog/heightFog';
 import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
@@ -1030,6 +1030,7 @@ export class TerrainRenderer {
     const aF = geo.getAttribute('aForest') as THREE.BufferAttribute;
     const aD = geo.getAttribute('aField') as THREE.BufferAttribute;
     const xs = this._gx, zs = this._gz, NX = xs.length;
+    const ys = pos.array as Float32Array, moved = new Uint8Array(pos.count), dirty = new Uint8Array(pos.count);
     const i0 = Math.max(0, xs.findIndex(v => v >= x0) - 1), i1 = xs.findIndex(v => v > x1);
     const j0 = Math.max(0, zs.findIndex(v => v >= z0) - 1), j1 = zs.findIndex(v => v > z1);
     for (let j = j0; j <= (j1 < 0 ? zs.length - 1 : j1); j++) {
@@ -1039,20 +1040,24 @@ export class TerrainRenderer {
         H[k] = sm.h;
         const v = am.vertexOf[k];
         if (v < 0) continue;
+        const was = ys[v * 3 + 1];
         pos.setY(v, sm.h);
+        if (ys[v * 3 + 1] !== was) moved[v] = 1;
         aF.setX(v, sm.forest); aD.setX(v, sm.field);
       }
     }
     // snapped T-junction vertices follow the (possibly changed) corners of the edge they sit on
-    const ys = pos.array as Float32Array;
     const hv = new Float32Array(pos.count);
     for (let v = 0; v < hv.length; v++) hv[v] = ys[v * 3 + 1];
     applySnaps(hv, am.snaps);
-    for (let k = 0; k < am.snaps.v.length; k++) { const v = am.snaps.v[k]; pos.setY(v, hv[v]); }
+    for (let k = 0; k < am.snaps.v.length; k++) { const v = am.snaps.v[k]; if (ys[v * 3 + 1] !== hv[v]) { ys[v * 3 + 1] = hv[v]; moved[v] = 1; } }
     // the diagonals follow the corner heights: choose them again where the grading changed them, so the drawn triangles are the ones surfaceAt reads
-    if (retriangulate(am, hv, i0, i1 < 0 ? NX - 1 : i1, j0, j1 < 0 ? zs.length - 1 : j1, NX)) { const ix = geo.getIndex(); if (ix) ix.needsUpdate = true; }
+    if (retriangulate(am, hv, i0, i1 < 0 ? NX - 1 : i1, j0, j1 < 0 ? zs.length - 1 : j1, NX, dirty)) { const ix = geo.getIndex(); if (ix) ix.needsUpdate = true; }
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;
-    geo.computeVertexNormals();
+    // (only the normals the change can reach: the whole mesh's took longer than the grading itself)
+    const nor = geo.getAttribute('normal') as THREE.BufferAttribute;
+    refreshNormals(geo.getIndex()!.array, ys, nor.array as Float32Array, moved, dirty);
+    nor.needsUpdate = true;
     this.version++;
   }
 

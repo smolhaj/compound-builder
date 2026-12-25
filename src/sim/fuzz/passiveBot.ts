@@ -19,9 +19,13 @@ import { siteLot } from '../lotListing';
 import type { SiteQuery } from '../../game/buildkit/kit';
 import type { GameState } from '../state';
 
+/** A number for each lot field (`siteLot` hands out one object per lot): it names the ground for `SiteQuery.rev`. */
+const fieldIds = new WeakMap<object, number>();
+let nextField = 1;
+const fieldId = (f: object | undefined): number => { if (!f) return 0; let n = fieldIds.get(f); if (!n) { n = nextField++; fieldIds.set(f, n); } return n; };
 const queryOf = (g: GameState): SiteQuery => {
   const h = g.site.home, lot = siteLot(g.site);
-  return { height: lot ? lot.field.h : () => 0, owned: (x, z) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1, water: () => false };
+  return { height: lot ? lot.field.h : () => 0, owned: (x, z) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1, water: () => false, rev: () => `bot:${fieldId(lot?.field)}:${h.x0},${h.z0},${h.x1},${h.z1}` };
 };
 const geoOf = (g: GameState) => { const h = g.site.home; return { center: [(h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2] as [number, number], drive: [[h.x1, (h.z0 + h.z1) / 2], [(h.x0 + h.x1) / 2 + 3, (h.z0 + h.z1) / 2]] as Array<[number, number]> }; };
 

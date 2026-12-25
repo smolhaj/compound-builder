@@ -16,6 +16,7 @@ import { PERIMETER, PREDATOR_BLOCK, holdScale, peopleBlock, runFinished, runGrow
 import type { Rect } from './land';
 import type { GameState } from './state';
 import { GARAGE_HOLD, garageHolds } from './garage';
+import { once } from './readOnce';
 
 /** Closest approach of a point to a polyline, and how far along it that is. */
 export function nearest(pts: readonly Pt[], x: number, z: number): { d: number; s: number } {
@@ -97,7 +98,8 @@ function ringOf(rects: readonly Rect[]): { ring: Pt[]; cells: Map<number, Pt[]> 
   return ringMemo;
 }
 
-export function enclosure(s: GameState, t = s.clock.t, who: Against = 'people'): Enclosure {
+export const enclosure = (s: GameState, t = s.clock.t, who: Against = 'people'): Enclosure => once(s, `enclosure|${t}|${who}`, () => enclosureNow(s, t, who));
+function enclosureNow(s: GameState, t: number, who: Against): Enclosure {
   const { ring, cells } = ringOf(ownedRects(s));
   const openBelow = OPEN_BELOW[who];
   // a gate is shut unless somebody is at it (a crew at the gate, a raid): then it is a hole in the line for animals too
@@ -113,7 +115,9 @@ export function enclosure(s: GameState, t = s.clock.t, who: Against = 'people'):
     for (const [px, pz] of r.pts) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }
     return [x0 - REACH - 1e-9, x1 + REACH + 1e-9, z0 - REACH - 1e-9, z1 + REACH + 1e-9] as const;
   });
-  for (const [x, z] of ring) {
+  // (no line built anywhere, as on most young places: every point is open)
+  if (!holders.length) { open = ring.length; for (let i = 0; i < ring.length && gaps.length < 8; i += 6) gaps.push([ring[i][0], ring[i][1]]); }
+  else for (const [x, z] of ring) {
     let hold = 0, strong = 0;
     for (let hi = 0; hi < holders.length; hi++) {
       const r = holders[hi], bb = boxes[hi];

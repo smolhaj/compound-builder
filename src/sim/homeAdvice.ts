@@ -13,6 +13,7 @@ import { CREW_NUDGE_SHARE, CREW_NUDGE_SLACK } from './crewNudge';
 import { planProblem } from './construction';
 import type { GameState } from './state';
 import { pluralize } from './words';
+import { once } from './readOnce';
 
 /** Homes the advice may pick, in the order they are listed (a guest house and Mom's house only once the family has a home). */
 const FIRST_HOMES = ['modular_home', 'cottage', 'timber_cabin', 'log_house'] as const;
@@ -68,7 +69,8 @@ export function plannedBeds(s: GameState): number {
  * The home to build next, or null when the beds on the place (counting homes going up) already cover everyone.
  * `cost` prices a kit piece; the default is today's market, the Housing panel passes its own so its tests stay in dollars it chose.
  */
-export function homeAdvice(s: GameState, cost: (kind: string) => number = k => kitUsd(s, k)): HomeAdvice | null {
+export const homeAdvice = (s: GameState, cost?: (kind: string) => number): HomeAdvice | null => (cost ? homeAdviceNow(s, cost) : once(s, 'homeAdvice', () => homeAdviceNow(s, k => kitUsd(s, k))));
+function homeAdviceNow(s: GameState, cost: (kind: string) => number): HomeAdvice | null {
   const people = Math.max(1, s.people.length), gap = people - plannedBeds(s);
   if (gap <= 0) return null;
   const hasHome = s.structures.some(st => !st.unplaced && isHome(st.kind));

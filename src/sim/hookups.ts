@@ -11,6 +11,7 @@ import { isFinished } from './construction';
 import { autoFits, DRAW_KWH, fitProblem, plant, serviceOf, UTILITY, type Plant } from './utilities';
 import type { GameState, Structure } from './state';
 import { gallonsText } from './units';
+import { once } from './readOnce';
 
 export type HookKind = 'wire' | 'plumb' | 'power_link' | 'water_link' | 'pump_power';
 export interface Hookup {
@@ -99,7 +100,8 @@ export function hookupsFor(s: GameState, st: Structure, p: Plant = plantCached(s
 export interface NeedsWork { id: string; name: string; kind: HookKind; text: string; todo: string; tool: string | null; stake?: string }
 
 /** Finished buildings that are not doing their job yet, most basic first (homes, then pumps and sources). */
-export function needsHookup(s: GameState): NeedsWork[] {
+export const needsHookup = (s: GameState): NeedsWork[] => once(s, 'needsHookup', () => needsHookupNow(s));
+function needsHookupNow(s: GameState): NeedsWork[] {
   const p = plantCached(s);
   const out: NeedsWork[] = [];
   for (const st of s.structures) {

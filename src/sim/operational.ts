@@ -18,6 +18,7 @@ import { pluralize } from './words';
 import { domeWellHousehold } from './dome/live';
 import { crewNudge, foodCrewNudge } from './crewNudge';
 import { homeAdvice } from './homeAdvice';
+import { once } from './readOnce';
 
 export type OpId = 'shelter' | 'water' | 'power' | 'food' | 'defense';
 export interface OpItem {
@@ -48,7 +49,9 @@ const FOOD = ['garden', 'field', 'greenhouse', 'greenhouse_heated', 'polytunnel'
 export const OP_COVERED: ReadonlySet<string> = new Set(['roof', 'beds', 'water', 'food', 'power']);
 
 /** `report`: a defense report already worked out for this state (the board shares one instead of computing two). */
-export function operational(s: GameState, drive?: readonly Pt[], report?: DefenseReport): OpItem[] {
+export const operational = (s: GameState, drive?: readonly Pt[], report?: DefenseReport): OpItem[] =>
+  once(s, `operational|${drive ? drive.join(';') : ''}`, () => operationalNow(s, drive, report));   // (`report`, when given, is the same reading's own)
+function operationalNow(s: GameState, drive?: readonly Pt[], report?: DefenseReport): OpItem[] {
   const fin = (kinds: string[]) => s.structures.some(st => kinds.includes(st.kind) && isFinished(st));
   const staked = (kinds: string[]) => s.structures.some(st => kinds.includes(st.kind));
   const stake = (kind: string, label: string): OpItem['act'] => (buildOff(s, kind) ? undefined : { label, act: { type: 'stake', kind } });

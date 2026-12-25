@@ -61,6 +61,8 @@ export class StreamRenderer {
   private _flow: FlowField | null = null;
   private _origin: [number, number] = [0, 0];
   private _depth: Float32Array | null = null;
+  /** Goes up whenever the water's depth map is made anew or taken away. */
+  version = 0;
   private _W = 0;
   private _H = 0;
   private _texel = 1;
@@ -101,6 +103,7 @@ export class StreamRenderer {
       data[k * 4] = Math.round(Math.min(1, Math.max(0, (d + DEPTH_OFF) / DEPTH_RANGE)) * 255);
       data[k * 4 + 3] = 255;
     }
+    this.version++;
     this._depth = depth; this._W = W; this._H = H; this._texel = texel; this._origin = [ox, oz];
     const dtex = new THREE.DataTexture(data, W, H);
     dtex.magFilter = dtex.minFilter = THREE.LinearFilter;
@@ -230,6 +233,7 @@ export class StreamRenderer {
     this._disp.length = 0;
     this._edges.clear();
     this._flow = null;
+    this.version++;
     this._depth = null;
     this._dtex = null;
     this._rect.set(0, 0, 0, 0);

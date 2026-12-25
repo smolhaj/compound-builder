@@ -101,11 +101,11 @@ export function makeScene(site: Site, seed: number, label: string): Scene {
     if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && distToLine(access.driveQ, x, z) < m) return true;
     return Math.hypot(x - access.yard.x, z - access.yard.z) < 0.8 + pad;
   };
-  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region], south: southOf(g.site) };
+  const query: SiteQuery = { height: (x, z) => parcel.naturalH(x, z), owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), lot: !!parcel.lot, blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.naturalH(x, z), x, z), lat: REGION_LAT[g.site.region], south: southOf(g.site) };
   const sc: Scene = { label, g, site, parcel, access, county, camp, query, bed, pads: new Map() };
   // (the standing solid runs of this scene's game, as the placement tool's `fenced` sees them)
   query.fenced = (x, z) => fencedAt(g, x, z);
-  query.roadway = (x, z) => onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z);
+  query.roadway = (x, z) => onAccess(x, z, 0.1) || bedMoves(bed, parcel.naturalH(x, z), x, z);
   return sc;
 }
 
@@ -129,7 +129,7 @@ export function gradeAll(sc: Scene): void {
     if (!def) continue;
     const p: Placed = { id: st.id, kind: st.kind, x: st.x, z: st.z, rot: st.rot };
     const sp = sitePad(def, p, {
-      natural: (x, z) => parcel.natural(x, z).h, seen: parcel.height, padHeight: (a, b, c, d) => parcel.padHeight(a, b, c, d),
+      natural: (x, z) => parcel.naturalH(x, z), seen: parcel.height, padHeight: (a, b, c, d) => parcel.padHeight(a, b, c, d),
       isLot: !!parcel.lot,
       touchesAccess: (r, m) => { for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) if (onAccess(r.x0 + (r.x1 - r.x0) * i / 8, r.z0 + (r.z1 - r.z0) * j / 8, m)) return true; return false; },
       waterLevel: (x, z) => parcel.waterLevel(x, z),
@@ -154,7 +154,7 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
     for (const st of lost) { const p = spots[st.id]; if (p) { st.x = p.x; st.z = p.z; st.rot = p.rot; st.unplaced = false; } }
     g.structures = g.structures.filter(x => !x.unplaced);
   }
-  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
+  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.naturalH(x, z) };
   const plan = planStarter(g, { query: sc.query, geo });
   let n = 0;
   if (plan.problem) return 0;
@@ -176,7 +176,7 @@ export const defenseNotes: string[] = [];
 const wetOpen = (sc: Scene, x: number, z: number): boolean => sc.parcel.openWater(x, z);
 
 /** How far the drive's and the county road's bench move the ground at a point (natural minus bed; positive: cut). */
-const bedDeltaAt = (sc: Scene, x: number, z: number): number => { const n = sc.parcel.natural(x, z).h, b = sc.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; };
+const bedDeltaAt = (sc: Scene, x: number, z: number): number => { const n = sc.parcel.naturalH(x, z), b = sc.parcel.roadBed; return b ? n - b.apply(x, z, n).h : 0; };
 
 /**
  * Defenses of a grown place on this ground (Place 106): the fortress (stone wall, towers, gate garage, motor court, a second ring with a sally port) and a moat around the core, then the road gates the
@@ -186,7 +186,7 @@ const bedDeltaAt = (sc: Scene, x: number, z: number): number => { const n = sc.p
 export function layDefenses(sc: Scene, opts: { moat?: boolean } = {}): number {
   const { g } = sc;
   g.money += 2_000_000;
-  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h, water: (x: number, z: number) => wetOpen(sc, x, z), bedDelta: (x: number, z: number) => bedDeltaAt(sc, x, z), site: sc.query };
+  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekOff: (x: number, z: number) => creekOff(sc.parcel.creek, x, z), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.naturalH(x, z), water: (x: number, z: number) => wetOpen(sc, x, z), bedDelta: (x: number, z: number) => bedDeltaAt(sc, x, z), site: sc.query };
   let n = 0;
   try {
     const plan = planFortress(g, geo, { scope: 'core', towers: 4, towerKind: 'watchtower_wood', passage: false, rings: 2, ringWall: 'stone_wall', ringSally: true, motorCourt: true, wall: 'stone_wall' });
@@ -326,7 +326,7 @@ export function sceneProblems(sc: Scene, opts: { trees?: boolean; rawPaddock?: b
     // the road's cut banks and fill slopes: a pad graded onto them is buried in the cut or strands over the fill
     if (!ON_DRIVE_OK.has(st.kind) && !def.climbs && !def.waterside && sp?.pad) {
       const pr = sp.pad;
-      for (const [x, z] of samples({ x0: pr.x0, z0: pr.z0, x1: pr.x1, z1: pr.z1 }, 8)) if (bedMoves(sc.bed, parcel.natural(x, z).h, x, z)) { add('structure stands on the road\'s cut or fill', `${name(st)} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`); break; }
+      for (const [x, z] of samples({ x0: pr.x0, z0: pr.z0, x1: pr.x1, z1: pr.z1 }, 8)) if (bedMoves(sc.bed, parcel.naturalH(x, z), x, z)) { add('structure stands on the road\'s cut or fill', `${name(st)} at ${st.x.toFixed(1)}, ${st.z.toFixed(1)}`); break; }
     }
     // the drive, the county road, the camp
     if (!ON_DRIVE_OK.has(st.kind)) {
@@ -414,7 +414,7 @@ export function sceneProblems(sc: Scene, opts: { trees?: boolean; rawPaddock?: b
   // walls / fences
   const gnd = (x: number, z: number) => parcel.height(x, z);
   // (the showcase's pad-vs-pad rule is stricter than the placement rule: a step under 45 cm is a graded edge, so the pad check is made here at the placement tool's own threshold)
-  for (const p of integrationProblems(g, sc.access.drive, (x, z) => parcel.natural(x, z).h)) if (p.what !== 'graded pads overlap at different levels') add(p.what, p.detail);
+  for (const p of integrationProblems(g, sc.access.drive, (x, z) => parcel.naturalH(x, z))) if (p.what !== 'graded pads overlap at different levels') add(p.what, p.detail);
   const padded = surface.filter(st => sc.pads.get(st.id)?.pad && !KIT[st.kind].climbs);
   for (let i = 0; i < padded.length; i++) for (let j = i + 1; j < padded.length; j++) {
     const a = sc.pads.get(padded[i].id)!, b = sc.pads.get(padded[j].id)!;
