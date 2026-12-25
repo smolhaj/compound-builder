@@ -777,7 +777,7 @@ export class HomesteadWorld {
   private _domeAir(game: GameState): void {
     const d = domeOf(game), look = domeLook(game);
     for (const b of this._built.values()) {
-      if (b.cover) this._syncPlant(b, game);
+      if (b.cover) { this._syncPlant(b, game); this._domePlants.get(b.placed.id)?.syncPools(); }
       const fx = b.group.userData.domeAir as DomeAirFx | undefined;
       if (!d || b.placed.id !== d.st.id || !b.finished) { if (fx) fx.group.visible = false; continue; }
       const hy = this._interiorCache.get(b.placed.id)?.plan.hydro, hyKey = hy ? `${hy.x.toFixed(2)},${hy.z.toFixed(2)}` : '';
@@ -1088,7 +1088,7 @@ export class HomesteadWorld {
   /** Does the road (built or only planned) cut a bank or lay a fill over this ground? Nothing is staked there: the bench would bury or strand it. */
   onRoadBed(x: number, z: number): boolean {
     if (this._plannedBed?.plan !== this.plan) this._plannedBed = { plan: this.plan, bed: roadBedOf(this.plan) };
-    return bedMoves(this._plannedBed.bed, this.parcel.naturalH(x, z), x, z);
+    return bedMoves(this._plannedBed.bed, this._naturalH, x, z);
   }
 
   /** Does the access (county road, driveway, yard) come within `m` of this rectangle? */

@@ -3,7 +3,7 @@ import { southOf } from '../sim/compass';
 import { isOrchard, orchardSiteNote } from '../sim/orchard';
 import * as THREE from 'three';
 import { ownsAt } from '../sim/land';
-import { CELL, KIT, PROBLEM_TEXT, snapCenter, footprint, rotQ, type SiteQuery } from './buildkit/kit';
+import { domeCuts, CELL, KIT, PROBLEM_TEXT, snapCenter, footprint, rotQ, type SiteQuery } from './buildkit/kit';
 import { DEPTH, deepestUnder, floorDepthFt, isUnderground, previewDatum, siteProblem } from './buildkit/underground';
 import { bunkerSite } from '../sim/dome/bunkerLive';
 import { coverOf, footingBill, footingYd } from '../sim/dome/bunker';
@@ -219,12 +219,14 @@ export class PlacementTool {
   /** QA: the nearest valid spot for a piece to (x, z) (searched in a growing ring on the build grid), or null. */
   findSpot(kind: string, x: number, z: number, rot = 0, maxR = 30): [number, number] | null {
     const def = KIT[kind];
-    const placed = useGameStore.getState().game.structures;
+    const placed = useGameStore.getState().game.structures, tried = new Set<string>();
     for (let r = 0; r <= maxR; r += 0.5) {
       const n = Math.max(1, Math.ceil(2 * Math.PI * r / 0.5));
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
-        const [sx, sz] = snapCenter(def, x + Math.cos(a) * r, z + Math.sin(a) * r, rot);
+        const [sx, sz] = snapCenter(def, x + Math.cos(a) * r, z + Math.sin(a) * r, rot), key = sx + ',' + sz;
+        if (tried.has(key) || domeCuts(def, sx, sz, placed)) continue;
+        tried.add(key);
         if (siteProblem(def, sx, sz, rot, this._site, placed) === null && !padClash(def, sx, sz, rot, this._site.height, placed, this._site.blocked, this._site.lot)) return [sx, sz];
       }
     }
