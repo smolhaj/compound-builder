@@ -165,7 +165,7 @@ import { CLASSIC, type Site as LandSite } from '../sim/site';
 import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
 import { ROAD_W, countyRoad, onCountyRoad, pastRoadEnd, roadAt, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
-import { buildRoadEnd, stopSigns } from './region/roadEnd';
+import { buildCorners, buildRoadEnd, stopSigns } from './region/roadEnd';
 import { nearFarmland, surveyGrid, type FarmCtx } from './region/nearFarmland';
 import { PondRenderer } from '../engine/world/water/PondRenderer';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
@@ -1151,6 +1151,7 @@ export class HomesteadWorld {
       const lane = new THREE.Mesh(buildCrownedRibbon(pts, ROAD_W * 0.86, (x, z) => this.groundAt(x, z), () => 1), roadMat);
       lane.receiveShadow = true; this._roads.add(lane);
     }
+    if (this.county.end?.kind === 'tee' && sideRd) this._roads.add(buildCorners(this.county, this.groundAt, roadMat));
     if (this.county.end?.kind === 'dead') this._roads.add(...buildRoadEnd(this.county, this.groundAt, roadMat));
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));

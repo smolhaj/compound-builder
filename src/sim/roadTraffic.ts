@@ -313,13 +313,14 @@ function raiderParty(r: () => number, id: string, dir: 1 | -1): RoadParty {
 
 function cyclistParty(r: () => number, id: string, dir: 1 | -1): RoadParty {
   const two = r() < 0.2;
-  const members: Member[] = [mem('bicycle', 0, dir * 0.4, r())];
-  if (two) members.push(mem('bicycle', 0.4, dir * 0.4, r()));
+  const side = -dir * 0.4;   // (with the traffic, at the edge: people on foot face it)
+  const members: Member[] = [mem('bicycle', 0, side, r())];
+  if (two) members.push(mem('bicycle', 0.4, side, r()));
   return { id, cls: 'cycle', dir, speed: SPEED.bicycle * (0.85 + 0.3 * r()), members, lights: false, heads: members.length };
 }
 
 function farmParty(r: () => number, id: string, dir: 1 | -1): RoadParty {
-  const members: Member[] = [mem('tractor', 0, dir * 0.33, r(), 0, r() < 0.4)];
+  const members: Member[] = [mem('tractor', 0, lanes(dir), r(), 0, r() < 0.4)];
   return { id, cls: 'farm', dir, speed: SPEED.tractor * (0.9 + 0.2 * r()), members, lights: true, heads: 1 };
 }
 

@@ -1,0 +1,52 @@
+/**
+ * Where the things that drive the county road really are, against what stands beside it (docs/layout/roads147.md): the pavement of any road layout, and the ways of the traffic,
+ * the raid's crew and the delivery truck across a built place.
+ */
+import { onFarmstead } from '../../engine/world/houses/farmstead';
+import { CORNER_R, ROAD_W, TURNAROUND_R, pastRoadEnd, roadAt, type CountyRoad } from '../region/countyRoad';
+import type { HomesteadWorld } from '../HomesteadWorld';
+
+const HALF = ROAD_W / 2, SIDE_HALF = ROAD_W * 0.43;
+/** How far (x, z) is from the county road's pavement, the cross road's, the rounded corners between them or a dead end's turnaround (0 on it). */
+export function offPavement(c: CountyRoad, x: number, z: number): number {
+  const e = c.end, sd = c.side, slope = (f: (v: number) => number, v: number): number => Math.hypot(1, f(v + 0.3) - f(v - 0.3) === 0 ? 0 : (f(v + 0.3) - f(v - 0.3)) / 0.6);
+  let d = Infinity;
+  if (!pastRoadEnd(c, z)) d = Math.abs(x - c.x(z)) / slope(c.x, z) - HALF;
+  if (e?.kind === 'dead') d = Math.min(d, Math.hypot(x - c.x(e.z), z - e.z) - TURNAROUND_R);
+  if (sd && x > sd.x0 && x < sd.x1) d = Math.min(d, Math.abs(z - sd.z(x)) / slope(v => sd.z(v), x) - SIDE_HALF);
+  if (e?.kind === 'tee' && sd) {
+    const a = Math.abs(x - c.x(z)) - HALF, b = e.dir * (sd.z(x) - z) - SIDE_HALF;
+    if (a > 0 && b > 0 && a < CORNER_R && b < CORNER_R) d = Math.min(d, CORNER_R - Math.hypot(CORNER_R - a, CORNER_R - b) > 0 ? Infinity : 0);
+  }
+  return Math.max(0, d);
+}
+
+export interface MoverHit { what: string; x: number; z: number; detail: string }
+/** Every place a vehicle passes on its way past the place or to its yard, both lanes, out to `reach` either side of the gate: nothing solid, no water over the surface, no step in the road. */
+export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
+  const out: MoverHit[] = [], c = w.county, gz = w.access.drive[0][1];
+  const p = w.parcel, solid = w as unknown as { onBuilding(x: number, z: number, pad?: number, porch?: boolean): boolean };
+  const road = (x: number, z: number): number => (Math.abs(x - c.x(z)) < ROAD_W ? w.countyY(x, z) : w.groundAt(x, z));
+  const at = (what: string, x: number, z: number, y: number): void => {
+    if (solid.onBuilding(x, z, 0.1, false)) out.push({ what: `${what} through a building`, x, z, detail: '' });
+    if (onFarmstead(w.farms, x, z, 0)) out.push({ what: `${what} through a farmyard`, x, z, detail: '' });
+    if (w.treeSpecs.some(t => Math.abs(t.x - x) < 0.24 && Math.abs(t.z - z) < 0.24)) out.push({ what: `${what} through a tree`, x, z, detail: '' });
+    if (p.openWater(x, z) && y < p.waterLevel(x, z)) out.push({ what: `${what} under water`, x, z, detail: `${(p.waterLevel(x, z) - y).toFixed(2)} deep` });
+  };
+  for (const o of [-0.17, 0.17]) {
+    let py: number | null = null;
+    for (let z = gz - reach; z <= gz + reach; z += 0.5) {
+      if (c.end?.kind === 'dead' && pastRoadEnd(c, z)) { py = null; continue; }
+      const [ax, az] = roadAt(c, z - 0.5), [bx, bz] = roadAt(c, z + 0.5), [mx, mz] = roadAt(c, z), n = Math.hypot(bx - ax, bz - az) || 1, x = mx + o * (bz - az) / n, zz = mz - o * (bx - ax) / n, y = road(x, zz);
+      at('road', x, zz, y);
+      if (py !== null && Math.abs(y - py) > 0.3) out.push({ what: 'a step in the road', x, z: zz, detail: (y - py).toFixed(2) });
+      py = y;
+    }
+  }
+  const t = w.truck;
+  for (const leg of t.ways()) for (let i = 1; i < leg.length; i++) {
+    const a = leg[i - 1], b = leg[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
+    for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; at('truck', x, z, a[2] ?? t.surfaceAt(x, z)); }
+  }
+  return out;
+}

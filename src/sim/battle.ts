@@ -51,6 +51,7 @@ import { doorTierOf, planBreach, type DoorPlan } from './doorBreach';
 import { sapperBreach } from './corridors';
 import { HEAVY_BLAST, SHELL_ODDS, SALLY_HOLD, isShellKind, tierOfShell, withDomeShell } from './dome/siege';
 import { roadStart } from './roadFx';
+import { bearingOf, cardinalWord } from './compass';
 import { WALK_CLIMB_FACTOR, WALK_POST, deckSpots, walkLength, walkRuns } from './walkway';
 import { TURRET_JAM, battleTowerPosts, highBonus, litTowerIds, isTower, mountReady, towerPosture, towerPosts, towerReach, turretsReady } from './towers';
 import { enclosure } from './enclosure';
@@ -1236,7 +1237,9 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         pulled.forEach((f, j2) => takePost(f, t, dp[j2 % 3]));
         const from = atD(lineR + 6, 0);
         ev.push({ t: r2(t + 0.5), kind: 'diversion', decoys: decoys.map(d => d.id), from: { x: r2(from.x), z: r2(from.z) }, until: opener?.decoy?.until ?? 30, pulled: pulled.map(f => f.id) });
-        if (pulled.length) say(t + 1, v(lead(), ['They\'re on the other side. Go!', 'That\'s the east fence! Everybody east!'], ['Contact east. Two to the east wall.']), lead());
+        // (the side the noise is really on, by this place's compass: the road may be on any side of it)
+        const side = cardinalWord(bearingOf(s.site, Math.cos(angD), Math.sin(angD)));
+        if (pulled.length) say(t + 1, v(lead(), ['They\'re on the other side. Go!', `That's the ${side} fence! Everybody ${side}!`], [`Contact ${side}. Two to the ${side} wall.`]), lead());
       }
     }
     for (const p of posts) p.fire *= 0.7;
