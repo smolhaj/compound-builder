@@ -28,3 +28,5 @@ new state, no save bump (it reuses `gate.seasonal`). Hardcore, the raid model, w
 | road visits in year 1 | 0 | 14 | 0 | 21 | 0 | 0 |
 | first card (days, 6 seeds) | 607,-,1068,259,258,240 | 99,93,107,87,96,69 | 607,-,340,259,258,240 | 87,88,87,68,85,59 | same | same |
 | avg cash end of year 3 | $202,733 | $202,810 | $191,088 | $192,240 | $191,459 | $191,459 |
+
+(2026-12-25, `docs/depth/quiet_spells.md`: Hardcore peace now has the same visitors at Standard's pace, no gap is over 105 days, and a visit keeps 12 days clear of the last caller.)

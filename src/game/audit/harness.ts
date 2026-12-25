@@ -13,8 +13,9 @@ import { parcelFor, roadPlanFor } from '../../sim/roadState';
 import { pickCamp } from '../parcel/campSpot';
 import { accessFromPlan, distToLine } from '../region/access';
 import { ownsAt } from '../../sim/land';
-import { KIT, footprint, snapCenter, type SiteQuery } from '../buildkit/kit';
+import { KIT, domeCuts, footprint, snapCenter, type SiteQuery } from '../buildkit/kit';
 import { siteProblem } from '../buildkit/underground';
+import { padClash } from '../buildkit/padRules';
 import { planStructure, planProblem } from '../../sim/construction';
 import { stampHighGround } from '../../sim/towers';
 import { applyForPermit } from '../../sim/paperwork';
@@ -132,4 +133,32 @@ export function stockAuditWorld(a: AuditWorld, per = 4, steps = 400): AuditWorld
     a.world.updateWildlife(0.25, a.g, 1); a.world.updateLivestock(0.25, a.g, h, 1);
   }
   return a;
+}
+
+/**
+ * Stake and finish one dome by the camp of a built world, where the placement tool would first allow it (as the perf scenes "dome_*" do, `GameCanvas` `&domekind=`),
+ * and run the world until its plant, ports and retaining walls stand. Returns the spot.
+ */
+export function stakeDome(a: AuditWorld, kind: string): Pt {
+  const { g, world: w } = a, def = KIT[kind];
+  const site: SiteQuery = {
+    height: (x, z) => w.parcel.naturalH(x, z), owned: (x, z) => ownsAt(g, x, z), water: (x, z) => w.parcel.isCreek(x, z) || w.stream.depthAt(x, z) > 0,
+    blocked: (x, z) => w.onCamp(x, z) || w.onAccess(x, z, 0.1) || w.onRoadBed(x, z), fenced: (x, z) => w.onSolidLine(x, z, 0.15), roadway: (x, z) => w.onAccess(x, z, 0.1) || w.onRoadBed(x, z), lot: !!w.parcel.lot,
+  };
+  const find = (): Pt | null => {
+    for (let r = 0; r <= 60; r += 0.5) for (let i = 0, n = Math.max(1, Math.ceil(2 * Math.PI * r / 0.5)); i < n; i++) {
+      const t = (i / n) * Math.PI * 2, [x, z] = snapCenter(def, a.camp[0] - 1 + Math.cos(t) * r, a.camp[1] - 1 + Math.sin(t) * r, 0);
+      if (domeCuts(def, x, z, g.structures)) continue;
+      if (siteProblem(def, x, z, 0, site, g.structures) === null && !padClash(def, x, z, 0, site.height, g.structures, site.blocked, site.lot)) return [x, z];
+    }
+    return null;
+  };
+  const at = find(); if (!at) throw new Error('no spot for ' + kind);
+  const st = planStructure(g, kind, at[0], at[1], 0); st.stage = 99; st.done = 0; st.supplied = true; st.finishedAt = 0;
+  w.syncStructures(g.structures.filter(x => !x.unplaced)); w.syncProgress(g.structures); w.syncPerimeter(g.perimeter, g.clock.t); w.syncServices(g);
+  const inner = w as unknown as Record<'_domeAir' | '_syncLinks' | '_syncPorts', (g: GameState) => void>;   // (the dome's half of `updateAtmosphere`, which wants the canvas's weather frame)
+  inner._domeAir(g); inner._syncLinks(g); inner._syncPorts(g);
+  for (let i = 0; i < 30; i++) w.tick(0.6, 120, 200, 'auto' as never, undefined, 0);
+  a.scene.updateMatrixWorld(true);
+  return at;
 }

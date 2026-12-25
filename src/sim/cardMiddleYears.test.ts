@@ -7,7 +7,7 @@ import { infectionRow } from './infectionRow';
 import { CARD_AGE_DAYS, CARD_KEY, noteCard, rotateAged } from './cardAge';
 import { activeTier, freshCurrent, GOAL_AGE_DAYS, GOAL_KEY, noteGoalAges } from './goalAge';
 import { firstHour, GOAL_IDS } from './firstHour';
-import { medicalDay, setPolicy } from './medical';
+import { medicalDay, medicalOf, setPolicy } from './medical';
 import { placeOrder } from './economy';
 import { planStructure } from './construction';
 import { BLUEPRINTS, homeBeds } from './blueprints';
@@ -16,6 +16,11 @@ import { livingReserve, staplesToDays } from './spendGuard';
 import { kitUsd } from './homeAdvice';
 import { peaceGoals } from './peaceProjects';
 import { suggestions } from './guidance';
+import { boardCache, compoundBoard } from './compoundBoard';
+import { needsHookup } from './hookups';
+import { orderFit } from './utilities';
+import { coursesOf, setDrills } from './courses';
+import { takeRestDay } from './mind';
 
 const finish = (g: GameState, kind: string, x: number, z: number) => { const st = planStructure(g, kind, x, z, 0); st.stage = BLUEPRINTS[kind].stages.length; st.finishedAt = g.clock.t; delete (st as { permit?: string }).permit; return st; };
 const home = (g: GameState) => { const h = g.site.home; return [(h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2] as const; };
@@ -147,5 +152,39 @@ describe('rows that sit', () => {
     const g = crowded(400_000); finish(g, 'cottage', home(g)[0] + 9, home(g)[1]); finish(g, 'cottage', home(g)[0] - 9, home(g)[1]);
     for (let q = 0; q < 24; q++) { const w = whatToDo(g); expect(w.rows.length).toBeLessThanOrEqual(w.crisis ? 4 : 3); noteGoalAges(g, firstHour(g)); noteCard(g, w.rows, w.offered ?? []); g.clock.t += 30; }
     const w = whatToDo(g); expect(w.rows.filter(r => r.act && !r.act.off).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('the card and the board follow a click while the clock stands (review 161)', () => {
+  /** A finished workshop with power at the wall and no wiring: "Click Wire it". */
+  function unwired(): GameState {
+    const g = crowded(300_000), [x, z] = home(g); g.utilities.grid = true;
+    finish(g, 'cottage', x + 9, z); finish(g, 'cottage', x - 9, z); finish(g, 'workshop', x, z + 9);
+    for (const n of needsHookup(g)) if (/next midnight/.test(n.todo)) orderFit(g, n.id, n.kind as 'wire' | 'plumb');   // (what the family does by itself is under way)
+    return g;
+  }
+  const ready = (g: GameState) => needsHookup(g).filter(n => /^Click /.test(n.todo));
+  it('"Wire it" is gone from the card as soon as it is pressed', () => {
+    const g = unwired(), board = boardCache(), k = todoKey(g); expect(ready(g).length).toBeGreaterThan(0);
+    expect(board(g).decisions.find(d => d.id === 'hookups')?.text).toMatch(/Click (Wire|Plumb) it/);
+    for (const n of ready(g)) orderFit(g, n.id, n.kind as 'wire' | 'plumb');
+    expect(todoKey(g)).not.toBe(k);
+    expect(board(g).decisions.find(d => d.id === 'hookups')?.text ?? '').not.toMatch(/Click (Wire|Plumb) it/);
+  });
+  it('marked trees, a course, drills, a quarantine and a day of rest are seen too', () => {
+    const g = unwired(), changes: Array<[string, () => void]> = [
+      ['trees', () => { g.forestry.jobs.push({ id: 'j1' } as never); }],
+      ['course', () => { coursesOf(g).enrolled.push({ id: 'c1', course: 'first_aid', pid: g.people[0].id, mode: 'books', done: 0, start: 0 } as never); }],
+      ['drills', () => { setDrills(g, 2); }],
+      ['quarantine', () => { medicalOf(g).epidemic = { quarantine: false } as never; }],
+      ['quarantine on', () => { medicalOf(g).epidemic!.quarantine = true; }],
+      ['rest', () => { takeRestDay(g); }],
+    ];
+    for (const [what, go] of changes) { const k = todoKey(g); go(); expect(todoKey(g), what).not.toBe(k); }
+  });
+  it('two games on the same day are never one card or one board', () => {
+    const a = newGame(3), b = structuredClone(a); b.seed = a.seed + 1; b.stock.staples = 0; b.stock.canned = 0; b.site.gwDepth = 90;
+    expect(todoKey(b)).not.toBe(todoKey(a));
+    const board = boardCache(), first = board(a); expect(board(b)).not.toBe(first); expect(board(b)).toEqual(compoundBoard(b));
   });
 });

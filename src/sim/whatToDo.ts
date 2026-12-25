@@ -7,7 +7,7 @@
  * Each row has one click (`act`, the same actions the Build tab's buttons run). A row never repeats another's action. Pure (tested).
  */
 import type { Pt } from './perimeter';
-import { compoundBoard, hurtSig, type BoardItem, type CompoundBoard } from './compoundBoard';
+import { compoundBoard, fitSig, hurtSig, type BoardItem, type CompoundBoard } from './compoundBoard';
 import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firstHour';
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
@@ -343,8 +343,12 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   return out;
 }
 
-/** A cheap key: the card is worked out again only when one of these changes (the day, a build, a card, a person, the cash in 50 steps). */
+/**
+ * A cheap key: the card is worked out again only when one of these changes (the game, the day, a build, a card, a person, the cash in 50 steps). Every click a row offers must change it
+ * with the clock stopped, or the pressed row stays up as if nothing had happened: `clicks` holds the ones that leave the rest alone (a fitting, marked trees, a course, drills, a quarantine, a day off).
+ */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  return `${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
+  const clicks = `${fitSig(s)}.${s.forestry.jobs.length}.${s.courses?.enrolled.length ?? 0}.${s.courses?.drills.perWeek ?? 0}.${s.medical?.epidemic ? (s.medical.epidemic.quarantine ? 2 : 1) : 0}.${s.mind?.restDay ?? ''}`;
+  return `${s.seed}|${clicks}|${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }

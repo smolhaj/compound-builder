@@ -22,6 +22,7 @@ import { buildOff, costPer100m, perimeterOff, plansNeedLines, type SuggestionAct
 import { operational, type OpId, type OpItem } from './operational';
 import { RESERVE_MIN, RESERVE_SHARE, starterWanted } from './starterCompound';
 import { crewNudge } from './crewNudge';
+import { goodsDue } from './homeEta';
 import { crewProblem, crewQuote } from './crews';
 import { eta, paceOf, weeksFor, weeksUntil } from './pace';
 import { permitHold } from './paperwork';
@@ -189,7 +190,7 @@ function paceLine(s: GameState, id: GoalId, kind?: string): string | null {
       bits.push(`At the family's pace: ${eta(weeks)}${mates}.`);
       if (!crewProblem(s, asked)) { const q = crewQuote(asked); bits.push(`A crew of four: about ${pluralize(q.weeks, 'week')}, ~${usd(q.usd)}.`); }
     }
-    const due = s.orders.filter(o => o.status === 'ordered').map(o => o.dueAt - s.clock.t);
+    const due = goodsDue(s, asked);
     if (due.length) bits.push(`Materials arrive in about ${pluralize(Math.max(1, Math.ceil(Math.max(...due))), 'day')}.`);
     return bits.join(' ');
   }

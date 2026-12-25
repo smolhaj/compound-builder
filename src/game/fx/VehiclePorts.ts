@@ -240,7 +240,7 @@ export function makeVehiclePorts(ins: readonly PortInput[], ground: (x: number, 
   const owned: Array<{ dispose(): void }> = [];
   let heads: THREE.InstancedMesh | null = null;
   if (geos.length) {
-    const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose());
+    const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose()); geos.length = 0;   // (heap: `signPost` holds the list as long as the port stands)
     if (!merged.attributes.normal) merged.computeVertexNormals();
     portUV(merged);
     const tx = typeof document !== 'undefined' ? portTextures() : null;

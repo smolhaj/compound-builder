@@ -152,7 +152,7 @@ describe('save', () => {
 });
 
 describe('the quiet between eras', () => {
-  it('seasonal cards come once the first era has closed and the next hit is still ahead; never before the first hit on Hardcore', () => {
+  it('seasonal cards come once the first era has closed and the next hit is still ahead, faster than the slow road of the first peace', () => {
     const count = (era: number, afterHit: boolean, diff: 'standard' | 'hardcore' = 'standard'): number => {
       const g = newGame(4, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', difficulty: diff }); stocked(g);
       g.lineage.era = era; g.disaster.tracks.law = 1;
@@ -162,8 +162,8 @@ describe('the quiet between eras', () => {
       for (let d = 0; d < 400; d++) { g.clock.t += 1; const e = gateDay(g); if (e || g.gate.pending) { n++; g.gate.pending = null; stocked(g); } }
       return n;
     };
-    // (Cozy and Standard get the slow, friendly peace-year road visits since docs/depth/cozy_years.md; Hardcore stays silent before the first hit)
-    expect(count(1, false, 'hardcore')).toBe(0);
+    // (every difficulty has the slow, friendly peace-year road visits: docs/depth/cozy_years.md, docs/depth/quiet_spells.md)
+    expect(count(1, false, 'hardcore')).toBeLessThanOrEqual(9);
     expect(count(2, false)).toBeGreaterThanOrEqual(6);
   });
 });
