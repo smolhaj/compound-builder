@@ -162,3 +162,33 @@ export function trackMaterial(pale: boolean, lengthRepeat = 1.2): THREE.MeshStan
   _tracks.set(key, mat);
   return mat;
 }
+
+
+const _yards = new Map<string, THREE.MeshStandardMaterial>();
+/**
+ * The turnaround at the end of a built drive (RoadRibbon `buildTurnaround`): the drive's own gravel or caliche with no wheel tracks, tiled square so a stone is round, and faded
+ * by the mesh's vertex alpha. One shared material per surface: never dispose it with the road.
+ */
+export function yardGravelMaterial(caliche: boolean): THREE.MeshStandardMaterial {
+  const key = String(caliche), have = _yards.get(key);
+  if (have) return have;
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true })!, img = g.createImageData(N, N), r = lcg(159);
+  const nMid = tileNoise(23, 7, 7), nFine = tileNoise(51, 90, 90), nLump = tileNoise(67, 20, 20);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N, mid = nMid(u, v), fine = nFine(u, v), n = r(), k = (y * N + x) * 4;
+    let t = 0.8 + 0.24 * mid + 0.14 * (nLump(u, v) - 0.5), [cr, cg, cb] = caliche ? [(196 + n * 40) * 0.68, (182 + n * 38) * 0.68, (156 + n * 34) * 0.68] : [116 + 40 * fine + n * 30, 104 + 34 * fine + n * 27, 82 + 26 * fine + n * 23];
+    const chip = r(); if (chip < 0.08) t *= 0.55 + r() * 0.3; else if (chip < 0.1) t *= 1.2;
+    cr *= t; cg *= t; cb *= t;
+    img.data[k] = cr; img.data[k + 1] = cg; img.data[k + 2] = cb; img.data[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const map = new THREE.CanvasTexture(c), nm = generateNormalMap(c, 2.5);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  for (const t of [map, nm]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const mat = new THREE.MeshStandardMaterial({ map, normalMap: nm, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.95, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
+  mat.name = 'yard_gravel';
+  addNightFill(mat, VEG_NIGHT, ROAD_NIGHT_FILL, ROAD_NIGHT_TINT);
+  _yards.set(key, mat);
+  return mat;
+}

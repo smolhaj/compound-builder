@@ -11,12 +11,14 @@ export interface Prop { x: number; z: number; rot: number }
 export interface InteriorPlan {
   /** The arcology's control block (sim/dome/controlBlock.ts) in this frame: its pipes and manifold are drawn with the floor dressing, its paths are among `segs`. */
   control?: ControlBlockPlan;
-  segs: PathSeg[]; benches: Prop[]; crates: Prop[]; planters: Prop[]; signs: Prop[]; lamps: Array<{ x: number; z: number }>;
+  segs: PathSeg[]; /** Round slabs where a footpath bends or meets another one. */ joints: Array<{ x: number; z: number; r: number }>; benches: Prop[]; crates: Prop[]; planters: Prop[]; signs: Prop[]; lamps: Array<{ x: number; z: number }>;
   plaza: { x: number; z: number; r: number } | null;
   /** Pools of window light around the houses (center, radius). */
   glows: Array<{ x: number; z: number; r: number; y?: number; /** 'grow': the hydroponic bay's purple-white grow light (tinted pool). */ tint?: 'grow' }>;
   /** The arcology's in-dome hydroponic bay (domeHydroPlan.ts), when the floor has room for one. */
   hydro?: HydroPlan;
+  /** The floors of the airlock chambers: the angle on the shell, the span of radii from the shell in to the inner door, half the width. */
+  locks: Array<{ a: number; r0: number; r1: number; half: number }>;
 }
 export const PATH_W = 0.3, LANE_W = 0.55, BENCH = { len: 0.17, dep: 0.06, seat: 0.075, back: 0.15 }, CRATE = 0.07;
 const STEP = 0.3;
@@ -32,7 +34,8 @@ import { hydroPlan, type HydroPlan } from './domeHydroPlan';
 export function interiorPlan(tier: string, r: number, angles: readonly number[], obstacles0: readonly Obstacle[], seed = 1, vehicles: readonly number[] = [], control: ControlBlockPlan | null = null): InteriorPlan {
   // the control block stands on the floor like any building: nothing else is set on it
   const obstacles: readonly Obstacle[] = control ? [...obstacles0, ...obstaclesOf(control)] : obstacles0;
-  const out: InteriorPlan = { segs: [], benches: [], crates: [], planters: [], signs: [], lamps: [], plaza: null, glows: [] };
+  const out: InteriorPlan = { segs: [], joints: [], benches: [], crates: [], planters: [], signs: [], lamps: [], plaza: null, glows: [], locks: [] };
+  for (const [list, v] of [[angles, vestibuleOf(tier as DomeTier, r)], [vehicles, portVestibule(tier as DomeTier, r)]] as const) if (v) for (const a of list) out.locks.push({ a, r0: r - v.len - 0.1, r1: r + 0.1, half: v.cw / 2 + v.t });
   if (tier !== 'glass' && tier !== 'arcology' && tier !== 'geodesic') return out;
   const nearLane = (x: number, z: number): boolean => vehicles.some(a => { const al = x * Math.sin(a) + z * Math.cos(a), ac = Math.abs(x * Math.cos(a) - z * Math.sin(a)); return al > r * 0.4 && ac < LANE_W / 2 + 0.45; });
   const free = (x: number, z: number, pad: number, inner = 0.9): boolean => Math.hypot(x, z) < r * inner && !nearLane(x, z) && !obstacles.some(o => Math.abs(x - o.x) < o.hx + pad && Math.abs(z - o.z) < o.hz + pad);
@@ -121,6 +124,10 @@ export function interiorPlan(tier: string, r: number, angles: readonly number[],
       const [ax, az] = pl[i - 1], [bx, bz] = pl[i], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / STEP));
       for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (!nearLane(x, z) && !obstacles0.some(o => Math.abs(x - o.x) < o.hx + PATH_W / 2 && Math.abs(z - o.z) < o.hz + PATH_W / 2)) out.segs.push({ x, z, rot: Math.atan2(bx - ax, bz - az), len: L / n + 0.01 }); }
     }
+    for (const pl of control.paths) for (const [x, z] of pl.slice(1)) {
+      if (out.joints.some(j => Math.hypot(j.x - x, j.z - z) < PATH_W / 2) || !out.segs.some(s => Math.hypot(s.x - x, s.z - z) < STEP * 0.75)) continue;
+      out.joints.push({ x, z, r: PATH_W / 2 + 0.017 });
+    }
     const [dx, dz] = control.landing, ux = Math.sin(control.yaw + Math.PI), uz = Math.cos(control.yaw + Math.PI), lx = Math.cos(control.yaw), lz = -Math.sin(control.yaw);
     for (const sd of [-1, 1]) out.lamps.push({ x: dx + lx * 0.5 * sd - ux * 0.0, z: dz + lz * 0.5 * sd });
     out.lamps.push({ x: control.manifold[0] - control.yardDoor[0] * 0.02 + 0, z: control.manifold[1] });
@@ -146,4 +153,73 @@ export function interiorPlan(tier: string, r: number, angles: readonly number[],
     if (hy) { out.hydro = hy; out.glows.push(...hy.glows); }
   }
   return out;
+}
+
+
+/** How far off a slab, a curb or a prop's foot a leaf stays (u, 14 in): a plant is about this wide, so none hangs over the paving. */
+export const PLANT_CLEAR = 0.06;
+/** A planted border: it starts this far off the curb (a mown edge) and is this deep (u, 1 ft and 5 ft). */
+export const BED = { off: 0.1, deep: 0.26 } as const;
+
+/** What the floor plan leaves for plants, read by the ground cover (dome's own frame). */
+export interface PlantRoom {
+  /** Nothing hard within `pad` of the point: no path, plaza, lane, bench, crate, sign, planter, lamp, airlock floor, control block, pipe run or grow hall. */
+  free(x: number, z: number, pad?: number): boolean;
+  /** Where the point lies across a planted border beside a footpath or round the plaza: 0 at the front edge, 1 at the back; -1 on open lawn. */
+  bed(x: number, z: number): number;
+}
+
+/** Distance from a point to a turned box (0 inside). */
+export const boxOff = (x: number, z: number, b: { x: number; z: number; rot: number }, across: number, along: number): number => {
+  const dx = x - b.x, dz = z - b.z, s = Math.sin(b.rot), c = Math.cos(b.rot);
+  return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - across), Math.max(0, Math.abs(dx * s + dz * c) - along));
+};
+
+/** Pure. The borders come in drifts (`BED_DRIFT`), so a path runs through open lawn between them and its mouths stay clear. */
+export function plantRoom(plan: InteriorPlan): PlantRoom {
+  const cb = plan.control, blocks = cb ? obstaclesOf(cb) : [], hy = plan.hydro;
+  const pipes = cb ? cb.pipes.flatMap(p => p.pts.slice(1).map((q, i) => ({ x: (q[0] + p.pts[i][0]) / 2, z: (q[1] + p.pts[i][1]) / 2, rot: Math.atan2(q[0] - p.pts[i][0], q[1] - p.pts[i][1]), len: Math.hypot(q[0] - p.pts[i][0], q[1] - p.pts[i][1]) }))) : [];
+  /** Distance to the nearest walked surface: a footpath, the vehicle lane, the plaza. */
+  const paved = (x: number, z: number): number => {
+    let d = plan.plaza ? Math.hypot(x - plan.plaza.x, z - plan.plaza.z) - plan.plaza.r - 0.03 : Infinity;
+    for (const s of plan.segs) if (Math.abs(s.x - x) < 1 && Math.abs(s.z - z) < 1) d = Math.min(d, boxOff(x, z, s, (s.w ?? PATH_W) / 2 + 0.017, s.len / 2));
+    for (const j of plan.joints) d = Math.min(d, Math.hypot(x - j.x, z - j.z) - j.r);
+    return d;
+  };
+  const free = (x: number, z: number, pad = PLANT_CLEAR): boolean => {
+    if (paved(x, z) < pad) return false;
+    for (const l of plan.locks) { const al = x * Math.sin(l.a) + z * Math.cos(l.a), ac = Math.abs(x * Math.cos(l.a) - z * Math.sin(l.a)); if (al > l.r0 - pad && al < l.r1 + pad && ac < l.half + pad) return false; }
+    if (plan.benches.some(b => boxOff(x, z, b, BENCH.len / 2, BENCH.dep / 2) < pad) || plan.planters.some(b => boxOff(x, z, b, 0.09, 0.045) < pad)) return false;
+    if (plan.crates.some(b => boxOff(x, z, b, CRATE * 1.7, CRATE * 0.6) < pad) || [...plan.signs, ...plan.lamps].some(b => Math.hypot(b.x - x, b.z - z) < 0.04 + pad)) return false;
+    if (cb && (blocks.some(o => Math.abs(x - o.x) < o.hx + pad && Math.abs(z - o.z) < o.hz + pad) || boxOff(x, z, { x: cb.manifold[0], z: cb.manifold[1], rot: 0 }, 0.25, 0.25) < pad || pipes.some(p => boxOff(x, z, p, 0.09, p.len / 2) < pad))) return false;
+    return !(hy && Math.abs((x - hy.x) * Math.cos(hy.rot) - (z - hy.z) * Math.sin(hy.rot)) < hy.hx + pad && Math.abs((x - hy.x) * Math.sin(hy.rot) + (z - hy.z) * Math.cos(hy.rot)) < hy.hz + pad);
+  };
+  const bed = (x: number, z: number): number => {
+    const t = (paved(x, z) - BED.off) / BED.deep;
+    if (t < 0 || t > 1 || drift(x, z) < BED_DRIFT) return -1;
+    return plan.segs.some(s => s.w && s.w >= LANE_W && Math.hypot(s.x - x, s.z - z) < 1) ? -1 : t;   // (no border along the truck lane)
+  };
+  return { free, bed };
+}
+/** (under half the paths' length carries a border) */
+const BED_DRIFT = 0.45;
+
+/**
+ * The stretch of a path piece's curb (side `k`, -1 or 1) that is not in the way of another path or a joint slab, along the piece from its middle; null when none is. Curbs ran
+ * straight across every bend and crossing, and stood up as broken corners there.
+ */
+export function curbSpan(plan: Pick<InteriorPlan, 'segs' | 'joints'>, i: number, k: number): { mid: number; len: number } | null {
+  const s = plan.segs[i], u = k * ((s.w ?? PATH_W) / 2 + 0.006), sn = Math.sin(s.rot), c = Math.cos(s.rot), N = 6;
+  let a = -1, b = -1;
+  for (let q = 0; q < N; q++) {
+    const v = ((q + 0.5) / N - 0.5) * s.len, x = s.x + c * u + sn * v, z = s.z - sn * u + c * v;
+    const open = !plan.joints.some(j => Math.hypot(j.x - x, j.z - z) < j.r) && !plan.segs.some((o, n) => n !== i && Math.abs(o.x - x) < 0.6 && Math.abs(o.z - z) < 0.6 && boxOff(x, z, o, (o.w ?? PATH_W) / 2 - 0.004, o.len / 2) === 0);
+    if (open) { if (a < 0) a = q; b = q; }
+  }
+  return a < 0 ? null : { mid: ((a + b + 1) / 2 / N - 0.5) * s.len, len: (b - a + 1) / N * s.len };
+}
+/** Smooth 0..1 noise about 1.4 u a cell: where along a path a border runs. */
+function drift(x: number, z: number): number {
+  const u = x / 1.4, v = z / 1.4, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, sa = a * a * (3 - 2 * a), sb = b * b * (3 - 2 * b), h = (p: number, q: number): number => hash(p * 7919 + q * 104729 + 17);
+  return (h(i, j) * (1 - sa) + h(i + 1, j) * sa) * (1 - sb) + (h(i, j + 1) * (1 - sa) + h(i + 1, j + 1) * sa) * sb;
 }

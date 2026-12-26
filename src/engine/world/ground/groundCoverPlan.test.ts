@@ -121,3 +121,29 @@ describe('groundCoverPlan', () => {
     expect(v.size).toBe(50);
   });
 });
+
+describe('under a dome (dome159)', () => {
+  const lawn = flat({ lawn: true, forest: 1 }), prof = groundProfileFor('sound');
+  it('a kept lawn has a few low tufts, no wild plants, litter or stones', () => {
+    const wild = planChunk(2, 2, prof, 'high', flat()), kept = planChunk(2, 2, prof, 'high', lawn);
+    expect(kept.cards.length).toBeGreaterThan(0); expect(kept.cards.length).toBeLessThan(wild.cards.length * 0.5);
+    expect(kept.litter.length).toBe(0); expect(kept.stones.length).toBe(0);
+    for (let o = 0; o < kept.cards.length; o += CARD_STRIDE) { expect([CARD.TUFT, CARD.CLOVER]).toContain(kept.cards[o + 6]); expect(kept.cards[o + 5]).toBeLessThan(0.06); }
+  });
+  it('a border stands low in front and tall behind on mulch, only where the bed is and never where the floor is taken', () => {
+    const z0 = 2 * CHUNK + 1, deep = 0.3, paved = (x: number): boolean => x > 2 * CHUNK + 2;
+    const s: CoverSampler = { ...lawn, at: x => ({ forest: 0, field: 0, worn: 0, density: paved(x) ? 0 : 1, lawn: true }), garden: () => true, bed: (_x, z) => (z >= z0 && z <= z0 + deep ? (z - z0) / deep : -1) };
+    const p = planChunk(2, 2, prof, 'high', s), front: number[] = [], back: number[] = [];
+    let n = 0;
+    for (let o = 0; o < p.cards.length; o += CARD_STRIDE) {
+      expect(paved(p.cards[o])).toBe(false);
+      const t = (p.cards[o + 2] - z0) / deep; if (t < 0 || t > 1) continue;
+      n++; if (t < 0.28) front.push(p.cards[o + 5]); if (t > 0.7) back.push(p.cards[o + 5]);
+    }
+    expect(n).toBeGreaterThan(40);
+    const mean = (a: number[]): number => a.reduce((x, y) => x + y, 0) / a.length;
+    expect(mean(back)).toBeGreaterThan(mean(front) * 1.8);
+    expect(p.litter.length).toBeGreaterThan(0);
+    for (let o = 0; o < p.litter.length; o += LITTER_STRIDE) { expect(p.litter[o + 5]).toBe(LIT.SCUFF); expect(p.litter[o + 2]).toBeGreaterThan(z0); expect(p.litter[o + 2]).toBeLessThan(z0 + deep); }
+  });
+});

@@ -4,7 +4,7 @@
  * costs no draw call of its own (the dome scenes in scripts/perfBudget.json have no room for one). SCALE v2.
  */
 import * as THREE from 'three';
-import { BENCH, CRATE, LANE_W, PATH_W, type InteriorPlan } from './domeInteriorPlan';
+import { BENCH, CRATE, LANE_W, PATH_W, curbSpan, type InteriorPlan } from './domeInteriorPlan';
 import type { ControlBlockPlan } from '../../sim/dome/controlBlock';
 import { detailTier } from '../buildkit/buildingDetail';
 import { contactPatch, slabMarks } from './interiorWear';
@@ -35,13 +35,18 @@ export function interiorPieces(plan: InteriorPlan, ground: (lx: number, lz: numb
     // a dark bed under the slab shows as seams between slabs and a darker edge; the slab is a little shorter than its step; moss and stains sit on its top
     if (tier !== 'low') pieces.push(box(w + 0.016, 0.012, s.len, s.x, y - 0.002, s.z, s.rot, 0x4a4d4a, 0, 0, 0, 0.1, i + 21, [0, 1, 3, 4, 5]));      // (Low: no dark bed under the slab, no curbs: a path is its slab)
     pieces.push(box(w, 0.02, s.len - 0.01, s.x, y, s.z, s.rot, 0x8e9094, 0, 0, 0, 0.2, i, [0, 1, 3, 4, 5]));
-    if (tier !== 'low') for (const k of [-1, 1]) pieces.push(box(0.022, 0.028, s.len, s.x, y, s.z, s.rot, 0x5a5d62, k * (w / 2 + 0.006), 0, 0, 0.1, i + 7, [3, 4, 5]));
+    if (tier !== 'low') for (const k of [-1, 1]) { const c = curbSpan(plan, i, k); if (c) pieces.push(box(0.022, 0.028, c.len, s.x, y, s.z, s.rot, 0x5a5d62, k * (w / 2 + 0.006), c.mid, 0, 0.1, i + 7, c.len < s.len - 1e-6 ? [3] : [3, 4, 5])); }
     // worn lawn edge: a darker, packed-earth band just outside each curb (the lawn is textured; this is the contact line where feet cut the corner)
     if (tier === 'high') for (const k of [-1, 1]) pieces.push(box(0.03, 0.002, s.len, s.x, y - 0.0005, s.z, s.rot, 0x2e3420, k * (w / 2 + 0.032), 0, 0, 0.18, i + 40, [0, 1, 3, 4, 5]));
     for (const m of slabMarks(i, w, s.len, tier)) {
       const hex = m.kind === 'moss' ? 0x2e3326 : m.kind === 'stain' ? 0x80807a : 0x5a5c60, jit = 0.25;
       pieces.push(box(m.hw * 2, 0.0015, m.hl * 2, s.x, y + 0.02, s.z, s.rot, hex, m.v * w, m.u * s.len, 0, jit, i * 3 + (m.k * 100 | 0), [0, 1, 3, 4, 5]));
     }
+  });
+  // a round slab where a path bends or meets another (the square ends left a wedge of lawn and crossed corners)
+  plan.joints.forEach((j, i) => {
+    const y = gy(j.x, j.z) + 0.002, top = new THREE.CircleGeometry(j.r, 16); top.rotateX(-Math.PI / 2); top.translate(j.x, y + 0.0212, j.z); pieces.push(col(top, 0x8e9094, 0.12, i + 70));
+    if (tier !== 'low') { const rim = new THREE.CylinderGeometry(j.r, j.r, 0.0212, 16, 1, true); rim.translate(j.x, y + 0.0106, j.z); pieces.push(col(rim, 0x5a5d62)); }
   });
   if (plan.plaza) {
     const g = new THREE.CylinderGeometry(plan.plaza.r, plan.plaza.r, 0.02, 28); g.translate(plan.plaza.x, gy(plan.plaza.x, plan.plaza.z) + 0.012, plan.plaza.z); pieces.push(col(g, 0x969a9d));

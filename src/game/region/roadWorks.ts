@@ -18,7 +18,7 @@ import { worldUV } from '../buildkit/shell';
 import * as THREE from 'three';
 import { drapeLine } from '../paths/pathGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildRibbon } from '../../engine/world/roads/RoadRibbon';
+import { buildRibbon, buildTurnaround } from '../../engine/world/roads/RoadRibbon';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { BED } from '../../sim/roadBed';
 import { NO_BED, spanIndices, type RoadPlan } from '../../sim/roadPlan';
@@ -317,6 +317,10 @@ export interface RoadWorksOpts {
   natural: Ground;
   /** A dead-end drive: the last this-many units round off (not for a road that ends under a sally port's apron). */
   endTaper?: number;
+  /** The gravel of the turnaround laid over that end (`RoadRibbon.buildTurnaround`). */
+  yard?: THREE.Material;
+  /** Texture repeats along the built surface per repeat of its own length: the drive is about half a county road wide, so its grain drew out along it. */
+  grain?: number;
 }
 
 /** The same line with stations no further apart than `step` over its last `len` units (and at the point where they begin). */
@@ -362,7 +366,13 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     const lift = o.built ? 0.024 : 0.006, tail = b === n - 1 ? (o.endTaper ?? 0) * (w / o.driveW) : 0;   // (the two-track lies lower than a laid path, 0.016, so it passes under the gravel where they cross)
     line = drapeLine(line, ground, { half: line.map(() => w / 2), color: line.map(() => [1, 1, 1, 1] as const), lift }).line.map(q => [q[0], q[1]] as [number, number]);
     const m = new THREE.Mesh(buildRibbon(line, w, ground, lift, 4, tail), o.built ? o.surface : o.track);
+    if (o.built && o.grain) { const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * o.grain); }
     m.receiveShadow = true; group.add(m);
+    if (o.built && o.yard && o.endTaper && b === n - 1) {
+      const e = line[line.length - 1], p = line.slice().reverse().find(q => Math.hypot(q[0] - e[0], q[1] - e[1]) > 0.3) ?? line[0], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1;
+      const t = new THREE.Mesh(buildTurnaround(e, [(e[0] - p[0]) / l, (e[1] - p[1]) / l], w / 2, ground), o.yard);
+      t.name = 'turnaround'; t.receiveShadow = true; t.renderOrder = 2; group.add(t);
+    }
   }
   if (!o.built) return group;
   // ── the edge of the road blends into the ground: a gravel shoulder that fades out across and away at the ends, a ditch on the cut side ──

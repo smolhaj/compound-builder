@@ -91,7 +91,8 @@ export function hydroPieces(h: HydroPlan, ground: (x: number, z: number) => numb
         const nC = hi ? 14 : low ? 8 : 12, rowsC = hi ? 2 : 1, base = y + 0.024;
         for (let q = 0; q < rowsC; q++) for (let c = 0; c < nC; c++) {
           const t = c / (nC - 1), grow = (t + 0.27 * k + 0.13 * ri + 0.5 * q) % 1, r = 0.012 + 0.017 * grow, cu = u0 - L / 2 + 0.07 + t * (L - 0.14), cv = v0 + (rowsC === 2 ? (q - 0.5) * 0.042 : ((c % 2) - 0.5) * 0.02), sd = ri * 1000 + k * 200 + q * 100 + c;
-          cropAt(rk.kind, r, grow, cu, base, cv, sd, hi, local, lit);
+          const n0 = local.length; cropAt(rk.kind, r, grow, cu, base, cv, sd, hi, local, lit);
+          for (let i = n0; i < local.length; i++) local[i].userData.crop = true;   // (drawn only near: `DomePlant` lays them last in its mesh)
         }
       }
       if (k >= 1) local.push(led(L - 0.05, u0, y - 0.011, v0));                                  // an LED strip under every shelf, lighting the tray below

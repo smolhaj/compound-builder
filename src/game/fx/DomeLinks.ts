@@ -148,6 +148,8 @@ export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: n
       // a hollow chamber (a person walks through it): two side walls, a roof cap and a deck, a framed door at each end (the shell door and the outer door), a lit window in each side wall
       const side = (dx: number): [number, number] => [mx + c * dx, mz - s * dx];
       for (const sg of [-1, 1]) { const [sx, sz] = side(sg * (w / 2 - 0.01)); surface.push(box(0.02, h, len, sx, y(h / 2), sz, e.angle, look ? look.wall : STEEL)); const [wx, wz] = side(sg * (w / 2 + 0.002)); surface.push(box(0.008, 0.1, 0.16, wx, y(h * 0.62), wz, e.angle, GLASS)); }
+      // painted lining on the inside of both walls, above and below the window band (the bare inner faces printed as black slabs, day and night: dome159)
+      for (const sg of [-1, 1]) { const [lx, lz] = side(sg * (w / 2 - 0.024)), y0 = h * 0.62 - 0.05, y1 = h * 0.62 + 0.05; surface.push(box(0.006, y0, len - 0.03, lx, y(y0 / 2), lz, e.angle, LINING), box(0.006, h - y1, len - 0.03, lx, y((h + y1) / 2), lz, e.angle, LINING)); }
       surface.push(box(w, 0.02, len, mx, y(h + 0.01), mz, e.angle, look ? look.roof : FRAME));
       surface.push(box(w - 0.05, 0.006, len - 0.02, mx, y(h - 0.004), mz, e.angle, LINING));   // a painted ceiling (the bare steel cap's underside printed black)
       surface.push(box(w - 0.05, 0.01, len, mx, y(0.012), mz, e.angle, DARK));

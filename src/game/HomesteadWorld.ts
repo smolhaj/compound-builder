@@ -139,7 +139,7 @@ import { along, buildRun, solidSpans } from './perimeter/perimeterGeometry';
 import { arcNear, entryGate, gateHouseFrame, headingAt } from './perimeter/gateKitLayout';
 import { carSlot } from './perimeter/guardCarSlots';
 import { PERIMETER, hasSkirt, runGrowth, runProgress, underground, wallLength, type PerimeterRun } from '../sim/perimeter';
-import { closestOnLine, earthworkReach, type Earthwork } from './parcel/parcelTerrain';
+import { bankedGround, closestOnLine, earthworkReach, padMean, type Earthwork } from './parcel/parcelTerrain';
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
 import { cliffFaces } from './terrain/cliffFaces';
@@ -179,7 +179,7 @@ import { roadClosedFor } from '../sim/slope';
 import { roadBedOf, type RoadPlan } from '../sim/roadPlan';
 import { bedMoves, type RoadBed } from '../sim/roadBed';
 import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
-import { gravelMaterial, roadMaterial, trackMaterial } from '../engine/world/roads/roadTextures';
+import { gravelMaterial, roadMaterial, trackMaterial, yardGravelMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
 import { placeShrubs, planShrubSites, type ShrubSites } from './parcel/shrubPlan';
@@ -220,7 +220,7 @@ import { inServiceLock, inYard, yardGeometry, YARD_GAP } from '../sim/dome/plant
 import { inField, loopField } from '../sim/dome/geothermal';
 import { isGradedTier } from '../sim/dome/grading';
 import { makeDomePlant, plantKey, type DomePlantFx, type PlantLook } from './fx/DomePlant';
-import { interiorPlan, type Obstacle } from './fx/domeInteriorPlan';
+import { interiorPlan, plantRoom, type Obstacle, type PlantRoom } from './fx/domeInteriorPlan';
 import { plantLayout, type AirlockLook } from '../sim/dome/plant';
 import { getDoorLook } from './buildkit/domeBuildings';
 import { makeVehiclePorts, type PortFixtures, type PortInput } from './fx/VehiclePorts';
@@ -911,6 +911,7 @@ export class HomesteadWorld {
     if (ref.tier === 'arcology') { const yg = yardGeometry(ref.tier, ref.r, b.placed.rot); if (yg) for (const f of [0.35, 0.55, 0.75]) { const x = Math.sin(yg.phi) * ref.r * f, z = Math.cos(yg.phi) * ref.r * f; plan.glows.push({ x, z, r: 2.4 }); plan.lamps.push({ x: x + Math.cos(yg.phi) * 0.9, z: z - Math.sin(yg.phi) * 0.9 }); } }
     const made = { plan, key };
     this._interiorCache.set(b.placed.id, made);
+    this.cover.invalidate();   // (the paving moved: the lawn is planted round it again)
     return made;
   }
 
@@ -1145,7 +1146,7 @@ export class HomesteadWorld {
     this._roads.clear();
     // the county road the region's way (gravel, blacktop, caliche); the drive is gravel (caliche in the desert)
     const mud = <M extends THREE.Material>(m: M): M => { m.defines = { ...m.defines, SEA_MUD: '', SEA_MUD_UV: '' }; return m; };   // mud season: the surface goes soft and the tire tracks hold water (season patch)
-    const mat = mud((this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche' ? roadMaterial('caliche') : gravelMaterial());
+    const pale = (this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche', mat = mud(pale ? roadMaterial('caliche') : gravelMaterial());
     // crowned surface with a rolled shoulder that runs out under the ground; the verge tint rides on vertex colors, so the road gets its own material (textures shared)
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
@@ -1173,7 +1174,7 @@ export class HomesteadWorld {
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : DRIVE_W * 0.8 }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : DRIVE_W * 0.8, yard: yardGravelMaterial(pale), grain: pale ? 2 : 1.5 }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -1443,6 +1444,8 @@ export class HomesteadWorld {
       if (cd < 1.7) { density = Math.min(density, cd < 1.2 ? 0 : (cd - 1.2) / 0.5 * 0.6); worn = Math.max(worn, 0.5 * (1 - cd / 1.7)); }
       if (this._pitCircles.length && this._inPit(x, z, 0.5)) density = 0;
       if (this._links?.bare(x, z)) density = 0;      // (a tunnel's airlock, cutting and headwall)
+      const dome = this._underDome(x, z);
+      if (dome && !this._roomOf(dome)?.free(x - dome.placed.x, z - dome.placed.z)) density = 0;      // (paving, props and floors under a shell; an earthen dome has a floor and no lawn)
       if (this._inServiceLock(x, z)) density = 0;      // (a steel floor and a slab: no ground cover in the service lock or the plant yard)
       if (this.onAccess(x, z, 0.35)) density = 0;
       else if (this.onAccess(x, z, 0.8)) density = Math.min(density, 0.45);
@@ -1458,9 +1461,24 @@ export class HomesteadWorld {
         const ly = this.parcel.lakeY;
         if (ly !== null && ly !== undefined && this.terrain.surfaceAt(x, z) < ly + 0.1) density = 0;
       }
-      return { forest: c.forest, field: c.field, density, worn };
+      return { forest: c.forest, field: c.field, density, worn, ...(dome ? { lawn: true } : {}) };
     },
+    garden: (x, z, size) => { for (const b of this._built.values()) if (b.cover && Math.hypot(Math.max(x - b.placed.x, 0, b.placed.x - x - size), Math.max(z - b.placed.z, 0, b.placed.z - z - size)) < KIT[b.placed.kind].cellsX * CELL / 2) return true; return false; },
+    bed: (x, z) => { const b = this._underDome(x, z); return b ? this._roomOf(b)?.bed(x - b.placed.x, z - b.placed.z) ?? -1 : -1; },
   };
+  /** The dome whose shell stands over (x, z). */
+  private _underDome(x: number, z: number): Built | null {
+    for (const b of this._built.values()) if (b.cover && Math.hypot(x - b.placed.x, z - b.placed.z) < KIT[b.placed.kind].cellsX * CELL / 2) return b;
+    return null;
+  }
+  private readonly _rooms = new WeakMap<object, PlantRoom>();
+  /** Where plants may grow on a dome's floor (fx/domeInteriorPlan `plantRoom`); null before its floor is planned. */
+  private _roomOf(b: Built): PlantRoom | null {
+    const plan = this._interiorCache.get(b.placed.id)?.plan;
+    if (!plan || tierOfKind(b.placed.kind) === 'earthen') return null;
+    let r = this._rooms.get(plan); if (!r) this._rooms.set(plan, r = plantRoom(plan));
+    return r;
+  }
 
   /** The neighbors' farmsteads, their line fences and the power line: rebuilt whole when a farm burns. */
   private _buildFarms(tree: (t: FarmTree) => void = () => {}, insideHome: (x: number, z: number) => boolean = this._insideHome): void {
@@ -2583,9 +2601,12 @@ export class HomesteadWorld {
     const gradedDome = def.level === 'cover' && isGradedTier(tierOfKind(p.kind));
     // inside a graded dome the ground is the dome's level pad: what is built there later is graded from that, not from the hill under it (no mini terraces)
     const lvl = (x: number, z: number): number | null => { for (const d of this._domeLevels.values()) if (x >= d.x0 && x <= d.x1 && z >= d.z0 && z <= d.z1) return d.y; return null; };
+    // (a building set on the earth banked against a dome's wall stands on the bank, not in a hole down to the hill under it)
+    const banks = this.parcel.pads.filter(q => { const m = q.bank ? Math.max(...q.bank.reach) : -1; return m > 0 && q.x0 - m < r.x1 && q.x1 + m > r.x0 && q.z0 - m < r.z1 && q.z1 + m > r.z0; });
+    const hill = (x: number, z: number): number => lvl(x, z) ?? banks.reduce((h, q) => bankedGround(q, x, z, h), this._naturalH(x, z));
     const { pad, wall, y: padLevel, climb } = sitePad(def, p, {
-      natural: (x, z) => lvl(x, z) ?? this._naturalH(x, z), seen: this.parcel.height,
-      padHeight: (x0, z0, x1, z1) => lvl((x0 + x1) / 2, (z0 + z1) / 2) ?? this.parcel.padHeight(x0, z0, x1, z1),
+      natural: hill, seen: this.parcel.height,
+      padHeight: (x0, z0, x1, z1) => lvl((x0 + x1) / 2, (z0 + z1) / 2) ?? (banks.length ? padMean(hill, x0, z0, x1, z1) : this.parcel.padHeight(x0, z0, x1, z1)),
       isLot: !!this.parcel.lot, touchesAccess: (rr, m) => this._touchesAccess(rr, m),
       waterLevel: (x, z) => this.parcel.waterLevel(x, z),
       near: [...this._built.values()].filter(b => !b.under && !b.cover && b.placed.id !== p.id).map(b => b.wall?.rect ?? b.fpPorch),
@@ -2664,7 +2685,7 @@ export class HomesteadWorld {
         this._digKeys.delete(p.id);
       }
     }
-    if (pad) { this.terrain.refresh(this._terrainSource, pad.x0 - pad.skirt - 1, pad.z0 - pad.skirt - 1, pad.x1 + pad.skirt + 1, pad.z1 + pad.skirt + 1); this._refoot({ x0: pad.x0 - pad.skirt - 1, z0: pad.z0 - pad.skirt - 1, x1: pad.x1 + pad.skirt + 1, z1: pad.z1 + pad.skirt + 1 }, p.id); }
+    if (pad) { const m = Math.max(pad.skirt, ...(pad.bank?.reach ?? [])) + 1; this.terrain.refresh(this._terrainSource, pad.x0 - m, pad.z0 - m, pad.x1 + m, pad.z1 + m); this._refoot({ x0: pad.x0 - m, z0: pad.z0 - m, x1: pad.x1 + m, z1: pad.z1 + m }, p.id); }
     if (below) this._syncUnderground();
     if (this._batchDepth > 0) this._plantDirty = true; else if (this._quality) this._plant(this._quality);
     this._applyView(this._built.get(p.id)!);
@@ -3867,6 +3888,8 @@ export class HomesteadWorld {
         for (const t of this.walls.toeBands().slice(0, 400)) {   // (the layer holds 1024 decals in all, and the people's come after these)
           // (short, narrow pieces: a flat quad on a slope that falls away from a fill wall stays within a hair of the ground)
           const mx = (t.x0 + t.x1) / 2 + t.ox * W / 2, mz = (t.z0 + t.z1) / 2 + t.oz * W / 2;
+          // (where the mesh smears the step at the wall into a steep ramp there is no flat ground at its foot: the pieces stood out of the ramp like stacked cards, dome159)
+          if (Math.abs(this.groundAt(mx - t.ox * W / 2, mz - t.oz * W / 2) - this.groundAt(mx + t.ox * W / 2, mz + t.oz * W / 2)) > BAND_DROP) continue;
           c.strip(t.x0, t.z0, t.x1, t.z1, this.groundAt(mx, mz), t.ox, t.oz, W, Math.min(0.85, 0.5 + t.h * 1.3), groundNormal(this.groundAt, mx, mz, this._cN));
         }
       }
