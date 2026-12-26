@@ -16,6 +16,7 @@ import { RING_SHAPES } from '../../sim/ringShape';
 import { plansNeedLines } from '../../sim/guidance';
 import { eta, paceOf, slowHint, totalHoursLeft, weeksFor } from '../../sim/pace';
 import { billText } from '../../sim/materials';
+import { GateBollards } from './GateBollards';
 import { Note } from './common';
 import { btn, DIM, LINE, usd } from './style';
 import { lengthText } from '../../sim/units';
@@ -56,6 +57,7 @@ export function FortifyRing() {
     {laid ? <>
       <Note tone="good">Laid out. The family builds the wall first, then the deck on top, the garage and the towers, as the materials come in. The Defense tab shows each piece as it goes up.</Note>
       {need.length > 0 && <PlansOrderButton lines={need} />}
+      <GateBollards />
     </> : <>
       <Note>A container-wall ring with a walkway along the top, a gatehouse garage at the gate and towers on the corners. It starts as a compound around the family's buildings (about 5 acres); expand it to the whole property line when you can pay for it. Walls you already have are kept; a container, steel or concrete wall gets a deck.</Note>
       {priced && (priced.core.coreIsFull

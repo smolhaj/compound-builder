@@ -4,7 +4,7 @@ import { newGame, type GameState } from './state';
 import { planRun } from './perimeter';
 import type { Encounter, EncounterKind } from './encounters';
 import { stageRaid, type StagedRaid } from './raidCutscene';
-import { LINES, LineDirector, RETREAT_RE, ctxAt, phasesOf, voiceCutscene } from './raidDialogue';
+import { LINES, LineDirector, RETREAT_RE, ctxAt, phasesOf, voiceCutscene, LIGHTS_OUT_RE, rolePool, resetRaidMemory } from './raidDialogue';
 import type { Battle } from './battleTypes';
 
 function base(seed = 1): GameState {
@@ -113,5 +113,14 @@ describe('a whole simulated cutscene', () => {
       expect(voiceCutscene([b], { seed: 1, temper: 'desperate', scenes: [{}] })[0].events.filter(e => e.kind === 'say').map(e => (e as { text: string }).text)).toEqual(b.events.filter(e => e.kind === 'say').map(e => (e as { text: string }).text));
     }
     expect(checked).toBeGreaterThan(0);
+  });
+});
+
+describe('a truck with its headlights on', () => {
+  it('nobody says the road is dark or tells the driver to kill the engine while it comes', () => {
+    const pools = [rolePool('defender', 'approach'), rolePool('raider', 'approach')].flatMap(p => Object.values(p ?? {}).flatMap(x => x ?? []));
+    expect(pools.filter(t => LIGHTS_OUT_RE.test(t)).length).toBeGreaterThan(1);   // (the lines are there, for the crews that do come dark)
+    const said = (lit: boolean) => { const out = new Set<string>(); for (let seed = 1; seed <= 60; seed++) { resetRaidMemory(); const d = new LineDirector(seed); d.headlights = lit; for (const role of ['defender', 'raider'] as const) for (let k = 0; k < 4; k++) out.add(d.pick(role, 'approach', { night: true, variants: role === 'raider' ? ['opportunists'] : [] }) ?? ''); } return [...out].filter(t => LIGHTS_OUT_RE.test(t)); };
+    expect(said(true)).toEqual([]); expect(said(false).length).toBeGreaterThan(0);
   });
 });

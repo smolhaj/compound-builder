@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { scenes, prepared, yardSolid, HOUSE } from './cutFixtures';
 import { walkBattle } from './cutNav';
-import { navFor } from './cutLive';
+import { navFor, elevateOnProps } from './cutLive';
 import { stepSegments, stepHeightAt } from './standingSurfaces';
 import { fireBoxesOf } from './lineOfFire';
 import type { Battle } from './battleTypes';
@@ -125,4 +125,13 @@ describe('raiders do not wait at the top of a ladder', () => {
       for (const b of battles) expect(idleOnRungs(prepared(b, g, seed * 17), g)).toEqual([]);
     }, 90000);
   }
+});
+
+describe('a raider\'s ladder stands outside the wall', () => {
+  it('also when the sim\'s line, a circle round the house, puts him a step inside a straight wall', () => {
+    const solid = (x: number, _z: number) => x > 9.92 && x < 10.13, u = { armor: 0, name: '', x: 0, z: 0 };
+    const b = { units: [{ ...u, id: 'h_a', side: 'home' }, { ...u, id: 'r0', side: 'raider', x: 14 }], events: [{ t: 5, kind: 'move', unit: 'r0', x: 9.6, z: 0, y: 0.55 }] } as unknown as Battle;
+    const l = elevateOnProps(b, [], solid).events.find(e => e.kind === 'ladder');
+    expect(l && l.kind === 'ladder' && l.x).toBeGreaterThan(10.12); expect(l && l.kind === 'ladder' && l.fx).toBeGreaterThan(10.3);
+  });
 });

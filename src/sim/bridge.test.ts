@@ -5,6 +5,7 @@ import { SPAN, spanProblem, slopeTunnelProblem, type GroundSource } from './terr
 import { DOOR_ALARM_DETECTION, DOOR_DELAY, DOOR_OPEN_DELAY, doorDelay, doorsLocked, dropBridge, gorgeSpan, raidAngle, routeProblem, terrainCards, terrainDefense, terrainOff } from './terrainFx';
 import { lanesOf, corridorsOf } from './terrainState';
 import { PERIMETER, PERIMETER_ORDER, addRunWork, planRun, runBill, runFinished, type Pt } from './perimeter';
+import { frameAt } from './creekLine';
 import { MATERIALS } from './materials';
 import { costPer100m, perimeterOff, perimeterTiers } from './guidance';
 import { coveredRoute, links } from './compounds';
@@ -15,6 +16,10 @@ afterEach(() => setGroundOverride(null));
 
 // a gorge running east-west through the lot at z = 40, 24 m deep, rims ~ 11 units apart; the camp is north of it (z = 20), the road to the south
 const GORGE: GroundSource = { h: (_x, z) => 4 - 4 * Math.exp(-((z - 40) ** 2) / 8), creek: { zAt: () => 40, waterY: () => 0.1, halfWidth: 0.8 } };
+// the same gorge between the camp and the county road (which is always on +x: sim/roadSide.ts), at x = 44
+const ROAD_GORGE: GroundSource = { h: (x) => 4 - 4 * Math.exp(-((x - 44) ** 2) / 8), creek: { zAt: () => 0, waterY: () => 0.1, halfWidth: 0.8, frame: frameAt(44, 33, Math.PI / 2) } };
+const ROAD_BRIDGE: Pt[] = [[32, 33], [56, 33]];
+const campBehind = (): GameState => { const g = game(); g.structures[0].x = 22; g.structures[0].z = 33; return g; };
 const FLAT: GroundSource = { h: () => 0 };
 const SLOPE: GroundSource = { h: (x) => -0.3 * x };
 const built = (g: GameState, id: string, kind: string, x: number, z: number): Structure => { const st: Structure = { id, kind, x, z, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }; g.structures.push(st); return st; };
@@ -97,13 +102,13 @@ describe('what a crew does about it', () => {
   });
 
   it('a raid by the bridge is held at the door for a few seconds; dropping the bridge puts them back to the ford and the climb', () => {
-    setGroundOverride(GORGE);
-    const g = game();
-    const b = planRun(g, 'tunnel_bridge', [[33, 28], [33, 52]]);
+    setGroundOverride(ROAD_GORGE);
+    const g = campBehind();
+    const b = planRun(g, 'tunnel_bridge', ROAD_BRIDGE);
     finish(b);
     const a = raidAngle(g, () => 0.5);
     expect(a?.via).toBe(b.id);
-    expect(Math.abs(a!.ang - Math.PI / 2)).toBeLessThan(0.4);
+    expect(Math.abs(a!.ang)).toBeLessThan(0.4);   // from the road side
     const raiders = (p: ReturnType<typeof planBattle>) => p.units.filter(u => u.side === 'raider');
     expect(raiders(planBattle(g, 4, 5)).length).toBe(4);
     // dropping it
@@ -124,9 +129,9 @@ describe('what a crew does about it', () => {
   });
 
   it('the ground\'s share of the defense names the bridge', () => {
-    setGroundOverride(GORGE);
-    const g = game();
-    finish(planRun(g, 'tunnel_bridge', [[33, 28], [33, 52]]));
+    setGroundOverride(ROAD_GORGE);
+    const g = campBehind();
+    finish(planRun(g, 'tunnel_bridge', ROAD_BRIDGE));
     const d = terrainDefense(g);
     expect(d.lines.join(' ')).toMatch(/tunnel-bridge/);
     expect(d.held).toBe(true);
@@ -162,9 +167,9 @@ describe('the doors lock themselves', () => {
   });
 
   it('a raid at night and one by day both plan with the bridge standing', () => {
-    setGroundOverride(GORGE);
-    const g = game();
-    const b = planRun(g, 'tunnel_bridge', [[33, 28], [33, 52]]);
+    setGroundOverride(ROAD_GORGE);
+    const g = campBehind();
+    const b = planRun(g, 'tunnel_bridge', ROAD_BRIDGE);
     finish(b);
     for (const t of [0.25, 0.8]) { g.clock.t = t; expect(planBattle(g, 4, 5).units.filter(u => u.side === 'raider').length).toBe(4); }
   });

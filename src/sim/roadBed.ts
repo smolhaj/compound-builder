@@ -77,6 +77,18 @@ export class RoadBed {
     this.bbox = [x0 - maxReach, z0 - maxReach, x1 + maxReach, z1 + maxReach];
   }
 
+  /** Two roads in one bed (a second drive that joins the first): each point of the ground follows the nearer bench. */
+  static join(a: RoadBed, b: RoadBed): RoadBed {
+    const out = new RoadBed([]);
+    for (const src of [a, b]) {
+      const s0 = out._seg.length, v0 = out._void.length;
+      out._seg.push(...src._seg); out._void.push(...src._void);
+      for (const [from, to, off] of [[src._cells, out._cells, s0], [src._voidCells, out._voidCells, v0]] as const) for (const [k, l] of from) { const c = to.get(k), m = l.map(i => i + off); if (c) c.push(...m); else to.set(k, m); }
+    }
+    out.bbox[0] = Math.min(a.bbox[0], b.bbox[0]); out.bbox[1] = Math.min(a.bbox[1], b.bbox[1]); out.bbox[2] = Math.max(a.bbox[2], b.bbox[2]); out.bbox[3] = Math.max(a.bbox[3], b.bbox[3]);
+    return out;
+  }
+
   get empty(): boolean { return this._seg.length === 0; }
 
   /** Nearest bed segment to (x, z): its signed offset (left of the heading positive), the road's height and bank there; null beyond the reach. */

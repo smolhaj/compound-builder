@@ -25,6 +25,7 @@ import { claimForWaiting, claimWaitingRig, isRig, type StayKind } from '../sim/j
 import { kinOf } from '../sim/kin';
 import { fxChoose } from '../sim/disasterFx';
 import { setEntrance as chooseEntrance } from '../sim/roadEntrance';
+import { closeSecondGate, orderSecondGate } from '../sim/secondGate';
 import { applyForPermit } from '../sim/paperwork';
 import { callVote, voteProblem, setForm, formProblem, type FormId } from '../sim/rules';
 import { airIt, airProblem, talkItOver, talkProblem, type LineId } from '../sim/governance';
@@ -379,6 +380,9 @@ export interface GameStore {
   hookup: (what: 'power' | 'drive') => string | null;
   /** Confirm where the road comes in on the property line (z), before the drive is ordered (sim/roadEntrance.ts). */
   setEntrance: (z: number) => string | null;
+  /** A corner lot's second gate at `x` on the side line, and closing it up again (sim/secondGate.ts); null on success, else why not. */
+  orderSecondGate: (x: number) => string | null;
+  closeSecondGate: () => string | null;
   /** Paperwork switches: pull permits for new builds; keep the insurance. */
   setPaper: (k: 'permits' | 'insured', on: boolean) => void;
   /** Comfort tier (Cozy; sim/estate.ts): a tier, or null to let the savings decide. */
@@ -1149,6 +1153,20 @@ const gameStoreBase = create<GameStore>()(subscribeWithSelector((set, get) => ({
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = chooseEntrance(g, z);
+    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return why;
+  },
+  orderSecondGate: (x) => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = orderSecondGate(g, x);
+    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return why;
+  },
+  closeSecondGate: () => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = closeSecondGate(g);
     if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
     return why;
   },

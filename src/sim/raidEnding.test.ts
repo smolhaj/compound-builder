@@ -22,17 +22,24 @@ function stillStanding(b: Battle): string[] {
   const out = new Set(b.events.filter(e => e.kind === 'death' || e.kind === 'flee' || e.kind === 'taken' || e.kind === 'lay' || e.kind === 'surrender').map(e => (e as { unit: string }).unit));
   return b.units.filter(u => u.side === 'raider' && !u.machine && !out.has(u.id)).map(u => u.id);
 }
+/** The men of a crew that was given its share and let go: they do not run, they walk, and the last place each is sent is off the family's land. */
+function walkedOff(b: Battle, g: GameState): string[] {
+  const h = g.site.home, deal = b.events.find(e => e.kind === 'parley' && e.accepted);
+  if (!deal) return [];
+  return b.units.filter(u => { const last = b.events.filter(e => e.kind === 'move' && e.unit === u.id && e.t > deal.t).pop(); return !!last && last.kind === 'move' && !!last.walk && (last.x < h.x0 - 2 || last.x > h.x1 + 2 || last.z < h.z0 - 2 || last.z > h.z1 + 2); }).map(u => u.id);
+}
 
 describe('how a fight ends on screen', () => {
   it('a beaten crew is never left standing in a cluster; the hurt are down or have their hands up', () => {
     let beaten = 0, hands = 0, down = 0;
     for (const temper of ['desperate', 'hard', 'savage'] as const) for (let seed = 1; seed <= 24; seed++) {
-      const st = stageRaid(base(seed, temper), 'defend'), last = st.battles.length - 1, b = st.battles[last];
+      const g0 = base(seed, temper), st = stageRaid(g0, 'defend'), last = st.battles.length - 1, b = st.battles[last];
       if (st.played !== 'defend' || st.outcome.title === 'They thought better of it') continue;   // turned back at first contact (sim/deterrence.ts): no fight to read
       const end = endingOf(b);
       if (end !== 'repelled' && end !== 'fled') continue;
       beaten++;
-      expect(stillStanding(b), `${temper} seed ${seed}`).toEqual([]);
+      const off = walkedOff(b, g0);
+      expect(stillStanding(b).filter(id => !off.includes(id)), `${temper} seed ${seed}`).toEqual([]);
       const h = b.events.filter(e => e.kind === 'surrender').length;
       expect(h).toBeLessThanOrEqual(2);
       if (temper === 'savage') expect(h).toBe(0);

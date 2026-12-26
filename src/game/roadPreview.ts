@@ -29,3 +29,10 @@ export function nearestSpot(spots: EntrancePick['spots'], worldZ: number): numbe
   for (const s of spots) { const d = Math.abs(s.gateZ - worldZ); if (d < bd) { bd = d; best = s.z; } }
   return best;
 }
+
+/** The same for a corner lot's second drive (ui/hud/SecondGateCard.tsx): the line itself, since it is planned round what stands on the place. */
+type SideLine = ReadonlyArray<readonly [number, number]> | null;
+const sideListeners = new Set<(l: SideLine) => void>();
+let sideLine: SideLine = null;
+export function setSidePreview(l: SideLine): void { if (l === sideLine) return; sideLine = l; for (const f of sideListeners) f(l); }
+export function onSidePreview(f: (l: SideLine) => void): () => void { sideListeners.add(f); return () => { sideListeners.delete(f); }; }

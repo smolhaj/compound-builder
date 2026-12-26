@@ -22,7 +22,7 @@ import { signalWarn } from './signals';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { sallyPorts, sortieFactor } from './rings';
 import { ANIMALS } from './livestock';
-import { guardDogs, lanePace, routeAt, spawnArc } from './laneWalk';
+import { alongPath, cutPath, guardDogs, lanePace, spawnArc } from './laneWalk';
 import { livingDogs } from './pets';
 import { OUTSIDE_TAKE, exposure, ringDelay, ringRadii, lossesByRing, type RingLoss } from './ringFallback';
 import { wallHoldSeconds } from './retaining';
@@ -51,6 +51,7 @@ import { doorTierOf, planBreach, type DoorPlan } from './doorBreach';
 import { sapperBreach } from './corridors';
 import { HEAVY_BLAST, SHELL_ODDS, SALLY_HOLD, isShellKind, tierOfShell, withDomeShell } from './dome/siege';
 import { roadStart } from './roadFx';
+import { WAY, approachesOf, bollardSet, onWay, pickApproach, raidDraw, roadDoor, seenShare, sideAngle, startRd, wayIn } from './roadSide';
 import { bearingOf, cardinalWord } from './compass';
 import { WALK_CLIMB_FACTOR, WALK_POST, deckSpots, walkLength, walkRuns } from './walkway';
 import { TURRET_JAM, battleTowerPosts, highBonus, litTowerIds, isTower, mountReady, towerPosture, towerPosts, towerReach, turretsReady } from './towers';
@@ -160,6 +161,8 @@ const ROCKET_RANGE = 50;
 export interface BattleOptions {
   /** First-contact deterrence of the place, 0-0.9 (sim/deterrence.ts): raiders break after fewer losses and more of them quit the line. */
   deter?: number;
+  /** The encounter's id: which road it comes by where there are two gates (sim/roadSide.ts `raidRoad`). Absent: drawn with the fight's own seed. */
+  raid?: string;
   /** false: the raid always comes up the road side (the ground's lanes are ignored: sim/terrainFx.ts). */
   terrain?: boolean;
   /** Raiders armed with guns (false: clubs, the dead). Default true. */
@@ -392,28 +395,48 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // the crew keeps what its scouts learned unless the family saw them AND did something about it (ignoring them, or only preparing, leaves it)
   const crewIntel = opener?.kind === 'scouts' && (!scoutsSeen || crewKeepsIntel(opts.scoutPlan, mulberry32(seed * 911 + 3)));
   const prepared = opts.scoutPlan === 'prepare';
-  // the road side: raiders come up from +z, give or take; a way in that is much easier than the road (terrain: sim/terrainFx.ts) draws them round to it
+  // by road unless something sends them elsewhere: in from the county road by the drive, so the gate on it is the one they come to (sim/roadSide.ts);
+  // a way in that is much easier than the road (terrain: sim/terrainFx.ts) draws them round to it
   const lane = opts.terrain === false ? null : raidAngle(s, r);
-  const ang0 = lane ? lane.ang : Math.PI / 2 + (r() - 0.5) * 0.8;
+  const aps = lane ? [] : approachesOf(s), way0 = lane ? null : wayIn(aps.length > 1 ? pickApproach(aps, opts.raid !== undefined ? raidDraw(s.seed, opts.raid) : r()) : aps[0], C, s.perimeter);
+  const ang0 = way0 ? way0.ang + sideAngle(way0, r()) : lane!.ang;
+  // a tunnel's door on the way: the one the ground leaves as the only way in, or the one that stands across the drive
+  const byRoad = way0 ? roadDoor(s, way0) : null, via = lane?.via ?? byRoad?.id;
+  // (two gates: which set of bollards is in the way, and how far off a crew by this road is seen)
+  const postSet = way0 && aps.length > 1 ? bollardSet(s, way0.approach) : 1, seenK = way0 ? seenShare(way0.approach) : 1;
+  const wallMax = way0 ? WAY.WALL_MAX : undefined;   // (a property line across the drive can stand further out than a wall round the yard)
   // scouts the watch did not see: the crew knows how the place lies and comes at its weakest wall or its gate, not the near side
   let ang = ang0;
-  if (opener?.kind === 'scouts' && crewIntel && !lane?.via) {
+  if (opener?.kind === 'scouts' && crewIntel && !via) {
     const cand: Array<{ ang: number; score: number }> = [];
     for (let k = -3; k <= 4; k++) {
-      const a = ang0 + k * Math.PI / 4, w = wallTarget(s.perimeter, C, { x: Math.cos(a), z: Math.sin(a) }, { width: 0.7, preferGate: true });
+      const a = ang0 + k * Math.PI / 4, w = wallTarget(s.perimeter, C, { x: Math.cos(a), z: Math.sin(a) }, { width: 0.7, preferGate: true, maxD: wallMax });
       cand.push({ ang: a, score: w ? (w.gate ? 0.4 : (WALL_RESIST[w.kind as keyof typeof WALL_RESIST]?.ram ?? 0.4) * 0.5 + (WALL_RESIST[w.kind as keyof typeof WALL_RESIST]?.blast ?? 0.6) * 0.5) : 1 });
     }
     const best = weakestApproach(cand), base = cand.find(c => c.ang === ang0)!.score, bs = cand.find(c => c.ang === best)!.score;
     if (best !== null && bs < base - 0.05) ang = best;
   }
-    const intel = ang !== ang0;
+  const intel = ang !== ang0;
+  const way = intel || way0?.far ? null : way0;
   const ax = Math.cos(ang), az = Math.sin(ang);       // unit vector from the house toward the raiders
   const lx = -az, lz = ax;                            // lateral
   const at = (d: number, lat: number) => ({ x: C.x + ax * d + lx * lat, z: C.z + az * d + lz * lat });
   // the crew walks the lane's own path (around the cliffs, water and walls the terrain pass found), at the pace of the going (sim/laneWalk.ts)
   const route = lane && lane.lane.path.length > 1 && !lane.via && !intel ? lane.lane.path : null;
   const pace = lane ? lanePace(lane.lane.hardness, lane.lane.cliff, lane.lane.fords) : 1;
-  const onRoute = (rd: number, lat: number) => { const q = routeAt(route!, rd); return { x: q.x - q.dz * lat, z: q.z + q.dx * lat }; };
+  const onRoute = (rd: number, lat: number) => onWay({ path: (way?.path ?? route)! }, rd, lat);
+  /** Still on the lane or the drive (its last stretch is straight at the wall, or at the house). */
+  const enRoute = (f: { rd?: number }, d: number, line: number) => f.rd !== undefined && f.rd > 0 && (way ? f.rd > way.leaveRd : d > line + 6);
+  /** Off the place altogether: a crew that was let go walks out by the drive and away along the county road, or straight on past the line. */
+  const offLot = (lat: number) => {
+    if (way) return onWay(way, way.approach.mouthRd + 14, lat * 0.2);
+    const h = s.site.home;
+    let d = 34;
+    while (d < 160) { const p = at(d, 0); if (p.x < h.x0 - 4 || p.x > h.x1 + 4 || p.z < h.z0 - 4 || p.z > h.z1 + 4) break; d += 2; }
+    return at(d, lat * 0.4);
+  };
+  /** Where a crew that gives up runs to: back down the drive and away along the county road, or straight out. */
+  const awayTo = (d: number, lat: number) => (way ? onWay(way, startRd(way, C, d, 12), lat * 0.4) : at(d, lat));
 
   // ── posts ──
   // cover (the share of hits that still land): a prepared position beats what a raider finds in a ditch or behind a tree (0.4).
@@ -443,16 +466,16 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const drawnMeans = noWall ? { truck: false, satchels: 0 } : crewMeans({ kind: crewKind, men: raiders, organized, armed: armedR, late, difficulty }, mr);
   const means: CrewMeans = { truck: opts.means?.truck ?? drawnMeans.truck, satchels: opts.means?.satchels ?? drawnMeans.satchels };
   const dir = { x: ax, z: az };
-  const tWall = noWall ? null : wallTarget(s.perimeter, C, dir, { width: 0.7, preferGate: false });
-  const tGate = noWall ? null : wallTarget(s.perimeter, C, dir, { width: 0.7, preferGate: true });
-  const ramAt = (t: BreachWhere | null) => (t ? ramOdds({ wallKind: t.kind, gate: t.gate, difficulty, ...countersOf(s, t, C, t.runId) }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);   // (a gate shut and chained on the scouts' warning)
-  const blastAt = (t: BreachWhere | null) => (t ? blastOdds({ wallKind: t.kind, gate: t.gate, difficulty, heavy: means.satchels >= HEAVY_BLAST.satchels && late >= HEAVY_BLAST.late, gateBarrier: countersOf(s, t, C, t.runId).gateBarrier }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);
+  const tWall = noWall ? null : wallTarget(s.perimeter, C, dir, { width: 0.7, preferGate: false, maxD: wallMax });
+  const tGate = noWall ? null : wallTarget(s.perimeter, C, dir, { width: 0.7, preferGate: true, maxD: wallMax });
+  const ramAt = (t: BreachWhere | null) => (t ? ramOdds({ wallKind: t.kind, gate: t.gate, difficulty, ...countersOf(s, t, C, t.runId, postSet) }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);   // (a gate shut and chained on the scouts' warning)
+  const blastAt = (t: BreachWhere | null) => (t ? blastOdds({ wallKind: t.kind, gate: t.gate, difficulty, heavy: means.satchels >= HEAVY_BLAST.satchels && late >= HEAVY_BLAST.late, gateBarrier: countersOf(s, t, C, t.runId, postSet).gateBarrier }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);
   const ramBest = tGate && tGate.gate && ramAt(tGate) > ramAt(tWall) ? tGate : tWall;
   const how: BreachHow = noWall || !tWall ? 'climb' : chooseHow(means, ramAt(ramBest), blastAt(tWall));
   const target: BreachWhere | null = how === 'ram' ? ramBest : tWall;
   const farR = wallR;   // the old measure of the wall's size (its farthest corner, capped at 30): how far out the crew stages
   if (target) {
-    wallR = Math.max(4, Math.min(45, target.dist)); wallKind = target.kind;
+    wallR = Math.max(4, Math.min(wallMax ?? 45, target.dist)); wallKind = target.kind;
     wallRun = s.perimeter.find(x => x.id === target.runId) ?? wallRun;
   }
   // the top of the outermost wall (electric outriggers, razor coils) and any step-over beside it (sim/wallTops.ts)
@@ -590,31 +613,39 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const mainDelay = decoyN ? opener?.decoy?.delay ?? 16 : 0;   // (scouts do not delay the main body: they are only two men a little ahead of it, who wait for it at the wall)
   for (let i = 0; i < raiders; i++) {
     const isScout = opener?.kind === 'scouts' && raiders >= 4 && (i === 1 || i === 2), isDecoy = decoyN > 0 && i > 0 && i >= raiders - decoyN;
-    const arc0 = route && !isScout && !isDecoy && !peace && !opts.insideBreach && opts.ambush === undefined ? spawnArc(route, [C.x, C.z], start + r() * 4) : undefined;
+    const arc0 = route && !isScout && !isDecoy && !peace && !opts.insideBreach && opts.ambush === undefined ? spawnArc(route, [C.x, C.z], start + r() * 4)
+      : way && !isDecoy && !peace && !opts.insideBreach && opts.ambush === undefined ? (isScout ? startRd(way, C, start - 6 + r() * 3, start - lineR - 6) : startRd(way, C, start, start - lineR) + r() * 4) : undefined;
     const p = peace ? at(1.5 + r() * 2, (r() - 0.5) * 3)
       : opts.insideBreach ? at(Math.max(1.5, lineR * 0.55) + r() * 1.5, (r() - 0.5) * 2.5)
       : opts.ambush !== undefined ? at(lineR + 0.8 + r() * 0.8, (r() - 0.5) * 1.2)
-      : isScout ? at(start - 6 + r() * 3, (r() - 0.5) * 6)
+      : isScout ? (arc0 !== undefined ? onRoute(arc0, (r() - 0.5) * 3) : at(start - 6 + r() * 3, (r() - 0.5) * 6))
       : isDecoy ? atD(start - 4 + r() * 4, (r() - 0.5) * 8)
-      : arc0 !== undefined ? onRoute(arc0, (r() - 0.5) * 8)
+      : arc0 !== undefined ? onRoute(arc0, (r() - 0.5) * (way ? 3 : 8))
       : at(start + r() * 4, (r() - 0.5) * 8);
     const autoR = armedR && late > 0.5 && r() < 0.3 + kit.auto;
     const arm: Arm = !armedR ? FISTS : peace ? { ...ARMS.pistol, cal: null } : { ...(autoR ? ARMS.auto_rifle : r() < MILITIA.rifleShare[crewKind === 'militia' ? 1 : 0] ? ARMS.semi_rifle : r() < 0.6 ? ARMS.pump : ARMS.pistol), cal: null };
     const gr = gLeft > 0 ? 1 : 0; gLeft -= gr;
     const rk = rLeft > 0 && i > 0 ? 1 : 0; rLeft -= rk;
-    const f: Fighter = { id: `r${i}`, side: 'raider', ...p, ...(arc0 !== undefined ? { rd: arc0 } : {}), y: 0, hp: 100, out: false, dead: false, arm, skill: 3 + Math.floor(r() * 4) + (crewKind === 'militia' && !peace ? MILITIA.skill : 0), readyAt: opts.ambush ?? (lane?.via ? DOOR_DELAY : isScout ? 7 : isDecoy ? 0 : mainDelay), ...(isDecoy ? { decoy: true } : {}), post: null, cover: 1, moving: true, nextMove: 0, shelter: false, grenades: gr, rockets: rk, leader: i === 0, armor: { plate: armedR && !peace && r() < late * 0.35 + kit.plate, soft: armedR && !peace && r() < 0.15 + late * 0.2 + (crewKind === 'militia' ? MILITIA.soft : 0), helmet: armedR && !peace && r() < late * 0.3 + (crewKind === 'militia' ? MILITIA.helmet : 0) }, inGun: arm.mag, spare: 2 + Math.round(late * 3), bleed: 0, supp: 0, nvg: armedR && !peace && late > 0.6 && r() < 0.25, wear: 0.5 + r() * 0.4 };
+    const f: Fighter = { id: `r${i}`, side: 'raider', ...p, ...(arc0 !== undefined ? { rd: arc0 } : {}), y: 0, hp: 100, out: false, dead: false, arm, skill: 3 + Math.floor(r() * 4) + (crewKind === 'militia' && !peace ? MILITIA.skill : 0), readyAt: opts.ambush ?? (via ? DOOR_DELAY : isScout ? 7 : isDecoy ? 0 : mainDelay), ...(isDecoy ? { decoy: true } : {}), post: null, cover: 1, moving: true, nextMove: 0, shelter: false, grenades: gr, rockets: rk, leader: i === 0, armor: { plate: armedR && !peace && r() < late * 0.35 + kit.plate, soft: armedR && !peace && r() < 0.15 + late * 0.2 + (crewKind === 'militia' ? MILITIA.soft : 0), helmet: armedR && !peace && r() < late * 0.3 + (crewKind === 'militia' ? MILITIA.helmet : 0) }, inGun: arm.mag, spare: 2 + Math.round(late * 3), bleed: 0, supp: 0, nvg: armedR && !peace && late > 0.6 && r() < 0.25, wear: 0.5 + r() * 0.4 };
     F.push(f); units.push({ id: f.id, side: 'raider', x: r2(p.x), z: r2(p.z), post: 'open' });
   }
   const H = F.filter(f => f.side === 'home'), R = F.filter(f => f.side === 'raider');
   // the driver at the wheel of the truck and the man with the satchel: kill them first and the attempt fails
   const attempts: NonNullable<RaidFacts['breach']>['attempts'] = [];
-  let truck: { driver: Fighter; from: { x: number; z: number }; to: { x: number; z: number }; arriveT: number; done: boolean; lastMove: number; odds: number } | null = null;
+  let truck: { driver: Fighter; from: { x: number; z: number }; to: { x: number; z: number }; arriveT: number; done: boolean; lastMove: number; odds: number; way: Array<[number, number]> | null } | null = null;
   let sapper: Fighter | null = null, blowAt = -1, chargeOdds = 0;
   if (target && how === 'ram' && R.length >= 2) {
     const driver = R[1], to = { x: target.x + target.out.x * 0.35, z: target.z + target.out.z * 0.35 };
     driver.veh = true; driver.cover = 0.75; driver.moving = false; driver.readyAt = 0;
     const un = units.find(u => u.id === driver.id); if (un) { un.job = 'driver'; un.inVehicle = true; }
-    truck = { driver, from: { x: driver.x, z: driver.z }, to, arriveT: truckSeconds(Math.hypot(to.x - driver.x, to.z - driver.z)), done: false, lastMove: -9, odds: ramAt(target) };
+    truck = { driver, from: { x: driver.x, z: driver.z }, to, arriveT: truckSeconds(Math.hypot(to.x - driver.x, to.z - driver.z)), done: false, lastMove: -9, odds: ramAt(target), way: null };
+    // it drives in by the road and the drive, not across the ditch (drawn only: the clock is that of the straight run). The last stretch is lined up on the wall or the gate
+    if (way?.cross && driver.rd !== undefined && driver.rd > way.cross.rd + 3) {
+      const w: Array<[number, number]> = [];
+      for (let rd = driver.rd; rd > way.cross.rd + 2; rd -= 1) { const q = onWay(way, rd); if (dist(q, to) > 2.4) w.push([r2(q.x), r2(q.z)]); }
+      // (square on: a drive that runs in along the wall would leave the truck lying beside it)
+      if (w.length) truck.way = [...w, [r2(target.x + target.out.x * 1.9), r2(target.z + target.out.z * 1.9)], [r2(to.x), r2(to.z)]];
+    }
   }
   if (target && how === 'charge' && R.length >= 2 && means.satchels > 0) {
     sapper = R[R.length - 1]; sapper.charge = 1; chargeOdds = blastAt(target);
@@ -665,8 +696,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // the tunnel-bridge's doors lock at night and on the alarm (a watch good enough to call it before they arrive); by day, unwarned, they stand open
   // (sim/doorBreach.ts) a locked door is a job: tools, a ram, a torch, charges against its tier, slowed by the towers that see it and a counterattack from the sally port
   let door: DoorPlan | null = null;
-  if (lane?.via && opts.ambush === undefined) {
-    const run = s.perimeter.find(x => x.id === lane.via), chokeAt = lane.lane.choke?.at;
+  if (via && opts.ambush === undefined) {
+    const run = s.perimeter.find(x => x.id === via), chokeAt = lane?.via ? lane.lane.choke?.at : byRoad!.at;
     const overwatch = chokeAt ? towerPosts(s).filter(tp => Math.hypot(tp.st.x - chokeAt[0], tp.st.z - chokeAt[1]) <= 14).length : 0;
     door = planBreach({ men: R.length, grenades: R.reduce((a, f) => a + f.grenades, 0), rockets: R.reduce((a, f) => a + f.rockets, 0), organized, late, adapt: opts.adapt ?? 0 },
       { tier: doorTierOf(run?.kind, !!(run && PERIMETER[run.kind].bore)), locked: doorsLocked(night, detection), overwatch, sallyPorts: sallyPorts(s) }, r);
@@ -685,7 +716,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // (round 4: measured from the line, where the watch stands and the sensors are, not from the house)
   // fog (sim/fog.ts): the towers and the people on watch see a crew a fraction as far out in dense fog (thermal gear keeps its reach, and it is in `detection`)
   const fogEye = fogSightK(s, 'eye');
-  const detectAt = lineR + (towerReach(s, night, lightsOn) * fogEye + Math.max(2, (6 + detection * 0.24) * (darkBlind ? 0.7 : 1), night ? 0 : (16 + detection * 0.06) * fogEye)) * env.detect + env.animalNoise;   // (storms deaden the sound, the livestock in the yard add to it: sim/raidConditions.ts)
+  const detectAt = lineR + (towerReach(s, night, lightsOn) * fogEye + Math.max(2, (6 + detection * 0.24) * (darkBlind ? 0.7 : 1), night ? 0 : (16 + detection * 0.06) * fogEye)) * env.detect * seenK + env.animalNoise;   // (storms deaden the sound, the livestock in the yard add to it: sim/raidConditions.ts)
   // powered cameras (sim/defenseTune.ts): the watch sees where the crew is, so the shots land more often by day and the dark costs the defenders less
   const camCount = powered ? n('cameras') + 2 * n('thermal_cam') : 0;
   const camAim = cameraAim(camCount), camSee = cameraNightSee(camCount);
@@ -1119,16 +1150,17 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       if (breached) tk.done = true;
       else if (dr.out || dr.dead) {
         // the driver is hit: the truck coasts a little and stops short of the wall
-        tk.done = true; dr.veh = false; dr.cover = 0.4;
-        const stop = { x: tk.from.x + (tk.to.x - tk.from.x) * Math.min(0.96, u + 0.05), z: tk.from.z + (tk.to.z - tk.from.z) * Math.min(0.96, u + 0.05) };
+        tk.done = true; dr.veh = false; dr.cover = 0.4; dr.rd = undefined;
+        const uS = Math.min(0.96, u + 0.05), on = tk.way ? alongPath(tk.way, uS) : null;
+        const stop = on ? { x: on.x, z: on.z } : { x: tk.from.x + (tk.to.x - tk.from.x) * uS, z: tk.from.z + (tk.to.z - tk.from.z) * uS };
         dr.x = stop.x; dr.z = stop.z;
-        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(t + 1.2), ok: false, why: 'driver_down', stopX: r2(stop.x), stopZ: r2(stop.z), driver: dr.id });
+        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(t + 1.2), ok: false, why: 'driver_down', stopX: r2(stop.x), stopZ: r2(stop.z), driver: dr.id, ...(tk.way ? { way: cutPath(tk.way, uS) } : {}) });
         attempts.push({ how: 'ram', ok: false, why: 'driver_down', t, odds: tk.odds });
         say(t + 0.3, pick(['Driver\'s hit. Truck\'s dead in the road.', 'He got the driver. It\'s stopping.']), lead());
       } else if (t >= tk.arriveT) {
-        tk.done = true; dr.veh = false; dr.cover = 0.4; dr.x = tk.to.x; dr.z = tk.to.z;
-        const ok = mr() < tk.odds, why = ok ? 'ok' : whyRamFailed(countersOf(s, target!, C, target!.runId), target!.gate);
-        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(tk.arriveT), ...(ok ? {} : { ok: false, why, stopX: r2(at0.x), stopZ: r2(at0.z) }), driver: dr.id });
+        tk.done = true; dr.veh = false; dr.cover = 0.4; dr.rd = undefined; dr.x = tk.to.x; dr.z = tk.to.z;
+        const ok = mr() < tk.odds, why = ok ? 'ok' : whyRamFailed(countersOf(s, target!, C, target!.runId, postSet), target!.gate);
+        ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(tk.arriveT), ...(ok ? {} : { ok: false, why, stopX: r2(at0.x), stopZ: r2(at0.z) }), driver: dr.id, ...(tk.way ? { way: tk.way } : {}), ...(target!.gate ? { gate: r2(target!.w) } : {}) });
         attempts.push({ how: 'ram', ok, why, t, odds: tk.odds });
         ev.push({ t: r2(t), kind: 'move', unit: dr.id, x: r2(dr.x), z: r2(dr.z) });
         if (ok) breakThrough(t, 'ram');
@@ -1142,7 +1174,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         sp.charge = 0; blowAt = -2;
         ev.push({ t: r2(t), kind: 'charge', x: r2(sp.x), z: r2(sp.z), fuse: 0, ok: false, why: 'carrier_down', carrier: sp.id });
         attempts.push({ how: 'charge', ok: false, why: 'carrier_down', t, odds: chargeOdds });
-      } else if (sp.charge && !sp.out && dist(sp, C) <= lineR + 1.4 && t >= sp.readyAt) {
+      } else if (sp.charge && !sp.out && dist(sp, C) <= lineR + 1.4 && t >= sp.readyAt && !(way && enRoute(sp, 0, lineR))) {
         blowAt = t + FUSE_S; sp.charge = 0;
         const ok = mr() < chargeOdds, pad = { x: target!.x + target!.out.x * 0.12, z: target!.z + target!.out.z * 0.12 };
         sp.x = pad.x; sp.z = pad.z;
@@ -1359,7 +1391,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
           if (ok) {
             say(tt + 1.4, v(lead(), ['Okay. Okay. Take it and go.', 'Don\'t shoot. Let them take it and go.'], ['Terms accepted. Weapons down. They walk.']), lead());
             fled = true;
-            for (const f of rUp) { f.fled = true; const q = at(34, (r() - 0.5) * 10); ev.push({ t: r2(tt + 2 + r()), kind: 'move', unit: f.id, x: r2(q.x), z: r2(q.z), walk: true }); }
+            for (const f of rUp) { f.fled = true; const q = offLot((r() - 0.5) * 10); ev.push({ t: r2(tt + 2 + r()), kind: 'move', unit: f.id, x: r2(q.x), z: r2(q.z), walk: true }); }
             parleyEnd = { kind: offer, at: tt, what: offer === 'tribute' ? 'tribute' : 'passage', units: rUp.map(f => f.id) };
             end = 'fled'; endT = tt + 9; break;
           }
@@ -1371,7 +1403,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       t += 1;   // after this second's shots land
       say(t, v(l1, R[0].out ? ['Their guy\'s down. They\'re running!', 'They\'re leaving. Oh thank God.'] : ['They\'re running. They\'re running!', 'They\'re pulling back.'], ['They\'re breaking contact. Hold your fire, stay on your spots.']), l1);
       if (!R[0].out) say(t + 0.5, pick(['Fall back! Fall back!', 'Fuck this. Not worth it. Go!']), R[0]);
-      for (const f of rUp) { f.fled = true; const p = at(36, (r() - 0.5) * 10); ev.push({ t: r2(t + r()), kind: 'flee', unit: f.id }); ev.push({ t: r2(t + 1), kind: 'move', unit: f.id, x: r2(p.x), z: r2(p.z) }); }
+      for (const f of rUp) { f.fled = true; const p = awayTo(36, (r() - 0.5) * 10); ev.push({ t: r2(t + r()), kind: 'flee', unit: f.id }); ev.push({ t: r2(t + 1), kind: 'move', unit: f.id, x: r2(p.x), z: r2(p.z) }); }
       // a crew that holds together carries its hurt out with it; the rest are left on the drive
       const hurtOnes = R.filter(f => f.out && !f.dead && !f.surrendered && !f.fled);
       const carryP = temper === 'hard' ? 0.5 : temper === 'savage' ? 0.2 : 0.3;
@@ -1387,7 +1419,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     if (door?.gaveUp && t >= door.secs && !breached && rUp.length) {
       const l1 = lead();
       say(t, v(l1, ['They\'re leaving. They couldn\'t get through the door.', 'They gave up on the door. Oh thank God.'], ['They\'re pulling back from the door.']), l1);
-      for (const f of rUp) { f.fled = true; const p = at(36, (r() - 0.5) * 10); ev.push({ t: r2(t + r()), kind: 'flee', unit: f.id }); ev.push({ t: r2(t + 1), kind: 'move', unit: f.id, x: r2(p.x), z: r2(p.z) }); }
+      for (const f of rUp) { f.fled = true; const p = awayTo(36, (r() - 0.5) * 10); ev.push({ t: r2(t + r()), kind: 'flee', unit: f.id }); ev.push({ t: r2(t + 1), kind: 'move', unit: f.id, x: r2(p.x), z: r2(p.z) }); }
       end = 'fled'; endT = t + 6; break;
     }
     if (!rUp.length) { end = 'repelled'; endT = t + 3; break; }
@@ -1452,12 +1484,13 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       // bounding: half move while half suppress; swap each bound
       const movers = Math.floor(t / 4) % 2 === k % 2;
       const pinned = f.supp > (org > 0.5 ? 5 : 3);   // rounds snapping past: heads down, nobody moves
-      if (movers && !pinned && d > lineR + 0.5 && t >= f.nextMove) {
+      const onRd = enRoute(f, d, lineR);
+      if (movers && !pinned && (d > lineR + 0.5 || (way && onRd)) && t >= f.nextMove) {
         f.moving = true; f.cover = 1.3;
-        const step = Math.min(4, d - lineR);
+        const step = way && onRd ? Math.min(4, f.rd! - way.leaveRd + 0.01) : Math.min(4, d - lineR);
         const lat = (r() - 0.5) * 2 + flank * 0.8;
-        if (f.rd !== undefined && f.rd > 0 && d > lineR + 6) {   // still out on the lane: along its path at the pace of the going, the last stretch is straight
-          f.rd = Math.max(0, f.rd - step * pace);
+        if (onRd) {   // still out on the lane or the drive: along its path at the pace of the going, the last stretch is straight
+          f.rd = Math.max(0, f.rd! - step * pace);
           const q = onRoute(f.rd, lat); f.x = q.x; f.z = q.z;
         } else { f.x += (C.x - f.x) / d * step + lx * lat; f.z += (C.z - f.z) / d * step + lz * lat; }
         f.nextMove = t + 4;
@@ -1488,7 +1521,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       }
     }
     // the line: a breach when they're at it and the defense is down, outnumbered, or the wall is blown
-    const atLine = rUp.filter(f => !f.out && !f.decoy && dist(f, C) <= lineR + 0.8);
+    const atLine = rUp.filter(f => !f.out && !f.decoy && dist(f, C) <= lineR + 0.8 && !(way && enRoute(f, 0, lineR)));
     if (atLine.length && lineSince < 0) lineSince = t;
     const hNow = H.filter(f => !f.out && !f.shelter && f.arm !== FISTS).length;
     // a wall takes time to get over (a ladder, bolt cutters, a truck): ~10 s at it, exposed, before the first are across
@@ -1676,7 +1709,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     } as RaidFacts;
     raid.text = raidText({ ...raid, killed: deadHome, spared: fateOf('spared'), held: fateOf('held') });
   }
-  return { night, units, events: ev, duration, spent, ...(surrendered.raiders.length || surrendered.defenders.length ? { surrendered } : {}), ...(fates.length ? { fates } : {}), minesUsed: mines - minesLeft, dropped, result: end, leftBehind, ...(ringRs.length ? { rings: { of: ringRs.length, fell: ringK, losses: lossesByRing(ev, units, fallTimes) } } : {}), ...(lane?.via ? { via: lane.via, charges: charges0 } : {}), ...(lure ? { lure } : {}), organized, ...(raid ? { raid } : {}) };
+  return { night, units, events: ev, duration, spent, ...(surrendered.raiders.length || surrendered.defenders.length ? { surrendered } : {}), ...(fates.length ? { fates } : {}), minesUsed: mines - minesLeft, dropped, result: end, leftBehind, ...(ringRs.length ? { rings: { of: ringRs.length, fell: ringK, losses: lossesByRing(ev, units, fallTimes) } } : {}), ...(via ? { via, charges: charges0 } : {}), ...(lure ? { lure } : {}), organized, ...(raid ? { raid } : {}) };
 }
 
 /** Write a fought battle into the game: wounds, deaths, ammo, mines, loot, the tallies. */

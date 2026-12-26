@@ -21,6 +21,7 @@ import { TerrainOverlay } from './terrain/TerrainOverlay';
 import { BlueprintOverlay } from './blueprint/BlueprintOverlay';
 import { blueprintPlan } from './blueprint/blueprintPlan';
 import { campOf, lanesOf, terrainOf } from '../sim/terrainState';
+import { crewWay } from '../sim/terrainFx';
 import { siteCandidates } from '../sim/terrain';
 import { goodsKey, houseGoods } from '../sim/evenings';
 import { blackoutNow } from '../sim/lights';
@@ -120,7 +121,7 @@ import { yieldToBrowser, warmShaders, warmLater, bootMark, traceMethods } from '
 import { StarterPreview } from './StarterPreview';
 import { integrityLog } from './integrity/integrity';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
-import { entrancePick, nearestSpot, onEntrancePreview, setEntrancePreview } from './roadPreview';
+import { entrancePick, nearestSpot, onEntrancePreview, onSidePreview, setEntrancePreview } from './roadPreview';
 import { WorldQuickTask } from '../ui/QuickTaskMenu';
 import { useQuickTaskStore } from '../store/quickTaskStore';
 
@@ -202,7 +203,7 @@ export function GameCanvas() {
     // compile every shader the first view needs on the browser's parallel compile threads, behind the loading screen, not on the first frame
     bootMark('survey');
     // the raid layer's lights (a fixed set at zero intensity, so a fight never recompiles the lit shaders) are in the scene before the warm-up counts them
-    const battle = new BattleRenderer(ws.scene, world.groundAt, () => useGameStore.getState().game.people);
+    const battle = new BattleRenderer(ws.scene, world.roadTopAt, () => useGameStore.getState().game.people);
     boot('Compiling shaders', 0.85); await warmShaders(ws);
     bootMark('shaders1');
     if (cancelled) { window.removeEventListener('resize', resize); battle.dispose(); world.dispose(); weather.dispose(); ws.dispose(); return; }
@@ -411,7 +412,7 @@ export function GameCanvas() {
       useWorldStore.getState().setFireNote(m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
       const hz = m === 'hazard' ? { grid: hazardGrid(g.site), rings: g.structures.filter(st => !st.unplaced).map(st => ({ x: st.x, z: st.z, band: worstBand(structureRisks(g, st)) })) } : null;
       useWorldStore.getState().setFireNote(m === 'hazard' ? hazardOverlayNote(g) : m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
-      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg, hz);
+      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg, hz, m === 'lanes' ? crewWay(g) : null);
     };
     // the blueprint view: names, rings, gates, towers and tunnels (game/blueprint)
     const host = canvas.parentElement ?? document.body;
@@ -463,6 +464,8 @@ export function GameCanvas() {
       useGameStore.subscribe(s => s.game.site.improvements.drive, on => world.setDrive(on)),
       useGameStore.subscribe(s => s.game.roadBridge?.down ?? false, on => world.setBridgeDown(on)),
       useGameStore.subscribe(s => s.game.site.entrance ?? null, () => { world.replan(useGameStore.getState().game.site); world.previewEntrance(useGameStore.getState().game.site, null); }),
+      useGameStore.subscribe(s => { const e = s.game.site.entrance2; return e ? `${e.x}|${e.due === null}` : ''; }, () => world.setSecondGate(useGameStore.getState().game.site)),
+      onSidePreview(l => world.previewLine(l)),
       onEntrancePreview(z => world.previewEntrance(useGameStore.getState().game.site, z)),
       // a neighbor's farm burned (sim/neighborLife.ts): drawn charred once the family knows
       useGameStore.subscribe(s => burnedFarms(s.game).join(), () => world.setBurnedFarms(burnedFarms(useGameStore.getState().game))),
@@ -543,6 +546,7 @@ export function GameCanvas() {
     battle.onEnd = () => { useBattleStore.getState().endBattle(); world.forceDoor(null); };
     battle.onDoor = (open, x, z) => world.forceDoor(open, x, z);
     battle.onGap = (runId, at, w) => liveBreach.add({ runId, at, w });
+    battle.onKnock = q => world.knockGate(q);
     let battleSkip = useBattleStore.getState().skipReq, battleSync = 0;
     // the raid cutscene: plays a staged siege (sim/siege.ts), cutting between wall, house and raiders
     const homeSpot = () => {
@@ -561,8 +565,8 @@ export function GameCanvas() {
       if (!navSolidCache || navSolidCache.sig !== sig || now - navSolidCache.at > 60000) navSolidCache = { sig, at: now, fn: (x: number, z: number) => world.walkBlocked(x, z, 0.04) };
       return navSolidCache.fn;
     };
-    const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...carBoxes(world.parkedCars()), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
-    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles ,
+    const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...carBoxes(world.parkedCars()), ...world.roadBridgeBoxes(), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
+    const player = new CutscenePlayer({ battle, ground: world.roadTopAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles ,
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
         // 1. the invasion look (cinematic; the sim's result is kept); 2. the movement rule: every leg goes through a real opening (sim/cutNav.ts).
