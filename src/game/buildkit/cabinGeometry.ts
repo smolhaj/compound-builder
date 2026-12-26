@@ -96,8 +96,10 @@ function furnishCabin(c: FurnishCtx): void {
   const LZ = -0.16, W = right - left;
   parts.add('deck', box(W, 0.02, LZ - back, 0, yE - 0.02, (LZ + back) / 2), 'loft');
   parts.add('wood_dark', box(W, 0.035, 0.03, 0, yE - 0.055, LZ - 0.015), 'loft');
-  L({ x: -0.2975, z: LZ - 0.01 }, a => Furniture.rail(a, 0.335 / M));
-  L({ x: 0.2275, z: LZ - 0.01 }, a => Furniture.rail(a, 0.475 / M));
+  // (full height as far as the slope allows, then a low rail under it: the long ones ran out through the roof)
+  L({ x: -0.195, z: LZ - 0.01 }, a => Furniture.rail(a, 0.13 / M));
+  for (const sx of [-1, 1]) L({ x: sx * 0.311, z: LZ - 0.01 }, a => Furniture.rail(a, 0.075 / M, 0.45));
+  L({ x: 0.125, z: LZ - 0.01 }, a => Furniture.rail(a, 0.27 / M));
   L({ x: -0.07, z: LZ + 0.094, y: y0 }, a => Furniture.ladder(a, CABIN.wallH / M), true);
   L({ x: -0.2, z: -0.47 }, a => Furniture.mattress(a, 'quilt_blue'));
   L({ x: 0.2, z: -0.47 }, a => Furniture.mattress(a, 'quilt_red'));

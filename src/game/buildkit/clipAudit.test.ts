@@ -1,6 +1,6 @@
 /**
  * Clip audit: every kit piece, built with the interior recorder on, has no solid standing in a wall, in another piece, outside its room,
- * in a doorway or in a stair landing. Fails on any violation not on the named allowlist (CLIP_OK, each with a reason).
+ * in a doorway, in a stair landing or in the roof (slabs, ceilings, rafters); round parts count by their own shape (cylinders). Fails on any violation not on the named allowlist (CLIP_OK, each with a reason).
  */
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -36,7 +36,7 @@ const VARIANTS: Array<[string, (d: KitPieceDef) => Record<string, unknown> | nul
 ];
 
 /** How many recorded parts were tight-fitted as tilted or turned oriented boxes (for the log: proof the oriented check is in use). */
-export const STATS = { solids: 0, tilted: 0 };
+export const STATS = { solids: 0, tilted: 0, roofs: 0, round: 0 };
 
 export function runClipAudit(): Violation[] {
   const all: Violation[] = [];
@@ -44,7 +44,9 @@ export function runClipAudit(): Violation[] {
     for (const [vn, f] of VARIANTS) {
       const owner = `${def.id}/${vn}`, o = f(def);
       if (!o) continue;
-      try { buildLayers(def, 1, o as never); } catch { /* a piece that cannot build with these options is audited elsewhere */ }
+      CLIP.audit = true;
+      try { buildLayers(def, 1, o as never); } catch { /* a piece that cannot build with these options is audited elsewhere */ } finally { CLIP.audit = false; }
+      STATS.roofs += CLIP.solids.filter(x => x.kind === 'roof').length; STATS.round += CLIP.solids.filter(x => x.gap && (x.fit || x.round)).length;
       STATS.solids += CLIP.solids.length; STATS.tilted += CLIP.solids.filter(x => x.obb).length;
       all.push(...checkRecorded(owner));
     }
@@ -64,5 +66,19 @@ describe('clip audit', () => {
     console.log('CLIP-OWNERS', JSON.stringify(byOwner));
     if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.CLIP_DUMP) console.log(v.map(x => `${x.owner} ${x.kind} ${x.a} x ${x.b} ${x.depth.toFixed(3)}`).join('\n'));
     expect(v.slice(0, 20).map(x => `${x.owner} ${x.kind} ${x.a} x ${x.b} ${x.depth.toFixed(3)}`)).toEqual([]);
+  });
+
+  it('a bookcase at the foot of a ladder is reported, upstairs too', () => {
+    const s = { owner: 't', cx: 0, cz: 0, hx: 0.08, hz: 0.03, rot: 0, y0: 0, y1: 0.27, layer: 'loft' }, zone = { ...s, kind: 'clear' as const, item: 1, tag: 'ladder', hx: 0.033, hz: 0.045, y1: 0.3, solid: false };
+    expect(checkRecorded('t', [{ ...s, kind: 'item', item: 2, tag: 'shelfUnit', solid: false }, zone], []).map(v => v.kind)).toEqual(['door']);
+    expect(checkRecorded('t', [{ ...s, kind: 'item', item: 2, tag: 'shelfUnit', solid: false, cz: 0.09 }, zone], [])).toEqual([]);
+  });
+  it('a hall stove and the chimney on its roof are one pipe', () => {
+    for (const id of ['schoolroom', 'trade_post', 'meeting_hall', 'clinic']) {
+      buildLayers(KIT[id], 1, {});
+      const stove = CLIP.solids.filter(s => s.tag === 'woodStove'), flue = stove.reduce((a, b) => (b.y1 > a.y1 ? b : a)), top = buildLayers(KIT[id], 1, {}).userData.chimneyTop as THREE.Vector3;
+      expect(Math.hypot(flue.cx - top.x, flue.cz - top.z), id).toBeLessThan(0.006);
+      expect(top.y - flue.y1, id).toBeGreaterThan(0.15); expect(top.y - flue.y1, id).toBeLessThan(0.25);   // (it ends inside the chimney's foot, under the sheets)
+    }
   });
 });

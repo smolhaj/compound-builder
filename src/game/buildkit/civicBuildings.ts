@@ -31,6 +31,16 @@ function schoolDesk(a: Add): void {
   a('books', box(0.2 * M, 0.04 * M, 0.15 * M, 0.2 * M, 0.76 * M, 0.0 * M).rotateY(0.15));
 }
 
+/**
+ * A stove under an open roof: the shell's chimney pipe reaches `FLUE_DROP` down through the roof and the stove's flue ends in its foot, so one pipe goes up from the stove and one stands on the roof.
+ * (The flue used to run on through the rafters and sheets by itself, in three of the four halls a yard or two from the chimney that smokes.)
+ */
+const FLUE_DROP = 0.05;
+/** The flue stands this far behind the middle of the stove (`Furniture.woodStove`). */
+const STOVE_FLUE = 0.05 * M;
+/** The flue's length (m) for a stove at `x` under a gable roof. */
+const flueUp = (wallH: number, rise: number, W: number, x: number): number => (wallH + rise * (1 - Math.abs(x) / (W / 2)) - 0.057 - 0.004) / M - 0.88;
+
 function schoolroom(def: KitPieceDef, seed = 1): THREE.Group {
   const W = def.cellsX * 0.5, D = def.cellsZ * 0.5;
   const wallH = 0.4, floor = def.floorY, rise = 0.22;
@@ -40,7 +50,7 @@ function schoolroom(def: KitPieceDef, seed = 1): THREE.Group {
     front: [{ kind: 'door', at: 0, w: 0.15, h: 0.3 }],
     left: [-0.45, -0.05, 0.35].map(at => ({ kind: 'window' as const, at, w: 0.14, h: 0.22, sill: 0.1 })),
     right: [-0.45, -0.05, 0.35].map(at => ({ kind: 'window' as const, at, w: 0.14, h: 0.22, sill: 0.1 })),
-    chimney: { kind: 'pipe', x: -0.35, z: 0.2 },
+    chimney: { kind: 'pipe', x: -0.35, z: 0.59, drop: FLUE_DROP },
     tieBeams: [-0.4, 0.2], corners: 'boards',
   }, (c: FurnishCtx) => {
     const { I, back, right, left } = c;
@@ -53,7 +63,7 @@ function schoolroom(def: KitPieceDef, seed = 1): THREE.Group {
     c.C({ x: 0.0, z: back, y: floor + 0.33 }, a => Clutter.clock(a), 1);
     // four rows of desks in two columns with a center aisle to the door, the stove at the left wall, books and coats
     for (const z of [-0.2, 0.0, 0.2, 0.4]) for (const x of [-0.17, 0.17]) I({ x, z }, schoolDesk);
-    I({ x: left + 0.1, z: 0.62 }, a => Furniture.woodStove(a, 2.6, 0.01));
+    I({ x: -0.35, z: 0.59 + STOVE_FLUE }, a => Furniture.woodStove(a, flueUp(wallH, rise, W, -0.35), 0.01));
     I({ x: left + 0.1, z: 0.25, rot: Math.PI / 2 }, a => Furniture.woodbox(a));
     I({ x: left + 0.04, z: -0.5, rot: Math.PI / 2 }, a => Furniture.shelfUnit(a, 1.2, 1.6, 'books'));
     I({ x: right - 0.04, z: 0.62, rot: -Math.PI / 2 }, a => Furniture.coatPegs(a, 1.2), false);
@@ -116,7 +126,7 @@ function grainMill(def: KitPieceDef, seed = 1): THREE.Group {
       a('grain', box(0.1, 0.012, 0.06, 0.0, 0.05, 0.2));
     }, true);
     // the wheel's shaft comes through the left wall to a great gear and the stone spindle (a beam and a gear wheel low on the wall)
-    c.parts.add('wood_mid', new THREE.CylinderGeometry(0.014, 0.014, 0.14, 8).rotateZ(Math.PI / 2).translate(left - 0.0, floor + 0.2, mz), 'interior');
+    c.parts.add('wood_mid', new THREE.CylinderGeometry(0.014, 0.014, 0.07, 8).rotateZ(Math.PI / 2).translate(left + 0.035, floor + 0.2, mz), 'interior');   // (from the wall's inner face: the axle outside comes through the wall itself)
     c.parts.add('wood_dark', new THREE.CylinderGeometry(0.07, 0.07, 0.02, 14).rotateZ(Math.PI / 2).translate(left + 0.06, floor + 0.2, mz), 'interior');
     // a grain bin, sacks of flour and of grain, a platform scale, a shovel and a broom (the floor of a working mill)
     for (let i = 0; i < 5; i++) I({ x: right - 0.045, z: -0.25 + i * 0.07, rot: 0.3 * i }, a => a(i % 2 ? 'linen' : 'straw', new THREE.CapsuleGeometry(0.03, 0.06, 3, 8).rotateZ(Math.PI / 2).translate(0, 0.04, 0)));
@@ -180,7 +190,7 @@ function tradePost(def: KitPieceDef, seed = 1): THREE.Group {
     front: [{ kind: 'window', at: -0.22, w: 0.3, h: 0.2, sill: 0.1 }, { kind: 'door', at: 0.26, w: 0.14, h: 0.3 }],
     right: [{ kind: 'window', at: 0.05, w: 0.14, h: 0.16, sill: 0.12 }],
     left: [{ kind: 'window', at: -0.15, w: 0.14, h: 0.16, sill: 0.12 }],
-    chimney: { kind: 'pipe', x: -0.3, z: -D / 2 + 0.12 },
+    chimney: { kind: 'pipe', x: -0.3, z: -D / 2 + 0.115, drop: FLUE_DROP },
     tieBeams: [-0.2, 0.15], corners: 'boards',
   }, (c: FurnishCtx) => {
     const { I, left, right, back } = c;
@@ -189,7 +199,7 @@ function tradePost(def: KitPieceDef, seed = 1): THREE.Group {
     I({ x: 0.34, z: back + 0.04 }, a => Furniture.shelfUnit(a, 0.9, 1.9, 'jars'));
     I({ x: left + 0.04, z: 0.1, rot: Math.PI / 2 }, a => Furniture.shelfUnit(a, 2.0, 1.7, 'jars'), false);
     I({ x: 0.08, z: 0.0 }, a => { a('wood_dark', box(0.5, 0.17, 0.08, 0, 0, 0)); a('wood_mid', box(0.53, 0.012, 0.1, 0, 0.17, 0)); });
-    I({ x: -0.3, z: -D / 2 + 0.12 }, a => Furniture.woodStove(a, 2.4, 0.01));
+    I({ x: -0.3, z: -D / 2 + 0.115 + STOVE_FLUE }, a => Furniture.woodStove(a, flueUp(wallH, rise, W, -0.3), 0.01));
     I({ x: right - 0.07, z: 0.2 }, a => Furniture.barrel(a));
     I({ x: right - 0.07, z: -0.05 }, a => Furniture.barrel(a));
     for (let i = 0; i < 4; i++) I({ x: right - 0.1 - (i % 2) * 0.07, z: -0.25 + (i >> 1) * 0.08, rot: 0.4 * i }, a => a(i % 2 ? 'linen' : 'straw', new THREE.CapsuleGeometry(0.03, 0.07, 3, 8).rotateZ(Math.PI / 2).translate(0, 0.04, 0)));
@@ -249,7 +259,7 @@ function meetingHall(def: KitPieceDef, seed = 1): THREE.Group {
     left: [-0.65, -0.2, 0.25, 0.7].map(win),
     right: [-0.65, -0.2, 0.25, 0.7].map(win),
     gableWindow: { front: true, w: 0.1, h: 0.1, y: 0.05 },
-    chimney: { kind: 'pipe', x: -0.58, z: 0.5 },
+    chimney: { kind: 'pipe', x: -0.6, z: 0.61, drop: FLUE_DROP },
     tieBeams: [-0.7, -0.2, 0.3, 0.8], corners: 'boards',
   }, (c: FurnishCtx) => {
     const { I, back, left, right } = c;
@@ -270,7 +280,7 @@ function meetingHall(def: KitPieceDef, seed = 1): THREE.Group {
     // rows of plank benches in two blocks with a center aisle to the stage
     for (const z of [-0.45, -0.25, -0.05, 0.15, 0.35, 0.55]) for (const x of [-0.27, 0.27]) I({ x, z }, a => Furniture.bench(a, 1.7));
     // the stove at the front left corner with its woodbox, a table of coffee and cups along the right wall, the notice board by the door
-    I({ x: left + 0.1, z: 0.62 }, a => Furniture.woodStove(a, 3.0, 0.01));
+    I({ x: -0.6, z: 0.61 + STOVE_FLUE }, a => Furniture.woodStove(a, flueUp(wallH, rise, W, -0.6), 0.01));
     I({ x: left + 0.08, z: 0.35, rot: Math.PI / 2 }, a => Furniture.woodbox(a));
     I({ x: right - 0.1, z: 0.45, rot: -Math.PI / 2 }, a => Furniture.table(a, 2.2, 0.7));
     c.C({ x: right - 0.1, z: 0.4, y: floor + 0.127, rot: 0.3 }, a => Clutter.mug(a), 1);
@@ -328,7 +338,7 @@ function clinic(def: KitPieceDef, seed = 1): THREE.Group {
     left: [{ kind: 'window', at: -0.2, w: 0.14, h: 0.18, sill: 0.12 }, { kind: 'window', at: 0.3, w: 0.14, h: 0.18, sill: 0.12 }],
     right: [{ kind: 'window', at: -0.25, w: 0.12, h: 0.16, sill: 0.14 }, { kind: 'window', at: 0.3, w: 0.14, h: 0.18, sill: 0.12 }],
     back: [{ kind: 'window', at: -0.25, w: 0.14, h: 0.18, sill: 0.12 }, { kind: 'window', at: 0.45, w: 0.12, h: 0.16, sill: 0.14 }],
-    chimney: { kind: 'pipe', x: 0.5, z: 0.25 },
+    chimney: { kind: 'pipe', x: 0.6, z: 0.44, drop: FLUE_DROP },
     tieBeams: [-0.3, 0.15], corners: 'boards',
   }, (c: FurnishCtx) => {
     const { I, left, right, back } = c;
@@ -342,7 +352,7 @@ function clinic(def: KitPieceDef, seed = 1): THREE.Group {
     c.C({ x: 0.05, z: pz + 0.08, y: floor + 0.004 + 0.17 }, a => Clutter.openBook(a), 1);
     c.C({ x: 0.25, z: pz + 0.08, y: floor + 0.004 + 0.17 }, a => Clutter.mug(a), 1);
     I({ x: 0.15, z: pz + 0.2, rot: Math.PI }, a => Furniture.chair(a), false);
-    I({ x: right - 0.1, z: 0.45 }, a => Furniture.woodStove(a, 2.4, 0.01));
+    I({ x: 0.6, z: 0.44 + STOVE_FLUE }, a => Furniture.woodStove(a, flueUp(wallH, rise, W, 0.6), 0.01));
     c.C({ x: left + 0.03, z: 0.55, rot: Math.PI / 2 }, a => Clutter.plant(a), 1);
     c.C({ x: right - 0.002, z: 0.05, y: floor + 0.28, rot: -Math.PI / 2 }, a => Clutter.poster(a, 0.1 * 6, 0.14 * 6, 'poster_seeds'), 1);
     // exam room: the table with a rolled sheet, a sink counter with a basin, a glass-fronted cabinet, a stool and an instrument tray

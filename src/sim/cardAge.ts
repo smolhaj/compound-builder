@@ -33,3 +33,19 @@ export function noteCard(s: GameState, shown: readonly Row[], offered: readonly 
   for (const k of Object.keys(table)) if (k.startsWith(CARD_KEY) && now - (table[k].seen ?? table[k].since) >= CARD_FORGET_DAYS) delete table[k];
   for (const r of shown) if (ages(r)) table[CARD_KEY + r.id] ??= { since: now, seen: now };
 }
+
+/**
+ * The card on screen reports its own rows (homework 163). The sim's reading knows nothing of the HUD's goal memory, a folded goal list, an open drawer or a folded card, so it aged rows the
+ * player was never shown and let one he looked at for years stay fresh. Once a card has reported, this mark is in the save and the sim's own daily reading steps back for good; a game nobody
+ * looks at (tests, the soak and balance runs) never has the mark and is read by the sim as before.
+ */
+export const HUD_MARK = `${CARD_KEY}@hud`;
+export const hudReports = (s: GameState): boolean => !!s.stalls?.[HUD_MARK];
+/** Is a report due (the first one, or CARD_NOTE_EVERY days since the last)? */
+export const reportDue = (s: GameState): boolean => { const m = s.stalls?.[HUD_MARK]; return !m || s.clock.t - (m.seen ?? m.since) >= CARD_NOTE_EVERY; };
+/** The HUD's report: the rows really on screen, and every next-step row on offer. */
+export function noteShown(s: GameState, onScreen: readonly Row[], offered: readonly string[]): void {
+  const was = s.stalls?.[HUD_MARK];
+  noteCard(s, onScreen, offered);
+  s.stalls![HUD_MARK] = { since: was?.since ?? s.clock.t, seen: s.clock.t };
+}

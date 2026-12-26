@@ -17,6 +17,7 @@ import { boardCache } from '../../sim/compoundBoard';
 import { todoKey, whatToDo, type TodoRow, type WhatToDo } from '../../sim/whatToDo';
 import { CREW_ON_IT, useRunAct } from './useRunAct';
 import { FirstMonthBar, HomeEtaLine } from './FirstMonthBar';
+import { noteShown, reportDue } from '../../sim/cardAge';
 import { snoozeNag } from '../../sim/nagSnooze';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
@@ -70,6 +71,10 @@ export function WhatToDoCard({ chip = false, flow = false }: { chip?: boolean; /
   // a decision card is centered and wide: on a narrow window it would sit on top of this card, so the card steps aside for it
   const { vw } = useWindowSize(), plan = useOverlayPlan();
   const inFight = useBattleStore(b => !!b.battle), inCut = useCutsceneView(c => !!c.view), raiding = inFight || inCut;   // a raid is playing: the card waits, the raid has the screen
+  // the card tells the game which rows the player really sees, so only those age (sim/cardAge.ts)
+  const up = !(game.ending && !game.ending.continued) && !raiding && todo.rows.length > 0 && !(topTier(plan) === 'blocking' && vw / scale < 1240), due = up && reportDue(game);
+  const { daily } = g;
+  useEffect(() => { if (due) daily(d => { noteShown(d, chip || collapsed ? todo.rows.slice(0, 1) : todo.rows, todo.offered ?? []); return null; }); }, [due, daily, chip, collapsed, todo]);
   // the run is over (the report card is up): "Out of food in 999 days" behind it helps nobody
   if (game.ending && !game.ending.continued) return null;
   if (raiding) return null;

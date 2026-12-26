@@ -18,8 +18,11 @@ export function HomeEtaLine() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const eta = useMemo(() => homeEta(game), [k]);
   if (!eta) return null;
-  return <div data-testid="home-eta" title={etaTip(eta)} style={{ color: tv.color('text'), fontSize: tv.font('sm') }}>{eta.line}</div>;
+  return <div data-testid="home-eta" title={etaTip(eta)} style={{ color: tv.color('text'), fontSize: tv.font('sm') }}>{eta.line}<EtaNote eta={eta} /></div>;
 }
+
+/** What the date waits for, in dim small print under it: a late load, or goods a later stage wants that are not ordered yet. */
+const EtaNote = ({ eta }: { eta: NonNullable<ReturnType<typeof homeEta>> }) => (eta.note ? <div data-testid="home-eta-note" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{eta.note}</div> : null);
 
 const etaTip = (eta: NonNullable<ReturnType<typeof homeEta>>) => `${eta.hoursLeft} hours of work left${eta.permitDays ? `, ${eta.permitDays} days of county review` : ''}${eta.deliveryDays ? `, materials due in ${eta.deliveryDays} days` : ''}; ${eta.crewed ? 'a hired crew of four' : 'the family'} at about ${eta.perWeek} hours a week. An estimate.`;
 
@@ -41,7 +44,7 @@ export function FirstMonthBar({ eta: showEta = true, rows = [] }: { eta?: boolea
   if ((!eta || !showEta) && !steps.length && !said) return null;
   return (
     <div data-testid="first-month" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      {eta && showEta && <div data-testid="home-eta" title={etaTip(eta)} style={{ color: tv.color('text'), fontSize: tv.font('sm') }}>{eta.line}</div>}
+      {eta && showEta && <div data-testid="home-eta" title={etaTip(eta)} style={{ color: tv.color('text'), fontSize: tv.font('sm') }}>{eta.line}<EtaNote eta={eta} /></div>}
       {steps.length > 0 && !asking && <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}><div data-testid="fix-basics-why" style={{ color: tv.color('text'), fontSize: tv.font('sm') }}>{fixBasicsReason(plan)}</div><button type="button" data-testid="fix-basics" onMouseDown={e => e.preventDefault()} onClick={() => { setSaid(null); setAsking(true); }} style={btn(false)} title="Staples for the shelf, a motel for anyone outside, and the crew for the house, in one go">{fixBasicsLabel(plan)}</button></div>}
       {asking && steps.length > 0 && <div data-testid="fix-basics-confirm" style={{ border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('control'), padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: 4, fontSize: tv.font('sm') }}>
         {plan.steps.map(x => <div key={x.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span>{x.label}</span><span style={{ flex: 'none' }}>{usd(x.usd)}</span></div>)}
