@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { containerWear, fenceLean, leanAt, NO_WEAR, overgrowth, packWear, structureAge, unpackWear, wearFor, wetnessOf } from './aging';
-import { FIRE_EMBERS, awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, emptyHomeLamp, generatorRunning, windowLight, type NightPerson } from './nightLife';
+import { FIRE_EMBERS, asleepByHome, awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, emptyHomeLamp, generatorRunning, windowLight, type NightPerson } from './nightLife';
 import { driftDepth, frostAt, springFrostK, mudSeason, sideFor, troughIce } from './seasonCover';
 
 describe('aging', () => {
@@ -79,6 +79,12 @@ describe('night life', () => {
   it('a dark house when everyone is asleep or away; a low lamp for the watch', () => {
     expect(windowLight({ ...base, awake: 0 }).kind).toBe('off');
     expect(windowLight({ ...base, hour: 2, awake: 0, watch: true })).toEqual({ kind: 'oil', room: 0.25 });
+  });
+  it('in ordinary times a home with people asleep keeps one lamp low; not by day, under blackout or when the lights are out', () => {
+    const s = { ...base, hour: 2, awake: 0, asleep: 3 };
+    expect(windowLight(s)).toEqual({ kind: 'dim', room: 0.06 });
+    for (const off of [{ night: 0 }, { blackout: true }, { dark: true }, { home: false }, { asleep: 0 }]) expect(windowLight({ ...s, ...off }).kind).toBe('off');
+    expect([...asleepByHome([P('a', 'sleep'), P('b', 'sleep', false, true), P('c', 'leisure'), P('d', 'sleep')], id => (id === 'd' ? null : 'h'))]).toEqual([['h', 1]]);
   });
   it('a furnished empty home keeps a faint lamp in the evening by schedule, never unfurnished, by day, late or under blackout', () => {
     const e = { ...base, awake: 0, furnished: true, seed: 0.1 };

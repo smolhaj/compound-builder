@@ -104,6 +104,8 @@ try {
     const extra = await page.evaluate(() => { const w = window.__cb.world; const st = w.walls.stairs().map(s => ({ x: s.x, z: s.z, dx: s.dx, dz: s.dz, steps: s.steps, topY: s.topY, footY: s.footY })); return { stairs: st, spring: w._springAt ?? null, walls: [...w._built.values()].map(b => ({ id: b.placed.id, kind: b.placed.kind, x: b.placed.x, z: b.placed.z, y: +b.group.position.y.toFixed(2), rect: b.wall ? b.wall.rect : null, stairs: b.wall ? b.wall.stairs.length : 0, maxH: b.wall ? +b.wall.maxH.toFixed(2) : 0 })) }; });
     console.error('stairs', JSON.stringify(extra.walls));
     log.push({ tag, extra });
+    // how far each cut wall's planned top stands over the drawn ground just behind it (u), and the ground at its foot against the pad's level: a wall that stands proud of its hill reads as a loose stack of blocks
+    console.error('proud', JSON.stringify(await page.evaluate(() => { const w = window.__cb.world, N = [[0, -1], [1, 0], [0, 1], [-1, 0]], out = {}; for (const [id, e] of w.walls._walls) out[id] = e.plan.runs.map(r => ({ side: r.side, at: r.h.map((h, i) => { const [x, z] = r.pts[i], [nx, nz] = N[r.side], g = d => +(w.groundAt(x + nx * d, z + nz * d) - e.plan.y).toFixed(2); return Math.abs(h) < 0.075 ? 0 : [+h.toFixed(2), g(-0.1), g(0), g(0.14), g(0.25), g(0.4), g(0.7)]; }) })).filter(r => r.at.some(Boolean)); return out; })));
     const stair = [...extra.stairs].sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];   // the stair nearest the cabin
     await shot('01-day-aerial', { hour: 11, r: 34, pitch: 0.7, yaw: 0.4, hud: false });
     await shot('02-day-three-quarter', { hour: 11, r: 22, pitch: 0.3, yaw: 0.8 });

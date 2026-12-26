@@ -1284,12 +1284,14 @@ export function buildSagePatch(seed: number, cards = true): THREE.BufferGeometry
       { c: new THREE.Vector3(cx + (rng() - 0.5) * r, r * 0.7, cz + (rng() - 0.5) * r), r: r * 0.8, tint: (rng() - 0.5) * 0.1 },
     ];
     const crown = new THREE.Vector3(cx, r * 0.6, cz);
-    // a small dark core under a ragged skin of gray leaf sprays (sage is twiggy, never a smooth ball)
-    parts.push(makeCrownShell(lobes, crown, cards ? 6 : 5, cards ? 4 : 3, seed + i, 0.6, true, cards ? { shrink: 0.62, holey: true } : {}));
-    if (cards) {
-      const lc = makeLeafCards(lobes, crown, r * 1.7, 18, 0.05, rng, { under: 0.3 });
-      const p = lc.getAttribute('position') as THREE.BufferAttribute;
-      for (let k = 0; k < p.count; k++) if (p.getY(k) < 0.005) p.setY(k, 0.005);
+    // near: leaf sprays only, a ragged outer skin and a few darker sprays inside it for body (sage is twiggy, never a smooth ball: any solid core showed between the sprays as an egg hidden
+    // in the bush); far: a lumpy crown
+    if (!cards) { parts.push(makeCrownShell(lobes, crown, 5, 3, seed + i, 0.6, true)); continue; }
+    const inner = lobes.map(l => ({ ...l, r: l.r * 0.55 }));
+    for (const [ls, n, k] of [[lobes, 20, 1], [inner, 12, 0.5]] as Array<[LobeSpec[], number, number]>) {
+      const lc = makeLeafCards(ls, crown, r * 1.7, n, 0.05, rng, { under: k < 1 ? 0.8 : 0.3 });
+      const p = lc.getAttribute('position') as THREE.BufferAttribute, c = lc.getAttribute('color') as THREE.BufferAttribute;
+      for (let j = 0; j < p.count; j++) { if (p.getY(j) < 0.005) p.setY(j, 0.005); if (k < 1) c.setXYZ(j, c.getX(j) * k, c.getY(j) * k, c.getZ(j) * k); }
       parts.push(lc);
     }
   }

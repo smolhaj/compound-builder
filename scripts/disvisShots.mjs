@@ -120,9 +120,9 @@ try {
       await settle(30); await shot('edge-eye');
       await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(), e = window.__edge; if (e) { const x = e.x - 6, z = e.z + 2; cb.world.qaFigure?.(x + 3, z - 0.5); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: x + 10, ly: Hh.creekWaterY(x) + window.__lvl - 0.1, lz: z - 9, fov: 62 }; }`);
       await settle(10); await shot('edge-person');
-      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(); const h = window.__home.cabin; const x = h[0] - 2, z = h[1] + 9; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 6, ly: gr(h[0], h[1]) + 0.3, lz: Hh.creekZ(h[0]) , fov: 70 };`);
+      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(); const h = window.__home.cabin; const x = h[0] - 2, z = h[1] + 9; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 6, ly: gr(h[0], h[1]) + 0.3, lz: Hh.creekPt(h[0])[1] , fov: 70 };`);
       await settle(10); await shot('camp-eye');
-      await setPose(`const cb = window.__cb; cb.qa.pose = null; const { world, cam } = cb, Hh = world.feltHost(), x = Hh.size * 0.5; cam.target.set(x, world.groundAt(x, Hh.creekZ(x)), Hh.creekZ(x)); cam.radius = 30; cam.pitch = 0.6; cam.yaw = 0.6;`);
+      await setPose(`const cb = window.__cb; cb.qa.pose = null; const { world, cam } = cb, Hh = world.feltHost(), x = Hh.size * 0.5; cam.target.set(x, world.groundAt(x, Hh.creekPt(x)[1]), Hh.creekPt(x)[1]); cam.radius = 30; cam.pitch = 0.6; cam.yaw = 0.6;`);
       await settle(10); await shot('aerial');
     } else if (kind === 'wildfire') {
       await setPose(`const cb = window.__cb, { collapseLook } = await import('/src/sim/collapseLook.ts'); const az = collapseLook(cb.game.getState().game).az.fire, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3, z = h[1] + 8; const dx = Math.sin(az), dz = Math.cos(az); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: x + dx * 30, ly: gr(x, z) + 1.6, lz: z + dz * 30, fov: 70 }; window.__az = az;`);

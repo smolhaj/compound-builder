@@ -39,6 +39,7 @@ import { Atmosphere, type AtmosBuilding, type AtmosFrame } from './atmosphere/At
 import { PathLayer } from './paths/PathLayer';
 import { LivedLayer } from './lived/LivedLayer';
 import { NightBeacons } from '../engine/world/fx/NightBeacons';
+import { beaconFromAbove } from '../engine/world/sky/nightAerial';
 import { yardLamp } from './lived/LivedRenderer';
 import { LAMP_POOL_NAME, LAMP_POOL_OPACITY, lampPoolMaterial } from './fx/lampPool';
 import type { Mode } from './lived/livedPlan';
@@ -179,7 +180,7 @@ import { roadClosedFor } from '../sim/slope';
 import { roadBedOf, type RoadPlan } from '../sim/roadPlan';
 import { bedMoves, type RoadBed } from '../sim/roadBed';
 import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
-import { gravelMaterial, roadMaterial, trackMaterial } from '../engine/world/roads/roadTextures';
+import { gravelMaterial, roadMaterial, trackMaterial, vergeMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
 import { placeShrubs, planShrubSites, type ShrubSites } from './parcel/shrubPlan';
@@ -356,15 +357,6 @@ function floodPool(y: number): THREE.Group {
   grp.add(m); grp.visible = false;
   return grp;
 }
-
-/** One vertex-colored clone per road surface (the verge tint), sharing the source's textures. */
-const _vergeMats = new WeakMap<THREE.Material, THREE.MeshStandardMaterial>();
-function vergeMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
-  let m = _vergeMats.get(src);
-  if (!m) { m = src.clone(); m.vertexColors = true; _vergeMats.set(src, m); }
-  return m;
-}
-
 
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
@@ -625,7 +617,9 @@ export class HomesteadWorld {
         if (!b.finished || b.under || !this.atmos.isLit(b.placed.id)) continue;
         // (the room light's spot when the building has one, else its middle; the pool may have switched the light itself off at this range)
         if (b.light) b.light.getWorldPosition(this._beaconV); else b.group.getWorldPosition(this._beaconV);
-        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z });
+        // (from above the windows are under the eaves and the halo stands in for them; from the side they are in plain sight, and the halo hung over the roof as a second, floating light)
+        const e = this._ws.camera.position, down = (e.y - this._beaconV.y) / Math.max(1e-3, e.distanceTo(this._beaconV)), k = beaconFromAbove(down);
+        if (k > 0.02) spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z, k });
       }
       if (yardLamp(night, this._blackout) > 0.4) for (const lm of this.lived.renderer.lamps) spots.push(lm);
       // a floodlight tower: a faint standby glow while its lamps wait for a threat (the lens hint, seen from the air), full strength when they are lit
@@ -1146,7 +1140,7 @@ export class HomesteadWorld {
     // the county road the region's way (gravel, blacktop, caliche); the drive is gravel (caliche in the desert)
     const mud = <M extends THREE.Material>(m: M): M => { m.defines = { ...m.defines, SEA_MUD: '', SEA_MUD_UV: '' }; return m; };   // mud season: the surface goes soft and the tire tracks hold water (season patch)
     const mat = mud((this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche' ? roadMaterial('caliche') : gravelMaterial());
-    // crowned surface with a rolled shoulder that runs out under the ground; the verge tint rides on vertex colors, so the road gets its own material (textures shared)
+    // crowned surface with a rolled shoulder that runs out under the ground; the verge tint and its fade into the grass ride on vertex colors, so the road gets its own material (textures shared)
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
     const line = roadLine(this.county, 1), te = this.county.end?.kind === 'tee' ? this.county.end : null;
@@ -1170,6 +1164,7 @@ export class HomesteadWorld {
     }
     if (this.county.end?.kind === 'tee' && sideRd) this._roads.add(buildCorners(this.county, this.groundAt, roadMat));
     if (this.county.end?.kind === 'dead') this._roads.add(...buildRoadEnd(this.county, this.groundAt, roadMat));
+    this._roads.traverse(o => { if ((o as THREE.Mesh).material === roadMat) o.renderOrder = -1; });   // (the road fades into its verge, so it is drawn with the see-through things: first among them, under the shadows and tracks laid on it)
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)

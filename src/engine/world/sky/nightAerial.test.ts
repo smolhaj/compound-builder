@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NIGHT_EYE_LIFT, LIFT_FULL, LIFT_START, heightLift, moonDarkScale, nightAerialGains } from './nightAerial';
+import { NIGHT_EYE_LIFT, LIFT_FULL, LIFT_START, beaconFromAbove, heightLift, moonDarkScale, nightAerialGains } from './nightAerial';
 
 describe('the eye-level night floor', () => {
   it('is a modest lift, so lamps still carry the night', () => {
@@ -63,5 +63,14 @@ describe('farGlowBoost', () => {
     expect(farGlowBoost(1)).toBeGreaterThan(2);
     expect(farGlowBoost(-3)).toBe(1);
     expect(farGlowBoost(9)).toBe(farGlowBoost(1));
+  });
+});
+
+describe('the halo over a lit house', () => {
+  it('is for a camera that looks down on the roof, never for one that sees the windows', () => {
+    expect(beaconFromAbove(-0.2)).toBe(0);
+    expect(beaconFromAbove(0.2)).toBe(0);
+    expect(beaconFromAbove(0.4)).toBeGreaterThan(0.3);
+    expect(beaconFromAbove(0.65)).toBe(1);
   });
 });

@@ -36,6 +36,12 @@ export function farGlowBoost(lift: number): number {
   return 1 + 1.2 * Math.min(1, Math.max(0, lift));
 }
 
+/** How much of a lit house's halo shows by how steeply the camera looks down on it (`down` = sine of the angle): none from the side, where the lit windows are in sight, all of it from about 35 degrees up. */
+export function beaconFromAbove(down: number): number {
+  const t = Math.min(1, Math.max(0, (down - 0.25) / 0.3));
+  return t * t * (3 - 2 * t);
+}
+
 export interface NightAerialGains {
   /** Effective lift 0-1 (height × night × other lifts). */
   k: number;
