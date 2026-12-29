@@ -111,6 +111,7 @@ export function setEntrance(s: GameState, z: number): string | null {
   if (why) return why;
   const [lo, hi] = entranceRange(s.site);
   if (!(z >= lo && z <= hi)) return 'that is not on your frontage';
+  if (s.site.entrance2) return 'the second drive is surveyed to meet this one';
   s.site.entrance = Math.round(z * 10) / 10;
   log(s, `The family marked the entrance on the county road side at ${lengthText(s.site.entrance * 6)} along the line: that is where the drive will come in.`);
   return null;

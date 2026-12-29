@@ -89,7 +89,7 @@ bool gcGrassy = gcIs(0.0) || gcIs(1.0) || gcIs(9.0) || gcIs(11.0);
 if (gcGrassy) { gcHy = mix(1.0, 0.62, gcDor) * mix(1.0, 0.4, gcSnowB); }
 else if (gcIs(2.0)) { gcVis = 0.5 + 0.5 * clamp(max(max(gcDor, gcFall), uSeaB.z) + aRand * 0.4, 0.0, 1.0); gcHy = mix(1.0, 0.8, gcSnowB); }
 else if (gcIs(3.0)) { gcVis = uGcEver > 0.5 ? 1.0 - 0.25 * uSeaC.w : 1.0 - smoothstep(0.35, 0.9, gcFall * 0.8 + gcDor + aRand * 0.2); gcHy = mix(1.0, 0.35, gcSnowB * (1.0 - uGcEver)); }
-else if (gcIs(4.0) || gcIs(5.0)) { gcVis = smoothstep(aRand * 0.5, aRand * 0.5 + 0.45, uGcFlower); gcHy = mix(1.0, 0.5, gcSnowB); }
+else if (gcIs(4.0) || gcIs(5.0)) { gcVis = smoothstep(aRand * 0.5, aRand * 0.5 + 0.45, max(uGcFlower, seDk)); gcHy = mix(1.0, 0.5, gcSnowB); }
 else if (gcIs(10.0)) { gcVis = 1.0 - 0.55 * smoothstep(0.4, 0.95, uSeaA.y + gcDor); gcHy = mix(1.0, 0.5, gcSnowB); }
 gcVis *= gcFade * gcThin(gcD, aRand);
 vec3 transformed = vec3(position);
@@ -130,6 +130,8 @@ else if (gcIs(11.0)) gcT = mix(gcG * vec3(0.75, 0.9, 0.7), vec3(0.28, 0.1, 0.05)
 // morning frost / winter rime on the blades, snow lying on the tips
 gcT = mix(gcT, vec3(0.6, 0.64, 0.7), clamp(uSeaD.y * 0.55 + uSeaD.w * 0.4, 0.0, 0.7) * smoothstep(0.1, 0.9, position.y));
 gcT = mix(gcT, uRuinG.xyz * (aRand < 0.22 ? 0.45 : aRand > 0.9 ? 1.7 : 0.7 + 0.6 * aRand), uRuinG.w * ( 1.0 - seDk ) * 0.9);   // (charred stalks darker, the odd ash-pale one)
+// under a dome: the blades take the lawn's own depth of green, and every plant is dark at its foot (they were flat bright cut-outs on it)
+gcT *= mix(1.0, (gcGrassy ? 0.62 : 0.8) * (0.45 + 0.75 * position.y), seDk);
 vGcTint = gcT;
 vGcSnow = gcStiff ? 0.0 : clamp(gcSnowB * 1.15, 0.0, 1.0) * smoothstep(0.0, 0.6, position.y + 0.15);
 `;

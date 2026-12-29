@@ -115,7 +115,7 @@ export function offsetPts(pts: readonly Pt[], d: number): Pt[] {
  * `under` says whether a point is under a building: pipe and cable trenches
  * stop at its wall and their marker posts stand outside it.
  */
-export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** A rock tunnel's mouths opened in cuttings (game/terrain/portalCuts.ts). */ cut?: BoreCut | null; /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number; frame?: CreekFrame | null }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; /** A moat piece cut off at a rock face: [its start, its end] is a cut, so the water closes in a rounded pool there instead of a square end. */ caps?: readonly [boolean, boolean]; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
+export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** A rock tunnel's mouths opened in cuttings (game/terrain/portalCuts.ts). */ cut?: BoreCut | null; /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number; frame?: CreekFrame | null }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; /** A moat piece cut off at a rock face: [its start, its end] is a cut, so the water closes in a rounded pool there instead of a square end. */ caps?: readonly [boolean, boolean]; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** A corner lot's second drive: its gates open along it. */ drive2?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
   const lit = opts.lit ?? true;
   // an upgrade of a finished run is drawn beside the old tier (not on top of it) until it is done and the old one comes down
   const run = run0.replaces ? { ...run0, pts: offsetPts(run0.pts, (run0.replacesKind === 'container_wall' || run0.replacesKind === 'container_stack') ? 0.36 : UPGRADE_OFFSET) } : run0;
@@ -381,17 +381,50 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         if (lit) {
           // (across positions u0 / u1 and heights y0 / y1 of its lower and upper v edges; it faces the inside)
           const ya = ground(a.x, a.z), yb = ground(b.x, b.z);
-          const quad = (u0: number, y0: number, u1: number, y1: number, v0: number, v1: number): void => {
+          const quad = (u0: number, y0: number, u1: number, y1: number, v0: number, v1: number, m: 'link_lining' | 'link_haze' = 'link_lining'): void => {
             const A0 = side(u0, a), B0 = side(u0, b), A1 = side(u1, a), B1 = side(u1, b);
             const p = [[A0.x, ya + y0, A0.z, 0, v0], [B0.x, yb + y0, B0.z, 1, v0], [B1.x, yb + y1, B1.z, 1, v1], [A1.x, ya + y1, A1.z, 0, v1]];
             const g = new THREE.BufferGeometry(), tri = ((u0 > 0) !== (u0 === u1) ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(q => p[q]);
             g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(0, 3)), 3));
             g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
-            add('link_lining', g);
+            add(m, g);
           };
           const iu = hw2 - 0.29 * M, fu = solid ? iu : iw / 2, fy = FLH - 0.03 * M;   // (just clear of the wall's face and its plaster course, and of the planks)
           if (solid) for (const sg of [-1, 1]) quad(sg * iu, fy, sg * iu, FLH + H, LINING_WALL_V, 1);
           quad(fu, fy, -fu, fy, 0.005, LINING_FLOOR_V - 0.005);
+          quad(fu, fy + 0.002, -fu, fy + 0.002, 0.01, 0.49, 'link_haze');   // the pool under the bay's lamp, at night
+          if (!solid) {
+            // a glazed tube: a thin sheet on the inner face of every sill, rail, post and brace, lit by the bay's own bulb, and the lamplight standing in the glass (dome159: a warm plank floor between cold black frames)
+            const e = 0.003, sheet = (m: 'link_frame' | 'link_haze', sg: number, inn: number, at: ReadonlyArray<readonly [number, number]>): void => {   // corners as (share of the bay, height over the floor), counterclockwise seen from outside
+              const p = at.map(([k, h]) => { const Q = side(sg * (hw2 - inn), { ...a, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }); return [Q.x, ya + (yb - ya) * k + FLH + h, Q.z, k, m === 'link_haze' ? 0.51 + 0.48 * h / H : Math.min(0.98, Math.max(0.02, h / H))]; });
+              const g = new THREE.BufferGeometry(), tri = (sg > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).map(q => p[q]);
+              g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(0, 3)), 3));
+              g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
+              add(m, g);
+            };
+            /** Four corners (across, height over the floor, share of the bay), wound the other way round when `flip`. */
+            const flat4 = (at: ReadonlyArray<readonly [number, number, number]>, flip: boolean): void => {
+              const p = at.map(([u, h, k]) => { const Q = side(u, { ...a, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }); return [Q.x, ya + (yb - ya) * k + FLH + h, Q.z, k, Math.min(0.98, Math.max(0.02, h / H))]; });
+              const g = new THREE.BufferGeometry(), tri = (flip ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(q => p[q]);
+              g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(0, 3)), 3));
+              g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(q => q.slice(3)), 2)); g.userData.keepUV = true;
+              add('link_frame', g);
+            };
+            { const w = 0.045 * M, y = H - 0.025 * M; flat4([[-w, y, 0], [w, y, 0], [w, y, 1], [-w, y, 1]], false); }   // the ridge over the bulbs, from below
+            const bar = (sg: number, y0: number, h: number, th: number): void => sheet('link_frame', sg, th / 2 + e, [[0, y0], [1, y0], [1, y0 + h], [0, y0 + h]]);
+            const sill = big ? 0.9 * M : 0.4 * M, pw = 0.045 * M / len;
+            for (const sg of [-1, 1]) {
+              bar(sg, 0, sill, big ? 0.06 * M : 0.05 * M);
+              bar(sg, H - 0.09 * M, 0.09 * M, 0.09 * M);
+              bar(sg, H * 0.5, 0.05 * M, 0.06 * M);
+              if (tier === 'glass') bar(sg, H * 0.25, 0.04 * M, 0.05 * M);
+              sheet('link_frame', sg, 0.045 * M + e, [[0, 0], [pw, 0], [pw, H], [0, H]]);                 // the post stands half in this bay, half in the one before
+              sheet('link_frame', sg, 0.045 * M + e, [[1 - pw, 0], [1, 0], [1, H], [1 - pw, H]]);
+              for (const k of [pw + e / len, 1 - pw - e / len]) flat4([[sg * (hw2 - 0.048 * M), 0, k], [sg * hw2, 0, k], [sg * hw2, H, k], [sg * (hw2 - 0.048 * M), H, k]], (sg > 0) !== (k < 0.5));   // the post's own two faces, seen along the tube
+              if (tier === 'geodesic') { const t = 0.0175 * M, y0 = 0.1 * M, y1 = H - 0.1 * M; sheet('link_frame', sg, t + e, sg > 0 ? [[0, y0 - t], [1, y1 - t], [1, y1 + t], [0, y0 + t]] : [[0, y1 - t], [1, y0 - t], [1, y0 + t], [0, y1 + t]]); }
+              if (!big) sheet('link_haze', sg, 0.02 * M, [[0, sill], [1, sill], [1, H - 0.09 * M], [0, H - 0.09 * M]]);
+            }
+          }
         }
         // a ceiling light at the middle of the bay (lit with power)
         add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.075 * M, 10, 7).scale(1, 0.7, 1).translate(mid.x, ground(mid.x, mid.z) + FLH + H - 0.18 * M, mid.z));
@@ -1093,7 +1126,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       // the latch: a cane bolt on the free end, lifted while the leaf stands open and dropped into the ground when it is shut (a bracket on the leaf, a pin riding in it)
       const bx = mirror * (w - 0.05 * M), pieces = parts.map(([m, g]) => [m, worldUV(g.scale(mirror, 1, 1))] as [KitMaterialId, THREE.BufferGeometry]);
       pieces.push(['iron', worldUV(new THREE.BoxGeometry(0.07 * M, 0.5 * M, 0.06 * M).translate(bx, 0.3 * M, 0))]);   // (worldUV makes it non-indexed like its leaf's other pieces: mergeGeometries refuses a mix)
-      const leaf: LeafSpec = { gate: gateId, kind: 'swing', yaw: 0, at: [hx, gy, hz], open: ang + mirror * open, closed: ang, shadow: true, pieces };
+      const leaf: LeafSpec = { gate: gateId, kind: 'swing', yaw: 0, at: [hx, gy, hz], open: ang + mirror * open, closed: ang, mirror: mirror < 0, shadow: true, pieces };
       opts.rig.add(leaf);
       opts.rig.add({ gate: gateId, kind: 'slide', axis: 'y', yaw: 0, at: [bx, 0.02 * M, 0], open: 0.32 * M, closed: 0, from: 0.82, to: 1, shadow: false, parent: leaf, pieces: [['steel', new THREE.CylinderGeometry(0.014 * M, 0.014 * M, 0.5 * M, 6).translate(0, 0.14 * M, 0)]] });
       return;
@@ -1150,8 +1183,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       const p0 = along(run.pts, g.at - g.w / 2), p1 = along(run.pts, g.at + g.w / 2);
       // the drive through this gate: the leaves open along it, and the entry gate's kit (sim/gateSecurity.ts) is laid out in its frame (gateKitLayout.ts)
       gateId = `wall:${run.id}:${g.at.toFixed(2)}`;
-      const dc = driveCrossing(run, g, opts.drive);
-      const lay = dc && opts.drive ? gateKitLayout(g, dc, opts.drive, run.pts, run.kind === 'stone_wall' && g.w >= 0.35 ? 0.16 : 0.04) : null;
+      const dc1 = driveCrossing(run, g, opts.drive), dc = dc1 ?? driveCrossing(run, g, opts.drive2), way = dc1 ? opts.drive : opts.drive2;
+      const lay = dc && way ? gateKitLayout(g, dc, way, run.pts, run.kind === 'stone_wall' && g.w >= 0.35 ? 0.16 : 0.04) : null;
       if (opts.gateKit && lay && Math.abs(g.at - opts.gateKit.at) < 1e-6) {
         const K = opts.gateKit, T = lay.t, N = lay.n;
         /** The yaw that puts a box's local x along direction d (so its local z is across d). */
@@ -1281,7 +1314,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (!geo) continue;
     const kmat = kitMaterial(m);
     const mesh = new THREE.Mesh(compactGeometry(geo, kmat), kmat);
-    mesh.castShadow = m !== 'wire_mesh' && !(run.kind === 'moat' && m === 'fieldstone');   // (a moat's stone lip is a ribbon on the ground: no shadow triangles)
+    mesh.castShadow = m !== 'wire_mesh' && m !== 'link_haze' && m !== 'link_frame' && !(run.kind === 'moat' && m === 'fieldstone');   // (a moat's stone lip is a ribbon on the ground: no shadow triangles)
     mesh.receiveShadow = true;
     group.add(mesh);
   }

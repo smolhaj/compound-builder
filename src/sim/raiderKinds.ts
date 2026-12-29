@@ -93,7 +93,7 @@ function swing(x: number, z: number, cx: number, cz: number, a: number): { x: nu
  * Flanking: every second raider swings around the house by about 30 degrees (to alternate sides), start point and every move with it,
  * so the crew comes at the line from two directions. Kids of a family stay at the back.
  */
-export function decorateRaiders(b: Battle, style: CrewStyle, tactic: Tactic, night: boolean, seed: number): Battle {
+export function decorateRaiders(b: Battle, style: CrewStyle, tactic: Tactic, night: boolean, seed: number, park?: { x: number; z: number; rot: number } | null): Battle {
   const raiders = b.units.filter(u => u.side === 'raider' && !u.machine);
   if (!raiders.length) return b;
   const looks = raiderLooks(style, raiders.length, night, seed);
@@ -115,8 +115,9 @@ export function decorateRaiders(b: Battle, style: CrewStyle, tactic: Tactic, nig
     if (e.kind === 'move' || e.kind === 'cover' || e.kind === 'snag') return { ...e, ...swing(e.x, e.z, cx, cz, a) };
     return e;
   }) : b.events;
-  // opportunists come in a pickup: it stands behind them on the road side, nose toward the house
+  // opportunists come in a pickup: it stands behind them, on the road they came by (`park`, sim/roadSide.ts) or straight behind them, nose toward the house
   let vehicle = b.vehicle;
+  if (style === 'opportunists' && home.length && !vehicle && park) vehicle = { kind: 'pickup', x: Math.round(park.x * 100) / 100, z: Math.round(park.z * 100) / 100, rot: park.rot };
   if (style === 'opportunists' && home.length && !vehicle) {
     const rx = raiders.reduce((a, u) => a + u.x, 0) / raiders.length, rz = raiders.reduce((a, u) => a + u.z, 0) / raiders.length;
     const dx = rx - cx, dz = rz - cz, l = Math.hypot(dx, dz) || 1;

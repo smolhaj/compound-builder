@@ -256,7 +256,7 @@ export const PRIMS: Record<PrimId, Prim> = {
     why: 'Embers kill houses, not flames. A wet roof, clear gutters and a pump at the house are what a family that stays fights with.',
     done: s => prepAnswered(s, 'w_ready') || stanceOf(s) === 'go' || stanceOf(s) === 'crew',
     act: s => (fireDepthOn(s) ? { label: 'Open the Place page: wet it down', act: { type: 'open', right: 'land', page: 'place' } } : null),
-    reward: { title: 'Wet and ready', line: 'The roofs are wet and there is water at the house.' },
+    reward: { title: 'The house is seen to', line: 'Nothing more to do about the roof and the hoses.' },
   },
   firebreak: {
     short: 'Firebreak', title: 'Cut a firebreak', line: s => (breakOf(s) !== 'none' ? 'A bare line is cut' : s.perimeter.some(r => runFinished(r) && (r.kind === 'ditch' || r.kind === 'earth_berm')) ? 'A ditch or berm runs around the place' : 'Nothing bare between the woods and the house'),

@@ -96,6 +96,7 @@ import { roadPlanOf } from '../sim/roadState';
 import { SaveMenu } from './SaveMenu';
 import { Album, PhotoShutter, Thumb } from './PhotoAlbum';
 import { EntranceCard } from './hud/EntranceCard';
+import { SecondGateCard } from './hud/SecondGateCard';
 import { PlowNote } from './hud/PlowNote';
 import { DRIVE_PER_FT, driveQuote, hookupProblem, POLE_PER_FT, powerQuote } from '../sim/improvements';
 import { KIT } from '../game/buildkit/kit';
@@ -738,6 +739,7 @@ export function Hud() {
               })}
               <Clamp text={`The way in: ${roadLine(game)}.`}>The way in: {roadLine(game)}.{game.site.lot && (() => { const cl = crossingLine(roadPlanOf(game)); return cl ? ` ${cl}` : ''; })()}</Clamp>
               <EntranceCard />
+              <SecondGateCard />
               <PlowNote game={game} />
               {(game.roadside ?? []).length > 0 && <Note tone="warn">{game.roadside.length === 1 ? 'A load is' : `${game.roadside.length} loads are`} at the road: about {Math.round(game.roadside.reduce((a, r) => a + r.hours - r.done, 0))} h of carrying before the rest of the building goes on. A gravel drive ends this.</Note>}
               {!game.site.improvements.power && !game.utilities.grid && <Note>No power at the place: run the line, or go solar or a generator.</Note>}
