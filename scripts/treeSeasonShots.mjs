@@ -1,6 +1,6 @@
 /**
  * Broadleaf trees through the year, close up, at the near-to-mid LOD swap (24 u), at the mid-to-far swap (60 u), inside a wood and from the air.
- *   node scripts/treeSeasonShots.mjs --out <dir> [--root <repo>] [--tag after] [--regions mountain,appalachia,desert,hill_country] [--days early,late,drop,winter,summer]
+ *   node scripts/treeSeasonShots.mjs --out <dir> [--root <repo>] [--tag after] [--regions mountain_west,appalachia,desert,hill_country] [--days early,late,drop,winter,summer]
  *        [--views near,near2,swap,far,wood,aerial] [--port 5391] [--q medium]
  * Days follow the region's own leaf calendar (engine/world/season/seasonState.ts): early = 6 days before leaf-out, late = 14 after it, drop = halfway through the drop.
  * `--root` shoots another checkout (before / after pairs from one script).
@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const root = resolve(opt('--root', '.')), out = resolve(opt('--out', 'shots/trees')), tag = opt('--tag', 'after'), port = opt('--port', '5391'), q = opt('--q', 'medium');
-const regions = opt('--regions', 'mountain,appalachia,desert,hill_country').split(','), days = opt('--days', 'early,late,drop,winter').split(','), views = opt('--views', 'near,near2,swap,far,wood,aerial').split(',');
+const regions = opt('--regions', 'mountain_west,appalachia,desert,hill_country').split(','), days = opt('--days', 'early,late,drop,winter').split(','), views = opt('--views', 'near,near2,swap,far,wood,aerial').split(',');
 const require = createRequire(root + '/package.json');
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
 mkdirSync(out, { recursive: true });
