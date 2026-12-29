@@ -43,3 +43,22 @@ Between Established (year 12) and Founded (year 20), and after it, nothing costs
 11. **Stone does not burn.** A fire takes nothing from a half-built work but a roof going on. A finished work loses its roof and inside: it stands as a black shell (soot over every opening, charred timbers and slate on the floor, no scaffold) until the first hour of repair, and only then do the scaffold and the lumber come (`game/buildkit/legacyRuin.ts`). The soot goes when it is finished again.
 
 Save v166: optional `GameState.legacy`. Absent means none begun, so old saves need no change.
+
+## Measured
+
+**What each costs** (tested in `legacyWorks.test.ts`, a purse that never runs dry): chapel 806 days (2.2 years) and $290,000 in cut stone, 1,029 days (2.8) and $257,000 in fieldstone; library 931 (2.6) and $380,000, or 1,171 (3.2) and $337,400; observatory 876 (2.4) and $420,000, or 1,098 (3.0) and $384,000. Family hours 914, 1,014 and 850. Materials are bought besides: about $69,000, $88,000 and $65,000.
+
+**Twenty seeded wealthy places over 30 years** (`scripts/legacyLong.test.ts`: finished compound, eight people, $3M, five each of Cozy and Hardcore, ten Standard; one bot in both arms, the works arm adding only the stakes, answers and payments). Seven of the twenty are wiped out before year 12, the same seven in both arms. For the other 13:
+
+| | without the works | with them |
+|---|---|---|
+| Cash, year 15 (median, mean) | $689k, $864k | $534k, $644k |
+| Cash, year 20 | $267k, $472k (12 places) | $199k, $236k (11) |
+| Cash, year 30 | $389k, $416k (5) | $106k, $95k (4) |
+| Deaths from year 12 to the end | 164 in 183 place-years | 114 in 172 |
+| Still standing at year 30 | 5 | 4 |
+| Days after year 12 with no visitor, no question and nothing being built | 45% | 16% |
+| Works finished | | 11 (8 chapels, 2 libraries, 1 observatory) |
+
+Years 1 to 12 are the same game in both arms. After year 12 the two arms part (another building on the place moves every later die), so one place more or less at year 30 is noise: the place that was lost in the works arm only had staked a chapel and never paid a dollar for it. The works are never paid out of the living reserve, and it holds.
+In four of the 13 the banks or the roads never came back after the disaster: the first stake then waits unpaid for good. The What-to-do card does not suggest a work in that state.

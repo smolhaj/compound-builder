@@ -286,6 +286,7 @@ export function legacyRow(s: GameState): { title: string; sub: string } | null {
     if (q) return { title: `The ${lc(w.kind)} waits on a choice`, sub: workLine(s, w)! };
     return w.paid <= st.stage && payProblem(s, w.id) === null ? { title: `The ${lc(w.kind)}: the next stage`, sub: `The masons can go on for ${money(stageUsd(w, st.stage))}. It keeps if you wait.` } : null;
   }
+  if (!isGod(s) && (payWith(s) !== 'bank' || !crewMarket(s).open)) return null;   // (nobody to hire and no bank to pay from: a stake would only wait)
   const left = (Object.keys(LEGACY) as LegacyKind[]).filter(k => legacyProblem(s, k) === null);
   const first = left.length ? Math.min(...left.map(k => LEGACY[k].stages[0].usd + LEGACY[k].stages[1].usd)) : Infinity;
   return left.length && !unscripted(s.disaster.mode) && spareFor(s) >= first * 2 ? { title: 'A work to outlast you', sub: 'The place is finished and the cash is idle. A chapel, a library or an observatory takes years, and stands for good.' } : null;
