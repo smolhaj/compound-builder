@@ -318,8 +318,6 @@ export class WaterEdgeRenderer {
     return this._geos;
   }
 
-  private readonly _bare = { value: 0 };
-
   private _material(sway: number, shade: 'veg' | 'lily' | 'stone' | 'willow'): THREE.MeshStandardMaterial {
     const m = new THREE.MeshStandardMaterial({
       roughness: shade === 'lily' ? 0.45 : 0.85, metalness: 0,
@@ -328,7 +326,6 @@ export class WaterEdgeRenderer {
     const swayU = { value: sway };
     m.onBeforeCompile = (sh) => {
       sh.uniforms['uWTime'] = WATER_GLOBALS.uWTime;
-      sh.uniforms['uBare'] = this._bare;
       sh.uniforms['uSwayAmt'] = swayU;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nuniform float uWTime;\nuniform float uSwayAmt;\nattribute vec3 aEdge;\nvarying vec3 vEdge;\nvarying vec3 vOP;')
@@ -336,7 +333,7 @@ export class WaterEdgeRenderer {
       // vertex color: R = shade, G = 1 → tinted part (instance color), B = 1 → also tinted;
       // heads / flowers / bark keep a fixed color
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vEdge;\nvarying vec3 vOP;\nuniform float uBare;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vEdge;\nvarying vec3 vOP;')
         .replace('#include <color_fragment>', /* glsl */`
         vec3 eInst = vec3(1.0);
         #if defined( USE_COLOR )
@@ -348,8 +345,17 @@ export class WaterEdgeRenderer {
         ${shade === 'stone' ? 'vec3 eFixed = eInst;' : ''}
         ${shade === 'willow' ? 'vec3 eFixed = vec3(0.30, 0.25, 0.19);   // bark' : ''}
         float eTint = ${shade === 'willow' ? 'vEdge.g' : 'vEdge.b'};
-        ${shade === 'willow' ? `// winter: most of the hanging fronds are bare (cells of the crown dropped by a hash; crownfix80: 56 per unit, the old 9 left whole slabs of frond as blocky brown and gray camouflage), the bark stays
-        if (eTint > 0.5 && uBare > 0.0) { vec3 bc = floor(vOP * 56.0); if (fract(sin(dot(bc, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uBare) discard; }` : ''}
+        ${shade === 'willow' ? `// the foliage hangs in strands, cut by the angle round the trunk (trees165: the plain ribbons read as crossed green slabs, and the old winter
+        // drop by cells left a cloud of floating squares): leafy strands with small gaps below the crown's cap, a tone each; the region's own leaf calendar thins them to bare hanging twigs (the willow greens first and holds on last)
+        if (eTint > 0.5) {
+          float sR = length(vOP.xz), sA = atan(vOP.z, vOP.x) * 11.1408 + sR * 9.0 + sin(vOP.y * 17.0 + sR * 5.0) * 0.12;
+          float sH = fract(sin(floor(sA) * 12.9898 + 4.1) * 43758.5453);
+          float sB = smoothstep(0.1, 0.9, uSeaA.y);
+          float sW = mix(mix(0.3, 0.46, smoothstep(0.78, 0.92, vOP.y)) + 0.08 * sH, 0.11, sqrt(sB));
+          if (abs(fract(sA) - 0.5) > sW || sH < sB * 0.35 || vOP.y < 0.31 + 0.3 * fract(sH * 7.3)) discard;
+          eShade *= 0.76 + 0.4 * sH;
+          eInst = mix(eInst, vec3(0.13, 0.10, 0.062), smoothstep(0.45, 1.0, sB));
+        }` : ''}
         diffuseColor.rgb *= mix(eFixed, eInst, eTint) * eShade;`);
       if (shade === 'willow') {
         // the curtain is thin: seen from underneath it is lit by the sky through the leaves, not black (back faces keep the outward normal, so they take the same light, plus a soft translucent fill)
@@ -371,7 +377,6 @@ export class WaterEdgeRenderer {
   /** Re-tint for a new visual season (reeds straw-colored in fall / winter, no lilies in winter). */
   setSeason(season: string): void {
     const c = new THREE.Color();
-    this._bare.value = season === 'winter' ? 0.9 : 0;
     for (const sp of this._spawned) {
       if (sp.kind === 'stone') continue;
       if (sp.kind === 'lily') sp.mesh.visible = season !== 'winter';

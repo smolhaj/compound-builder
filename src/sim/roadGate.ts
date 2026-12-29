@@ -19,6 +19,7 @@ import { PERIMETER, UTILITY_LINES, runLength, type Gate, type PerimeterKind, typ
 import { GARAGE_GATE_W } from './garage';
 import { log } from './economy';
 import type { GameState } from './state';
+import { sideDriveOf } from './sideRoad';
 
 /** A vehicle gate (the drive's width), world units (≈ 3.6 m: the widest vehicle, a motorhome, is 0.44). */
 export const ROAD_GATE_W = 0.6;
@@ -79,6 +80,14 @@ export function firstEntry(loops: ReadonlyArray<readonly Pt[]>, drive: readonly 
 
 /** How wide to cut a gate across a driveway meeting the line at this sine (a slanted crossing needs a wider mouth). */
 export const gateWidthFor = (sin: number): number => Math.min(MAX_GATE_W, ROAD_GATE_W / Math.max(0.5, sin));
+
+/** What the gate rules read of a game: its walls, and (on a corner lot with a second gate) the second drive, which needs its gates like the first. */
+type Walled = Pick<GameState, 'perimeter'> & Partial<Pick<GameState, 'site' | 'seed'>>;
+/** Every drive a wall must let through: the one given (the first), and the second gate's while it stands. */
+export function drivesOf(s: Walled, drive: readonly Pt[] | undefined): Array<readonly Pt[]> {
+  const second = sideDriveOf(s);
+  return [...(drive && drive.length > 1 ? [drive] : []), ...(second ? [second] : [])];
+}
 
 /** Is this a kind of line a vehicle would have to get through (a barrier that stops vehicles, not a pipe, a deck, a tunnel or creek bars)? */
 export function isBarrierKind(kind: PerimeterKind): boolean {
@@ -144,12 +153,11 @@ export function autoRoadGates(kind: PerimeterKind, pts: readonly Pt[], gates: re
 export interface Ungated { run: PerimeterRun; crossing: Crossing }
 
 /** The runs laid out (finished or not) that cross the driveway with no vehicle gate there. */
-export function ungatedCrossings(s: Pick<GameState, 'perimeter'>, drive: readonly Pt[] | undefined): Ungated[] {
-  if (!drive || drive.length < 2) return [];
+export function ungatedCrossings(s: Walled, drive: readonly Pt[] | undefined): Ungated[] {
   const out: Ungated[] = [];
-  for (const run of s.perimeter) {
+  for (const way of drivesOf(s, drive)) for (const run of s.perimeter) {
     if (!isBarrierKind(run.kind) || run.pts.length < 2) continue;
-    for (const c of crossings(run.pts, drive)) if (!run.gates.some(g => gateTakesDrive(g, c.at, c.sin))) out.push({ run, crossing: c });
+    for (const c of crossings(run.pts, way)) if (!run.gates.some(g => gateTakesDrive(g, c.at, c.sin))) out.push({ run, crossing: c });
   }
   return out;
 }
@@ -215,10 +223,10 @@ export function trimRunAtDrive(run: Pick<PerimeterRun, 'pts' | 'gates'>, drive: 
 /** Cut the missing gates through every wall that crosses the driveway. Returns how many. */
 export function cutRoadGates(s: GameState, drive: readonly Pt[] | undefined, quiet = false): number {
   let n = 0;
-  for (const run of s.perimeter) {
+  for (const way of drivesOf(s, drive)) for (const run of s.perimeter) {
     if (!isBarrierKind(run.kind) || run.pts.length < 2) continue;
-    if (drive && drive.length > 1 && !run.hostId) { moveSeamFrom(run, drive); if (trimRunAtDrive(run, drive)) n++; }
-    const r = autoRoadGates(run.kind, run.pts, run.gates, drive);
+    if (!run.hostId) { moveSeamFrom(run, way); if (trimRunAtDrive(run, way)) n++; }
+    const r = autoRoadGates(run.kind, run.pts, run.gates, way);
     if (r.added.length) { run.gates = r.gates; n += r.added.length; }
   }
   if (n && !quiet) log(s, `Cut ${n === 1 ? 'a gate' : `${n} gates`} through the wall where the road comes in.`);
@@ -236,11 +244,11 @@ export interface RoadGateStatus {
   garage: boolean;
 }
 
-export function roadGateStatus(s: Pick<GameState, 'perimeter'>, drive: readonly Pt[] | undefined): RoadGateStatus {
+export function roadGateStatus(s: Walled, drive: readonly Pt[] | undefined): RoadGateStatus {
   let crossing = 0, gated = 0, garage = false;
-  if (drive && drive.length > 1) for (const run of s.perimeter) {
+  for (const way of drivesOf(s, drive)) for (const run of s.perimeter) {
     if (!isBarrierKind(run.kind) || run.pts.length < 2 || run.hostId) continue;
-    for (const c of crossings(run.pts, drive)) {
+    for (const c of crossings(run.pts, way)) {
       crossing++;
       const g = run.gates.find(x => gateTakesDrive(x, c.at, c.sin));
       if (g) { gated++; if (g.garage) garage = true; }

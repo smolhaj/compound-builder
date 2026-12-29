@@ -127,6 +127,8 @@ uniform sampler2D uSeaLawn;
 const SEA_LEAF_FUNCS = /* glsl */`
 /** 0-1: how much of the season the dome this tree stands in keeps off (SEA_VEG_TREE sets it from the tree's position; 0 = the open air). */
 float seaDomeKv = 0.0;
+/** 1: this kind may blossom in spring; 0: it never does (poplars). */
+float seaBloomK = 1.0;
 vec4 seaTreeHash(vec2 p) {
   return fract(sin(vec4(dot(p, vec2(12.9898, 78.233)), dot(p, vec2(39.346, 11.135)),
                         dot(p, vec2(73.156, 52.235)), dot(p, vec2(26.651, 91.317)))) * 43758.5453);
@@ -142,14 +144,18 @@ vec3 seaRuinLeaf(vec3 c, vec4 h) {
   float k = clamp( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.55, 1.3 );
   return mix( c, uRuinT.xyz * k * ( 0.7 + 0.6 * h.y ), a );
 }
-vec3 seaLeaf(vec3 base, vec4 h) {
+/**
+ * A crown's color. "pure" 1: the leaves alone (the near leaf cards and shell, which draw their own bare twigs between the leaves);
+ * 0: the crown's average (the mid and far shells: as the leaves thin the twigs show through).
+ */
+vec3 seaLeafPart(vec3 base, vec4 h, float pure) {
   float lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
   float k = clamp(lum / 0.11, 0.65, 1.4);
   vec3 c = base;
   // Spring flush: new leaves are a light yellow-green
   c = mix(c, vec3(0.16, 0.29, 0.055) * k, (uSeaA * (1.0 - seaDomeKv)).z * 0.55);
   // Blossom on the flowering trees (cherry / crabapple pink, pear / dogwood white)
-  float bl = (uSeaA * (1.0 - seaDomeKv)).w * step(h.x, 0.17);
+  float bl = (uSeaA * (1.0 - seaDomeKv)).w * step(h.x, 0.17) * seaBloomK;
   // seasons46: the white crowns read as snow (flat, near-white): both kinds are now a pink to blush-cream with a per-tree depth (darker, warmer
   // pink in the crown), and a share of the leaf green shows through, so a crown is blossom, not a cut-out of snow
   vec3 blC = h.y < 0.55 ? vec3(0.62, 0.30, 0.40) : vec3(0.66, 0.46, 0.46);
@@ -168,13 +174,16 @@ vec3 seaLeaf(vec3 base, vec4 h) {
           : vec3(0.25, 0.10, 0.03);
   fc *= (0.72 + 0.42 * h.y) * k * 0.78;
   c = mix(c, fc, t);
-  // Senescence: the last leaves brown, then only the twig haze is left
+  // Senescence: the last leaves brown, then only the twig haze is left. Not in spring: the few leaves out are new ones, light green
   float b = seaBareFor(h);
-  c = mix(c, vec3(0.15, 0.08, 0.03) * k, smoothstep(0.1, 0.6, b) * 0.55);
+  float spring = smoothstep(0.02, 0.2, (uSeaA * (1.0 - seaDomeKv)).z);
+  c = mix(c, vec3(0.15, 0.08, 0.03) * k, smoothstep(0.1, 0.6, b) * 0.55 * (1.0 - spring));
   // (a bare crown is gray-brown twigs against the snow and sky, lit through its gaps: the old near-black read as a charred stand)
-  c = mix(c, vec3(0.185, 0.145, 0.112) * (0.8 + 0.4 * h.y), smoothstep(0.5, 0.95, b));
+  vec3 twig = vec3(0.185, 0.145, 0.112) * (0.8 + 0.4 * h.y);
+  c = mix(c, twig, smoothstep(mix(0.2, 0.05, spring), 0.95, b) * (1.0 - pure));
   return seaRuinLeaf(c, h);
 }
+vec3 seaLeaf(vec3 base, vec4 h) { return seaLeafPart(base, h, 0.0); }
 `;
 
 /** Vertex declarations for the vegetation material (fragment gets the global ones). */
@@ -532,7 +541,7 @@ export function seasonIceGlsl(worldPos: string, openWater = '0.0', iceExpr = 'uS
  * trees): leaf vertices (white vertex color) of deciduous sets take the
  * per-tree seasonal color. Call from the material's onBeforeCompile.
  */
-export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, deciduous: boolean): void {
+export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, deciduous: boolean, bloom = true): void {
   if (!deciduous) {
     // evergreen far trees keep their colour through the seasons, but the ruined world kills them too (uRuinT)
     Object.assign(shader.uniforms, SEASON_UNIFORMS);
@@ -551,9 +560,27 @@ export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.I
   }
   Object.assign(shader.uniforms, SEASON_UNIFORMS);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\n' + SEA_DECL + SEA_LEAF_FUNCS)
+    .replace('#include <common>', '#include <common>\nvarying vec4 vFarBare;\nuniform float uFarBloom;\n' + SEA_DECL + SEA_LEAF_FUNCS)
     .replace('#include <color_vertex>', /* glsl */`#include <color_vertex>
+      vFarBare = vec4( 0.0 );
+      seaBloomK = uFarBloom;
       #if defined( USE_INSTANCING_COLOR ) && defined( USE_INSTANCING )
-        if (color.r > 0.5) vColor.rgb = color.rgb * seaLeaf(instanceColor.rgb, seaTreeHash(instanceMatrix[3].xz));
+        if (color.r > 0.5) {
+          vec4 farH = seaTreeHash(instanceMatrix[3].xz);
+          vColor.rgb = color.rgb * seaLeaf(instanceColor.rgb, farH);
+          vFarBare = vec4( position * mat3( length( instanceMatrix[0].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[1].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[2].xyz ) ) * 9.0, seaBareFor(farH) );
+        }
       #endif`);
+  // trees165: a crown short of leaves opens up (soft-edged specks of sky, not a smooth gray capsule); where a speck is under a pixel or two the crown stays whole, so far woods never shimmer
+  shader.uniforms['uFarBloom'] = { value: bloom ? 1 : 0 };
+  shader.fragmentShader = `varying vec4 vFarBare;
+float farHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float farNoise( vec3 x ) {
+  vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( farHash( i ), farHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( farHash( i + vec3( 0, 1, 0 ) ), farHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+              mix( mix( farHash( i + vec3( 0, 0, 1 ) ), farHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( farHash( i + vec3( 0, 1, 1 ) ), farHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+}
+` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      { float farK = smoothstep( 0.0, 0.7, vFarBare.w ) * ( 1.0 - smoothstep( 0.45, 1.1, length( fwidth( vFarBare.xyz ) ) ) );
+        if ( farK > 0.01 && farNoise( vFarBare.xyz ) < 0.47 * farK ) discard; }`);
 }

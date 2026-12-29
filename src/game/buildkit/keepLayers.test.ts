@@ -8,7 +8,7 @@ vi.resetModules();
 afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
 const { buildLayers } = await import('./buildings');
 const { KIT } = await import('./kit');
-const { showStage } = await import('./shell');
+const { AUDIT, showStage } = await import('./shell');
 
 
 /** Pieces whose posts, stands and racking are the finished thing (not studs hidden in walls). */
@@ -30,5 +30,22 @@ describe('finished open-frame pieces', () => {
     const posts = g.children.filter(o => o.userData.layer === 'rafters');
     expect(posts.length).toBeGreaterThan(0);
     expect(posts.every(o => o.visible)).toBe(true);
+  });
+});
+
+describe('finished walled pieces', () => {
+  it('a gabled building hides its wall studs once it is sided (kept, they fight the siding: cream streaks down a new wall)', () => {
+    let walled = 0;
+    for (const def of Object.values(KIT)) {
+      AUDIT.on = true; AUDIT.shells = [];
+      const g = buildLayers(def, 3);
+      const shells = AUDIT.shells.length;
+      AUDIT.on = false; AUDIT.shells = [];
+      if (!shells) continue;
+      walled++;
+      showStage(g, 5, 0);
+      for (const o of g.children) if ((o as THREE.Mesh).isMesh && o.userData.layer === 'frame') expect(o.visible, `${def.id} ${o.name}`).toBe(false);
+    }
+    expect(walled).toBeGreaterThan(20);
   });
 });
