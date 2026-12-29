@@ -2757,8 +2757,8 @@ On Standard the day before an ice storm, and the warning days of a grid-down, pu
 | Kin | Relatives who arrive and ask to stay. |
 | kW and kWh | kW is how fast power is made or used at one moment. kWh is an amount, like gallons in a tank: a 20 kWh battery runs a 1 kW load for twenty hours. |
 | Lean year | A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share. |
-| Lesson card | A small card that appears the first time something goes wrong (a thin pantry, low water, someone hurt). It says what happened and what to do, comes once per game and never stops the clock. |
 | Legacy work | One of three great stone buildings for an Established place: a chapel, a county library, an observatory. Each is paid for in five stages out of spare cash and takes years. See Years, Works. |
+| Lesson card | A small card that appears the first time something goes wrong (a thin pantry, low water, someone hurt). It says what happened and what to do, comes once per game and never stops the clock. |
 | Meeting hall | A plank hall for the table. Votes on house rules can come every 20 days instead of 30, the overruled side feels it less, and everyone is a little less alone. |
 | Net worth | Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card. |
 | Operational | The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place. |

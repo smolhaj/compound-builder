@@ -18,7 +18,7 @@ import { pluralize } from '../sim/words';
 
 /** What each work gives, in one plain line (the numbers are the rules': sim/legacyWorks.ts). */
 const pct = (n: number): string => `${Math.round(n * 100)}%`;
-export const GIVES: Record<LegacyKind, string> = {
+const GIVES: Record<LegacyKind, string> = {
   stone_chapel: `Grief weighs ${pct(LEGACY_TUNE.GRIEF)} less. The table can vote here. The bell is an alarm: +${LEGACY.stone_chapel.warning} warning.`,
   county_library: `Children's lessons go ${pct(LEGACY_TUNE.LESSON)} faster. Each spring the vault makes up ${LEGACY_TUNE.SEED} seasons of heirloom seed.`,
   observatory: `The family's own forecast is right ${Math.round(LEGACY_TUNE.CAST * 100)} points more often. The gallery sees over the trees: +${LEGACY.observatory.warning} warning.`,
