@@ -15,6 +15,8 @@ export interface LandSeen {
   ditch: boolean; trees: boolean; barn: boolean; shed: boolean; tower: boolean;
   /** The drive is graveled (else it is a two-track). */
   gravel: boolean;
+  /** A truck of theirs is in the picture (sim/raidCutscene.ts). */
+  truck: boolean;
 }
 
 const WIRE: readonly PerimeterKind[] = ['barbed_wire', 'woven_wire', 'chain_link', 'iron_barbed'];
@@ -35,7 +37,7 @@ export function landSeen(s: GameState): LandSeen {
   return {
     fence: up.some(r => FENCE.includes(r.kind)), wire: up.some(r => WIRE.includes(r.kind)), wall: up.some(r => !FENCE.includes(r.kind)),
     ditch: runs.some(r => r.kind === 'ditch'), trees: treesNear(s, h.x, h.z),
-    barn: own.some(st => /barn/.test(st.kind)), shed: own.some(st => SHED.test(st.kind)), tower: own.some(st => isTower(st.kind)), gravel: !!s.site.improvements.drive,
+    barn: own.some(st => /barn/.test(st.kind)), shed: own.some(st => SHED.test(st.kind)), tower: own.some(st => isTower(st.kind)), gravel: !!s.site.improvements.drive, truck: true,
   };
 }
 
@@ -53,6 +55,12 @@ const NO_TREES: readonly Rule[] = [
 const NO_BARN: readonly Rule[] = [[/, the tower and the barn/gi, ' and the tower'], [/behind the barn/gi, 'behind the house'], [/the barn/gi, 'the yard']];
 const NO_TOWER: readonly Rule[] = [[/the gate and the tower/gi, 'the gate and the house'], [/, the tower and the barn/gi, ' and the barn'], [/the tower/gi, 'the house']];
 const NO_SHED: readonly Rule[] = [[/the house and the sheds/gi, 'the house, room by room'], [/the nearest shed/gi, 'the nearest door']];
+const NO_TRUCK: readonly Rule[] = [
+  [/engines cut off, one after another. the men stop talking/gi, 'the voices on the road stop, one after another'], [/climbs out of the trucks/gi, 'comes up the road'], [/walk back to the trucks/gi, 'walk back down the road'],
+  [/shouting and banging on a truck door/gi, 'shouting and beating on a sheet of tin'], [/lean on the horn of a truck and shout/gi, 'stand in the road and shout'],
+];
+/** One truck is drawn, never a line of them. */
+const ONE_TRUCK: readonly Rule[] = [[/the trucks/gi, 'the truck'], [/engines cut off, one after another/gi, 'an engine cuts off']];
 const NO_GRAVEL: readonly Rule[] = [[/boots on gravel/gi, 'boots on the drive'], [/up the gravel/gi, 'up the drive']];
 /** A fence and no wall. */
 const NO_WALL: readonly Rule[] = [[/the wall stays manned/gi, 'the watch stays at its posts'], [/behind the wall/gi, 'behind the house'], [/the wall/gi, 'the fence']];
@@ -76,6 +84,7 @@ export function trueToLand(line: string, land: LandSeen, unfenced: (l: string) =
   if (!land.barn) l = swap(l, NO_BARN);
   if (!land.tower) l = swap(l, NO_TOWER);
   if (!land.shed) l = swap(l, NO_SHED);
+  l = swap(l, land.truck ? ONE_TRUCK : NO_TRUCK);
   if (!land.gravel) l = swap(l, NO_GRAVEL);
   if (!land.fence && !land.wall) return unfenced(swap(l, OPEN_LAND));
   if (!land.fence) return swap(l, NO_FENCE);

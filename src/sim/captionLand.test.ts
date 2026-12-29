@@ -8,10 +8,10 @@ import { LONG_TEST_MS } from '../testTime';
 import type { EncounterKind } from './encounters';
 import type { RegionId } from './regions';
 
-const FULL: LandSeen = { fence: true, wire: true, wall: true, ditch: true, trees: true, barn: true, shed: true, tower: true, gravel: true };
+const FULL: LandSeen = { fence: true, wire: true, wall: true, ditch: true, trees: true, barn: true, shed: true, tower: true, gravel: true, truck: true };
 /** Every word that names a thing, and what must be there for it. */
 const NAMES: Array<[RegExp, (l: LandSeen) => boolean]> = [
-  [/ditch/i, l => l.ditch], [/tree ?line/i, l => l.trees], [/\bbarn\b/i, l => l.barn], [/\btower\b/i, l => l.tower], [/\bsheds?\b/i, l => l.shed], [/gravel/i, l => l.gravel],
+  [/ditch/i, l => l.ditch], [/tree ?line/i, l => l.trees], [/\bbarn\b/i, l => l.barn], [/\btower\b/i, l => l.tower], [/\bsheds?\b/i, l => l.shed], [/gravel/i, l => l.gravel], [/\btrucks\b|\bengines\b/i, () => false],
   [/\bfence\b/i, l => l.fence], [/\bwire\b/i, l => l.wire], [/\bwall\b/i, l => l.wall],
 ];
 const KINDS: EncounterKind[] = ['gang', 'militia', 'looters', 'patrol', 'requisition'];

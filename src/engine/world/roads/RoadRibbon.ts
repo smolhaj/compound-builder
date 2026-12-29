@@ -146,7 +146,7 @@ export function buildTurnaround(end: Pt, dir: Pt, half: number, ground: (x: numb
 }
 
 /** The worn corners where one drive runs into another: how wide they are at the join, and from how far out (center to center) they begin. */
-export const FLARE = { WIDE: 0.5, FROM: 1.5 } as const;
+export const FLARE = { WIDE: 0.45, FROM: 1.2 } as const;
 /**
  * The corner a lane makes with the one it joins, worn round by wheels: a strip of gravel along each edge of `line` over its last stretch, widening as it nears `into`, whole at the
  * lane and gone at a ragged outer line. Only toward the other lane, or along it where the two meet square; never on the side that runs away from it. Draped on the ground.
@@ -167,7 +167,7 @@ export function buildJoinFlare(line: readonly Pt[], into: readonly Pt[], half: n
       const toward = d > 1e-3 ? (d - off(x + nx * 0.2, z + nz * 0.2)) / 0.2 : 0, side = Math.max(0, Math.min(1, 1 + 2 * toward)), wide = FLARE.WIDE * u * u * side;
       if (wide < 0.02) { prev = -1; continue; }
       const r0 = Math.sin(i * 12.9898 + sg * 78.233 + line[0][0]) * 43758.5453, rag = r0 - Math.floor(r0) - 0.5, base = pos.length / 3;
-      K.forEach((k, n) => { const o = half + wide * k * (1 + (n > 2 ? 0.16 * rag : 0)), px = x + nx * o, pz = z + nz * o; pos.push(px, ground(px, pz) + lift * (n === K.length - 1 ? 0.45 : 1), pz); uv.push(px, pz); col.push(0.94, 0.93, 0.91, A[n] * Math.min(1, u * 3)); });
+      K.forEach((k, n) => { const o = half + wide * k * (1 + (n > 2 ? 0.16 * rag : 0)), px = x + nx * o, pz = z + nz * o; pos.push(px, ground(px, pz) + lift * (n === K.length - 1 ? 0.45 : 1), pz); uv.push(px, pz); col.push(0.94, 0.93, 0.91, A[n] * Math.min(1, u * 1.6)); });
       if (prev >= 0) for (let n = 0; n < K.length - 1; n++) { const a = prev + n, b = a + 1, c = base + n, e = c + 1; if (sg > 0) idx.push(a, c, b, b, c, e); else idx.push(a, b, c, b, e, c); }
       prev = base;
     }

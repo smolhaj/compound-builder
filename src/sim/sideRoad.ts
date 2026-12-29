@@ -203,6 +203,12 @@ export function joinFirst(p: RoadPlan, first: RoadPlan): { plan: RoadPlan; joinS
   const hard = p.structures.filter(x => x.kind !== 'culvert' && x.kind !== 'arch_culvert' && x.kind !== 'cattle_guard' && x.kind !== 'pass');
   const from = Math.max(touch - Math.max(EASE, Math.abs(off) * 100), 0, ...hard.filter(x => x.s0 < S).map(x => Math.min(touch - 0.5, x.s1)));
   pts.forEach((q, k) => { if (q.s > from) { const w = sst((q.s - from) / Math.max(0.5, touch - from)); q.y += (near[k].y - q.y) * w; q.bank *= 1 - w; } });
+  // (and never steeper for it than a truck takes: what is too steep is handed on up the drive, from the join back and from the road in, as far as the last deck or slab)
+  const soft = Math.max(0, ...hard.filter(x => x.s0 < S).map(x => x.s1)), lo = pts.findIndex(q => q.s > soft), G = TRUCK_GRADE;
+  for (let pass = 0; pass < 6; pass++) {
+    for (let k = pts.length - 2; k > lo; k--) { const g = G * (pts[k + 1].s - pts[k].s); pts[k].y = Math.max(pts[k + 1].y - g, Math.min(pts[k + 1].y + g, pts[k].y)); }
+    for (let k = Math.max(1, lo + 1); k < pts.length - 1; k++) { const g = G * (pts[k].s - pts[k - 1].s); pts[k].y = Math.max(pts[k - 1].y - g, Math.min(pts[k - 1].y + g, pts[k].y)); }
+  }
   const structures = p.structures.filter(x => x.s1 <= S - 0.2), clip = <T extends { s0: number; s1: number }>(l: T[]): T[] => l.filter(x => x.s0 < touch - 1).map(x => ({ ...x, s1: Math.min(x.s1, touch - 0.5) }));   // (no rail or wall of its own once the two run together)
   const k = S / Math.max(1e-6, p.lengthU), gone = new Map<string, number>();
   for (const x of p.structures) if (!structures.includes(x)) gone.set(x.kind, (gone.get(x.kind) ?? 0) + x.usd);
