@@ -19,7 +19,7 @@ import { coverOf } from './autopilot';
 import { domeImmune } from './domeShelter';
 import { dogCount } from './pets';
 import { driveTrip, tripLiters, VEHICLES, type Vehicle } from './vehicles';
-import { ENTRIES, entryRow, entryRows, JUDGE, rivals, roll, useUp } from './fairEntries';
+import { ENTRIES, entryRow, entryRows, JUDGE, rivals, roll, spendEntry } from './fairEntries';
 import { fairOf, HOME_BY, type EntryId, type FairPlan, type FairResult, type FairState, type Judged, type Place, type Ribbon, type Stop } from './fairState';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { feltCardPending } from './felt/state';
@@ -158,15 +158,15 @@ function depart(s: GameState, f: FairState): string[] {
   p.entries = p.entries.filter(id => { if (entryRow(s, id)) return true; out.push(`${ENTRIES[id].name} is off the fair sheet: there is none fit to show.`); return false; });
   while (p.entries.length && planCost(s, p).usd > s.money) p.entries.pop();
   if (planProblem(s, p)) { delete f.at; delete f.plan; delete f.back; return [...out, `The family stayed home from the fair: ${planProblem(s, p)}.`]; }
-  const party = partyOf(s, p.stay), ride = seatsFor(s, party.going.length), cost = planCost(s, p);
+  const party = partyOf(s, p.stay), ride = seatsFor(s, party.going.length), cost = planCost(s, p), left = watchLine(s, p.stay);   // (read before they are gone)
   s.money -= cost.usd;
   const judged = p.entries.map(id => judge(s, id)).filter((j): j is Judged => !!j);
-  for (const id of p.entries) useUp(s, id);
+  for (const id of p.entries) spendEntry(s, id);
   for (const v of ride.cars) { driveTrip(s, v, km(s), tripLiters(v, km(s)), 0.001); v.away = true; }
   f.out = { day, ids: party.going.map(x => x.id), cars: ride.cars.map(v => v.id), judged, paid: cost.usd };
   for (const id of f.out.ids) { const ps = s.personState.find(x => x.id === id); if (ps) { ps.task = 'away'; ps.target = null; } }
   const load = p.entries.map(id => ENTRIES[id].name.toLowerCase());
-  out.push(`${ride.cars.length ? `The ${VEHICLES[ride.cars[0].kind].name.replace(/^Used /, '').toLowerCase()} was loaded and gone by six` : 'A neighbor picked them up at six'}: ${pluralize(party.going.length, 'person')} to the county fair${load.length ? ` with ${listText(load)}` : ''}. ${watchLine(s, p.stay)}`);
+  out.push(`${ride.cars.length ? `The ${VEHICLES[ride.cars[0].kind].name.replace(/^Used /, '').toLowerCase()} was loaded and gone by six` : 'A neighbor picked them up at six'}: ${pluralize(party.going.length, 'person')} to the county fair${load.length ? ` with ${listText(load)}` : ''}. ${left}`);
   return out;
 }
 

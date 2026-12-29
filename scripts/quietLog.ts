@@ -43,6 +43,7 @@ export function fairCards(s: GameState): void {
 export function choiceLog() {
   const ev: Array<[number, ChoiceKind, string]> = [], shut: Array<[number, string]> = [], cash: Record<string, number> = {}, people: Record<string, number> = {}, food: Record<string, number> = {}, mood: Record<string, number> = {}, dead: Record<string, number> = {};
   const seen = new Set<string>();
+  const fair = { went: 0, blue: 0, ribbons: 0, net: 0, day: -1, best: 0, burgled: 0 };
   let asks = 0, living = -1;
   const put = (day: number, k: ChoiceKind, id: string, key: string) => { if (!seen.has(key)) { seen.add(key); ev.push([day, k, id]); } };
   return {
@@ -57,6 +58,11 @@ export function choiceLog() {
       const fc = pendingCard(s); if (fc) put(day, 'card', `felt:${fc.id}`, `f${fc.id}${s.lineage.era}`);
       for (const c of physicalCards(s)) put(day, 'card', `felt:${c.id}`, `p${c.id}${s.lineage.era}`);
       const ns = s.neighborSale?.card; if (ns) put(day, 'card', 'neighbor_sale', `n${ns.nid}${Math.floor(day / 30)}`);
+      const fa = s.fair; if (fa?.card) put(day, 'card', `fair:${fa.card.stage}`, `fair${fa.card.stage}${year}`);
+      if (fa?.last && fa.last.day !== fair.day) {
+        const l = fa.last; fair.day = l.day; fair.went++; fair.net += l.won + l.sold - l.paid; if (l.lines.some(x => /back door/.test(x))) fair.burgled++;
+        for (const j of l.entries) { if (j.place) fair.ribbons++; if (j.place === 1) fair.blue++; if (j.best) fair.best++; }
+      }
       if (g.aftermath) put(day, 'raid', 'aftermath', `a${g.aftermath.day}`);
       for (const c of choreRows(s)) if (!c.met && !c.missed && c.daysLeft >= 0) put(day, 'chore', c.id, `c${c.id}${year}`);
       const alive = s.personState.filter(p => p.needs.died == null).length;
@@ -68,6 +74,6 @@ export function choiceLog() {
       if (day % 365 === 0) { cash[day / 365] = Math.round(s.money); people[day / 365] = alive; food[day / 365] = Math.round(Math.min(9999, daysOfFood(s)));
         const up = s.personState.filter(p => p.needs.died == null && !p.needs.left && !p.needs.taken); mood[day / 365] = up.length ? Math.round(up.reduce((a, p) => a + p.needs.morale, 0) / up.length * 10) / 10 : 0; dead[day / 365] = s.personState.length - s.personState.filter(p => p.needs.died == null).length; }
     },
-    out: () => ({ ev, shut, cash, people, food, mood, dead }),
+    out: () => ({ ev, shut, cash, people, food, mood, dead, fair }),
   };
 }

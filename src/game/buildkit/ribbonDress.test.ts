@@ -1,25 +1,38 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { KIT } from './kit';
-import { buildLayers } from './buildings';
-import { boardWidth, type RibbonLook } from './ribbonDress';
 import { LONG_TEST_MS } from '../../testTime';
 
+vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
+import type { RibbonLook } from './ribbonDress';
+// (the mock only reaches modules loaded after it: see clipAudit.test.ts)
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });
+const { buildLayers } = await import('./buildings');
+const { KIT } = await import('./kit');
+const { boardWidth, ribbonBoard } = await import('./ribbonDress');
+const { cozyFrom } = await import('./cozy');
+
 const LOOKS: RibbonLook[] = ['best', 'blue', 'blue', 'red', 'white'];
-const HOMES = Object.values(KIT).filter(d => d.sleeps > 0 && d.level !== 'underground');
-const count = (g: THREE.Group) => { let n = 0; g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.layer === 'decor') n += m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count; }); return n; };
+const HOMES = Object.values(KIT).filter(d => d.sleeps > 0 && d.level !== 'underground' && d.level !== 'cover');
+const FULL = { plumbed: true, wired: true, septic: true, home: true, goods: { games: 1, books: 1 } as const, cozy: cozyFrom({ days: 900, kids: true, foodDays: 40, books: true, candles: true, dog: true, garden: true }) };
 
 describe('the fair ribbons on the wall', () => {
-  const hung: string[] = [], none: string[] = [];
-  beforeAll(() => { for (const d of HOMES) { const a = buildLayers(d, 7, {}), b = buildLayers(d, 7, { ribbons: LOOKS }); (count(b) > count(a) ? hung : none).push(d.id); } }, LONG_TEST_MS);
-  afterAll(() => { hung.length = 0; });
-  it('hang in the ordinary homes', () => {
-    for (const id of ['timber_cabin', 'log_house', 'cottage']) expect(hung, `no wall in: ${none.join(', ')}`).toContain(id);
-    expect(hung.length).toBeGreaterThan(none.length);
+  it('hang in the ordinary homes, lived in and furnished, between 4 and 7 ft up and inside the house', { timeout: LONG_TEST_MS }, () => {
+    const none: string[] = [];
+    for (const d of HOMES) {
+      const at = buildLayers(d, 7, { ...FULL, ribbons: LOOKS }).userData.ribbonAt as { x: number; y: number; z: number } | undefined;
+      if (!at) { none.push(d.id); continue; }
+      expect(Math.abs(at.x), d.id).toBeLessThan(d.cellsX * CELL / 2 + 0.01); expect(Math.abs(at.z), d.id).toBeLessThan(d.cellsZ * CELL / 2 + 0.01);
+    }
+    for (const id of ['timber_cabin', 'log_house', 'cottage', 'stone_cottage', 'guest_house', 'modular_home', 'moms_house']) if (KIT[id]) expect(none, `no clear wall in: ${none.join(', ')}`).not.toContain(id);
+    expect(none.length, none.join(', ')).toBeLessThan(HOMES.length / 2);
   });
   it('a house without ribbons is drawn exactly as before', () => {
-    const d = KIT.log_house, sig = (o: object) => { const v: number[] = []; buildLayers(d, 7, o).traverse(x => { const m = x as THREE.Mesh; if (m.isMesh) v.push(m.geometry.getAttribute('position').count); }); return v.join(); };
+    const sig = (o: object) => { const v: number[] = []; buildLayers(KIT.log_house, 7, o).traverse(x => { const m = x as THREE.Mesh; if (m.isMesh) v.push(m.geometry.getAttribute('position').count); }); return v.join(); };
     expect(sig({ ribbons: [] })).toBe(sig({}));
   });
-  it('the board grows with the ribbons', () => { expect(boardWidth(5)).toBeGreaterThan(boardWidth(2)); });
+  it('the board stays inside its own width, behind an open hand of depth, and grows with the ribbons', () => {
+    const b = new THREE.Box3(); ribbonBoard((_m, g) => { g.computeBoundingBox(); b.union(g.boundingBox!); }, LOOKS);
+    expect(b.max.x - b.min.x).toBeLessThanOrEqual(boardWidth(5) + 1e-6); expect(b.min.z).toBeGreaterThanOrEqual(-1e-9); expect(b.max.z).toBeLessThan(0.02); expect(boardWidth(5)).toBeGreaterThan(boardWidth(2));
+  });
 });

@@ -2395,7 +2395,7 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | Three people asking for work | Spring to fall, Standard only. | A week on trial, one night in the barn, food at the gate, or send them on. If the week goes well the man asks to stay the season, and then the winter; sent away, they may come back for the tool shed. |
 | A car at the end of the lane | Spring to fall, Standard only. | Let them park by the pond (3 canned, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them. |
 | A sick traveler on the road | Fall and winter, Standard only. | The barn with soup and meds (small risk of the flu in the house), the house itself (real risk), food at the fence, or send her on. She returns on her feet, or word comes that she did not make it. |
-| The county fair | Late summer, Standard only. | A table of goods (cash, morale, a rumor), the jar contest (a chance at a ribbon), the trade lot, or stay home. Later: a standing order, and what got said about your cellar. |
+| After the county fair | Some weeks after a blue ribbon for food or a table sold out, on Cozy, Standard and Hardcore. | A standing order for six cases, a boy who wants winter work, or what got said about your cellar. The fair itself is a day of its own: see The county fair. |
 | The church supper | Winter, Standard only, with a neighbor home. | The whole family with a pot (canned, morale, the neighbors), one adult with a dish, regrets and ten dollars, or stay home. Then the minister asks each house for a cord of firewood for the widows. |
 | A neighbor's barn fire | Summer and fall, Standard only, with a neighbor home. | Every bucket and the truck, the water tank, call the fire department, or stay on the ridge. A neighbor remembers who came, helps you at the raising, and brings a steer in thanks. |
 | A line and water dispute | Summer, Standard only, with a neighbor home. | Walk the line and talk (your best talker decides it), pay a surveyor, move the fence and clear the ditch, or hold the line. A written easement or a county letter follows. |
@@ -2632,6 +2632,44 @@ What each kind of household will buy:
 - **ranch** (cattle and hay on the bench): sacks of flour, loaves of bread, bundles of lumber, pairs of boots resoled
 - **loner** (keeps to himself up the gully): dozen candles, loaves of bread, sacks of flour, pairs of knit mittens
 <!-- /gen:trade-chains -->
+
+### The county fair
+
+Once each fall, while the peace holds, the county puts up its tents. Enter what the place makes, leave somebody at home, and see how your hands stand against the neighbors'.
+
+<!-- gen:county-fair -->
+- **When:** one Saturday in the third week of September, in peace only. The notice comes 24 days ahead as a card, and the sheet can be changed until the day (Farm, Season page).
+- **What it costs:** $8 a head at the gate, $5 an entry ($10 for an animal) and the gas. The card shows the total before you say yes. Staying home costs nothing.
+- **Who keeps the place:** you choose how many stay. Whoever goes is off the watch and off the work from 6 to 6. With nobody grown at home there is a small chance somebody goes through the house (3 in 100 on Standard, 6 on Hardcore, none on Cozy; a dog or an alarm service halves it).
+- **What to enter:** up to 3 things the place really has or makes. The card names the maker, says how good the entry looks and who it has to beat.
+- **How it is judged:** 30 points to start, 4.5 for each level of the maker's skill, up to 25 for the thing itself (fresh jars, a good garden year, a healthy, well-fed, well-bred animal), and up to 5 either way for the judge's day. The best three with 48 or more get blue, red and white.
+- The neighbors enter too, and families from across the county. Each has a hand of its own that gets better and worse over the years.
+- **Prizes:** $25, $15 and $8 for food and handwork, $60, $35 and $20 for animals, $75 more for best of show (a blue with 90 points or more). A blue for food or handwork also brings a sack of heirloom seed; a blue for an animal brings a breeding service that improves your own stock. A day at the fair costs about what it pays: it is for the ribbon, the mood and the good name.
+- **The afternoon:** one choice. Sell a table of food (6 baskets of fresh food and 2 cases of canned food for $70), hear the county's news, let the young ones meet others, or walk around together.
+- **What calls it off:** a collapse or the warning before one, an epidemic, a storm over the grounds, a raid in the last 14 days, fever in the house, or a death in the family in the last 30 days. The log says which. The first fair after a collapse lifts everybody, those who stayed home too.
+- **The ribbons** belong to the person who made the thing. The Farm Season page keeps the list, and the best of them hang on a wall of the biggest house.
+- **Nobody answers the card:** the family stays home. A household on the Steward policy sends its best entries and keeps one grown person at home.
+
+| Entry | Judged on the hand at | What you need | What it uses |
+| --- | --- | --- | --- |
+| A jar of preserves | Cooking | Home-canned jars (a canner, lids and a garden) | One quart from the shelf |
+| A loaf of bread | Cooking | A wood oven and flour | A little flour |
+| A wheel of cheese | Cooking | Milk goats or a cow, and cheese on the shelf | A pound of cheese |
+| A jar of honey | Animal husbandry | Beehives, and this year's honey taken | A pint of honey |
+| A jug of maple syrup | Cooking | A sugar bush, tapped in spring | A pint of syrup |
+| A pumpkin | Gardening | A finished garden | One pumpkin |
+| A plate of apples | Gardening | An apple tree old enough to bear | Five apples |
+| A wool blanket | Cooking | A blanket woven since the last one shown (sheep, yarn, Trade panel) | Nothing: it comes home |
+| A pair of mittens | Cooking | Mittens knit since the last pair shown (yarn, Trade panel) | Nothing: they come home |
+| A dozen candles | Cooking | Candles dipped since the last dozen shown (lard, Trade panel) | Nothing: they come home |
+| A forged knife | Mechanics | A forge | A little hardware and firewood |
+| A milk doe | Animal husbandry | A goat in good health | Nothing: she comes home |
+| The family cow | Animal husbandry | A cow in good health | Nothing: she comes home |
+| A ram | Animal husbandry | Sheep in good health | Nothing: he comes home |
+| A hog | Animal husbandry | Pigs in good health | Nothing: it comes home |
+| A meat rabbit | Animal husbandry | Rabbits in good health | Nothing: it comes home |
+| A laying hen | Animal husbandry | A coop with hens in it | Nothing: she comes home |
+<!-- /gen:county-fair -->
 
 ### Word of mouth
 

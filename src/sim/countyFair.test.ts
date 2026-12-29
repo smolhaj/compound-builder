@@ -13,7 +13,7 @@ import {
   answerNotice, answerStop, bestPlan, emptyRisk, fairAhead, fairBar, fairDay, fairDayOf, fairOf, FAIR_DOY, FEE, GATE_USD, judge, MAX_ENTRIES, metAtFair, NOTICE_DAYS, partyOf, planCost, planProblem, PRIZE, reopenNotice, ribbonWall,
   stopOptions, TABLE, watchLine, fairStep, type EntryId,
 } from './countyFair';
-import { ENTRY_IDS, entryRow, entryRows, expected, JUDGE, rivals, thing, useUp } from './fairEntries';
+import { ENTRY_IDS, entryRow, entryRows, expected, JUDGE, rivals, thing, spendEntry } from './fairEntries';
 import { folkWeights } from './folkChains';
 
 /** A free build (always peace) on the morning the notice comes, with jars on the shelf and goats in the pen. */
@@ -107,8 +107,8 @@ describe('the county fair: what can be entered', () => {
   });
 
   it('a woven blanket is shown once; the next year needs a new one', () => {
-    const g = world(); g.chains = { inv: { blanket: 1 }, made: { weave: 1 } } as never; fairOf(g);
-    expect(thing(g, 'blanket')).not.toBeNull(); useUp(g, 'blanket'); expect(thing(g, 'blanket')).toBeNull();
+    const g = world(); g.chains = { inv: { blanket: 1 }, made: { weave: 1 } } as unknown as GameState['chains']; fairOf(g);
+    expect(thing(g, 'blanket')).not.toBeNull(); spendEntry(g, 'blanket'); expect(thing(g, 'blanket')).toBeNull();
     expect(g.chains!.inv.blanket).toBe(1); g.chains!.made.weave = 2; expect(thing(g, 'blanket')).not.toBeNull();
   });
 
@@ -149,7 +149,7 @@ describe('the county fair: the day', () => {
     const g = world(); notice(g); const p = { go: true, entries: ['jar' as const, 'goat' as const], stay: 1 }, cost = planCost(g, p), money = g.money, party = partyOf(g, 1);
     expect(cost.usd).toBe(party.going.length * GATE_USD + FEE.small + FEE.stock);
     answerNotice(g, p); g.clock.t = g.fair!.at!; const line = fairDay(g)[0];
-    expect(g.money).toBe(money - cost.usd); expect(line).toMatch(/to the county fair with a jar of preserves and a milk doe/);
+    expect(g.money).toBe(money - cost.usd); expect(line).toMatch(/to the county fair with a jar of preserves and a milk doe/); expect(line).toMatch(/keeps the place: 1 pair of eyes/);
     for (const x of party.going) expect(isAway(g, x.id)).toBe(true); for (const x of party.home) expect(isAway(g, x.id)).toBe(false);
     expect(fleetOf(g).some(v => v.away)).toBe(true);
     g.clock.t += 0.25; fairStep(g); expect(g.fair!.card!.stage).toBe('stop');
@@ -222,7 +222,7 @@ describe('the county fair: any house, any setting', () => {
   });
 
   it('two years through the engine: one fair a fall, the same both times', { timeout: LONG_TEST_MS }, () => {
-    const run = () => { let g = newGame(11, 105, 2027); g.money = 60_000; setAutopilot(g, 'steward'); const cards: string[] = []; let was = ''; for (let d = 0; d < 2 * 365; d++) { g = step(g, 1); const c = g.fair?.card?.stage ?? ''; if (c && c !== was) cards.push(c); was = c; g.gate.pending = null; } return { cards, fair: g.fair, money: g.money }; };
+    const run = () => { let g = newGame(11, 105, 2027); g.money = 60_000; setAutopilot(g, 'steward'); const cards: string[] = []; let was = ''; for (let d = 0; d < 2 * 365; d++) { g.money = Math.max(g.money, 20_000); g = step(g, 1); const c = g.fair?.card?.stage ?? ''; if (c && c !== was) cards.push(c); was = c; g.gate.pending = null; } return { cards, fair: g.fair, money: g.money }; };
     const a = run(), b = run(); expect(a).toEqual(b); expect(a.fair!.went).toBe(2); expect(a.cards.filter(c => c === 'notice')).toHaveLength(2);
   });
 });

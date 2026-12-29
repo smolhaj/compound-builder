@@ -750,7 +750,7 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (gfx155, `oz/dusk-above` frame) At dawn from above, the ground-cover tufts still print as black specks over the Ozarks meadow.
 
 ## Quiet 157 (2026-12-25): long spells with nothing to decide (`docs/depth/quiet_spells.md`)
-- [M] (quiet157, OWNER QUESTION, new mechanic) A county fair each fall in peace: enter a jar, a ram or a quilt from what the place really makes? Adds one planned day a year with something to win and a reason to breed and preserve well.
+- [done, fair168, owner approved 2026-12-29] A county fair each fall in peace (`docs/depth/county_fair.md`).
 - [M] (quiet157, OWNER QUESTION, new mechanic) A say in courtship: today a son or daughter starts courting and marries by themselves. Should the family be asked once (ask them to supper, give it time, warn them off)? Adds a personal choice every few years, exactly in the calm ones.
 - [M] (quiet157, OWNER QUESTION, new mechanic) An apprentice year: a child who turns 14 asks what to learn, and from whom (a parent, a neighbor, a season away)? Adds a choice per child that shapes the next generation.
 - [S] (quiet157, OWNER QUESTION, new mechanic) A New Year's resolution: pick one of three aims for the year from the open projects, with a small reward if it is kept? Adds a yearly choice of direction and gives the quiet months a deadline.

@@ -886,6 +886,12 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 
 {{gen:trade-chains}}
 
+### The county fair
+
+Once each fall, while the peace holds, the county puts up its tents. Enter what the place makes, leave somebody at home, and see how your hands stand against the neighbors'.
+
+{{gen:county-fair}}
+
 ### Word of mouth
 
 A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.

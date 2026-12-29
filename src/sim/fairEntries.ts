@@ -116,7 +116,7 @@ export function thing(s: GameState, id: EntryId): { q: number; why: string } | n
 }
 
 /** Take what entering uses up (the rest comes home) and mark a one-time piece as shown. */
-export function useUp(s: GameState, id: EntryId): void {
+export function spendEntry(s: GameState, id: EntryId): void {
   const f = s.fair!;
   if (id === 'jar') takeFood(s, 'home_canned', 1 / 12);
   else if (id === 'loaf') { if (foodUnits(s, 'flour') >= 0.04) takeFood(s, 'flour', 0.04); else takeFood(s, 'wheat_bucket', 0.04); }

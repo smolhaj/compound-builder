@@ -352,6 +352,6 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
  */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  const clicks = `${fitSig(s)}.${s.forestry.jobs.length}.${s.courses?.enrolled.length ?? 0}.${s.courses?.drills.perWeek ?? 0}.${s.medical?.epidemic ? (s.medical.epidemic.quarantine ? 2 : 1) : 0}.${s.mind?.restDay ?? ''}`;
+  const clicks = `${fitSig(s)}.${s.forestry.jobs.length}.${s.courses?.enrolled.length ?? 0}.${s.courses?.drills.perWeek ?? 0}.${s.medical?.epidemic ? (s.medical.epidemic.quarantine ? 2 : 1) : 0}.${s.mind?.restDay ?? ''}.${s.fair?.plan?.go ? `f${s.fair.plan.entries.length}` : ''}`;
   return `${s.seed}|${clicks}|${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }

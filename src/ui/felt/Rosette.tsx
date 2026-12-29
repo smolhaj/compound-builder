@@ -8,7 +8,7 @@ const COLOR: Record<RibbonKind, { a: string; b: string; tail: string; ink: strin
   red: { a: '#a8322c', b: '#cc534a', tail: '#8c2823', ink: '#6e1d19', mark: '2nd' },
   white: { a: '#d9d5c8', b: '#f4f1e8', tail: '#c8c3b4', ink: '#5a5648', mark: '3rd' },
 };
-export const RIBBON_NAME: Record<RibbonKind, string> = { best: 'Best of show', blue: 'Blue ribbon', red: 'Red ribbon', white: 'White ribbon' };
+const RIBBON_NAME: Record<RibbonKind, string> = { best: 'Best of show', blue: 'Blue ribbon', red: 'Red ribbon', white: 'White ribbon' };
 
 export function Rosette({ kind, size = 56, style }: { kind: RibbonKind; size?: number; style?: CSSProperties }) {
   const c = COLOR[kind], n = 18, pts = (r0: number, r1: number) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * Math.PI * 2, r = i % 2 ? r0 : r1; return `${(32 + Math.cos(a) * r).toFixed(1)},${(30 + Math.sin(a) * r).toFixed(1)}`; }).join(' ');
