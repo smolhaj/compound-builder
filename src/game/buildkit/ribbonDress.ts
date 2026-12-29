@@ -7,11 +7,11 @@
 import * as THREE from 'three';
 import { M, piece } from './interior';
 import type { KitMaterialId } from './materials';
-import type { FurnishCtx, WallOpening } from './shell';
+import { WIN, type FurnishCtx, type WallOpening } from './shell';
 
 export type RibbonLook = 'best' | 'blue' | 'red' | 'white';
 /** Meters: the board's height above the floor (its top), a ribbon's room along it, the room kept clear in front. */
-const TOP_M = 1.84, EACH_M = 0.17, HANG_M = 0.4, CLEAR_M = 0.3, END_M = 0.09;
+const TOPS_M = [1.84, 2.05, 1.66, 2.2] as const, EACH_M = 0.17, HANG_M = 0.4, CLEAR_M = 0.14, END_M = 0.09;
 const FACE: Record<RibbonLook, KitMaterialId> = { best: 'paint_yellow', blue: 'trim_blue', red: 'paint_red', white: 'linen' };
 const TAIL: Record<RibbonLook, KitMaterialId> = { best: 'trim_blue', blue: 'trim_blue', red: 'paint_red', white: 'linen' };
 type Add = (m: KitMaterialId, g: THREE.BufferGeometry) => void;
@@ -46,9 +46,10 @@ interface Patch { x0: number; x1: number; y0: number; y1: number; z0: number; z1
 const TURN = { back: 0, left: Math.PI / 2, right: -Math.PI / 2, front: Math.PI } as const;
 const NOT_IN_ROOM: ReadonlySet<string> = new Set(['roof', 'rafters', 'foundation', 'stakes', 'loft', 'cutwalls', 'frame', 'deck']);
 
-/** Where the board can hang: the wall and the place along it nearest the wall's middle, or null. Exported for the test. */
-export function ribbonSpot(c: FurnishCtx, w: number): { wall: keyof typeof TURN; x: number; z: number; rot: number } | null {
-  const y1 = c.y0 + TOP_M * M, y0 = y1 - HANG_M * M;
+const side = (ax: number, az: number, bx: number, bz: number, px: number, pz: number) => (bx - ax) * (pz - az) - (bz - az) * (px - ax);
+/** Where the board can hang: in the room with the family's table if that has a clear wall, the nearest place to it, or null. Exported for the test. */
+export function ribbonSpot(c: FurnishCtx, w: number, top: number): { wall: keyof typeof TURN; x: number; z: number; rot: number } | null {
+  const y1 = c.y0 + top * M, y0 = y1 - HANG_M * M;
   if (y1 > c.yE - 0.05 * M) return null;
   // what is drawn at that height (the shell's own walls lie outside the patch, which starts at the wall's inner face)
   const solid: THREE.Box3[] = [];
@@ -57,19 +58,21 @@ export function ribbonSpot(c: FurnishCtx, w: number): { wall: keyof typeof TURN;
     for (const g of list) { g.computeBoundingBox(); const b = g.boundingBox!; if (b.max.y > y0 && b.min.y < y1) solid.push(b); }
   }
   const { ox, oz } = c.parts, hit = (p: Patch) => solid.some(b => b.max.x - ox > p.x0 && b.min.x - ox < p.x1 && b.max.z - oz > p.z0 && b.min.z - oz < p.z1 && b.max.y > p.y0 && b.min.y < p.y1);
-  const half = (o: WallOpening) => (o.w ?? (o.kind === 'bay' ? 0.5 : o.kind === 'window' ? 0.2 : 0.16)) / 2 + 0.05 * M, e = 0.004, out = CLEAR_M * M;
+  const half = (o: WallOpening) => (o.w ?? (o.kind === 'bay' ? 0.5 : o.kind === 'window' ? WIN.w : 0.16)) / 2 + 0.05 * M, overWindow = (o: WallOpening) => c.y0 + (o.sill ?? WIN.sill) + (o.h ?? WIN.h) + 0.06 * M < y0, e = 0.004, out = CLEAR_M * M;
+  const tb = c.parts.tableAt ?? { x: 0, z: 0 };
   let best: { wall: keyof typeof TURN; x: number; z: number; rot: number; off: number } | null = null;
   for (const wall of ['back', 'left', 'right', 'front'] as const) {
-    const alongX = wall === 'back' || wall === 'front', lo = (alongX ? c.left : c.back) + w / 2 + 0.06 * M, hi = (alongX ? c.right : c.front) - w / 2 - 0.06 * M, mid = (lo + hi) / 2;
+    const alongX = wall === 'back' || wall === 'front', lo = (alongX ? c.left : c.back) + w / 2 + 0.06 * M, hi = (alongX ? c.right : c.front) - w / 2 - 0.06 * M;
     for (let a = lo; a <= hi; a += 0.02) {
-      if ((c.spec[wall] ?? []).some(o => Math.abs(o.at - a) < half(o) + w / 2)) continue;
+      if ((c.spec[wall] ?? []).some(o => Math.abs(o.at - a) < half(o) + w / 2 && !(o.kind === 'window' && overWindow(o)))) continue;
       const p: Patch = alongX ? { x0: a - w / 2, x1: a + w / 2, y0, y1, z0: wall === 'back' ? c.back + e : c.front - out, z1: wall === 'back' ? c.back + out : c.front - e }
         : { x0: wall === 'left' ? c.left + e : c.right - out, x1: wall === 'left' ? c.left + out : c.right - e, y0, y1, z0: a - w / 2, z1: a + w / 2 };
       if (hit(p)) continue;
-      const off = Math.abs(a - mid);
-      if (!best || (best.wall === wall && off < best.off)) best = { wall, off, rot: TURN[wall], x: alongX ? a : wall === 'left' ? c.left + 0.002 : c.right - 0.002, z: alongX ? (wall === 'back' ? c.back + 0.002 : c.front - 0.002) : a };
+      const x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2;
+      const apart = c.parts.partLines.some(([ax, az, bx, bz]) => side(ax, az, bx, bz, x, z) * side(ax, az, bx, bz, tb.x, tb.z) < 0 && side(x, z, tb.x, tb.z, ax, az) * side(x, z, tb.x, tb.z, bx, bz) < 0);
+      const off = Math.hypot(x - tb.x, z - tb.z) + (apart ? 100 : 0);
+      if (!best || off < best.off) best = { wall, off, rot: TURN[wall], x: alongX ? a : wall === 'left' ? c.left + 0.002 : c.right - 0.002, z: alongX ? (wall === 'back' ? c.back + 0.002 : c.front - 0.002) : a };
     }
-    if (best) break;
   }
   return best;
 }
@@ -77,10 +80,11 @@ export function ribbonSpot(c: FurnishCtx, w: number): { wall: keyof typeof TURN;
 /** Hang the ribbons: all of them on the longest board that fits, else fewer, best first. */
 export function dressRibbons(c: FurnishCtx, looks: readonly RibbonLook[]): void {
   for (let n = looks.length; n > 0; n = n > 4 ? 4 : n > 2 ? 2 : n > 1 ? 1 : 0) {
-    const at = ribbonSpot(c, boardWidth(n));
-    if (at) {
-      c.parts.ribbonAt = { x: at.x + c.parts.ox, y: c.y0 + (TOP_M - 0.12) * M, z: at.z + c.parts.oz, rot: at.rot };
-      piece(c.parts.sink, 'decor', { x: at.x, z: at.z, rot: at.rot, y: c.y0 + (TOP_M - HANG_M) * M }, a => ribbonBoard(a, looks.slice(0, n)), false);
+    for (const top of TOPS_M) {
+      const at = ribbonSpot(c, boardWidth(n), top);
+      if (!at) continue;
+      c.parts.ribbonAt = { x: at.x + c.parts.ox, y: c.y0 + (top - 0.12) * M, z: at.z + c.parts.oz, rot: at.rot };
+      piece(c.parts.sink, 'decor', { x: at.x, z: at.z, rot: at.rot, y: c.y0 + (top - HANG_M) * M }, a => ribbonBoard(a, looks.slice(0, n)), false);
       return;
     }
   }

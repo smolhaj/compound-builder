@@ -10,7 +10,7 @@ import { fleetOf, startingVehicles } from './vehicles';
 import { learningOf } from './skills';
 import { LONG_TEST_MS } from '../testTime';
 import {
-  answerNotice, answerStop, bestPlan, emptyRisk, fairAhead, fairBar, fairDay, fairDayOf, fairOf, FAIR_DOY, FEE, GATE_USD, judge, MAX_ENTRIES, metAtFair, NOTICE_DAYS, partyOf, planCost, planProblem, PRIZE, reopenNotice, ribbonWall,
+  answerNotice, answerStop, bestPlan, carryLine, emptyHouseRisk, fairAhead, fairBar, fairDay, fairDayOf, fairOf, FAIR_DOY, FEE, GATE_USD, judge, MAX_ENTRIES, metAtFair, NOTICE_DAYS, partyOf, planCost, planProblem, PRIZE, reopenNotice, ribbonWall,
   stopOptions, TABLE, watchLine, fairStep, type EntryId,
 } from './countyFair';
 import { ENTRY_IDS, entryRow, entryRows, expected, JUDGE, rivals, thing, spendEntry } from './fairEntries';
@@ -151,7 +151,7 @@ describe('the county fair: the judge', () => {
 
 describe('the county fair: the day', () => {
   it('takes the party, the truck and the money it said, and brings them home by evening', () => {
-    const g = world(); notice(g); const p = { go: true, entries: ['jar' as const, 'goat' as const], stay: 1 }, cost = planCost(g, p), money = g.money, party = partyOf(g, 1);
+    const g = world(); notice(g); const p = { go: true, entries: ['jar' as const, 'goat' as const], stay: 1 }, cost = planCost(g, p), money = g.money, party = partyOf(g, 1, p.entries);
     expect(cost.usd).toBe(party.going.length * GATE_USD + FEE.small + FEE.stock);
     answerNotice(g, p); g.clock.t = g.fair!.at!; const line = fairDay(g)[0];
     expect(g.money).toBe(money - cost.usd); expect(line).toMatch(/to the county fair with a jar of preserves and a milk doe/); expect(line).toMatch(/keeps the place: 1 pair of eyes/);
@@ -161,6 +161,12 @@ describe('the county fair: the day', () => {
     g.clock.t += 0.3; const home = fairStep(g); expect(home[0]).toMatch(/Home from the county fair/);
     expect(fleetOf(g).some(v => v.away)).toBe(false); expect(g.people.some(x => isAway(g, x.id))).toBe(false); expect(g.fair!.card!.stage).toBe('result');
     const r = g.fair!.last!; expect(g.money).toBe(money - cost.usd + r.won + r.sold); expect(r.paid).toBe(cost.usd);
+  });
+
+  it('the maker goes along when somebody else can keep the place; else the card says who carries the entry in', () => {
+    const g = world(); const [a, b] = g.people.filter(p => !p.kid); (learningOf(g).extra[a.id] ??= {}).cooking = 9; (learningOf(g).extra[b.id] ??= {}).cooking = 2;
+    expect(partyOf(g, 1, ['jar']).going.map(p => p.id)).toContain(a.id); expect(partyOf(g, 1, ['jar']).home.map(p => p.id)).toEqual([b.id]); expect(carryLine(g, 1, ['jar'])).toBe('');
+    b.guard = true; a.guard = true; a.elder = true; expect(carryLine(g, 1, ['jar'])).toBe(`${b.first} takes in what ${a.first} made; the ribbon is the maker's.`);
   });
 
   it('the ribbon belongs to the maker, is kept, lifts them and goes on the wall best first', () => {
@@ -173,8 +179,8 @@ describe('the county fair: the day', () => {
   });
 
   it('says who keeps the place, and an empty house is a risk only when it is empty, never on Cozy or under a dome', () => {
-    const g = world(); expect(watchLine(g, 1)).toMatch(/keeps the place: 1 pair of eyes/); expect(emptyRisk(g, 1)).toBe(0);
-    expect(watchLine(g, 0)).toMatch(/Nobody is home from 6 to 6/); expect(emptyRisk(g, 0)).toBeGreaterThan(0); expect(emptyRisk(world(3, 'hardcore'), 0)).toBeGreaterThan(emptyRisk(g, 0)); expect(emptyRisk(world(3, 'cozy'), 0)).toBe(0);
+    const g = world(); expect(watchLine(g, 1)).toMatch(/keeps the place: 1 pair of eyes/); expect(emptyHouseRisk(g, 1)).toBe(0);
+    expect(watchLine(g, 0)).toMatch(/Nobody is home from 6 to 6/); expect(emptyHouseRisk(g, 0)).toBeGreaterThan(0); expect(emptyHouseRisk(world(3, 'hardcore'), 0)).toBeGreaterThan(emptyHouseRisk(g, 0)); expect(emptyHouseRisk(world(3, 'cozy'), 0)).toBe(0);
   });
 
   it('each afternoon choice does what its button says', () => {

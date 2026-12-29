@@ -4,6 +4,8 @@ import { isAway } from './rescue';
 import { levelFor } from './skills';
 import { roadVehicles, VEHICLES, type Vehicle } from './vehicles';
 import type { GameState } from './state';
+import { entryRow } from './fairEntries';
+import type { EntryId } from './fairState';
 import type { Person } from './family';
 
 /** The most a family takes: a hamlet sends a party, not the hamlet. */
@@ -25,13 +27,14 @@ export function seatsFor(s: GameState, n: number, drivers = n): { cars: Vehicle[
   return { cars, seats };
 }
 
-/** The party when `stay` grown people keep the place: guards stay first, then the elders, then the best shots; when the seats run out, grown people give theirs up before the young do. */
-export function partyOf(s: GameState, stay: number): { going: Person[]; home: Person[] } {
+/** The party when `stay` grown people keep the place: guards stay first, then the elders, then whoever made none of the `entries`, then the best shots; when the seats run out, grown people give theirs up before the young do. */
+export function partyOf(s: GameState, stay: number, entries: readonly EntryId[] = []): { going: Person[]; home: Person[] } {
+  const made = new Set(stay > 0 ? entries.map(id => entryRow(s, id)?.maker.id) : []);
   const free = awayFrom(s), grown = free.filter(p => !p.kid);
-  const keep = [...grown].sort((a, b) => Number(!!b.guard) - Number(!!a.guard) || Number(!!b.elder) - Number(!!a.elder) || levelFor(s, b, 'shooting') - levelFor(s, a, 'shooting') || (a.id < b.id ? -1 : 1)).slice(0, Math.max(0, Math.min(stay, grown.length)));
+  const keep = [...grown].sort((a, b) => Number(!!b.guard) - Number(!!a.guard) || Number(!!b.elder) - Number(!!a.elder) || Number(made.has(a.id)) - Number(made.has(b.id)) || levelFor(s, b, 'shooting') - levelFor(s, a, 'shooting') || (a.id < b.id ? -1 : 1)).slice(0, Math.max(0, Math.min(stay, grown.length)));
   const can = grown.filter(p => !keep.includes(p)), kids = can.length ? free.filter(p => p.kid) : [];
   const { seats } = seatsFor(s, Math.min(PARTY_MAX, can.length + kids.length), can.length);
-  const room = Math.min(PARTY_MAX, seats), going = can.length ? [can[0], ...kids, ...can.slice(1)].slice(0, room) : [];
+  const room = Math.min(PARTY_MAX, seats), drive = [...can].sort((a, b) => Number(made.has(b.id)) - Number(made.has(a.id))), going = can.length ? [drive[0], ...kids, ...drive.slice(1)].slice(0, room) : [];
   const ids = new Set(going.map(p => p.id));
   return { going, home: s.people.filter((p, i) => living(s, i) && !ids.has(p.id)) };
 }

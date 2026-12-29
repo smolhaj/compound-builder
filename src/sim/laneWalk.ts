@@ -39,6 +39,23 @@ export function routeAt(path: readonly Pt[], d: number): { x: number; z: number;
   return { x: a[0] - ux * left, z: a[1] - uz * left, dx: ux, dz: uz };
 }
 
+/** The point a share `k` (0 the start, 1 the end) of the way along a path, with the unit direction of travel there. */
+export function alongPath(path: readonly Pt[], k: number): { x: number; z: number; dx: number; dz: number } {
+  return routeAt(path, routeLength(path) * (1 - Math.max(0, Math.min(1, k))));
+}
+
+/** The first share `k` of a path. */
+export function cutPath(path: ReadonlyArray<Pt>, k: number): Pt[] {
+  const want = routeLength(path) * Math.max(0, Math.min(1, k)), out: Pt[] = [path[0]];
+  let acc = 0;
+  for (let i = 1; i < path.length; i++) {
+    const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+    if (acc + l >= want) { const q = alongPath(path, k); out.push([Math.round(q.x * 100) / 100, Math.round(q.z * 100) / 100]); break; }
+    out.push(path[i]); acc += l;
+  }
+  return out;
+}
+
 /** The distance back along the path at which the crew is at least `reach` (straight-line) from `c`: where they come up from. */
 export function spawnArc(path: readonly Pt[], c: Pt, reach: number): number {
   const total = routeLength(path);

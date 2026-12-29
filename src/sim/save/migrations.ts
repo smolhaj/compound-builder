@@ -53,8 +53,9 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   160: s => ({ ...s, version: 161 }),
   // 161 → 162: the farm pond's fish (sim/farmPond.ts): optional `Wild.pond`, absent is a full pond. Nothing to back-fill
   161: s => ({ ...s, version: 162 }),
-  // 162 → 165: 163 and 164 are taken by branches of their own (pass through here until they land); 165 is the optional GameState.fair (sim/countyFair.ts): absent means no fair yet
+  // 162 → 163: a corner lot's second gate (sim/secondGate.ts): optional `Site.entrance2` and `Pass.side`; absent is no second gate. Nothing to back-fill
   162: s => ({ ...s, version: 163 }),
+  // 163 → 165: 164 is taken by a branch of its own (pass through here until it lands); 165 is the optional GameState.fair (sim/countyFair.ts): absent means no fair yet
   163: s => ({ ...s, version: 164 }),
   164: s => ({ ...s, version: 165 }),
   98: s => ({ ...s, version: 99 }),

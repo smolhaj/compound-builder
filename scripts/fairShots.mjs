@@ -37,19 +37,19 @@ const stage = (page, what) => page.evaluate(async what => {
     if (!g.pantry.items.home_canned) P.addFood(g, 'home_canned', 5);
     g.stock.fresh = 12; g.stock.canned = Math.max(g.stock.canned, 8); g.stock.goat = 5; g.stock.sheep = 4;
     H.herdOf(g).lines = { goat: { births: 18 } };
-    for (const [i, p] of g.people.entries()) (S.learningOf(g).extra[p.id] ??= {}).cooking = 7 - i;
+    for (const [i, p] of g.people.entries()) Object.assign(S.learningOf(g).extra[p.id] ??= {}, { cooking: i ? 2 : 7, husbandry: i ? 5 : 2 });
     g.chains = { ...(g.chains ?? { inv: {}, routes: [], nextRoute: 1, shorn: -1, made: {}, today: { day: -1, n: {} }, bought: {}, sold: 0, dropped: 0 }), inv: { blanket: 1, mittens: 4 }, made: { weave: 1, knit: 1 } };
-    if (what === 'back') g.fair = { ...F.newFair(), held: 2024, off: 2, fell: true, went: 2, ribbons: [] };
+    if (what === 'back' || what === 'backnotice') g.fair = { ...F.newFair(), held: 2024, off: 2, fell: true, went: 2, ribbons: [] };
     F.fairDay(g);
-    if (what !== 'notice') {
-      F.answerNotice(g, { go: true, entries: ['jar', 'goat', 'blanket'], stay: 1 });
+    if (what !== 'notice' && what !== 'backnotice') {
+      F.answerNotice(g, F.bestPlan(g));
       if (what !== 'section') {
         g.clock.t = at; F.fairDay(g); g.clock.t += 0.21; F.fairStep(g);
         if (what !== 'stop') { F.answerStop(g, 'young'); g.clock.t += 0.32; F.fairStep(g); }
         g.clock.ticks = Math.round(g.clock.t * 96);
       } else { g.clock.t = at - 6; g.clock.ticks = Math.round(g.clock.t * 96); g.fair.went = 3; g.fair.ribbons = [{ year: 2025, entry: 'jar', place: 2, pid: g.people[0].id, name: g.people[0].first }, { year: 2026, entry: 'goat', place: 1, pid: g.people[1].id, name: g.people[1].first, best: true }, { year: 2026, entry: 'blanket', place: 3, pid: g.people[0].id, name: g.people[0].first }]; }
     }
-    out = JSON.stringify(g.fair?.card ?? null) + ' ' + JSON.stringify(g.fair?.last?.entries?.map(e => [e.id, e.score, e.place]) ?? null);
+    out = JSON.stringify(g.fair?.card ?? null) + ' ' + JSON.stringify(g.fair?.last?.entries?.map(e => [e.id, e.score, e.place]) ?? null) + ' went ' + (g.fair?.last?.went.length ?? '-') + ' home ' + (g.fair?.last?.home.length ?? '-');
     return { game: g, resumeTo: null, dayCard: null };
   });
   return out;
@@ -62,7 +62,7 @@ try {
     page.on('pageerror', e => { bad++; console.error('pageerror:', e.message); });
     await page.goto(`http://localhost:${port}/?seed=5&lowrender`);
     await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 300000 });
-    for (const [w, sel] of [['notice', '[data-testid=fair-notice]'], ['stop', '[data-testid=fair-stop]'], ['result', '[data-testid=fair-result]'], ['back', '[data-testid=fair-result]']]) {
+    for (const [w, sel] of [['notice', '[data-testid=fair-notice]'], ['backnotice', '[data-testid=fair-notice]'], ['stop', '[data-testid=fair-stop]'], ['result', '[data-testid=fair-result]'], ['back', '[data-testid=fair-result]']]) {
       console.log(w, await stage(page, w));
       await page.waitForSelector(sel, { timeout: 20000 });
       console.log(w, JSON.stringify(await info(page, sel)));
@@ -70,7 +70,7 @@ try {
     }
     console.log('section', await stage(page, 'section'));
     await page.waitForTimeout(400); await page.screenshot({ path: `${outDir}/todo-${VP}.png` });
-    await page.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent === 'Open Farm')?.click()); await page.waitForTimeout(900);
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent === 'Open Supplies, Season')?.click()); await page.waitForTimeout(900);
     await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /County fair/i.test(x.textContent ?? '')); b?.scrollIntoView({ block: 'center' }); });
     await page.waitForTimeout(300); await page.screenshot({ path: `${outDir}/section-${VP}.png` });
   }
@@ -81,7 +81,7 @@ try {
     await page.goto(`http://localhost:${port}/?clean&lowrender=0.75&seed=7`);
     await page.waitForFunction(() => window.__cb?.qa?.renderFull);
     const settle = async () => { for (let i = 0; i < 3; i++) await page.evaluate(() => window.__cb.qa.renderFull('medium')); await page.waitForTimeout(200); };
-    for (const kind of opt('--kinds', 'log_house,timber_cabin').split(',')) {
+    for (const kind of opt('--kinds', 'log_house,timber_cabin,farmhouse').split(',')) {
       await page.evaluate(kind => {
         const cb = window.__cb, G = cb.game; G.getState().setSpeed(0); cb.store.getState().setQuality('medium');
         const c = cb.world.camp, g = structuredClone(G.getState().game), y = 2027;
@@ -97,14 +97,14 @@ try {
       if (!at) continue;
       await page.evaluate(id => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.utilities.lit = [id]; return { game: g }; }), 'h' + kind);
       for (const [name, hour, fwd, side, person] of [['day', 12, 0.3, 0.06, 0], ['day-person', 12, 0.55, 0.2, 1], ['night', 21, 0.3, 0.06, 0], ['night-person', 21, 0.55, 0.2, 1]]) {
-        await page.evaluate(([at, hour, fwd, side, person]) => {
+        await page.evaluate(([at, hour, fwd, side, person, px]) => {
           const cb = window.__cb, W = cb.world, s = cb.store.getState();
           s.setTimeOfDay(hour); s.setBuildingView('full'); s.setWeatherMode('clear');
           const nx = Math.sin(at.rot), nz = Math.cos(at.rot), tx = Math.cos(at.rot), tz = -Math.sin(at.rot);
           if (window.__fig) { window.__fig.removeFromParent(); window.__fig = null; }
-          if (person) { W.qaFigure(at.x + nx * 0.12 - tx * 0.24, at.z + nz * 0.12 - tz * 0.24); const f = W._root.children[W._root.children.length - 1]; f.position.y += (at.y - 1.72 / 6) - W.groundAt(f.position.x || at.x, f.position.z || at.z); window.__fig = f; }
+          if (person) { W.qaFigure(at.x + nx * px[0] + tx * px[1], at.z + nz * px[0] + tz * px[1]); const f = W._root.children[W._root.children.length - 1]; f.position.y += (at.y - 1.72 / 6) - W.groundAt(f.position.x || at.x, f.position.z || at.z); window.__fig = f; }
           cb.qa.pose = { x: at.x + nx * fwd + tx * side, y: at.y - 0.02, z: at.z + nz * fwd + tz * side, lx: at.x - (person ? tx * 0.06 : 0), ly: at.y - (person ? 0.07 : 0.03), lz: at.z - (person ? tz * 0.06 : 0), fov: person ? 65 : 55 };
-        }, [at, hour, fwd, side, person]);
+        }, [at, hour, fwd, side, person, opt('--person', '0.3,0.3').split(',').map(Number)]);
         for (let i = 0; i < 3; i++) await page.evaluate(() => window.__cb.qa.renderNow());
         await page.evaluate(() => { const cb = window.__cb, p = cb.qa.pose; cb.ws.camera.position.set(p.x, p.y, p.z); cb.world._updateLights(0.3); cb.qa.renderNow(); cb.qa.renderFull('high'); });
         await page.screenshot({ path: `${outDir}/home-${kind}-${name}.png` }); console.log('shot', kind, name);

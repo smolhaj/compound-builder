@@ -20,13 +20,13 @@ const FULL = { plumbed: true, wired: true, septic: true, home: true, goods: { ga
 describe('the fair ribbons on the wall', () => {
   it('hang in the ordinary homes, lived in and furnished, between 4 and 7 ft up and inside the house', { timeout: LONG_TEST_MS }, () => {
     const none: string[] = [];
-    for (const d of HOMES) {
-      const at = buildLayers(d, 7, { ...FULL, ribbons: LOOKS }).userData.ribbonAt as { x: number; y: number; z: number } | undefined;
-      if (!at) { none.push(d.id); continue; }
+    for (const d of HOMES) for (const seed of [7, 11, 23]) {
+      const at = buildLayers(d, seed, { ...FULL, ribbons: LOOKS }).userData.ribbonAt as { x: number; y: number; z: number } | undefined;
+      if (!at) { none.push(`${d.id}/${seed}`); continue; }
       expect(Math.abs(at.x), d.id).toBeLessThan(d.cellsX * CELL / 2 + 0.01); expect(Math.abs(at.z), d.id).toBeLessThan(d.cellsZ * CELL / 2 + 0.01);
     }
-    for (const id of ['timber_cabin', 'log_house', 'cottage', 'stone_cottage', 'guest_house', 'modular_home', 'moms_house']) if (KIT[id]) expect(none, `no clear wall in: ${none.join(', ')}`).not.toContain(id);
-    expect(none.length, none.join(', ')).toBeLessThan(HOMES.length / 2);
+    for (const id of ['timber_cabin', 'log_house', 'cottage', 'stone_cottage', 'guest_house', 'modular_home', 'moms_house', 'farmhouse']) if (KIT[id]) expect(none.filter(n => n.startsWith(`${id}/`)).length, `no clear wall in: ${none.join(', ')}`).toBeLessThan(2);
+    expect(none.length, none.join(', ')).toBeLessThan(HOMES.length);
   });
   it('a house without ribbons is drawn exactly as before', () => {
     const sig = (o: object) => { const v: number[] = []; buildLayers(KIT.log_house, 7, o).traverse(x => { const m = x as THREE.Mesh; if (m.isMesh) v.push(m.geometry.getAttribute('position').count); }); return v.join(); };

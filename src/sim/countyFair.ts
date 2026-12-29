@@ -96,7 +96,7 @@ export function fairBar(s: GameState): { kind: BarKind; why: string; /** A colla
 
 /** What a plan costs to carry out: gate, entry fees and the drive. */
 export function planCost(s: GameState, p: FairPlan): { usd: number; liters: number; heads: number } {
-  const party = partyOf(s, p.stay), cars = seatsFor(s, party.going.length).cars;
+  const party = partyOf(s, p.stay, p.entries), cars = seatsFor(s, party.going.length).cars;
   const fees = p.entries.reduce((a, id) => a + (isStock(id) ? FEE.stock : FEE.small), 0);
   return { usd: cash(s) ? party.going.length * GATE_USD + fees : 0, liters: cars.reduce((a, v) => a + tripLiters(v, km(s)), 0), heads: party.going.length };
 }
@@ -105,22 +105,28 @@ const km = (s: GameState) => Math.max(8, s.site.miles) * 1.609;
 /** Why the family cannot go on this plan (null: it can). */
 export function planProblem(s: GameState, p: FairPlan): string | null {
   if (p.entries.length > MAX_ENTRIES) return `the entry sheet has ${MAX_ENTRIES} lines`;
-  const party = partyOf(s, p.stay);
+  const party = partyOf(s, p.stay, p.entries);
   if (!party.going.some(x => !x.kid)) return 'no grown person is free to drive';
   if (planCost(s, p).usd > s.money) return 'not enough money for the gate and the entry fees';
   return null;
 }
 /** The chance somebody goes through the house that day on this plan (0 while one grown person is home). */
-export function emptyRisk(s: GameState, stay: number): number {
+export function emptyHouseRisk(s: GameState, stay: number): number {
   if (partyOf(s, stay).home.some(p => !p.kid) || domeImmune(s, 'raid')) return 0;
   return EMPTY_RISK[s.disaster.difficulty ?? 'standard'] * (dogCount(s) ? 0.5 : 1) * (responseActive(s) ? 0.5 : 1);
 }
 /** A plain line for who is left: said on the card before the click. */
-export function watchLine(s: GameState, stay: number): string {
-  const { home } = partyOf(s, stay), all = s.people.filter((p, i) => !p.kid && well(s, i)).length, up = home.filter(p => !p.kid);
+export function watchLine(s: GameState, stay: number, entries: readonly EntryId[] = []): string {
+  const { home } = partyOf(s, stay, entries), all = s.people.filter((p, i) => !p.kid && well(s, i)).length, up = home.filter(p => !p.kid);
   if (up.length) return `${listText(up.slice(0, 4).map(p => p.first))}${up.length > 4 ? ` and ${up.length - 4} more` : ''} ${up.length === 1 ? 'keeps' : 'keep'} the place: ${pluralize(up.length, 'pair')} of eyes from 6 to 6, where there ${all === 1 ? 'is' : 'are'} usually ${all}.`;
-  const r = emptyRisk(s, stay);
+  const r = emptyHouseRisk(s, stay);
   return `Nobody is home from 6 to 6: no watch and no chores${r > 0 ? `, and about ${Math.max(1, Math.round(r * 100))} chance in 100 that somebody goes through the house` : ''}.`;
+}
+/** Who takes in the entries of a maker who stays behind (empty: every maker goes along). */
+export function carryLine(s: GameState, stay: number, entries: readonly EntryId[]): string {
+  const { going, home } = partyOf(s, stay, entries), by = going.find(p => !p.kid);
+  const stays = home.filter(p => entries.some(id => entryRow(s, id)?.maker.id === p.id));
+  return by && stays.length ? `${by.first} takes in what ${listText(stays.map(p => p.first))} made; the ribbon is the maker's.` : '';
 }
 /** The answer a sensible steward gives: the three best chances, one grown person at home when there are two. */
 export function bestPlan(s: GameState): FairPlan {
@@ -158,7 +164,7 @@ function depart(s: GameState, f: FairState): string[] {
   p.entries = p.entries.filter(id => { if (entryRow(s, id)) return true; out.push(`${ENTRIES[id].name} is off the fair sheet: there is none fit to show.`); return false; });
   while (p.entries.length && planCost(s, p).usd > s.money) p.entries.pop();
   if (planProblem(s, p)) { delete f.at; delete f.plan; delete f.back; return [...out, `The family stayed home from the fair: ${planProblem(s, p)}.`]; }
-  const party = partyOf(s, p.stay), ride = seatsFor(s, party.going.length), cost = planCost(s, p), left = watchLine(s, p.stay);   // (read before they are gone)
+  const party = partyOf(s, p.stay, p.entries), ride = seatsFor(s, party.going.length), cost = planCost(s, p), left = [watchLine(s, p.stay, p.entries), carryLine(s, p.stay, p.entries)].filter(Boolean).join(' ');   // (read before they are gone)
   s.money -= cost.usd;
   const judged = p.entries.map(id => judge(s, id)).filter((j): j is Judged => !!j);
   for (const id of p.entries) spendEntry(s, id);

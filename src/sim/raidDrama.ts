@@ -225,6 +225,8 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
   const standing = (us: readonly BattleUnit[]): BattleUnit[] => [...us.filter(u => !crawlers.has(u.id)), ...us.filter(u => crawlers.has(u.id))];
   const carriers = standing([kin, ...order.filter(m => m !== kin && !m.civilian)].filter((u): u is BattleUnit => !!u && !u.civilian)).slice(0, 2);
   const digLead = (ds: readonly BattleUnit[]): BattleUnit => ds.find(d => !crawlers.has(d.id)) ?? ds[0];
+  // (where somebody stands by now, the wake's own walks included: read off the fight alone, the ones who had knelt by the fallen were given the walk from the wall again)
+  const nowAt = (id: string, t: number): { x: number; z: number } => { const l = events.filter(e => (e.kind === 'move' || e.kind === 'cover') && e.unit === id && e.t <= t).sort((p, q) => p.t - q.t).pop(); return l && (l.kind === 'move' || l.kind === 'cover') ? { x: l.x, z: l.z } : unitAt(b, id, t); };
   let grave: { x: number; z: number } | null = null, diggers: BattleUnit[] = [];
   if (carriers.length) {
     const dx = inp.house.x - vp.x, dz = inp.house.z - vp.z, dl = Math.hypot(dx, dz) || 1;
@@ -237,7 +239,7 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
     if (diggers.length) {
       // the pit is dug a body's length to one side of where the carriers will stand, so nobody stands on the fallen: they set the body down beside it, then lower it in
       grave = { x: r2(to.x - dz / dl * 0.32), z: r2(to.z + dx / dl * 0.32) };
-      const walkT = Math.max(...diggers.map(d => dist(unitAt(b, d.id, W0), to))) / WALK + 0.8;
+      const walkT = Math.max(...diggers.map(d => dist(nowAt(d.id, end), to))) / WALK + 0.8;
       const G0 = grave;
       diggers.forEach((d, i) => events.push({ t: r2(end), kind: 'move', unit: d.id, x: r2(G0.x + (i ? 0.17 : -0.17) * dx / dl - dz / dl * 0.12), z: r2(G0.z + (i ? 0.17 : -0.17) * dz / dl + dx / dl * 0.12), walk: true }));
       const t1 = end + walkT;
@@ -288,7 +290,7 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
       events.push({ t: r2(Math.max(end, t1 + 4)), kind: 'beat', role: 'prisoner', unit: raider, with: guards.map(g => g.id) });
       let ar = t1;
       guards.forEach((g, i) => {
-        const d = dist(unitAt(b, g.id, t1), rp);
+        const d = dist(nowAt(g.id, t1), rp);
         events.push({ t: r2(t1 + 0.3 + i * 0.5), kind: 'move', unit: g.id, x: rp.x, z: rp.z, walk: true, near: { unit: raider!, r: 0.6 + i * 0.12, a: 0.5 + i * 1.3 } });
         ar = Math.max(ar, t1 + 0.3 + d / WALK);
       });
@@ -311,12 +313,15 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
       end += 4.6;
     }
     const workers = [...diggers, ...order.filter(m => !m.civilian && !diggers.includes(m) && !carriers.includes(m))].filter((u, i, a2) => a2.indexOf(u) === i);
-    const raker = workers[0], hammerer = workers[1] ?? workers[0];
+    // (whoever is nearest takes the rake, on his feet before hurt: the one who had walked out to the prisoner came all the way back for it while the other stood by)
+    const nearest = (us: readonly BattleUnit[], to: { x: number; z: number }) => [...us].sort((p, q) => Number(crawlers.has(p.id)) - Number(crawlers.has(q.id)) || dist(nowAt(p.id, end), to) - dist(nowAt(q.id, end), to))[0] as BattleUnit | undefined;
     const br = b.events.find(e => e.kind === 'breach') as Extract<BattleEvent, { kind: 'breach' }> | undefined;
+    const raker = nearest(workers, vp), hammerer = nearest(workers.filter(u => u !== raker), br?.where ?? vp) ?? raker;
     const cc = cleanupCaptions(raker ? firstOf(raker) : 'Someone', victim.name, hammerer ? firstOf(hammerer) : 'Someone');
+    const out0 = end;
     if (raker) {
       events.push({ t: r2(end), kind: 'move', unit: raker.id, x: r2(vp.x + 0.12), z: r2(vp.z), walk: true });
-      const t1 = end + dist(unitAt(b, raker.id, end), vp) / WALK + 0.6;
+      const t1 = end + dist(nowAt(raker.id, end), vp) / WALK + 0.6;
       events.push({ t: r2(t1), kind: 'tool', unit: raker.id, what: 'rake', secs: 4.6 });
       events.push({ t: r2(t1), kind: 'clean', x: vp.x, z: vp.z, secs: 4.2 });
       events.push({ t: r2(t1 + 0.2), kind: 'beat', role: 'vigil', unit: raker.id });
@@ -325,8 +330,10 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
     }
     if (br?.where && hammerer) {
       const w = br.where, inside = { x: w.x - w.out.x * 0.3, z: w.z - w.out.z * 0.3 };
-      events.push({ t: r2(end), kind: 'move', unit: hammerer.id, x: r2(inside.x), z: r2(inside.z), walk: true });
-      const t1 = end + dist(unitAt(b, hammerer.id, end), inside) / WALK + 0.6;
+      // (the one with the hammer sets out for the wall while the other rakes, so a breach at a far corner is not a silent walk of its own)
+      const go = hammerer === raker ? end : out0 + 0.3;
+      events.push({ t: r2(go), kind: 'move', unit: hammerer.id, x: r2(inside.x), z: r2(inside.z), walk: true });
+      const t1 = Math.max(end, go + dist(nowAt(hammerer.id, go), inside) / WALK + 0.6);
       events.push({ t: r2(t1), kind: 'tool', unit: hammerer.id, what: 'hammer', secs: 4.8 });
       events.push({ t: r2(t1), kind: 'repair', x: r2(w.x), z: r2(w.z), w: r2(w.w), heading: r2(w.heading), secs: 4.4 });
       events.push({ t: r2(t1 + 0.2), kind: 'beat', role: 'vigil', unit: hammerer.id });
