@@ -354,7 +354,7 @@ export function ringsAround(s: GameState, p: Pt): PerimeterRun[] {
 /** Number of nested finished rings around the family's home: the property line counts when it is closed. */
 export const ringCount = (s: GameState): number => once(s, 'ringCount', () => ringCountNow(s));
 function ringCountNow(s: GameState): number {
-  const homes = s.structures.filter(st => isHome(st.kind) && isFinished(st));
+  const homes = s.structures.filter(st => isHome(st.kind) && isFinished(st) && !st.unplaced);   // (a house that came with the land has no spot until the world finds it one: at 0,0 it dragged the middle of the homes out of every ring)
   const at: Pt = homes.length ? [homes.reduce((a, st) => a + st.x, 0) / homes.length, homes.reduce((a, st) => a + st.z, 0) / homes.length] : [(s.site.home.x0 + s.site.home.x1) / 2, (s.site.home.z0 + s.site.home.z1) / 2];
   const e = enclosure(s);
   const line = e.openShare === 0 && e.creekOpen === 0 ? 1 : 0;

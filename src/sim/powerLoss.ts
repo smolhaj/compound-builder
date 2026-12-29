@@ -12,7 +12,7 @@
  */
 import { blueprintOf, isFinished } from './construction';
 import { chronicle } from './lineage';
-import { log, onOrder, orderCost, prices } from './economy';
+import { log, onOrder, orderPrice } from './economy';
 import { MATERIALS, type MaterialId } from './materials';
 import type { GameState, OrderLine, Structure } from './state';
 import { sentenceName } from './kindName';
@@ -47,7 +47,7 @@ export function lostPower(s: GameState): Structure[] {
  */
 export function reportPowerLoss(s: GameState, st: Structure, cause: string): string | null {
   if (!isPowerSource(st.kind)) return null;
-  const lines = rebuildLines(s, st), usd = lines.length ? orderCost(lines, prices(s)) : 0;
+  const lines = rebuildLines(s, st), usd = lines.length ? orderPrice(s, lines) : 0;
   const text = `Lost the ${name(st.kind)} to ${cause}. It makes no power until it is rebuilt${usd > 0 ? ` (about $${usd.toLocaleString('en-US')} of materials; the Next steps card orders them and hires the crew)` : ''}.`;
   log(s, text);
   s.disaster.news.push({ t: s.clock.t, text, tone: 3 });

@@ -56,13 +56,23 @@ export function orderCost(lines: readonly OrderLine[], factor = 1): number {
 /** Today's price level. */
 export const prices = (s: GameState) => priceFactor(s.disaster, s.clock.t) * fxPriceMod(s) * freightDrift(s.seed, s.clock.t);   // (sim/disasters/<kind>.ts priceMods)
 
-export function orderProblem(s: GameState, lines: readonly OrderLine[]): OrderProblem | null {
+/**
+ * What `placeOrder` charges for these lines today: the goods at today's prices, plus the delivery fee when a truck brings them (a small order, or any order once
+ * the trucks thin out, is fetched from town and pays none). Every button that names a price for an order reads this, so the price shown is the price paid (ring166: a card
+ * row said about $169 and charged $94).
+ */
+export function orderPrice(s: GameState, lines: readonly OrderLine[], opts: OrderOpts = {}): number {
+  const real = lines.filter(isReal);
+  return orderCost(real, prices(s)) - (real.length && modeFor(s, real, opts) === 'fetch' ? DELIVERY_FEE : 0);
+}
+
+export function orderProblem(s: GameState, lines: readonly OrderLine[], opts: OrderOpts = {}): OrderProblem | null {
   const real = lines.filter(isReal);
   if (real.length === 0) return 'empty';
   if (real.some(l => (l.food ? FOOD[l.food].price : MATERIALS[l.material].price) === null)) return 'not_for_sale';
   const how = payWith(s);
   if (!how) return 'no_deliveries';
-  if (orderCost(real, prices(s)) > (how === 'bank' ? s.money : s.fin.cash)) return 'cannot_afford';
+  if (orderPrice(s, real, opts) > (how === 'bank' ? s.money : s.fin.cash)) return 'cannot_afford';
   return null;
 }
 
@@ -74,7 +84,7 @@ export function orderBudget(s: GameState): number {
 
 /** How much more cash the whole order wants than there is (0 when it can be paid). */
 export function orderShortfall(s: GameState, lines: readonly OrderLine[]): number {
-  return Math.max(0, orderCost(lines.filter(isReal), prices(s)) - orderBudget(s));
+  return Math.max(0, orderPrice(s, lines) - orderBudget(s));
 }
 
 /**
@@ -124,11 +134,11 @@ export function mudSplitText(s: GameState, heavy: readonly OrderLine[], heavyDue
 
 /** Place an order (mutates the draft). Returns the order id (of the part that comes first, when mud season splits it) or null. */
 export function placeOrder(s: GameState, lines: readonly OrderLine[], opts: OrderOpts = {}): string | null {
-  if (orderProblem(s, lines)) return null;
+  if (orderProblem(s, lines, opts)) return null;
   const real = lines.filter(isReal).map(l => ({ ...l }));
   // fetched from town (sim/deliveryTrips.ts): no delivery fee, and the family makes the run
   const fetch = modeFor(s, real, opts) === 'fetch';
-  const cost = orderCost(real, prices(s)) - (fetch ? DELIVERY_FEE : 0);
+  const cost = orderPrice(s, real, opts);
   const id = `o${s.nextId++}`;
   if (payWith(s) === 'cash') s.fin.cash -= cost; else s.money -= cost;
   if (fetch) {

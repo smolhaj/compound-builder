@@ -30,3 +30,24 @@ service (two kept births for goats and cows, champion blood for the rest). The t
 `metAtFair(s, personId, days)`: this person met other young people at a fair. `fairAhead(s, within)`. `ribbonWall(s, n)`: the ribbons to hang.
 
 ## Balance
+40 seeded 15-year Surprise games before and after, same seeds (Cozy New England 1 to 5 and Plains 6 to 10; Standard Appalachia 1 to 5, Upper Midwest 6 to 10, Ozarks 11 to 15, Pacific Northwest
+16 to 20; Hardcore Plains 1 to 5, Appalachia 6 to 10), played by the bot of `scripts/longCard.test.ts` with a steward (`GAME=surprise GATE=fair YEARS=15 QUIET=...`), read by `scripts/fairBalance.mjs`.
+Both arms are at the commit before the fair (a8c62f32) plus, for "after", the fair. Cash and mood compare a game with itself at the years both reached.
+
+| games | cash y3 / y5 / y10 / y14, mean | mood, mean of years 1 to 14 | deaths a game | wiped by year 15 | days lived, mean | longest spell with no card, median (worst) | with nothing at all, median | fairs a game | ribbons (blue) a fair | net cash a fair |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cozy (10), before | $43.3k / $19.7k / $91.7k / $153.2k | 67.3 | 13.0 | 5 | 4812 | 105 (162) | 8 | - | - | - |
+| cozy (10), after | $43.1k / $20.4k / $95.7k / $158.3k | 68.4 | 12.5 | 4 | 5221 | 105 (123) | 8 | 6.8 | 2.3 (2.1) | $43 |
+| standard (20), before | $37.0k / $42.2k / $69.3k / $91.4k | 70.9 | 11.7 | 16 | 3173 | 105 (106) | 8 | - | - | - |
+| standard (20), after | $36.2k / $40.8k / $53.7k / $111.4k | 71.1 | 12.0 | 16 | 3251 | 102 (106) | 8 | 5.5 | 1.6 (1.1) | $15 |
+| hardcore (10), before | $9.8k / $17.9k / $13.3k / - | 74.2 | 11.3 | 9 | 2522 | 105 (105) | 8 | - | - | - |
+| hardcore (10), after | $11.3k / $17.5k / $13.2k / - | 74.1 | 10.5 | 10 | 2105 | 102 (105) | 8 | 3.6 | 1.5 (0.9) | $5 |
+| all (40), before | $31.7k / $31.5k / $74.6k / $128.5k | 70.1 | 11.9 | 30 | 3420 | 105 (162) | 8 | - | - | - |
+| all (40), after | $31.7k / $30.9k / $71.2k / $139.5k | 70.5 | 11.8 | 30 | 3457 | 104 (123) | 8 | 5.3 | 1.8 (1.4) | $22 |
+
+40 pairs; best of show 44 times; an empty house gone through 0 times.
+
+**Reading.** A fair nets $22 on average ($5 to $43), one day a year. Mood moves by half a point, deaths and wipes stay where they were (30 of 40 games end in a wipe both times, by a bot that does not
+play well). Days lived differ pair by pair because a card moves later dice: 18 games lasted longer, 11 the same, 11 shorter; one Hardcore game lost 4,020 days and one Cozy game gained 3,551, so
+ten games of a difficulty cannot show a small shift. The longest spell with no card is unchanged on the median, and Cozy's worst fell from 162 to 123 days. The steward always leaves somebody home, so the empty-house
+risk was never met in these games. Best of show came 44 times in 213 fairs: a good cook in a long game wins often, for $75.

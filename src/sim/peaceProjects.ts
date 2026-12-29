@@ -12,7 +12,7 @@ import type { FirstHour } from './firstHour';
 import { fin, goingUp, stake, tierOf, midGoals, type Spec } from './midGoals';
 import { award, chronicle } from './lineage';
 import { ringsHolding } from './rings';
-import { planCloseRing, ringUnderway } from './closeRing';
+import { closeRingProblem, ringUnderway } from './closeRing';
 import { once } from './readOnce';
 import { firewoodDays } from './heating';
 import { daysOfFood } from './needs';
@@ -55,7 +55,7 @@ export const PROJECTS: ProjectDef[] = [
 export const PROJECT_IDS = PROJECTS.map(p => p.id);
 
 function specs(s: GameState): Spec[] {
-  const rings = ringsHolding(s), canClose = rings === 0 && !ringUnderway(s) && once(s, 'closeRingWhole', () => planCloseRing(s).runs.some(r => r.pts.length > 3 && Math.hypot(r.pts[0][0] - r.pts.at(-1)![0], r.pts[0][1] - r.pts.at(-1)![1]) < 0.6)), fuel = firewoodDays(s, 365 * FUEL_YEARS);
+  const rings = ringsHolding(s), canClose = rings === 0 && !ringUnderway(s) && !closeRingProblem(s), fuel = firewoodDays(s, 365 * FUEL_YEARS);
   const fuelDays = Math.round(fuel.endless ? 365 * FUEL_YEARS : fuel.days), food = Math.round(Math.min(daysOfFood(s), 9999));
   const kids = s.people.filter(p => p.kid && alive(s, p.id)).length;
   const adults = s.people.filter(p => !p.kid && alive(s, p.id));

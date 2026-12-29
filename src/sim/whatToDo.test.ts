@@ -7,6 +7,10 @@ import { drawLabel, needsHookup } from './hookups';
 import { planStructure } from './construction';
 import { issueOf } from './issueIds';
 import { suppliesAlert, suppliesAlertWhy } from './farmPlan';
+import { planRun, type Pt } from './perimeter';
+import { cutRoadGates, gateSig, ungatedCrossings } from './roadGate';
+import { guardMonthUsd, hireGuard, wageDay } from './guards';
+import { orderPrice, placeOrder } from './economy';
 import { actKey, CRISIS_ROWS, TODO_ROWS, todoKey, whatToDo } from './whatToDo';
 
 describe('whatToDo', () => {
@@ -201,5 +205,66 @@ describe('whatToDo: the card carries the click the chips imply (playthru 74)', (
     expect(suppliesAlertWhy(g, 'warn')).toMatch(/will not last long/);
     const farm = suppliesAlert(g, undefined);
     if (farm) expect(suppliesAlertWhy(g, undefined)).toMatch(/^Farm plan: /); else expect(suppliesAlertWhy(g, undefined)).toBeUndefined();
+  });
+});
+
+describe('a wall across the drive with no gate (ring166)', () => {
+  const drive: Pt[] = [[60, 34], [20, 34]];
+  const place = (): GameState => { const g = newGame(7); planRun(g, 'chain_link', [[40, 20], [40, 48]], [], 0, true); for (const r of g.perimeter) r.finishedAt = 0; return g; };
+  it('is on the card with a one-tap gate, whatever goal is up, and goes when the gate is cut', () => {
+    const g = place(), row = whatToDo(g, { drive }).rows.find(r => r.id === 'next:roadgate');
+    expect(row?.act?.act).toEqual({ type: 'roadGate' }); expect(row!.tone).toBe('warn');
+    const k = todoKey(g), h = structuredClone(g); expect(cutRoadGates(h, drive)).toBe(1);
+    expect(ungatedCrossings(h, drive)).toHaveLength(0);
+    expect(todoKey(h)).not.toBe(k);                                            // (pressed with the clock stopped)
+    expect(whatToDo(h, { drive }).rows.some(r => r.id === 'next:roadgate')).toBe(false);
+  });
+  it('the Board answers for the gate too, with the clock stopped', () => {
+    const g = place(), read = boardCache(), a = read(g, drive), h = structuredClone(g); cutRoadGates(h, drive);
+    expect(read(h, drive)).not.toBe(a);
+    expect(read(h, undefined)).not.toBe(read(h, drive));                       // (the drive arrives after the first card is drawn)
+  });
+  it('a guard hired with the clock stopped is off the card and on the Board at once (ring166)', () => {
+    const g = newGame(7), read = boardCache(), a = read(g), k = todoKey(g), h = structuredClone(g);
+    const m = planStructure(h, 'timber_cabin', 0, 0, 0); m.stage = 99; m.finishedAt = 0; g.structures = structuredClone(h.structures); h.money = 90_000; g.money = 90_000;
+    const k2 = todoKey(g), b = read(g); expect(b).not.toBe(a); expect(k2).not.toBe(k);
+    expect(hireGuard(h)).toBeNull(); expect(todoKey(h)).not.toBe(k2); expect(read(h)).not.toBe(b);
+  });
+  it('says nothing with no wall in the way, or before the drive is known', () => {
+    expect(whatToDo(newGame(7), { drive }).rows.some(r => r.id === 'next:roadgate')).toBe(false);
+    expect(whatToDo(place()).rows.some(r => r.id === 'next:roadgate')).toBe(false);
+  });
+  it('the drawn wall is told apart by where its gates are, not by how many', () => {
+    const g = place(), r = g.perimeter[0], one = { ...r, gates: [{ at: 4, w: 0.6 }] }, two = { ...r, gates: [{ at: 14, w: 0.6 }] };
+    expect(gateSig(one)).not.toBe(gateSig(two)); expect(gateSig(r)).not.toBe(gateSig({ ...r, pts: [[40, 21], [40, 48]] }));
+  });
+});
+
+describe('a guard costs what the button says (ring166)', () => {
+  it('the roster names the button\'s month, and a month of daily pay comes to it', () => {
+    const g = newGame(7); expect(guardMonthUsd(g, 1)).toBe(5200); expect(guardMonthUsd(g, 2)).toBe(10_400);
+    for (const wage of ['low', 'fair', 'high'] as const) { g.guards = { staff: [], days: 0, paid: 0, collapseDays: 0, lastQuit: null, wage }; expect(Math.abs(guardMonthUsd(g, 1) - wageDay(g) * 365 / 12)).toBeLessThan(20); }
+  });
+});
+
+describe('the price on an order button is the price paid (ring166)', () => {
+  it.each([['a small order, fetched from town', 'staples', 1], ['a load on the truck', 'lumber', 400], ['a few boards', 'lumber', 2]] as const)('%s', (_n, material, qty) => {
+    for (const deliveries of [1, 0.5]) {
+      const g = newGame(7); g.money = 500_000; g.disaster.tracks.deliveries = deliveries;
+      const lines = [{ material, qty }], price = orderPrice(g, lines), before = g.money + g.fin.cash;
+      expect(placeOrder(g, lines)).not.toBeNull(); expect(before - g.money - g.fin.cash).toBe(price);
+    }
+  });
+  it('every order the card offers over the first two years is charged at the price it names', () => {
+    let seen = 0;
+    for (const seed of [2, 3, 7]) for (const [staples, wood, meds] of [[0, 0, 0], [40, 2, 1], [400, 20, 0], [900, 60, 2]]) {
+      const g = newGame(seed); g.money = 300_000; g.clock.t = 800.5; g.stock.staples = staples; g.stock.firewood = wood; g.stock.meds = meds;
+      for (const r of whatToDo(g).rows) {
+        const a = r.act?.act, m = r.act?.label.match(/\$([\d,.]+)(k?)/); if (a?.type !== 'order' || !m || r.act!.off) continue;
+        const h = structuredClone(g), n = Number(m[1].replace(/,/g, '')) * (m[2] ? 1000 : 1); placeOrder(h, a.lines);
+        seen++; expect(Math.abs(g.money - h.money - n)).toBeLessThanOrEqual(m[2] ? 500 : 1);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

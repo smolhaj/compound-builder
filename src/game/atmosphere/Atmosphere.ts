@@ -36,7 +36,7 @@ import { seasonState } from '../../engine/world/season/seasonState';
 import { writeSeasonExtras } from '../../engine/world/season/seasonShader';
 import { containerWear, overgrowth, packWear, structureAge, wearFor, wetnessOf, type Wear } from './aging';
 import { curtainSets, lightsOutNow } from '../../sim/blackout';
-import { awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, windowLight, type LampKind, type NightPerson } from './nightLife';
+import { asleepByHome, awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, isDark, windowLight, type LampKind, type NightPerson } from './nightLife';
 import { homeSafety, homeSafetyInput, type HomeSafety, type HomeSafetyInput } from './homeSafety';
 import { fireLevel, roomVariant } from './hearth';
 import { frostAt, mudSeason, troughIce } from './seasonCover';
@@ -230,6 +230,9 @@ export class Atmosphere {
     const watch = people.some(p => !p.gone && p.task === 'watch');
     const homes = built.filter(b => b.finished && !b.under && isHome(b.kind)).sort((a, b) => KIT[b.kind].sleeps - KIT[a.kind].sleeps);
     const byHome = awakeByHome(people, id => sleepSpotFor(game, id)?.where ?? null);
+    // (ordinary times, the lights not called out: a home with people asleep keeps one lamp low, so a compound at 2 AM is not one dark sheet from above)
+    const ordinary = !lightsOut && !(!!game.disaster.kind && game.clock.t >= game.disaster.hitAt);
+    const asleep = ordinary && isDark(f.night) ? asleepByHome(people, id => sleepSpotFor(game, id)?.where ?? null) : null;
     const bunked = built.filter(b => b.finished && !b.under && BUNKHOUSES.has(b.kind));
     const housed = [...homes, ...bunked].reduce((a, b) => a + (byHome.get(b.id) ?? 0), 0);
     for (const b of built) {
@@ -243,7 +246,7 @@ export class Atmosphere {
       const powered = game.utilities.lit.includes(b.id);
       // lights out: a house with a set of curtains keeps its room lit behind them; every other building goes dark
       const covered = lightsOut && home && rank < curtains;
-      const w = windowLight({ hour: f.hour, night: f.night, home, awake: here, powered, blackout: covered, dark: lightsOut && !covered, watch: watch && rank === 0, furnished: home && this._furnished(b), seed: roomVariant(b.id + 'lamp') / 3 + (roomVariant(b.id) / 9) });
+      const w = windowLight({ hour: f.hour, night: f.night, home, awake: here, powered, blackout: covered, dark: lightsOut && !covered, watch: watch && rank === 0, asleep: asleep?.get(b.id) ?? 0, furnished: home && this._furnished(b), seed: roomVariant(b.id + 'lamp') / 3 + (roomVariant(b.id) / 9) });
       const kind = this.qa.lamp ?? w.kind;
       this._room.set(b.id, this.qa.lamp ? (kind === 'off' ? 0 : 0.8) : w.room);
       const variant = roomVariant(b.id);
