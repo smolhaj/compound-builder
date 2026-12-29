@@ -245,6 +245,8 @@ export const lessonBoost = (s: GameState): number => (stands(s, 'county_library'
 export const castBoost = (s: GameState): number => (stands(s, 'observatory') ? LEGACY_TUNE.CAST : 0);
 /** Warning points: the bell carries over the whole place, the gallery sees over the trees. */
 export const legacyWarning = (s: GameState): number => (stands(s, 'stone_chapel') ? LEGACY.stone_chapel.warning : 0) + (stands(s, 'observatory') ? LEGACY.observatory.warning : 0);
+/** The same in words, for the Defense drawer's list of what stands. */
+export const legacyWatch = (s: GameState): string[] => [...(stands(s, 'stone_chapel') ? ['chapel bell'] : []), ...(stands(s, 'observatory') ? ['observatory gallery'] : [])];
 /** Morale for everyone: the pride of it, a little more where the door is kept for the family. */
 export function legacyMorale(s: GameState): number {
   if (!s.legacy) return 0;
