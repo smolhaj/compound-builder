@@ -10,7 +10,8 @@ import { BLUEPRINTS } from './blueprints';
 import { triggerDisaster } from './disaster';
 import { activeChain, feltChain } from './felt/goalLib';
 import { ensureFelt } from './felt/state';
-import { cardsFor } from './felt/registry';
+import { cardsFor } from './felt/cards';
+import { feltSpec } from './felt/registry';
 import { fireWaterAt, farmPond } from './farmPond';
 import { fireOdds, gauges, pondPoints, resolveCard } from './physicalFelt';
 import { fireMult } from './fireResponse';
@@ -48,7 +49,7 @@ describe('the card in a wildfire', () => {
 
 describe('the pond in a wildfire', () => {
   it('fills the tubs: staying costs no drinking water where there is open water or a full tank, and two jugs where there is neither', () => {
-    const stay = cardsFor('wildfire').find(c => c.id === 'wildfire:go_or_stay')!.options.find(o => o.id === 'stay')!;
+    const stay = cardsFor('wildfire', feltSpec('wildfire')).find(c => c.id === 'wildfire:go_or_stay')!.options.find(o => o.id === 'stay')!;
     const wet = fire(1.2), dry = fire(1.2, 3, false); wet.stock.water_jugs = dry.stock.water_jugs = 0; wet.utilities.storedL = dry.utilities.storedL = 0;
     expect(farmPond(wet)).toBeTruthy(); expect(stay.cost!(wet).stock?.water_jugs ?? 0).toBe(0); expect(stay.cost!(dry).stock?.water_jugs).toBe(2);
     dry.utilities.storedL = 5000; expect(stay.cost!(dry).stock?.water_jugs ?? 0).toBe(0);
