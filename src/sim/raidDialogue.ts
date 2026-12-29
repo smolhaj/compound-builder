@@ -44,7 +44,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
     },
     first_shots: {
       any: ['Down! Get down!', 'They\'re shooting back. Cover!', 'Keep moving. Don\'t bunch up.', 'From the tower!', 'Shoot back. Shoot back!', 'Spread out!', 'Behind the truck. Go!'],
-      scouts: ['Contact. They saw us. Back to the road.', 'They know. Go.'],
+      scouts: ['Contact. They saw us. Get down.', 'They know. Go.'],
       families: ['Don\'t shoot! We\'re not armed!', 'Kids down! Down!', 'Stop! Please, stop!'],
       crowd: ['They\'re shooting at us!', 'Rush the fence! Now!', 'Keep going! Don\'t stop!'],
       crew: ['Contact left. Shooting.', 'Single shots. Pick a target.', 'Stay in your lane. Watch your rounds.', 'Shit. Contact left. Down.', 'They shot first. Fine. Fuck it, shoot back.', 'Left lane. Hold it.', 'Reloading. Cover.', 'Moving. Cover left.', 'Tower. Put rounds on the tower.', 'Steady. Aimed shots.'],
