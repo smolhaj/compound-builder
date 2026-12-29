@@ -23,6 +23,7 @@ import type { Site } from './site';
 import type { GameState, Structure } from './state';
 import { siteLot } from './lotListing';
 import { pluralize } from './words';
+import { isLegacyKind } from './legacyDefs';
 import { rainText } from './units';
 
 /** How the place stands to a style's material: sawn / gathered on the land, hauled in, or (earth walls) a wet climate. */
@@ -234,7 +235,7 @@ export function heatFactor(s: Pick<GameState, 'structures' | 'site'>): number {
 /** Ember ignition in a wildfire against a wooden building's 1.0. */
 export const emberFactor = (kind: string): number => HOUSING_STYLES[kind]?.ember ?? 1;
 /** Do the walls stand when it burns anyway (it loses its roof and its finish, not its walls)? */
-export const keepsWalls = (kind: string): boolean => HOUSING_STYLES[kind]?.keepsWalls ?? false;
+export const keepsWalls = (kind: string): boolean => HOUSING_STYLES[kind]?.keepsWalls ?? isLegacyKind(kind);   // (a legacy work is laid stone: sim/legacyDefs.ts)
 /** The multiplier on a building's cover in a raid (1 for a cabin). */
 export const coverFactor = (kind: string): number => HOUSING_STYLES[kind]?.cover ?? 1;
 /** The fallout protection factor of a style (0 = not a style: ask the old table). */

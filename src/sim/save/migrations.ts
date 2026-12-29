@@ -53,6 +53,12 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   160: s => ({ ...s, version: 161 }),
   // 161 → 162: the farm pond's fish (sim/farmPond.ts): optional `Wild.pond`, absent is a full pond. Nothing to back-fill
   161: s => ({ ...s, version: 162 }),
+  // 162 → 166: the legacy works (sim/legacyWorks.ts): optional `GameState.legacy`, absent is none begun. Nothing to back-fill (163 to 165 belong to branches
+  // open on 2026-12-29: whichever merges first keeps its own step in place of the pass-through here)
+  162: s => ({ ...s, version: 163 }),
+  163: s => ({ ...s, version: 164 }),
+  164: s => ({ ...s, version: 165 }),
+  165: s => ({ ...s, version: 166 }),
   98: s => ({ ...s, version: 99 }),
   99: s => ({ ...s, version: 100 }),
   // 100 → 101: the cash shelter bridge (sim/shelterBridge.ts): optional GameState.rental and Structure.rushed, nothing to back-fill

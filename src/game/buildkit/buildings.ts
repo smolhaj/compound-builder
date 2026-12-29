@@ -27,6 +27,7 @@ import { COMPOUND_BUILDERS } from './compoundBuildings';
 import { GATEHOUSE_BUILDERS } from './gatehouseBuildings';
 import { FOOD_BUILDERS } from './foodBuildings';
 import { CIVIC_BUILDERS } from './civicBuildings';
+import { LEGACY_BUILDERS } from './legacyBuildings';
 import { WORK_BUILDERS } from './workBuildings';
 import { FARM_BUILDERS } from './farmBuildings';
 import { RENEWABLE_BUILDERS } from './renewableBuildings';
@@ -543,6 +544,7 @@ const BUILDERS: Record<string, (def: KitPieceDef, seed?: number, opts?: BuildOpt
   ...GATEHOUSE_BUILDERS,
   ...FOOD_BUILDERS,
   ...CIVIC_BUILDERS,
+  ...LEGACY_BUILDERS,
   ...WORK_BUILDERS,
   ...HERD_BUILDERS,
   ...COMFORT_BUILDERS,

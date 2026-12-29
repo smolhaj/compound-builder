@@ -23,6 +23,7 @@ import { KeysSheet } from './hud/KeysSheet';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
 import { MaybePages, OpenPage, Page } from './hud/SubPages';
+import { LegacyPanel } from './LegacyPanel';
 import { FARM_VIEWS, type FarmView } from './hud/farmViews';
 import { drawerFrame, useDrawerKeys, useHintBottom, useWindowSize } from './hud/drawerHooks';
 import { cameraHint, goalChipOnly } from './hud/cameraHud';
@@ -1127,6 +1128,7 @@ function Chronicle() {
       <Hint more="Gold are the place's own grown children: the heirs. Skills pass to the children when a parent dies; the house, land and supplies stay one household's.">Gold names are the heirs.</Hint>
     </Section>
     </Page>
+    <Page id="works"><LegacyPanel /></Page>
     <Page id="eras">
     {L.eras.length > 0 && <Section title="Eras">
       {L.eras.map(e => <div key={e.n} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '2px 0' }}>

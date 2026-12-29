@@ -17,9 +17,9 @@ import { pluralize } from './words';
 import type { GameState } from './state';
 import { cellsOfKind, tierOfKind } from './dome/tiers';
 import { domeFacts } from './dome/facts';
-import { BUNKER_ORDER, COMFORT_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, POD_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../game/buildkit/kit';
+import { BUNKER_ORDER, COMFORT_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, LEGACY_ORDER, POD_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../game/buildkit/kit';
 
-export type CatId = 'shelter' | 'work' | 'food' | 'comfort' | 'water' | 'power' | 'defense' | 'underground' | 'enclosure' | 'walls' | 'lines';
+export type CatId = 'shelter' | 'work' | 'food' | 'comfort' | 'water' | 'power' | 'defense' | 'underground' | 'enclosure' | 'legacy' | 'walls' | 'lines';
 export interface CatDef { id: CatId; label: string; /** Extra search words. */ words: string }
 export const CATS: readonly CatDef[] = [
   { id: 'shelter', label: 'Shelter', words: 'home house cabin sleep bed room live dwelling' },
@@ -31,10 +31,11 @@ export const CATS: readonly CatDef[] = [
   { id: 'defense', label: 'Defense', words: 'guard watch tower gate security raid' },
   { id: 'underground', label: 'Bunker', words: 'underground bunker shelter hatch tunnel basement' },
   { id: 'enclosure', label: 'Enclosure', words: 'dome glass greenhouse climate shell cover air weather fallout arcology geodesic earthen conservatory biosphere' },
+  { id: 'legacy', label: 'Legacy', words: 'chapel church bell library seed vault observatory telescope stone great work late' },
   { id: 'walls', label: 'Walls', words: 'fence wall hedge perimeter line gate' },
   { id: 'lines', label: 'Lines', words: 'pipe cable wire drain utility' },
 ];
-const CAT_OF_KIT: Record<string, CatId> = { home: 'shelter', work: 'work', food: 'food', comfort: 'comfort', sanitation: 'water', water: 'water', power: 'power', bunker: 'underground', defense: 'defense', enclosure: 'enclosure' };
+const CAT_OF_KIT: Record<string, CatId> = { home: 'shelter', work: 'work', food: 'food', comfort: 'comfort', sanitation: 'water', water: 'water', power: 'power', bunker: 'underground', defense: 'defense', enclosure: 'enclosure', legacy: 'legacy' };
 
 export interface CatalogEntry {
   /** Stable key (the tool id). */
@@ -54,6 +55,7 @@ export const KIT_LISTS: ReadonlyArray<readonly [string, string, readonly string[
   ['comfort', 'Comfort', COMFORT_ORDER],
   ['water', 'Water & power', UTILITY_ORDER],
   ['defense', 'Watch towers & gatehouse', [...TOWER_ORDER, ...POD_ORDER, ...GATEHOUSE_ORDER]],
+  ['legacy', 'Legacy works', LEGACY_ORDER],
 ];
 
 const per100 = (): number => 100 / FT_PER_M / 6;   // world units in 100 ft (the Build tab's "per 100 ft")

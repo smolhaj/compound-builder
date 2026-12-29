@@ -22,6 +22,7 @@ import { roadNote } from './stalls';
 import { longMendLine } from './longInjury';
 import { activeTier, freshCurrent, isTierHeading } from './goalAge';
 import { foundedClose, foundedRow } from './founded';
+import { legacyRow } from './legacyWorks';
 import { pantryLow, spendItPlan, spendItText } from './spendIt';
 import { foodDaysAhead } from './foodAhead';
 import { homeEta } from './homeEta';
@@ -286,6 +287,8 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   }
   { const mend = longMendLine(s); if (mend) nextRows.push({ row: { id: 'next:mending', kind: 'next', tone: 'info', title: mend, act: { label: 'Open People', act: { type: 'open', right: 'family' } } }, urgency: 30 }); }
   { const fr = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedRow(s) : null; if (fr && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fr.title, sub: fr.sub }, urgency: 35 }); }
+  // the legacy works (sim/legacyWorks.ts): a choice or a stage waits, or a first work is open and the cash idle. It opens the Works page; it never buys
+  { const lr = legacyRow(s); if (lr) nextRows.push({ row: { id: 'next:legacy', kind: 'next', tone: 'info', title: lr.title, sub: lr.sub, act: { label: 'Open the works (Years)', act: { type: 'open', right: 'chronicle', page: 'works' } } }, urgency: 34 }); }
   // "Spend it now": the warning is up and the cash is large (sim/spendIt.ts); the list and the total are on the button's note
   { const bundle = spendItPlan(s);
     if (bundle) nextRows.push({ urgency: 95, row: { id: 'next:spend_it', kind: 'next', tone: 'warn', title: 'Trouble is coming and the cash is idle', sub: 'Turn it into food, water, a first gun and a guard while the shop is open.',

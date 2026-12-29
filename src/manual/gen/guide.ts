@@ -1,5 +1,7 @@
 import { GOAL_IDS, firstHour } from '../../sim/firstHour';
 import { MID_HEADING, midGoals } from '../../sim/midGoals';
+import { BLUEPRINTS } from '../../sim/blueprints';
+import { LEGACY, LEGACY_KINDS, LEGACY_TUNE, LOCAL, type LegacyKind } from '../../sim/legacyWorks';
 import { ELDER_HEADING, ELDER_PROJECTS, elderGoals } from '../../sim/elderYears';
 import { DYNASTY_TIERS, PEACE_HEADING, PROJECTS, peaceGoals } from '../../sim/peaceProjects';
 import { DRAWERS, type DrawerId } from '../../ui/hud/drawerRegistry';
@@ -38,6 +40,25 @@ export function elderYears(): string {
   const m = elderGoals(baseline());
   const rows = m.goals.map(g => { const d = ELDER_PROJECTS.find(x => x.id === g.id)!; return [g.title, g.why, `+${d.points} points; ${d.perk.line}`]; });
   return `Once the place is **Established** (year 12) the card moves on to **${ELDER_HEADING}**, six more long jobs for the years before the Founded mark. They are on Standard only, nothing is required, and each pays dynasty points and a one-time perk. The card shows them when at most two peace-year projects are left.\n\n${table(['Project', 'Why it matters', 'Reward'], rows)}`;
+}
+
+/** The legacy works (sim/legacyWorks.ts): each one's price, time and gifts, from the rules' own tables. */
+export function legacyWorks(): string {
+  const usd = (n: number) => `$${n.toLocaleString('en-US')}`, pct = (n: number) => `${Math.round(n * 100)} percent`;
+  const gives: Record<LegacyKind, string> = {
+    stone_chapel: `Grief weighs ${pct(LEGACY_TUNE.GRIEF)} less, the table can vote in it, and the bell is an alarm (+${LEGACY.stone_chapel.warning} warning). On November 1 it is rung for the dead and the living.`,
+    county_library: `Children's lessons go ${pct(LEGACY_TUNE.LESSON)} faster (Standard), and each spring the vault makes up ${LEGACY_TUNE.SEED} seasons of heirloom seed. On a January night the chronicle is read aloud.`,
+    observatory: `The family's own forecast is right ${Math.round(LEGACY_TUNE.CAST * 100)} points more often, and the gallery sees over the trees (+${LEGACY.observatory.warning} warning). On August 12 everyone watches the meteors.`,
+  };
+  const rows = LEGACY_KINDS.map(k => { const d = LEGACY[k]; return [d.name, usd(d.stages.reduce((a, s) => a + s.usd, 0)), `${d.stages.reduce((a, s) => a + s.days, 0)} days of masons, and no laid stone in deep winter`, `${BLUEPRINTS[k].stages.reduce((a, s) => a + s.hours, 0)} h`, gives[k]]; });
+  return `Three great works for a finished, wealthy place: **Years, Works**, or the Legacy group of the Build menu. They open once the place is **Established** with its basics secure: a finished home, its own water, ${LEGACY_TUNE.FOOD_DAYS} days of food, and no disaster on top of you. All three difficulties. One goes up at a time.\n\n${table(['Work', 'The masons', 'At the least', 'The family\'s own hours', 'What it gives'], rows)}\n\n`
+    + bullets([
+      `**You pay stage by stage**, five payments, with a button on the Works page. A stage can only be paid from spare cash: what is left over the living reserve, the wages of the crews you have hired and a cushion of ${usd(LEGACY_TUNE.CUSHION)}. The steward and the caretaker never start one or pay for one.`,
+      `**The stone:** fieldstone off the place costs ${pct(1 - LOCAL.USD)} less on the footing and the walls and takes ${pct(LOCAL.DAYS - 1)} longer; cut limestone comes by truck. You can see which you chose.`,
+      '**The names and the door:** before the last stage you say whose names are cut over the door (who began it, the ones you lost, or everyone who worked) and whether it is open to the county or kept for the family. Neighbors think better of an open door; a door kept for the family makes everyone here a little prouder.',
+      '**It waits.** Without money, in a disaster or after a death, a half-built work stands as it is and nothing is lost. When no crew can be hired the family goes on alone at half the pace. After a fire the walls stand: it gives nothing until it is roofed again, and the masons are not paid twice.',
+      `**It outlasts you.** The chronicle names who began it and who finished it. A finished work is worth ${LEGACY.stone_chapel.points} dynasty points (none for a rich start).`,
+    ]);
 }
 
 /** Food chip colors: the thresholds and the calm first-days rule. */

@@ -482,4 +482,5 @@ You pick the lifestyle on the new-game screen and can change it later, but not c
 - **Legacy:**
   - a **chronicle**: newspaper pages from each era's report card, births and deaths, what was built, readable any time;
   - a **dynasty score**: years survived, people kept alive, people taken in, the size of the place and how self-sufficient it is;
-  - **milestones**: first winter off-grid, ten years self-fed, three generations on the land, and so on.
+  - **milestones**: first winter off-grid, ten years self-fed, three generations on the land, and so on;
+  - **legacy works** (owner-approved 2026-12-29): three great stone buildings for an Established, wealthy place (a chapel with a bell, a county library with a seed vault, a hilltop observatory). Each is paid for stage by stage out of spare cash, takes two to four years, can wait half built for a later generation, and pays back in meaning more than in power.

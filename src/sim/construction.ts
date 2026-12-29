@@ -22,6 +22,8 @@ import { lengthText } from './units';
 import { reportPowerLoss } from './powerLoss';
 import { handFactor } from './hands';
 import { sentenceName } from './kindName';
+import { isLegacyKind, legacyHold } from './legacyDefs';
+import { beginWork, legacyProblem } from './legacyWorks';
 
 export function blueprintOf(st: Structure) {
   let bp = BLUEPRINTS[st.kind];
@@ -55,7 +57,7 @@ function completeUpgrade(s: GameState, st: Structure): void {
 /** Plan a structure at a placed spot (mutates the draft). */
 /** Why this piece can't be planned here (null = it can). */
 export function planProblem(s: GameState, kind: string): string | null {
-  return siteProblem(s.site, kind);
+  return siteProblem(s.site, kind) ?? legacyProblem(s, kind);
 }
 
 export function planStructure(s: GameState, kind: string, x: number, z: number, rot: number): Structure {
@@ -64,12 +66,14 @@ export function planStructure(s: GameState, kind: string, x: number, z: number, 
   stampStyle(s, st);
   stampPort(s, st);
   s.structures.push(st);
+  beginWork(s, st);   // (a legacy work opens its record: sim/legacyWorks.ts)
   log(s, `Staked out the ${sentenceName(kind)}.`);
   return st;
 }
 
 /** The order a dome and the bunker built with it keep (sim/dome/bunker.ts): the bunker digs when the crater is deep enough, the dome backfills when the bunker has walls and a roof. */
 export function orderHold(s: GameState, st: Structure): string | null {
+  if (s.legacy && isLegacyKind(st.kind)) return isFinished(st) ? null : legacyHold(s, st, blueprintOf(st).stages[st.stage].hours);   // (its stage is unpaid, unanswered or at the masons' pace)
   if (st.underDome?.with) {
     const d = s.structures.find(x => x.id === st.underDome!.id), tier = d && tierOfKind(d.kind);
     if (!d || !tier || isFinished(d)) return null;

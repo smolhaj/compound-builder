@@ -32,6 +32,7 @@ import { domeAirLine } from './dome/live';
 import { stageAttention } from './stageAttention';
 import { STAGE_NAME } from './stage';
 import { governanceNote } from './governance';
+import { isLegacyKind } from './legacyDefs';
 
 export type BoardTone = 'good' | 'warn' | 'bad';
 /** What a board button does (the HUD handles these four): open a right-hand tab, select a building, arm a kit piece, open the Shop. */
@@ -194,7 +195,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   { const stuck = stuckProject(s);   // days of waiting with the cash in hand: first on the list, one click to fix
     if (stuck?.gentle) decisions.unshift({ id: 'stalled', text: gentleText(stuck.gentleCount ?? 1), tone: 'warn', act: { label: `Order materials, $${Math.round(stuck.cost).toLocaleString('en-US')}`, act: { type: 'order', lines: stuck.lines } } });
     else if (stuck) decisions.unshift({ id: 'stalled', text: `${stuck.escalated ? 'STUCK: ' : ''}${stuckAction(stuck)}: ${theLabel(stuck.label)} has been stuck ${stuckDaysText(stuck.days)}${stuck.others > 0 ? ` (+${stuck.others} more stuck)` : ''}`, tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: stuck.lines } } }); }
-  { const held = s.structures.filter(st => !isFinished(st) && holdReason(s, st));
+  { const held = s.structures.filter(st => !isFinished(st) && !isLegacyKind(st.kind) && holdReason(s, st));   // (a legacy work waits on its own row: sim/legacyWorks.ts legacyRow)
     if (held.length && !decisions.some(d => d.id === 'stalled')) decisions.push({ id: 'held', text: heldText(held.length, holdReason(s, held[0])!), tone: 'warn', act: { label: 'Projects', act: { type: 'select', id: held[0].id } } }); }
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }

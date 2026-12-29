@@ -73,11 +73,13 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'spill_glow' | 'spill_oil' | 'spill_oil_b' | 'spill_oil_c' | 'spill_electric' | 'spill_electric_b' | 'spill_electric_c' | 'spill_off'
   | 'hearth_glow'
   // cosy decor: a woollen throw, dried herbs, a braid of garlic, a pot of tea
-  | 'wool_grey' | 'herb_green' | 'herb_dry' | 'garlic';
+  | 'wool_grey' | 'herb_green' | 'herb_dry' | 'garlic'
+  // the legacy works (buildkit/legacyBuildings.ts): cut limestone, a dome's copper as it ages, bell bronze, instrument brass, colored glass
+  | 'ashlar' | 'copper_roof' | 'copper_brown' | 'verdigris' | 'bronze' | 'brass' | 'stained';
 
 /** World units covered by one texture repeat. Fieldstone: 0.25 u (1.5 m) a repeat, so a stone reads 9-21 cm (0.14 gave pebbles on a cottage). */
 const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
-  timber_lap: 0.5, fieldstone: 0.25, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, link_ceiling: 0.5, link_lining: 1, link_frame: 1, link_haze: 1, deck: 0.5, door: 0.2,
+  timber_lap: 0.5, fieldstone: 0.25, ashlar: 0.36, copper_roof: 0.4, copper_brown: 0.4, verdigris: 0.4, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, link_ceiling: 0.5, link_lining: 1, link_frame: 1, link_haze: 1, deck: 0.5, door: 0.2,
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
   lap_white: 0.5, lap_sage: 0.5, lap_blue: 0.5, lap_butter: 0.5, lap_red: 0.5, lap_grey: 0.5, brick: 0.3, metal_roof_red: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
@@ -191,6 +193,45 @@ function paintFieldstone(): HTMLCanvasElement {
     }
     y += rowH;
   }
+  return c;
+}
+
+/** Cut limestone: six courses a repeat of squared blocks, each its own pale tone, fine joints, tool marks and a few rust weeps. */
+function paintAshlar(): HTMLCanvasElement {
+  const N = 256, rows = 6, rh = N / rows, [c, g] = canvas(N), r = lcg(411);
+  g.fillStyle = rgb(128, 120, 104); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < rows; i++) {
+    // two to three blocks a course, the joints staggered from one course to the next
+    const off = (i % 2 ? 0.27 : 0.02) * N, cuts = [0, 0.3 + r() * 0.1, 0.64 + r() * 0.08, 1];
+    for (let k = 0; k < 3; k++) {
+      const x = off + cuts[k] * N, w = (cuts[k + 1] - cuts[k]) * N, t = 0.9 + r() * 0.16, warm = r() * 10;
+      for (const o of [0, -N]) {
+        g.fillStyle = rgb((190 + warm) * t, 180 * t, (156 - warm) * t); g.fillRect(x + o + 1.6, i * rh + 1.6, w - 3.2, rh - 3.2);
+        g.fillStyle = 'rgba(255,250,236,0.22)'; g.fillRect(x + o + 1.6, i * rh + 1.6, w - 3.2, 2);
+        g.fillStyle = 'rgba(60,52,40,0.16)'; g.fillRect(x + o + 1.6, (i + 1) * rh - 4, w - 3.2, 2.4);
+      }
+    }
+  }
+  for (let k = 0; k < 900; k++) { g.fillStyle = r() < 0.5 ? 'rgba(96,86,68,0.14)' : 'rgba(236,228,206,0.16)'; g.fillRect(r() * N, r() * N, 1 + r() * 4, 1 + r() * 1.5); }
+  for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(120,88,52,0.10)'; g.fillRect(r() * N, r() * N, 4 + r() * 8, 30 + r() * 40); }
+  return c;
+}
+/** Sheet copper at an age: 0 new (a warm penny with a sheen), 1 brown, 2 green with brown runs. Cloudy blotches and drip runs, so a dome does not read as plastic. */
+function paintCopper(age: 0 | 1 | 2): HTMLCanvasElement {
+  const N = 128, [c, g] = canvas(N), r = lcg(97 + age * 7);
+  const base = ([[176, 106, 66], [108, 72, 52], [104, 148, 128]] as const)[age], blot = ([[206, 138, 92], [140, 92, 60], [142, 182, 160]] as const)[age], dark = ([[132, 74, 48], [74, 52, 42], [70, 84, 70]] as const)[age];
+  g.fillStyle = rgb(base[0], base[1], base[2]); g.fillRect(0, 0, N, N);
+  for (let k = 0; k < 46; k++) { const q = r() < 0.55 ? blot : dark; g.fillStyle = `rgba(${q.join(',')},${0.1 + r() * 0.14})`; g.beginPath(); g.ellipse(r() * N, r() * N, 5 + r() * 18, 4 + r() * 12, r() * 3, 0, Math.PI * 2); g.fill(); }
+  for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(${(r() < 0.5 ? dark : blot).join(',')},${0.12 + r() * 0.12})`; g.fillRect(r() * N, r() * N, 1 + r() * 2, 14 + r() * 50); }
+  return c;
+}
+/** Colored glass in lead: a ring of petals round a boss (a rose window takes the whole of it; a lancet's head a part). */
+function paintStained(): HTMLCanvasElement {
+  const N = 128, [c, g] = canvas(N), cols = ['#2f5fa8', '#a8322f', '#d79a2c', '#2f7d5a', '#6a3f8f', '#c65a2a'], m = N / 2;
+  g.fillStyle = '#17171a'; g.fillRect(0, 0, N, N);
+  const petal = (r0: number, r1: number, n: number, off: number, shift: number) => { for (let i = 0; i < n; i++) { const a = (i + off) * 2 * Math.PI / n, b = 2 * Math.PI / n * 0.86; g.fillStyle = cols[(i + shift) % cols.length]; g.beginPath(); g.arc(m, m, r1 * m, a, a + b); g.arc(m, m, r0 * m, a + b, a, true); g.closePath(); g.fill(); } };
+  petal(0.7, 1.4, 16, 0, 0); petal(0.36, 0.66, 8, 0.2, 2); petal(0.14, 0.32, 6, 0, 1);
+  g.fillStyle = '#e8c868'; g.beginPath(); g.arc(m, m, 0.11 * m, 0, 7); g.fill();
   return c;
 }
 
@@ -989,6 +1030,7 @@ function texMat(id: KitMaterialId, paint: () => HTMLCanvasElement, strength: num
 export function nightFilled<T extends THREE.MeshStandardMaterial>(mat: T, scale = 1.6): T { addNightFill(mat, VEG_NIGHT, scale); return mat; }
 
 /** Self-light of a lit walkway's ceiling (the bulbs' bounce) by day and at night, when the eye is open wider. */
+const STAINED_DAY = 0.12;
 const LINK_CEILING_DAY = 0.3, LINK_CEILING_NIGHT = 0.24;
 /** The same for its walls and floor (`link_lining`): brightest beside each bulb, so by day it hardly shows and at night it is the light in there. */
 const LINK_LINING_DAY = 0.12, LINK_LINING_NIGHT = 0.5;
@@ -1059,6 +1101,13 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
   switch (id) {
     case 'timber_lap': m = texMat(id, paintLapSiding, 2.2, 0.86, 0, 0.8); break;
     case 'fieldstone': m = texMat(id, paintFieldstone, 3.5, 0.92, 0, 1.2); break;
+    case 'ashlar': m = texMat(id, paintAshlar, 2.4, 0.9, 0, 1); break;
+    case 'copper_roof': m = texMat(id, () => paintCopper(0), 0.8, 0.42, 0.55, 0.5); break;
+    case 'copper_brown': m = texMat(id, () => paintCopper(1), 0.9, 0.55, 0.4, 0.5); break;
+    case 'verdigris': m = texMat(id, () => paintCopper(2), 1.0, 0.78, 0.12, 0.6); break;
+    case 'bronze': m = new THREE.MeshStandardMaterial({ color: 0x8a6434, roughness: 0.42, metalness: 0.7 }); break;
+    case 'brass': m = new THREE.MeshStandardMaterial({ color: 0xc79a45, roughness: 0.3, metalness: 0.75 }); break;
+    case 'stained': { const t = new THREE.CanvasTexture(paintStained()); t.colorSpace = THREE.SRGBColorSpace; m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.25, metalness: 0.1, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: STAINED_DAY }); break; }
     case 'metal_roof': m = texMat(id, paintMetalRoof, 2.0, 0.55, 0.35, 0.9); break;
     case 'metal_roof_green': m = texMat(id, () => paintMetalRoof([46, 84, 62]), 2.0, 0.5, 0.4, 0.9); break;
     case 'metal_roof_grey': m = texMat(id, () => paintMetalRoof([104, 110, 116]), 2.0, 0.5, 0.45, 0.9); break;
@@ -1360,6 +1409,7 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
   { const gl = _cache.get('glass') as THREE.MeshStandardMaterial | undefined; if (gl) { const kc = Math.max(0, Math.min(1, k)); const base = (gl.userData.baseColor ??= gl.color.clone()) as THREE.Color; gl.color.copy(base).multiplyScalar(1 - 0.55 * kc); (gl.userData.glassEnv as { value: number }).value = 1 - 0.8 * kc; } }
   const g = _cache.get('glow');
   if (g) { g.emissiveIntensity = 1.1 * kk * far; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
+  { const sg = _cache.get('stained') as THREE.MeshStandardMaterial | undefined; if (sg) sg.emissiveIntensity = STAINED_DAY + 0.75 * kk * far; }   // (colored glass: dull by day, lit from inside with the other windows)
   const l = _cache.get('lamp');
   if (l) l.emissiveIntensity = 0.18 + 2.82 * kk * far;      // (a dim lens by day: a cream head under glass was the brightest thing in an eye-level frame)
   // the lifted self-light of the painted panel steel (so shaded gates read by day) fades with the daylight: a dim blue-gray at night, never glowing

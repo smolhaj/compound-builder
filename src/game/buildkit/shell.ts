@@ -680,7 +680,7 @@ export function applyFinish(s: GabledSpec, f: Finish | null): GabledSpec {
   const o: GabledSpec = { ...s };
   if (f.wall) {
     o.outer = WALL_MAT[f.wall];
-    o.corners = f.wall === 'log' ? 'logs' : f.wall === 'stone' || f.wall === 'stucco' ? 'none' : s.corners === 'logs' ? 'boards' : s.corners;
+    o.corners = f.wall === 'log' ? 'logs' : f.wall === 'stone' || f.wall === 'cut_stone' || f.wall === 'stucco' ? 'none' : s.corners === 'logs' ? 'boards' : s.corners;
   }
   if (f.roof) o.roof = ROOF_MAT[f.roof];
   return o;

@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 162;
+export const SAVE_VERSION = 166;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -364,6 +364,8 @@ export interface GameState {
   tradeDepth?: import('./tradeShocks').TradeDepth;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
   sinks?: import('./moneySinks').SinksState;
+  /** The legacy works: a chapel, a library, an observatory, under way or done (sim/legacyWorks.ts; save v166, optional). Absent: none begun. */
+  legacy?: { works: import('./legacyDefs').LegacyWork[] };
   /** Wear on roofs, pumps, the generator, fences and trucks, and the heir (sim/aging.ts; save v139). Absent: nothing tracked yet; Standard only. */
   aging?: import('./aging').Aging;
   /** The weight of wealth and the last resorts (sim/lastResort.ts; save v116). Absent: nothing taken or bought. */

@@ -123,6 +123,7 @@ import { lineageDay } from './lineage';
 import { generationsDay } from './generations';
 import { peaceDay } from './peaceProjects';
 import { elderDay } from './elderYears';
+import { legacyWorksDay } from './legacyWorks';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { landClosingDay } from './landDeals';
@@ -411,6 +412,7 @@ function subStep(s: GameState): void {
     for (const line of generationsDay(s)) log(s, line);
     for (const line of peaceDay(s)) log(s, line);
     for (const line of elderDay(s)) log(s, line);
+    for (const line of legacyWorksDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
     { const est = establishedDay(s); if (est) log(s, est); }
     for (const line of legacyDay(s)) log(s, line);
