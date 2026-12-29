@@ -2660,15 +2660,15 @@ Once each fall, while the peace holds, the county puts up its tents. Enter what 
 | A pumpkin | Gardening | A finished garden | One pumpkin |
 | A plate of apples | Gardening | An apple tree old enough to bear | Five apples |
 | A wool blanket | Cooking | A blanket woven since the last one shown (sheep, yarn, Trade panel) | Nothing: it comes home |
-| A pair of mittens | Cooking | Mittens knit since the last pair shown (yarn, Trade panel) | Nothing: they come home |
-| A dozen candles | Cooking | Candles dipped since the last dozen shown (lard, Trade panel) | Nothing: they come home |
+| A pair of mittens | Cooking | Mittens knit since the last pair shown (yarn, Trade panel) | Nothing: it comes home |
+| A dozen candles | Cooking | Candles dipped since the last dozen shown (lard, Trade panel) | Nothing: it comes home |
 | A forged knife | Mechanics | A forge | A little hardware and firewood |
-| A milk doe | Animal husbandry | A goat in good health | Nothing: she comes home |
-| The family cow | Animal husbandry | A cow in good health | Nothing: she comes home |
-| A ram | Animal husbandry | Sheep in good health | Nothing: he comes home |
+| A milk doe | Animal husbandry | A goat in good health | Nothing: it comes home |
+| The family cow | Animal husbandry | A cow in good health | Nothing: it comes home |
+| A ram | Animal husbandry | Sheep in good health | Nothing: it comes home |
 | A hog | Animal husbandry | Pigs in good health | Nothing: it comes home |
 | A meat rabbit | Animal husbandry | Rabbits in good health | Nothing: it comes home |
-| A laying hen | Animal husbandry | A coop with hens in it | Nothing: she comes home |
+| A laying hen | Animal husbandry | A coop with hens in it | Nothing: it comes home |
 <!-- /gen:county-fair -->
 
 ### Word of mouth
