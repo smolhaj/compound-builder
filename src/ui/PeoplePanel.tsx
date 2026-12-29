@@ -24,7 +24,7 @@ import { MATERIALS } from '../sim/materials';
 import { prices } from '../sim/economy';
 import { Note, Row, Section } from './hud/common';
 import { closeRows } from '../sim/bonds';
-import { callingLine, courtLine } from '../sim/familyChoices';
+import { callingLine, callingProgress, courtLine } from '../sim/familyChoices';
 import { traitsFor, temperTip, pinnedDuty } from '../sim/temperament';
 import { depthOn, habitFor } from '../sim/habits';
 import { DUTY, setFocus, type Duty } from '../sim/daily';
@@ -62,7 +62,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
       {pinnedDuty(game, p.id) && <button style={{ ...btn(true), padding: '0 6px', fontSize: 12 }} title="Pinned: the roster always puts them on this first. Click to hand them back to the planner." onClick={() => g.daily(d => setFocus(d, p.id, null))}>pinned: {DUTY[pinnedDuty(game, p.id) as Duty]?.name.toLowerCase()} (unpin)</button>}
     </div>
     {bestFor.length > 0 && <div data-testid="best-for" style={{ color: TONE.good, marginTop: 1 }} title="The household's best hand at these (level 3 or better)">best for: {bestFor.join(', ')}</div>}
-    {callingLine(game, p) && <div data-testid="calling-line" style={{ color: '#c9b27a', marginTop: 1 }} title="What they chose to learn at 14, and from whom. Until 18 they go on growing in it.">{callingLine(game, p)}</div>}
+    {callingLine(game, p) && <div data-testid="calling-line" style={{ color: '#c9b27a', marginTop: 1 }} title="What they chose to learn at 14, and from whom. Until 18 they go on growing in it.">{callingLine(game, p)}{callingProgress(game, p) != null && <div style={{ display: 'flex', marginTop: 3, marginBottom: 2 }}>{bar(100 * callingProgress(game, p)!, '#c9b27a', `${Math.round(100 * callingProgress(game, p)!)}% of the way to the next level`)}</div>}</div>}
     {courtLine(game, p) && <div data-testid="court-line" style={{ color: /against|awkward/.test(courtLine(game, p)!) ? TONE.warn : '#9cc070', marginTop: 1 }}>{courtLine(game, p)}</div>}
     {generationNote(game, p) && <div data-testid="generation-note" style={{ color: noteColor(generationNote(game, p) ?? ''), fontStyle: 'italic', marginTop: 1 }} title="Children's fears and an elder's care (Standard)">{generationNote(game, p)}</div>}
     {(mood || skills.length > 0) && <div style={{ color: b ? TONE.bad : mood ? TONE.warn : DIM, marginTop: 1 }}>

@@ -23,7 +23,7 @@ import { recordFavor } from './neighborLedger';
 import { moveOut } from './newcomers';
 import { canFoster } from './orphans';
 import { noteQuietCard, quietCardDue } from './quietCards';
-import { hoursFor, learnRate, learningOf, levelFor, practice, PRACTICED, schoolingRate, SKILL_NAME, teach, topSkills, type Practiced } from './skills';
+import { hoursFor, learnRate, learningOf, levelFor, practice, PRACTICED, progressOf, schoolingRate, SKILL_NAME, teach, topSkills, type Practiced } from './skills';
 import { takeApprentice, tradeOf } from './schooling';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { traitsFor, type TraitId } from './temperament';
@@ -328,7 +328,8 @@ export function callingLine(s: GameState, p: Person): string | null {
     const left = pluralize(Math.max(1, c.until - dayIndex(s.clock.t)), 'day');
     if (c.how === 'away') return `Away at ${from}, learning ${t}. Home in ${left}.`;
     if (c.how === 'neighbor' && !peaceful(s)) return `Learning ${t} at ${from}: no lessons while there is trouble. ${cap(left)} of the year left.`;
-    return `Learning ${t} from ${from}: level ${c.from ?? 0} at the start, ${Math.floor(levelFor(s, p, c.skill))} now, ${left} to go.`;
+    const lv = Math.floor(levelFor(s, p, c.skill));
+    return `Learning ${t} from ${from}: level ${lv}, ${Math.round(progressOf(s, p.id, c.skill) * 100)}% of the way to ${lv + 1}. ${cap(left)} to go${lv > (c.from ?? 0) ? ` (began at ${c.from ?? 0})` : ''}.`;
   }
   return c.done ? `Learned ${t} ${c.how === 'away' ? 'at' : 'from'} ${from}${c.done === 'short' ? ' (cut short)' : ''}: level ${c.from ?? 0} to ${c.to ?? c.from ?? 0}.` : null;
 }
@@ -338,6 +339,8 @@ export function familyNote(s: GameState, p: Person): string {
   if (c) return `seeing ${m?.first ?? 'someone from town'}`;
   return callingOn(p.calling, dayIndex(s.clock.t)) ? `learning ${tradeWord(p.calling.skill)} from ${p.calling.how === 'home' ? person(s, p.calling.who)?.first ?? 'a grown hand' : house(s, p.calling.who)}` : '';
 }
+/** Progress through the level being learned this year, 0 to 1, for the bar under the line (null: no lessons to show, or away). */
+export const callingProgress = (s: GameState, p: Person): number | null => (callingOn(p.calling, dayIndex(s.clock.t)) && p.calling.how !== 'away' ? progressOf(s, p.id, p.calling.skill) : null);
 /** The children away for a season, for the page that lists the household. */
 export const awayForSeason = (s: GameState): Person[] => s.people.filter((_, i) => s.personState[i]?.needs.awayUntil !== undefined);
 

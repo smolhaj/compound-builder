@@ -124,6 +124,21 @@ describe('a say in courtship', () => {
     }
     expect(ended).toBeGreaterThan(5); expect(wed).toBeGreaterThan(5); expect(left).toBeGreaterThan(0);
   });
+  it('a match the family ended is a mild low for a couple of months, not a spiral', { timeout: 120_000 }, () => {
+    // the same game twice through the real engine: warned off, and never having met anyone
+    const run = (warned: boolean) => {
+      let s: GameState | null = null;
+      for (let seed = 1; seed < 60 && !s; seed++) { const g = home(seed); const c = court(g); courtshipCard(g, c, 200); answerCourtship(g, 'p90', 2); if (!g.lineage.courting!.length) { if (!warned) { g.kin!.strain = []; } s = g; } }
+      let g = s!; g.lineage.planning = 'wait'; const at: Array<{ m: number; low: number; stress: number }> = []; let broke = 0;
+      for (let d = 0; d < 240; d++) { g = step(g, 1); if (g.gate.pending) resolve(g, 'turn_away'); g.gate.card = null; const n = g.personState.find(p => p.id === 'p90')!.needs, y = g.mind?.psyche.p90; at.push({ m: n.morale, low: y?.low ?? 0, stress: y?.stress ?? 0 }); if (y?.broke) broke++; }
+      return { at, broke };
+    };
+    const a = run(true), b = run(false), gap = (k: 'm' | 'low' | 'stress') => a.at.map((x, i) => x[k] - b.at[i][k]);
+    const m = gap('m'), low = gap('low'), st = gap('stress');
+    if (process.env.PRINT) console.log([7, 14, 30, 60, 90, 120, 180, 239].map(i => `d${i} morale ${a.at[i].m.toFixed(1)} (${m[i].toFixed(1)}) low ${a.at[i].low.toFixed(1)} (${low[i].toFixed(1)}) stress ${a.at[i].stress.toFixed(1)} (${st[i].toFixed(1)})`).join('\n'));
+    expect(Math.min(...m)).toBeLessThan(-2); expect(Math.min(...m)).toBeGreaterThan(-9);
+    expect(Math.min(...m.slice(150))).toBeGreaterThan(-2); expect(Math.max(...low)).toBeLessThan(8); expect(a.broke).toBeLessThanOrEqual(b.broke);
+  });
   it('their own wish counts: the more they suit, the less a warning or a wait does', () => {
     const g = home(), a = rowan(g), xs = Array.from({ length: 60 }, (_, i) => ({ id: `x${i}`, first: `N${i}` })).sort((p, q) => devotion(g, a, p) - devotion(g, a, q));
     const lo = xs[0], hi = xs[59];
