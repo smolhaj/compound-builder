@@ -609,7 +609,7 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 | Terrain overlay | What the colors mean |
 | --- | --- |
 | High ground | Orange: ground above the land around it. A tower here sees farther and shoots farther (an extra 33 ft of view at the best). Blue-gray: hollows that hide a watcher. |
-| Lanes | Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the cheapest; rings mark where it narrows to a choke. The road side counts as easy. |
+| Lanes | Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the road and your drive, unless another way in is much easier; rings mark where it narrows to a choke. The road side counts as easy. |
 | Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
 | Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
 | Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
@@ -793,6 +793,8 @@ One ridge or valley bench in six, and one dry hillside in eight, has a rock scar
 <!-- /gen:lots -->.
 
 **No two places lie alike.** The county road can run along any side of the land: look at the little plan on each listing (north is up; the red mark is the house site, the pale line is the county road, blue is water, dark green is woods) and at its *Lay* row. Some lots sit where two roads meet (the land across the second road is never for sale), on some the road bends away past the corner or stops there in a turnaround (a dead end), and on some another road meets it: across from the place, or at a crossroad down the way. The creek may cross toward the road, run slantwise, lie between the house and the road (the drive then crosses it on a bridge, a culvert or a ford), or run along the back. Woods may screen the road, stand at the back or down one side, be a planted shelterbelt round open ground, or give way to the rows of an old orchard (firewood and shade: it no longer bears). A few places have a farm pond (its own row on the listing): nothing is built in it and the drive goes round it, and it waters the stock, gives a few fish and helps at a fire (see *What the land gives*). Beyond your line the neighbors farm as the region does, wheat and center pivots on the Plains, walled hay fields in New England; land you buy goes back to grass. Compass words everywhere, the north wall or the west forty, are the real ones for your place, and so is the sun: a place whose road is on the north has its back to the south.
+
+**A corner lot can have a second gate.** A corner lot has a second county road along one side. Once the first drive is in, *Land, The place* offers a second gate on that road, priced and built like the first drive: a contractor digs it in peace, and after the collapse a man with a tractor does it in twice the time. It joins the first drive on the way to the yard. Every wall it crosses gets a gate of its own. Deliveries and visitors take whichever gate is nearer to the house. The price is privacy and safety: about half as many people again pass the place, on a road a roadblock at your first drive does not cover, and there is a second way in to wall and watch. You can close it up again for $1,200, and then a corner lot is like any other.
 
 ### Buying more land
 
@@ -2532,6 +2534,10 @@ Some dangers come from outside and some from inside the wire. This section cover
 - **Greeter:** the adult sent down to the drive to meet a visitor is on the post from the moment they go until the card is answered.
 - Both show as the Road post duty in the day plan, and the person is not free for other chores meanwhile.
 <!-- /gen:road-post -->
+
+### Which way they come
+
+A crew that comes by road comes in from the county road by your drive, so the gate where the drive crosses the wall is the first thing it meets, on every side the road can run along. A truck goes for that gate; men with ladders take the wall beside it. Put the towers, the bollards and the best wall there first. With a second gate on a corner lot, a crew comes by either road, and by the weaker and less watched gate more often: guard both alike. With two roads to watch you see a crew later, unless a tower stands over the gate it comes by, and each gate takes its own set of bollards. The crew you see on the road is on the one it will use. Some raids come another way on purpose: a lane over the land that is much easier than the road, a landing from a lake, your own tunnel door, scouts who got away unseen and found a weaker wall, or a feint on the far side. The Terrain overlay's **Lanes** mode draws the way a crew takes as the bright line.
 
 ### The gate in a raid
 
