@@ -118,6 +118,7 @@ import { fxApplyServiceMods, fxOnHit, fxOnWarning } from './disasterFx';
 import { tallyDay, reportCard } from './report';
 import { establishedDay, foundedDay } from './founded';
 import { legacyDay } from './legacyDepth';
+import { familyDay } from './familyChoices';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
 import { generationsDay } from './generations';
@@ -268,6 +269,7 @@ function subStep(s: GameState): void {
     for (const line of updateDisaster(s.disaster, s.clock.t, s.seed, { region: s.site.region, doy: calendarOf(s.clock).doy })) log(s, line);
     fxApplyServiceMods(s);   // the kind's multipliers on the eight tracks (sim/disasters/<kind>.ts)
     if (before !== 'warning' && s.disaster.phase === 'warning') for (const line of fxOnWarning(s)) log(s, line);
+    for (const line of familyDay(s)) log(s, line);   // an apprentice year: the day's lesson, and home from a season away the day the world turns (sim/familyChoices.ts)
     // two homes: the town house's bills, the caretaker, an empty place's troubles, the move-in card, the hit while away
     for (const line of weekenderDay(s, before)) log(s, line);
     // the start of a season: a line of "years in review" in the log

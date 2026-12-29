@@ -51,6 +51,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   // 97 → 98: the per-kind disaster hook seam (sim/disasterFx.ts): `disaster.fx` is optional, made on first use; no old-save work
   // 160 → 161: how a place is laid out (sim/layout.ts): optional `Site.layout`, `LotSpec.turn` and `LotSpec.mirror`; absent is the old map, the road on the east. Nothing to back-fill
   160: s => ({ ...s, version: 161 }),
+  // 163 → 164: the family's choices (sim/familyChoices.ts): optional `Person.calling`, `Lineage.courtRest`, the answer on a courtship, `GateState.quiet` and `Needs.awayUntil`. Nothing to back-fill
+  163: s => ({ ...s, version: 164 }),
+  // 162 → 163: held for claude/gate154 (its fields are optional); a pass-through here so the numbers do not collide
+  162: s => ({ ...s, version: 163 }),
   // 161 → 162: the farm pond's fish (sim/farmPond.ts): optional `Wild.pond`, absent is a full pond. Nothing to back-fill
   161: s => ({ ...s, version: 162 }),
   98: s => ({ ...s, version: 99 }),

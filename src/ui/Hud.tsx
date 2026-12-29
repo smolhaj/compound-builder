@@ -35,6 +35,7 @@ import { PALETTE_IDS, PALETTE_LABEL, PALETTE_TIP, type PaletteId } from './palet
 import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/terrain/TerrainOverlay';
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
+import { awayForSeason, callingLine } from '../sim/familyChoices';
 import { PersonInsight, PersonRow, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
 import { foldedLine } from './foldedLine';
 import { DailySection } from './SchedulePanel';
@@ -502,6 +503,7 @@ export function Hud() {
                 })()}
               </PersonRow>;
             })}</Page>
+            {awayForSeason(game).length > 0 && <Page id="people"><Note>{awayForSeason(game).map(p => `${fullName(p)}, ${p.age}: ${callingLine(game, p)}`).join(' ')}</Note></Page>}
             <Page id="people"><CommsPlanCard /></Page>
             <Page id="kin"><WeekenderPanel /></Page>
             <Page id="dogs"><DogsPanel game={game} /><CatsPanel game={game} /></Page>
@@ -1121,7 +1123,7 @@ function Chronicle() {
     <Section title="Generations">
       {generations(game).map(g => <div key={g.gen} style={{ padding: '2px 0' }} title={g.people.map(p => `${p.name}${p.parents.length ? ` (child of ${p.parents.join(' and ')})` : ''}`).join('\n')}>
         <span style={{ color: DIM }}>{roman(g.gen)}</span>{' '}
-        {g.people.map((p, i) => <span key={p.id} style={{ color: p.alive ? (p.role === 'heir' ? '#d8c08a' : undefined) : '#8a807a' }}>{i ? ', ' : ''}{p.alive ? '' : '✝ '}{p.name} {p.age}</span>)}
+        {g.people.map((p, i) => <span key={p.id} style={{ color: p.alive ? (p.role === 'heir' ? '#d8c08a' : undefined) : '#8a807a' }}>{i ? ', ' : ''}{p.alive ? '' : '✝ '}{p.name} {p.age}{p.role === 'away' ? ' (away)' : ''}</span>)}
       </div>)}
       {(L.wards ?? []).length > 0 && <div style={{ padding: '2px 0', color: '#d8c08a' }} title="With no grown person left, a neighbor household took the children in. The place is held for them and comes to the eldest at 18.">Away with {game.neighbors.find(n => n.id === L.wards[0].by)?.name ?? 'a neighbor'}: {L.wards.map(w => `${w.person.first} ${w.person.age}`).join(', ')}</div>}
       <Hint more="Gold are the place's own grown children: the heirs. Skills pass to the children when a parent dies; the house, land and supplies stay one household's.">Gold names are the heirs.</Hint>

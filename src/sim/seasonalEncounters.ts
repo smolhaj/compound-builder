@@ -28,6 +28,7 @@ import { familyLabel } from './words';
 import { diffOf } from './difficulty';
 import { readKit } from './tools';
 import { CATS, resolveLetGo, resolveStray, strayWelcome } from './catCare';
+import { answerApprentice, answerCourtship } from './familyChoices';
 import { buildFolk, folkOpts, folkWeights, isFolk, resolveFolk, type FolkId } from './folkChains';
 
 export type SeasonalId =
@@ -39,6 +40,8 @@ export type SeasonalId =
   | 'stray_heifer' | 'canning_bee' | 'woodcutters' | 'first_frost' | 'road_fiddlers' | 'stuck_truck'
   // cats (2026-12-09): a stray at the barn, and the hard card for a pet that is suffering (sim/catCare.ts)
   | 'stray_cat' | 'pet_letgo'
+  // the quiet years (2026-12-29): a say in a grown child's courtship, and what a child of 14 learns (sim/familyChoices.ts)
+  | 'courtship' | 'apprentice'
   // neighbor and stranger chains (2026-12-08, sim/folkChains.ts, Standard only)
   | FolkId;
 
@@ -56,6 +59,8 @@ export interface SeasonalCard {
   mood?: 'good' | 'bad';
   /** A goods trade the card offers (peddler). */
   deal?: { brings: Partial<Stock>; wants: Partial<Stock> };
+  /** What each answer of the apprentice card stands for, in the order of the buttons (the last, leave it, has none). */
+  picks?: import('./familyChoices').CallingPick[];
 }
 
 export interface ChainEntry { id: SeasonalId; due: number; nid?: string; who?: string; mood: 'good' | 'bad'; deal?: SeasonalCard['deal'] }
@@ -111,7 +116,7 @@ export const PEACE_SAFE: ReadonlySet<SeasonalId> = new Set<SeasonalId>([
 export const peaceRoadOpen = (s: GameState): boolean =>
   s.disaster.phase === 'peace' && s.disaster.tracks.law >= 0.5 && dayIndex(s.clock.t) >= SEASONAL.PEACE_FROM && !quietBetweenEras(s);
 
-export const STANCE_OF_OPT: readonly Stance[] = ['opt_a', 'opt_b', 'opt_c'];
+export const STANCE_OF_OPT: readonly Stance[] = ['opt_a', 'opt_b', 'opt_c', 'opt_d'];
 /** The answer an encounter's stance picks (the last answer is `turn_away`). */
 export const optIndex = (e: Pick<Encounter, 'seasonal'>, stance: Stance): number => {
   const n = e.seasonal?.opts.length ?? 0;
@@ -327,6 +332,7 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
         ],
       });
     }
+    case 'courtship': case 'apprentice': throw new Error('the family cards are made by sim/familyChoices.familyCard, not rolled');
     case 'pet_letgo': throw new Error('the let-go card is made by sim/catCare.letGoCard, not rolled');
     case 'stray_cat': {
       return base('A thin cat in the barn', ['A gray-and-white cat is sitting on a hay bale watching the door, ribs showing under the fur, one ear notched. It has been here a while; there are tracks in the dust.', 'It is not asking for much. It will not be vaccinated, wormed or fixed, and nobody will tell you what it has had.'], 1, {
@@ -666,6 +672,8 @@ const ANSWERS: Record<Exclude<SeasonalId, FolkId>, Answer[]> = {
     (s, _e, c, r) => resolveLetGo(s, c.who ?? '', 1, r),
     (s, _e, c, r) => resolveLetGo(s, c.who ?? '', 2, r),
   ],
+  courtship: [0, 1, 2, 3].map(i => (s: GameState, _e: Encounter, c: SeasonalCard) => answerCourtship(s, c.who ?? '', i)),
+  apprentice: [0, 1, 2, 3, 4].map(i => (s: GameState, _e: Encounter, c: SeasonalCard) => answerApprentice(s, c.who ?? '', c.picks?.[i] ?? null)),
   stray_heifer: [
     (s, _e, c, r) => {
       disp(s, c.nid, 9); if (c.nid) recordFavor(s, c.nid, 60);

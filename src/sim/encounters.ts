@@ -98,6 +98,7 @@ import { heldCost } from './raidFacts';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
 import { letGoCard } from './catCare';
+import { familyCard, familyCardStale } from './familyChoices';
 import { lineFactor } from './watchcraft';
 import { peaceRoadOpen, quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
 import { once } from './readOnce';
@@ -229,7 +230,7 @@ function postureNow(s: GameState): Posture {
 // ─────────────────────────────────────────────────────────────────────────
 
 export type EncounterKind = 'insider' | 'guard_stay' | 'arrival' | 'looters' | 'gang' | 'refugees' | 'requisition' | 'neighbor_help' | 'trader' | 'horde' | 'patrol' | 'militia' | 'break_in' | 'ransom' | 'trial_end' | 'tunnelers' | 'kin' | 'shelter' | 'move_in' | 'stranded' | 'seasonal';
-export type Stance = 'hide' | 'cover' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot' | 'opt_a' | 'opt_b' | 'opt_c';
+export type Stance = 'hide' | 'cover' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot' | 'opt_a' | 'opt_b' | 'opt_c' | 'opt_d';
 
 export interface Encounter {
   /** A neighbor household, sore over a debt, rides with this crew (sim/neighborGrudge.ts). */
@@ -393,6 +394,8 @@ export interface GateState {
   waves?: WaveState;
   /** Seasonal encounters and the chains that carry state forward (sim/seasonalEncounters.ts; save v119). Absent: none yet. */
   seasonal?: import('./seasonalEncounters').SeasonalState;
+  /** When the last quiet-year card went up (sim/quietCards.ts; save v164). Absent: none yet. */
+  quiet?: import('./quietCards').QuietClock;
   /** Attrition recovery (sim/recovery.ts): the rebuilding window after a held wave and the families who come because word got out. Absent before v118. */
   recover?: Recover;
 }
@@ -565,6 +568,8 @@ export function gateDay(s: GameState): Encounter | null {
   for (const line of trialDay(s)) log(s, line);
   if (g.comeBack && day > g.comeBack.until) g.comeBack = null;
   { const rl = recoverDay(s, day); if (rl) log(s, rl); }
+  // a family card nobody answered (a run with no one at the desk): the steward's answer after three days, or it is left alone after a week (sim/familyChoices.ts)
+  { const st = familyCardStale(s, g.pending, day); if (st) { resolve(s, st); g.card = null; } }
   // one card at a time: nothing new while one is up, or while a raid is on its way to the gate (it takes the gate at its hour)
   if (g.pending || g.incoming) return null;
   // the line is alive but the children are fostered: nobody home to answer the gate, so no cards queue until someone is back
@@ -574,6 +579,8 @@ export function gateDay(s: GameState): Encounter | null {
   if (d.tracks.law >= 0.5) { const b = breakInDay(s, day); if (b) { g.pending = b; return b; } }
   // a pet that has suffered for days: the let-go card (sim/catCare.ts; Standard only)
   { const lg = letGoCard(s, day); if (lg) { g.pending = lg; return lg; } }
+  // the personal cards of the quiet years: a courtship, a child of 14 (sim/familyChoices.ts asks sim/quietCards.ts whether one is due)
+  { const fc = familyCard(s, day); if (fc) { g.pending = fc; return fc; } }
   // the quiet between eras: only the county road's seasonal visitors (sim/seasonalEncounters.ts quietBetweenEras); no raid, wave or threat
   if (quietBetweenEras(s)) return seasonalCard(s, day, true);
   // peace years 1 to 3 on Cozy and Standard: the low-stakes road visits only (sim/seasonalEncounters.ts peaceRoadOpen)
