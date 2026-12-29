@@ -17,6 +17,7 @@ import { CROWN_OVER, crownRadius, newKept, planParcelTrees, planUnderstory, type
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
 import { goodsKey, houseGoods } from '../sim/evenings';
+import { ribbonWall } from '../sim/fairState';
 import { cozyForHome } from './atmosphere/cozyHome';
 import { COZY_NONE, cozyKey } from './buildkit/cozy';
 import { looksKey } from '../sim/finishes';
@@ -3425,14 +3426,14 @@ export class HomesteadWorld {
   syncServices(game: GameState): void {
     const p = plant(game);
     // the evenings' goods (cards, music, paperbacks, toys) show on the table of the main home only: the biggest finished home
-    const mainId = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0]?.placed.id, goods = houseGoods(game), gk = goodsKey(goods);
+    const mainId = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0]?.placed.id, goods = houseGoods(game), ribbons = ribbonWall(game), gk = goodsKey(goods), rk = ribbons.map(r => r.slice(0, 2)).join('');   // (and the fair ribbons on its wall)
     for (const b of this._built.values()) {
       if (!b.finished) continue;
       const sv = serviceOf(game, p, b.placed.id);
       const opts = { plumbed: sv.plumbed, wired: sv.wired, septic: sv.septic };
       // wired but no power yesterday (a blackout, a flat battery): back to lamplight
       const powered = sv.wired && game.utilities.lit.includes(b.placed.id);
-      const mine = b.placed.id === mainId && gk !== '000000' ? gk : '';
+      const main = b.placed.id === mainId, mine = main && gk + rk !== '000000' ? gk + rk : '';
       // how lived-in a home looks: how long the family has been in it, and what they own (buildkit/cozy.ts)
       const st = KIT[b.placed.kind].sleeps > 0 ? game.structures.find(x => x.id === b.placed.id) : undefined;
       const cozy = st ? cozyForHome(game, st) : undefined, ck = cozy ? cozyKey(cozy) : '', plain = !cozy || ck === cozyKey(COZY_NONE);
@@ -3441,8 +3442,8 @@ export class HomesteadWorld {
       const geo = key.slice(0, 3) !== (b.services ?? '000').slice(0, 3) || key.slice(4) !== (b.services ?? '').slice(4);
       b.services = key;
       if (b.light && !b.under) b.light.color.set(powered ? 0xfff0d8 : 0xffc27a);
-      if (!geo || (key.startsWith('000') && !mine && plain && !b.group.userData.opts?.plumbed && !b.group.userData.opts?.wired && !b.group.userData.opts?.goods && !b.group.userData.opts?.cozy)) continue;
-      this._rebuild(b, { ...b.opts, ...opts, goods: mine ? goods : undefined, cozy: plain ? undefined : cozy });
+      if (!geo || (key.startsWith('000') && !mine && plain && !b.group.userData.opts?.plumbed && !b.group.userData.opts?.wired && !b.group.userData.opts?.goods && !b.group.userData.opts?.ribbons && !b.group.userData.opts?.cozy)) continue;
+      this._rebuild(b, { ...b.opts, ...opts, goods: main && gk !== '000000' ? goods : undefined, ribbons: main && ribbons.length ? ribbons : undefined, cozy: plain ? undefined : cozy });
       if (b.light && !b.under) b.light.color.set(powered ? 0xfff0d8 : 0xffc27a);
     }
   }

@@ -23,6 +23,7 @@ import { butcher, butcherProblem, feedBudget, herdOf, sheltered } from '../sim/h
 import { MATERIALS } from '../sim/materials';
 import { FarmPanel } from './FarmPanel';
 import { WeekCard } from './WeekCard';
+import { FairSection } from './FairSection';
 import { Note, Row, Section, Tabs } from './hud/common';
 import { btn, DIM, TONE, type Tone } from './hud/style';
 import { regionFor } from '../sim/climate';
@@ -70,6 +71,7 @@ function SeasonView({ game }: { game: GameState }) {
   };
   return <>
     <WeekCard game={game} />
+    <FairSection game={game} />
     <OutlookCard game={game} />
     <Section title={`Now: ${dateText(doy)}`}>
       {now.length === 0 && <Note>A quiet stretch. Nothing on the calendar for the next three weeks.</Note>}
