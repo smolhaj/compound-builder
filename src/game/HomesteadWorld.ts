@@ -1498,6 +1498,7 @@ export class HomesteadWorld {
     const wy = this.parcel.region.waterY ?? -Infinity;
     return {
       size: PARCEL_SIZE, camp: this.camp, groundAt: this.groundAt,
+      ...(this._runs.length ? { wallX: Math.max(...this._runs.flatMap(r => r.pts.map(p => p[0]))) } : {}),
       roadX: z => this.county.x(z), roadHalf: ROAD_W / 2, gateZ: this._truckRoute()[0][1],
       creekPt: (u, lat = 0) => creekXZ(this.parcel.creek, u, this.parcel.creek.zAt(u) + lat), creekNear: (x, z) => creekNear(this.parcel.creek, x, z), creekWaterY: (x, z) => creekY(this.parcel.creek, x, z), creekFar: this.parcel.creek.frame ? (x, z) => creekDist(this.parcel.creek, x, z) : undefined,
       farms: this.farms,

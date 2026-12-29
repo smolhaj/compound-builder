@@ -75,11 +75,11 @@ export class FeltWorld {
   private _plumeSev = 0;
   private _zoom = 1;
   /**
-   * The camera's distance to the camp sets how big the roadside set is drawn: 1 up close, up to 6 from the diorama's orbit (a prop is 2 px at the default
-   * zoom otherwise). Bucketed to halves so the merged mesh is rebuilt only when the view really changes.
+   * The camera's distance to the camp sets how big the roadside set is drawn: 1 up close, twice that from the diorama's orbit (a prop is 2 px at the default
+   * zoom otherwise; at 3.5 times a jersey barrier was longer than the barn). Bucketed to halves so the merged mesh is rebuilt only when the view really changes.
    */
   setViewDistance(d: number): void {
-    const k = Math.round(Math.max(1, Math.min(3.5, d / 9)) * 2) / 2;
+    const k = Math.round(Math.max(1, Math.min(2, d / 9)) * 2) / 2;
     if (k === this._zoom) return;
     this._zoom = k;
     if (this._last) this.props.set(this._last.props, k);
@@ -89,7 +89,7 @@ export class FeltWorld {
   update(game: GameState, host: PlaceHost, tier: MarkTier, now = false): void {
     const active = marksActive(game);
     const marks = active ? feltMarks(game, markDay(game), feltSpec(game.disaster.kind), tier) : [];
-    const sig = `${tier}|${marksSignature(marks)}`;
+    const sig = `${tier}|${host.wallX?.toFixed(1) ?? ''}|${marksSignature(marks)}`;
     let placed = this._last;
     if (sig !== this._sig || !placed) {
       this._sig = sig;

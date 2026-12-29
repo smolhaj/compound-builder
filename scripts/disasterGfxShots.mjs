@@ -120,8 +120,9 @@ try {
         for (let x = 2; x < Hh.size - 2; x += 1.5) for (let z = 2; z < Hh.size - 2; z += 1.5) { if (wet(x, z) || !wet(x, z - 4)) continue; const d = Math.hypot(x - h[0], z - h[1]); if (d < 17) continue; if (!best || d < best.d) best = { x, z, d }; }
         window.__edge = best; window.__lvl = lvl; if (best) { const x = best.x, z = best.z + 1.2; cb.qa.pose = { x, y: gr(x, z) + 0.4, z, lx: x + 5, ly: Hh.creekWaterY(x) + lvl, lz: z - 14, fov: 66 }; }`);
       await settle(30); await shot('edge-eye');
-      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(), e = window.__edge; if (e) { const x = e.x - 6; let z = e.z - 6; for (let k = 0; k < 80 && gr(x, z) - Hh.creekWaterY(x, z) < window.__lvl + 0.03; k++) z += 0.25;
-        let fz = z; for (let k = 0; k < 80 && gr(x + 3, fz) - Hh.creekWaterY(x + 3, fz) > window.__lvl + 0.03; k++) fz -= 0.25; for (let k = 0; k < 80 && gr(x + 3, fz) - Hh.creekWaterY(x + 3, fz) < window.__lvl + 0.03; k++) fz += 0.25; z += 1.2; /* (the person stands on the bank, a stride from the water) */ cb.world.qaFigure?.(x + 3, fz); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: x + 10, ly: Hh.creekWaterY(x) + window.__lvl - 0.1, lz: z - 9, fov: 62 }; }`);
+      // the person stands on the bank, a stride from the water; the camera a little behind on the same bank, looking over the water
+      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(), e = window.__edge; if (e) { const dry = x => { let z = e.z - 7; for (let k = 0; k < 60 && gr(x, z) - Hh.creekWaterY(x, z) < window.__lvl + 0.03; k++) z += 0.25; return z; };
+        const px = e.x - 0.9, x = e.x + 0.4, z = Math.max(dry(x), dry(px)) + 1.7; cb.world.qaFigure?.(px, dry(px) + 0.2); cb.qa.pose = { x, y: gr(x, z) + 0.36, z, lx: px - 1.2, ly: gr(x, z) + 0.05, lz: z - 6, fov: 62 }; }`);
       await settle(10); await shot('edge-person');
       await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(); const h = window.__home.cabin; const x = h[0] - 2, z = h[1] + 9; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 6, ly: gr(h[0], h[1]) + 0.3, lz: Hh.creekPt(h[0])[1], fov: 70 };`);
       await settle(10); await shot('camp-eye');

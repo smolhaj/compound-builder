@@ -79,12 +79,13 @@ export class FloodPlane {
             float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
             // (under a gray rain sky the water only mirrored the cloud and read as flat gray: the sheen takes a muddy tint, and the silt's own brown glows through at any depth, deeper water a dark chocolate)
             // the sky lies on it in long, slow patches carried by the current: smooth water mirrors the cloud, ruffled water shows the silt (one even sheen read as a floor)
-            float swell = smoothstep(0.42, 0.66, fNoise(vWxz * vec2(0.35, 1.3) + vec2(uTime * 0.16, 0.0)) * 0.6 + fNoise(vWxz * vec2(1.3, 4.6) + vec2(uTime * 0.34, uTime * 0.05)) * 0.4);
-            float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0), 2.0);
-            totalEmissiveRadiance += uSky * vec3(0.92, 0.8, 0.64) * (fr * 0.16 + graze * swell * 0.34) * uSoft * fShore;
+            float swell = smoothstep(0.46, 0.6, fNoise(vWxz * vec2(0.5, 1.1) + vec2(uTime * 0.16, 0.0)) * 0.6 + fNoise(vWxz * vec2(1.6, 3.6) + vec2(uTime * 0.34, uTime * 0.05)) * 0.4);
+            swell = mix(swell, 0.45, smoothstep(14.0, 45.0, length(vViewPosition)));   // (one even sheen far off: from the air the patches read as plowed rows)
+            float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0), 3.0);
+            totalEmissiveRadiance += uSky * vec3(0.85, 0.88, 0.89) * (fr * 0.14 + graze * swell * 0.62) * uSoft * fShore;
             // (the deep channel too: at a third of the shallows' glow the gray sky won over it and the flood read slate; the glow is daylight in the silt, so it follows the sky down at night)
             float skyLum = clamp(dot(uSky, vec3(0.2126, 0.7152, 0.0722)) * 2.4, 0.08, 1.0);
-            totalEmissiveRadiance += mix(vec3(0.1, 0.056, 0.018), vec3(0.088, 0.046, 0.013), smoothstep(0.0, 0.3, fDepth)) * mix(0.55, 1.0, fShore) * uSoft * skyLum;
+            totalEmissiveRadiance += mix(vec3(0.08, 0.043, 0.013), vec3(0.066, 0.034, 0.009), smoothstep(0.0, 0.3, fDepth)) * mix(0.55, 1.0, fShore) * uSoft * skyLum;
           }`);
     };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), mat);
