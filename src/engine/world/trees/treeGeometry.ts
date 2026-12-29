@@ -1442,6 +1442,8 @@ float vegCardShade = 1.0;
 float vegCardSnow = 1.0;
 // 1 where a deciduous leaf card draws a bare twig instead of a leaf (trees165)
 float vegTwig = 0.0;
+// trees171: tone of a leaf clump on a crown shell (1 on everything else): dark between the clumps, light on them, so a shell never shows as a smooth ball
+float vegClump = 1.0;
 float vegHash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -1641,6 +1643,17 @@ const VEG_BEGIN_VERTEX = `#include <begin_vertex>
 
 /** Fragment: punch noise holes through thinned crowns (see-through twig shell). */
 const VEG_DISCARD = `#include <clipping_planes_fragment>
+#if defined( SEA_DECID ) && !defined( VEG_DEPTH )
+      // trees171: the crown shells of the leafy trees and thickets: clumps in the shading, and a rim broken up by the same clumps (a clean outline read as a ball
+      // from the air and as a lump inside a blossoming crown). Clumps under a pixel or two fade out, so a far wood does not shimmer
+      if (vLeaf > 0.5 && vCard.x < 5.0 && vCard.z > -0.25 && vCard.z < 0.75) {
+        float clN = vegNoise(vLeafP * 1.9 + 21.0) * 0.6 + vegNoise(vLeafP * 4.6 + 13.0) * 0.4;
+        float clK = 1.0 - smoothstep(0.5, 1.3, length(fwidth(vLeafP)));
+        vegClump = mix(1.0, mix(0.5, 1.2, smoothstep(0.34, 0.62, clN)), clK);
+        float clF = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+        if (clN > 0.36 + clF * 0.75 + (1.0 - clK)) discard;
+      }
+#endif
       // r15 near foliage: shell gaps, leaf-cluster / frond / moss cut-outs
       if (abs(vCard.z) > 0.25) {
         float cfw = length(fwidth(vCard.xy));
@@ -1895,7 +1908,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
     if (!evergreen) {
       // a bare twig on a leaf card is bark, whatever color the leaves are (this include runs first: the leaf speckle comes after)
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.135, 0.104, 0.079), vegTwig);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.135, 0.104, 0.079), vegTwig) * vegClump;`);
     }
     // Foliage scatters light through the crown: lift the sky / ambient fill
     // so an overcast day doesn't crush crowns to near-black blobs.
@@ -1940,7 +1953,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v13-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
+  mat.customProgramCacheKey = () => `campus-veg-v14-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {
