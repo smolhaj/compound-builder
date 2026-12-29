@@ -292,7 +292,7 @@ Three great works for a finished, wealthy place: **Years, Works**, or the Legacy
 | County library | $380,000 | 830 days of masons, and no laid stone in deep winter | 1014 h | Children's lessons go 8 percent faster (Standard), and each spring the vault makes up 2 seasons of heirloom seed. On a January night the chronicle is read aloud. |
 | Hilltop observatory | $420,000 | 775 days of masons, and no laid stone in deep winter | 850 h | The family's own forecast is right 10 points more often, and the gallery sees over the trees (+3 warning). On August 12 everyone watches the meteors. |
 
-- **You pay stage by stage**, five payments, with a button on the Works page. A stage can only be paid from spare cash: what is left over the living reserve, the wages of the crews you have hired and a cushion of $60,000. The steward and the caretaker never start one or pay for one.
+- **You pay stage by stage**, five payments, with a button on the Works page. The materials are bought besides, like any building's. A stage can only be paid from spare cash: what is left over the living reserve, the wages of the crews you have hired and a cushion of $60,000. The steward and the caretaker never start one or pay for one.
 - **The stone:** fieldstone off the place costs 20 percent less on the footing and the walls and takes 35 percent longer; cut limestone comes by truck. You can see which you chose.
 - **The names and the door:** before the last stage you say whose names are cut over the door (who began it, the ones you lost, or everyone who worked) and whether it is open to the county or kept for the family. Neighbors think better of an open door; a door kept for the family makes everyone here a little prouder.
 - **It waits.** Without money, in a disaster or after a death, a half-built work stands as it is and nothing is lost. When no crew can be hired the family goes on alone at half the pace. After a fire the walls stand: it gives nothing until it is roofed again, and the masons are not paid twice.
@@ -1384,9 +1384,9 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
 | --- | --- | --- | --- | --- |
-| Stone chapel | $72,255 | $127,055 | 114 work days | A 30 × 50 ft stone chapel with a 38 ft bell tower: lancet windows, oak pews, a rose window over the altar end. For weddings, funerals and votes. |
-| County library | $92,555 | $153,355 | 127 work days | A 40 × 50 ft stone library: a reading room with tall windows and long tables, shelves to the eaves, and a vault at the back with heirloom seed in numbered drawers. |
-| Hilltop observatory | $68,815 | $119,815 | 106 work days | A 30 × 50 ft observatory: a round stone tower under an 18 ft copper dome, a brass telescope on its own pier, a small study with the charts, and a gallery with a rail. |
+| Stone chapel | $362,255 | $417,055 | 114 work days | A 30 × 50 ft stone chapel with a 38 ft bell tower: lancet windows, oak pews, a rose window over the altar end. For weddings, funerals and votes. |
+| County library | $472,555 | $533,355 | 127 work days | A 40 × 50 ft stone library: a reading room with tall windows and long tables, shelves to the eaves, and a vault at the back with heirloom seed in numbered drawers. |
+| Hilltop observatory | $488,815 | $539,815 | 106 work days | A 30 × 50 ft observatory: a round stone tower under an 18 ft copper dome, a brass telescope on its own pier, a small study with the charts, and a gallery with a rail. |
 
 ### Walls
 
