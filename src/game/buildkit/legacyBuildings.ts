@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { KitPieceDef } from './kit';
 import { M, piece, wallRun, Furniture, type Add } from './interior';
 import { Clutter } from './clutter';
+import { flueUp, STOVE_FLUE } from './civicBuildings';
 import { ACTIVE, box, buildGabled, CUT_H, Parts, windowAt, type BuildLayer, type BuildOpts, type FurnishCtx, type WallOpening } from './shell';
 import type { KitMaterialId } from './materials';
 import { CLIP } from './clip';
@@ -18,7 +19,8 @@ const cyl = (r: number, h: number, x: number, y: number, z: number, seg = 10, r2
 /** The stone the walls are laid in (the family's choice), and the dressed stone round the openings. */
 const stoneMat = (): KitMaterialId => (ACTIVE.finish?.wall === 'cut_stone' ? 'ashlar' : 'fieldstone');
 const DRESSED: KitMaterialId = 'trim';
-const ROOF: KitMaterialId = 'metal_roof_grey';
+/** Small dark slates: matte (the painted sheet metal it had first mirrored a low sun as a white slab). */
+const ROOF: KitMaterialId = 'shingle';
 /** The dome's copper by age tier: new penny, brown, verdigris. */
 const copperMat = (): KitMaterialId => (['copper_roof', 'copper_brown', 'verdigris'] as const)[ACTIVE.age];
 
@@ -46,6 +48,7 @@ function stone(group: THREE.Group, chimneyTop: THREE.Vector3 | null, shell: { W:
   }
   group.userData.layerFr = (stage: number, f: number, supplied: boolean) => (group.userData.ruined === 'gutted' ? guttedLayers(stage) : stoneLayers(stage, f, supplied));
   group.userData.wallFeet = shell.feet;
+  group.userData.ownLamps = true;   // (its hanging lamps go out with its windows: atmosphere/Atmosphere.ts)
   const holes: RuinHole[] = [...(shell.more ?? [])];
   for (const [sd, list] of Object.entries(shell.holes) as Array<[Side, readonly WallOpening[]]>) for (const o of list) {
     const w = o.w ?? 0.16, h = o.h ?? 0.3, y = shell.y0 + (o.kind === 'window' ? o.sill ?? 0.13 : 0);
@@ -135,9 +138,11 @@ function dateStone(p: Parts, x: number, y: number, z: number, w = 0.2): void {
  */
 function doorLight(p: Parts, at: number, z: number, t: number, y0: number, w: number, h: number, step: number): void {
   const wash = (pw: number, ph: number, k = 0.3) => { const g = new THREE.PlaneGeometry(pw, ph), uv = g.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * 2 * k, 0.5 + (uv.getY(i) - 0.5) * 2 * k); g.userData.keepUV = true; return g; };
-  p.add('spill_glow', wash(w - 0.01, h - 0.01).translate(w / 2, h / 2, 0.008).rotateY(1.35).translate(at - w / 2 + 0.006, y0, z - t), 'openings');
+  // (on the leaf: a soft share of the pool's falloff, brighter toward the edge that stands in the room, not a disc of light)
+  const leaf = wash(w - 0.01, h - 0.01), lu = leaf.getAttribute('uv'); for (let i = 0; i < lu.count; i++) lu.setXY(i, lu.getX(i) > 0.5 ? 0.76 : 0.88, lu.getY(i) > 0.5 ? 0.56 : 0.44);
+  p.add('spill_glow', leaf.translate(w / 2, h / 2, 0.008).rotateY(1.35).translate(at - w / 2 + 0.006, y0, z - t), 'openings');
   p.add('spill_glow', wash(w * 2.2, 0.5, 0.5).rotateX(-Math.PI / 2).translate(at, y0 + 0.012, z - t - 0.2), 'openings');
-  p.add('spill_glow', wash(w * 2.6, 0.42, 0.5).rotateX(-Math.PI / 2).translate(at, step, z + 0.17), 'openings');
+  p.add('spill_glow', wash(w * 3.2, 0.72, 0.5).rotateX(-Math.PI / 2).translate(at, step, z + 0.04), 'openings');
 }
 /** A lamp on a chain. */
 function hangLamp(p: Parts, x: number, y: number, z: number, drop: number): void {
@@ -191,7 +196,7 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     for (let i = 0; i < 8; i++) for (const sx of [-1, 1]) I({ x: sx * 0.25, z: -0.43 + i * 0.15 }, pew(1.86));
     c.parts.add('rug', box(0.13, 0.004, 1.2, 0, y0 + 0.008, 0.12), 'interior');
     // the stove in the front corner, its wood, the font by the door
-    I({ x: 0.33, z: 0.92 }, a => Furniture.woodStove(a, 3.6, 0.01));
+    I({ x: 0.33, z: 0.92 + STOVE_FLUE }, a => Furniture.woodStove(a, flueUp(wallH, rise, W, 0.33), 0.01));
     I({ x: -0.33, z: 0.9 }, a => { a(DRESSED, cyl(0.035, 0.11, 0, 0, 0, 8)); a(DRESSED, cyl(0.045, 0.03, 0, 0.11, 0, 8, 0.065)); a('pond_water', cyl(0.05, 0.003, 0, 0.139, 0, 8)); });
     void rt;
     for (const z of [-0.45, 0.05, 0.55]) hangLamp(c.parts, 0, c.yE - 0.02, z, 0.13);
@@ -245,11 +250,11 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     dropScaffold(p, x => x < ox - hw - 0.03);
     { const sx = -hw - 0.07; scaffold(p, [[sx, -hd - 0.07], [sx, -0.75], [sx, -0.4], [sx, -0.05], [sx, 0.3], [sx, tz - h2 - 0.09]], y0 + wallH + 0.05, [y0 + 0.2, y0 + wallH - 0.02]);
       const o = h2 + 0.09; scaffold(p, [[tx + h2 - 0.02, tz - o], [tx - o, tz - o], [tx - o, tz], [tx - o, tz + o], [tx, tz + o], [tx + h2, tz + o]], head + 0.05, [0.3, 0.66, 1.02]); }
-    for (const y of [y0 + 0.5, shaft]) p.add(DRESSED, box(s2 + 0.05, 0.024, s2 + 0.05, tx, y - 0.012, tz), 'walls');
+    for (const y of [y0 + 0.5, shaft]) p.add(DRESSED, box(s2 + 0.05, 0.024, s2 + 0.05, tx, y - 0.012, tz), 'roof');   // (the dressed bands and the cornice go on with the roof: with the walls they hung in the air over piers not yet laid)
     // the belfry: four corner piers, a stone head with pointed openings, a louver behind each, the bell in the middle
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(outer, box(0.1, belfry - shaft, 0.1, tx + sx * (h2 - 0.05), shaft + 0.012, tz + sz * (h2 - 0.05)), 'walls');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(outer, box(0.1, belfry - shaft, 0.1, tx + sx * (h2 - 0.05), shaft, tz + sz * (h2 - 0.05)), 'walls');
     p.add(outer, box(s2, head - belfry, s2, tx, belfry, tz), 'walls');
-    p.add(DRESSED, box(s2 + 0.06, 0.026, s2 + 0.06, tx, head, tz), 'walls');
+    p.add(DRESSED, box(s2 + 0.06, 0.026, s2 + 0.06, tx, head, tz), 'roof');
     for (const side of ['front', 'back', 'left', 'right'] as const) {
       const w = s2 - 0.2, ah = 0.075;
       for (const m of [1, -1]) {   // the two haunches of the pointed head
@@ -351,7 +356,7 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
     c.C({ x: 0, z: -0.11, y: y0 + 0.17 }, a => Clutter.openBook(a), 1);
     I({ x: -0.58, z: 0.72 }, a => { a('wood_dark', cyl(0.028, 0.09, 0, 0, 0, 8, 0.012)); a('copper', new THREE.TorusGeometry(0.062, 0.004, 5, 18).translate(0, 0.155, 0)); a('quilt_blue', new THREE.SphereGeometry(0.055, 14, 10).translate(0, 0.155, 0)); a('straw', new THREE.SphereGeometry(0.0555, 6, 5, 0.4, 1.3, 0.8, 1.1).translate(0, 0.155, 0)); });
     I({ x: 0.52, z: 0.74, rot: -2.4 }, a => Furniture.armchair(a, 'quilt_blue'));
-    I({ x: -0.7, z: -0.36 }, a => Furniture.woodStove(a, 3.9, 0.01));
+    I({ x: -0.7, z: -0.36 + STOVE_FLUE }, a => Furniture.woodStove(a, flueUp(wallH, rise, W, -0.7), 0.01));
     I({ x: 0, z: 0.72, rot: Math.PI / 2 }, a => Furniture.rug(a, 2.4, 1.6), false);
     for (const [x, z] of [[-0.36, 0.28], [0.36, 0.28], [0, 0.72]] as const) hangLamp(c.parts, x, c.yE - 0.01, z, 0.11);
   }, parts, p => {
@@ -459,7 +464,7 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     I({ x: left + 0.04, z: 0.08, rot: Math.PI / 2 }, a => Furniture.shelfUnit(a, 1.0, 2.4, 'books'));
     I({ x: right - 0.09, z: 0.1, rot: -Math.PI / 2 }, a => Furniture.table(a, 1.1, 0.6));
     c.C({ x: right - 0.09, z: 0.1, y: y0 + 0.131, rot: -Math.PI / 2 }, a => Clutter.openBook(a), 1);
-    I({ x: 0.34, z: -0.42 }, a => Furniture.woodStove(a, 2.9, 0.01));
+    I({ x: 0.34, z: -0.42 + STOVE_FLUE }, a => Furniture.woodStove(a, flueUp(wallH, rise, W, 0.34), 0.01));
     I({ x: left + 0.1, z: -0.37 }, a => Furniture.single(a, 'quilt_blue'));
     c.C({ x: 0, z: 0.05, y: y0 + 0.006 }, a => Furniture.rug(a, 1.5, 1.1), 1);
     hangLamp(c.parts, 0, c.yE - 0.02, 0.1, 0.09);
@@ -488,7 +493,7 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     }
     // bands of dressed stone: one at the observing floor, a cornice under the dome
     const band = (y: number, h: number, out: number, layer: BuildLayer) => { for (let i = 0; i < 16; i++) p.add(DRESSED, box(2 * (r + out) * Math.tan(Math.PI / 16) + 0.002, h, t * 0.7, 0, y, r + out - t * 0.35).rotateY(i * Math.PI / 8).translate(0, 0, dz), layer); };
-    band(y0 + floor2 - 0.02, 0.028, 0.012, 'walls');
+    band(y0 + floor2 - 0.02, 0.028, 0.012, 'roof');
     band(yT - 0.004, 0.034, 0.03, 'roof');
     // the gallery: a stone walk on brackets under the dome, an iron rail (the ground falls away and the trees are below)
     const gy = y0 + floor2 + 0.03, gr = 0.63;
@@ -547,14 +552,14 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     p.add('iron', turn(cyl(0.013, 0.09, 0, 0, 0, 8).rotateX(Math.PI / 2).translate(0, 0, -0.29)), 'loft');
     p.add('brass', turn(new THREE.CylinderGeometry(0.009, 0.009, 0.24, 8).rotateX(Math.PI / 2).translate(0, 0.052, 0.02)), 'loft');
     // the round room below: a stair winding up the wall (its upper half with the upper floor's pieces), a bench with a mirror half ground, crates of glass plates
-    piece(p.sink, 'interior', { x: 0.3, z: dz - 0.02, rot: -Math.PI / 2, y: y0 + 0.006 }, a => { Furniture.workbench(a, 1.9); });
-    p.add('steel', cyl(0.04, 0.012, 0.29, y0 + 0.16, dz - 0.08, 14), 'interior'); p.add('glass', cyl(0.032, 0.004, 0.29, y0 + 0.172, dz - 0.08, 14), 'interior');
+    piece(p.sink, 'interior', { x: 0.3, z: dz - 0.02, rot: -Math.PI / 2, y: y0 + 0.006 }, a => { Furniture.workbench(a, 1.9); a('steel', cyl(0.032, 0.012, 0.08, 0.1535, -0.015, 14)); a('glass', cyl(0.026, 0.004, 0.08, 0.1655, -0.015, 14)); });   // (the mirror half ground lies on it)
     for (const [x, z, y] of [[0.17, -0.31, 0], [0.17, -0.31, 0.055], [0.08, -0.34, 0]] as const) p.add('wood_mid', box(0.07, 0.05, 0.055, x, y0 + 0.006 + y, dz + z), 'interior');
     const steps = 13;
     for (let i = 0; i < steps; i++) {
       const a = 3.55 + i * 0.2, sy = y0 + (i + 1) * (floor2 - 0.03) / (steps + 1), lay: BuildLayer = sy > y0 + CUT_H + 0.02 ? 'loft' : 'interior';
       p.add('wood_mid', box(0.14, 0.012, 0.085, r - t - 0.078, sy, 0).rotateY(a - Math.PI / 2).translate(0, 0, dz), lay);
-      p.add('iron', cyl(0.004, 0.13, Math.sin(a) * (r - t - 0.145), sy + 0.012, dz + Math.cos(a) * (r - t - 0.145), 4), lay);
+      const post = Math.min(0.13, y0 + floor2 - 0.026 - sy - 0.012);   // (a rail post stops under the observing floor)
+      if (post > 0.02) p.add('iron', cyl(0.004, post, Math.sin(a) * (r - t - 0.145), sy + 0.012, dz + Math.cos(a) * (r - t - 0.145), 4), lay);
     }
     p.add('lamp', box(0.03, 0.03, 0.03, 0.3, y0 + 0.4, dz + 0.24), 'decor');
     p.collide({ x0: -r, z0: dz - r, x1: -0.1, z1: dz - 0.32 }, { x0: 0.1, z0: dz - r, x1: r, z1: dz - 0.32 }, { x0: -r, z0: dz - r, x1: -0.38, z1: dz + r - 0.12 }, { x0: 0.38, z0: dz - r, x1: r, z1: dz + r - 0.12 }, { x0: -0.12, z0: dz - r, x1: 0.12, z1: dz - r + t });

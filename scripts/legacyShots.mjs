@@ -107,7 +107,7 @@ try {
     const shoot = async name => { for (const [w, h] of [[1280, 800], [1512, 860]]) { await page2.setViewportSize({ width: w, height: h }); await page2.waitForTimeout(500); const f = `${outDir}/hud-${w}-${name}.png`; await page2.screenshot({ path: f }); console.error('shot', f); } };
     const works = () => page2.evaluate(() => window.__D.getState().showPage('chronicle', 'works'));
     const edit = fn => page2.evaluate(src => { window.__cb.game.getState().money(d => { (0, eval)(`(${src})`)(d, window.__L, window.__C); return null; }); }, fn.toString());
-    await works(); await page2.waitForTimeout(1200); await shoot('works-not-yet');
+    await works(); await page2.waitForTimeout(2500); await works(); await page2.waitForTimeout(800); await shoot('works-not-yet');
     await edit(d => { d.lineage.established = { day: 4400, year: 12 }; }); await shoot('works-open');
     await page2.evaluate(() => window.__D.getState().showPage('chronicle', 'family')); await page2.keyboard.press('Escape'); await page2.waitForTimeout(600); await shoot('card-row');
     await page2.keyboard.press('b'); await page2.waitForTimeout(900); const chip = page2.getByRole('button', { name: 'Legacy', exact: true }).first(); if (await chip.count()) await chip.click(); await page2.waitForTimeout(500); await shoot('build-legacy'); await page2.keyboard.press('Escape');

@@ -42,7 +42,7 @@ let _solid: THREE.MeshStandardMaterial | null = null, _soot: THREE.MeshStandardM
 const solidMat = () => (_solid ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), { name: 'legacy_char' }));
 const sootMat = () => (_soot ??= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { name: 'legacy_soot' }));
 
-const CHAR = [0x1a1512, 0x221c18, 0x15110f], ASH = [0x4a4643, 0x5a5550, 0x38332f], SLATE = [0x3c4247, 0x2e3336, 0x484c4e], PLASTER = [0x7d766a, 0x655f56];
+const CHAR = [0x241d18, 0x2e2620, 0x1c1714], ASH = [0x77726c, 0x8d8780, 0x5c5650], SLATE = [0x5a6166, 0x484e52, 0x6c7173], PLASTER = [0xb0a898, 0x958d7f];
 function solid(g: THREE.BufferGeometry, hex: number, m: THREE.Matrix4): THREE.BufferGeometry {
   const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); o.applyMatrix4(m); o.computeVertexNormals();
   const c = new THREE.Color(hex), n = o.getAttribute('position').count, a = new Float32Array(n * 3);
@@ -51,9 +51,9 @@ function solid(g: THREE.BufferGeometry, hex: number, m: THREE.Matrix4): THREE.Bu
 }
 const M4 = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1));
 /** A charred timber from one point to another. */
-function beam(ax: number, ay: number, az: number, bx: number, by: number, bz: number, s: number, hex: number): THREE.BufferGeometry {
+function beam(ax: number, ay: number, az: number, bx: number, by: number, bz: number, s: number, hex: number, tall = s * 1.3): THREE.BufferGeometry {
   const d = new THREE.Vector3(bx - ax, by - ay, bz - az), l = d.length();
-  return solid(new THREE.BoxGeometry(s, s * 1.3, l), hex, new THREE.Matrix4().compose(new THREE.Vector3((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()), new THREE.Vector3(1, 1, 1)));
+  return solid(new THREE.BoxGeometry(s, tall, l), hex, new THREE.Matrix4().compose(new THREE.Vector3((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()), new THREE.Vector3(1, 1, 1)));
 }
 /** A patch of soot on a wall face: a grid in the face's own plane whose darkness is `f(u, v)` (u across 0 to 1, v up 0 to 1). */
 function smear(x: number, z: number, nx: number, nz: number, y0: number, w: number, h: number, nu: number, nv: number, out: number, f: (u: number, v: number) => number, flare = 0): THREE.BufferGeometry {
@@ -93,7 +93,7 @@ export function ruinGeometry(p: RuinPlan, seed = 1): { solid: THREE.BufferGeomet
   // the gables: black inside, smoked over outside from the eave up
   for (const [z, nz, i] of [[z1, 1, 1], [z0, -1, 2]] as const) {
     const gh = p.ridgeY - yE;
-    K.push(smear(cx, z - nz * t, 0, -nz, yE, W - 2 * t, gh * 0.9, 8, 6, 0.005, (u, v) => 0.86 - 0.35 * v * wob(u, i), -1));
+    K.push(smear(cx, z - nz * t, 0, -nz, yE, W - 2 * t, gh * 0.9, 8, 6, 0.005, (u, v) => 0.95 - 0.2 * v * wob(u, i), -1));
     K.push(smear(cx, z, 0, nz, yE, W, gh, 10, 6, 0.0065, (u, v) => (1 - v) * (0.45 + 0.45 * wob(u, i + 4)), -1));
   }
   for (const q of p.inner ?? []) K.push(smear(q.x, q.z, 0, q.nz, q.y, q.w, q.h, Math.ceil(q.w * 6), 4, 0.003, (u, v) => 0.74 + 0.2 * v + 0.08 * wob(u, 9)));
@@ -103,14 +103,14 @@ export function ruinGeometry(p: RuinPlan, seed = 1): { solid: THREE.BufferGeomet
     // (a low, lumpy mound, then the broken pieces lying on it)
     const mound = new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed(), q = mound.getAttribute('position');
     for (let i = 0; i < q.count; i++) { const X = q.getX(i), Z = q.getZ(i), k = 0.82 + 0.18 * Math.sin(X * 9 + Z * 7) * Math.cos(Z * 11 - X * 3); q.setXYZ(i, X * rx, q.getY(i) * h * k, Z * rz); }
-    S.push(solid(mound, 0x2a2521, M4(ax, y0 + 0.004, az)));
+    S.push(solid(mound, 0x4d453d, M4(ax, y0 + 0.004, az)));
     for (let i = 0; i < n; i++) {
       const a = r() * 6.283, d = Math.sqrt(r()) * 0.97, y = h * Math.sqrt(Math.max(0, 1 - d * d)), s = 0.02 + r() * 0.035, kind = r();
       const g = kind < 0.45 ? new THREE.BoxGeometry(s * 2, 0.006, s * 1.6) : kind < 0.75 ? new THREE.IcosahedronGeometry(s * 0.7, 0) : new THREE.BoxGeometry(s * 1.3, s * 0.8, s);
       S.push(solid(g, pick(kind < 0.45 ? SLATE : kind < 0.75 ? PLASTER : r() < 0.5 ? CHAR : ASH), M4(ax + Math.cos(a) * d * rx, y0 + 0.006 + y * 0.92, az + Math.sin(a) * d * rz, (r() - 0.5) * 0.9, r() * 6, (r() - 0.5) * 0.9)));
     }
   };
-  S.push(solid(new THREE.BoxGeometry(iw, 0.006, id), 0x2b2622, M4((in0 + in1) / 2, y0 + 0.009, (iz0 + iz1) / 2)));
+  S.push(solid(new THREE.BoxGeometry(iw, 0.006, id), 0x46403a, M4((in0 + in1) / 2, y0 + 0.009, (iz0 + iz1) / 2)));
   heap(cx, cz + id * 0.1, iw * 0.4, id * 0.38, 0.1, Math.round(30 + W * D * 26)); heap(cx - iw * 0.12, iz0 + id * 0.2, iw * 0.32, id * 0.16, 0.13, 22);
   // the trusses came down: some lie across the heap, some still lean on the wall they stood on
   const nB = Math.max(5, Math.round(D * 4.5));
@@ -123,9 +123,11 @@ export function ruinGeometry(p: RuinPlan, seed = 1): { solid: THREE.BufferGeomet
   // stubs of rafters left on the plate, and the plate itself
   for (const s of [-1, 1]) {
     const x = s > 0 ? x1 - t / 2 : x0 + t / 2, n = Math.round(D / 0.24);
-    S.push(solid(new THREE.BoxGeometry(t * 0.55, 0.014, D - 2 * t), CHAR[2], M4(x, yE + 0.007, cz)));
+    S.push(solid(new THREE.BoxGeometry(t - 0.004, 0.014, D - 0.004), CHAR[2], M4(x, yE + 0.007, cz)));
     for (let i = 0; i < n; i++) { if (r() < 0.3) continue; const l = 0.04 + r() * 0.1, z = z0 + t + 0.03 + (D - 2 * t - 0.06) * (i + 0.5) / n; S.push(beam(x + s * 0.03, yE + 0.004, z, x - s * l * 0.7, yE + 0.01 + l * 0.75, z + (r() - 0.5) * 0.02, 0.018, pick(CHAR))); }
   }
+  // the barge boards burned to a black crust along both gables
+  for (const z of [z1 - t / 2 - 0.013, z0 + t / 2 + 0.013]) for (const s of [-1, 1]) S.push(beam(cx + s * (W / 2 - 0.02), yE + 0.012, z, cx, p.ridgeY + 0.002, z, 0.02, CHAR[0], t + 0.022));
   if (p.drum) {
     const d = p.drum, h = d.top - y0;
     for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, w = 2 * d.r * Math.tan(Math.PI / 16); if (i === 0 || i === 1 || i === 15) continue; K.push(smear(d.x + Math.sin(a) * d.r, d.z + Math.cos(a) * d.r, Math.sin(a), Math.cos(a), d.top - h * 0.3, w + 0.002, h * 0.3, 3, 5, 0.0065, (u, v) => v * v * (0.5 + 0.45 * wob((i + u) / 16, 3)))); }

@@ -4,7 +4,9 @@
  */
 import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
-import { BLUEPRINTS } from '../sim/blueprints';
+import { BLUEPRINTS, totalBill } from '../sim/blueprints';
+import { orderCost } from '../sim/economy';
+import { MATERIALS, type MaterialId } from '../sim/materials';
 import { blueprintOf, holdReason, isFinished } from '../sim/construction';
 import {
   EVENINGS, inscription, LEGACY, LEGACY_KINDS, LEGACY_TUNE, legacyOpen, legacyProblem, LOCAL, openChoice, payProblem, spareFor, stageDays, stageUsd, workLine, workName, worksOf,
@@ -73,7 +75,7 @@ function WorkCard({ kind, g }: { kind: LegacyKind; g: Store }) {
     <CatIcon cat="legacy" kind={kind} size={36} />
     <div style={{ flex: 1, minWidth: 0 }}>
       <b>{w?.done ? cap(workName(game, w)) : d.name}</b>
-      <div style={{ fontSize: FS.small, color: DIM }}>{w?.done ? `Finished in ${w.done.year} by ${w.done.by}. Begun by ${w.by}.` : w ? `Begun by ${w.by}. ${usd(w.spent)} of ${usd(d.stages.reduce((a, _s, i) => a + stageUsd(w, i), 0))} spent` : `${usd(total)} in five payments, about ${(days / 365 + 0.2).toFixed(1)} years or more`}</div>
+      <div style={{ fontSize: FS.small, color: DIM }}>{w?.done ? `Finished in ${w.done.year} by ${w.done.by}. Begun by ${w.by}.` : w ? `Begun by ${w.by}. ${usd(w.spent)} of ${usd(d.stages.reduce((a, _s, i) => a + stageUsd(w, i), 0))} spent` : `${usd(total)} to the masons in five payments and about ${usd(materialsUsd(kind))} of materials, ${(days / 365 + 0.2).toFixed(1)} years or more`}</div>
     </div>
   </div>;
   if (!w || !st) {
@@ -109,6 +111,8 @@ function WorkCard({ kind, g }: { kind: LegacyKind; g: Store }) {
     <button type="button" style={{ ...btn(), marginTop: 4 }} onClick={() => g.select(w.id)}>Show it</button>
   </div>;
 }
+/** What the materials cost at the store today's list, to the nearest $1,000 (sim/buildCatalog.ts prices them the same way). */
+const materialsUsd = (kind: LegacyKind): number => Math.round(orderCost(Object.entries(totalBill(BLUEPRINTS[kind])).filter(([m]) => MATERIALS[m as MaterialId].price !== null).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number }))) / 1000) * 1000;
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
 
 export function LegacyPanel() { return <LegacyWorksView g={useGameStore()} />; }

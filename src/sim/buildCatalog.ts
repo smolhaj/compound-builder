@@ -13,6 +13,7 @@ import { countyWorks, needsPermit, permitFee, reviewDays } from './paperwork';
 import { buildOff, perimeterNote, perimeterOff, perimeterTiers, suggestions } from './guidance';
 import { PERIMETER, UTILITY_LINES, runBill, runHours, type PerimeterKind } from './perimeter';
 import { FT_PER_M, lengthText } from './units';
+import { isLegacyKind, masonsUsd } from './legacyDefs';
 import { pluralize } from './words';
 import type { GameState } from './state';
 import { cellsOfKind, tierOfKind } from './dome/tiers';
@@ -141,7 +142,7 @@ export function adviceCtx(s: GameState): AdviceCtx {
 /** What a card shows for one entry in this game. */
 export function cardState(s: GameState, e: CatalogEntry, ctx: AdviceCtx = adviceCtx(s)): CardState {
   const buy = toBuy(kindBill(e));
-  const extra = e.key === 'well_drilled' ? drillExtra(s.site) : 0;
+  const extra = e.key === 'well_drilled' ? drillExtra(s.site) : isLegacyKind(e.key) ? masonsUsd(e.key) : 0;   // (a legacy work's price is the masons and the materials, not the materials alone)
   const price = buy.length ? orderCost(buy) + extra : e.run ? null : extra;
   const hours = hoursText(kindHours(e));
   if (e.run) {
@@ -212,6 +213,7 @@ export function billFor(s: GameState, e: CatalogEntry, ctx: AdviceCtx = adviceCt
   if (delivery) other.push({ label: 'Delivery', usd: delivery });
   const extra = e.key === 'well_drilled' ? drillExtra(s.site) : 0;
   if (extra) other.push({ label: `Drilling to ${lengthText(s.site.gwDepth)} (contractor)`, usd: extra });
+  if (isLegacyKind(e.key)) other.push({ label: 'The masons, in five payments', usd: masonsUsd(e.key) });
   const permit = permitOn(s, e) ? permitFee(s, e.key) : 0;
   if (permit) other.push({ label: 'County permit', usd: permit });
   const ownerUsd = materials.reduce((a, l) => a + l.usd, 0) + other.reduce((a, l) => a + l.usd, 0);

@@ -354,6 +354,11 @@ export class Atmosphere {
       // the fire's glow and its pool on the floor: drawn only while the stove burns (no draw call by day)
       if (ud.mat === 'hearth_glow') { m.visible = this.hearthFire > 0.03; continue; }
       const base = ud.baseMat ?? (m.material as THREE.Material);
+      if (ud.mat === 'lamp' && group.userData.ownLamps) {
+        const want = kitMaterial(kind === 'off' ? 'linen' : 'lamp');
+        if (base !== want) { if (m.material === base) m.material = want; ud.baseMat = want; }
+        continue;
+      }
       // colored glass: lamps behind it, or a dark window
       if (ud.mat === 'stained') {
         const want = kitMaterial(kind === 'oil' || kind === 'electric' ? 'stained_lit' : 'stained');

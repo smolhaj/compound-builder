@@ -33,6 +33,8 @@ export const LEGACY: Record<LegacyKind, LegacyDef> = {
   county_library: { kind: 'county_library', name: 'County library', points: 60, warning: 0, stages: [{ usd: 12_000, days: 30 }, { usd: 63_000, days: 110 }, { usd: 150_000, days: 300 }, { usd: 70_000, days: 170 }, { usd: 85_000, days: 220 }] },
   observatory: { kind: 'observatory', name: 'Hilltop observatory', points: 60, warning: 3, stages: [{ usd: 10_000, days: 25 }, { usd: 50_000, days: 100 }, { usd: 130_000, days: 260 }, { usd: 90_000, days: 190 }, { usd: 140_000, days: 200 }] },
 };
+/** The five payments to the masons together (cut stone). */
+export const masonsUsd = (kind: LegacyKind): number => LEGACY[kind].stages.reduce((a, s) => a + s.usd, 0);
 export const STAGE_MASONRY: ReadonlySet<number> = new Set([1, 2]);   // the footing and the walls: laid stone, which waits for spring
 /** Stone off the place: the share of the footing's and the walls' price, and how much longer they take. */
 export const LOCAL = { USD: 0.8, DAYS: 1.35 } as const;

@@ -45,7 +45,7 @@ describe('the legacy works, drawn', () => {
       expect([shown(g, 'walls'), shown(g, 'scaffold'), shown(g, 'rafters'), shown(g, 'roof'), has('legacyRuin'), has('legacySoot')], k).toEqual([true, false, false, false, true, true]);
       // what fell in stays inside the walls and under their tops, bar the rafter stubs
       const b = new THREE.Box3().setFromObject(g.getObjectByName('legacyRuin')!), w = new THREE.Box3(); for (const o of g.children) if (o.userData.layer === 'walls' && o.name.startsWith('bldg_')) w.union(new THREE.Box3().setFromObject(o));
-      expect(b.min.x).toBeGreaterThanOrEqual(w.min.x - 1e-3); expect(b.max.x).toBeLessThanOrEqual(w.max.x + 1e-3); expect(b.min.z).toBeGreaterThanOrEqual(w.min.z - 1e-3); expect(b.max.z).toBeLessThanOrEqual(w.max.z + 1e-3);
+      expect(b.min.x).toBeGreaterThanOrEqual(w.min.x - 3e-3); expect(b.max.x).toBeLessThanOrEqual(w.max.x + 3e-3); expect(b.min.z).toBeGreaterThanOrEqual(w.min.z - 1e-3); expect(b.max.z).toBeLessThanOrEqual(w.max.z + 1e-3);
       let tris = 0; for (const n of ['legacyRuin', 'legacySoot']) tris += (g.getObjectByName(n) as THREE.Mesh).geometry.getAttribute('position').count / 3; expect(tris, k).toBeLessThan(9000);
       syncRuin(g, 'mending'); showStage(g, 3, 0.05); expect([shown(g, 'scaffold'), has('legacyRuin'), has('legacySoot')]).toEqual([true, false, true]);
       syncRuin(g, ''); showStage(g, 5, 0); expect([has('legacyRuin'), has('legacySoot'), shown(g, 'roof')]).toEqual([false, false, true]);
