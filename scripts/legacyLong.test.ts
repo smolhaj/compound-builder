@@ -1,6 +1,6 @@
 /**
  * Wealthy places over 30 years, with and without the legacy works (measurement only, off by default; docs/depth/legacy_projects.md).
- * Every place starts finished and rich: homes, wells, fields, power, a clinic, a schoolroom, towers, a steel ring, ten people, rifles and gear stand on day 0 and the bank holds $3M, so
+ * Every place starts finished and rich: homes, wells, fields, power, a clinic, a schoolroom, towers, a steel ring, eight people, rifles and gear stand on day 0 and the bank holds $3M, so
  * what is measured is what a finished, wealthy place does with its years, not how it got there. The expert bot's judgment (sim/fuzz/expertBot.ts, cardBot.ts) then runs it on Steward.
  * Game j has the same world (region, disaster, seed, difficulty) in both arms, and the "after" arm goes on from the "before" arm's own year 12, the first day a work can open
  * (nothing before it can differ: sim/legacyWorks.test.ts, and LEGACYLONG_PROVE plays the first ten years on both builds and compares a hash of the whole state).
@@ -42,7 +42,7 @@ const file = (kind: string, j: number) => `${DIR}/${kind}-${j}.json`;
 const load = (f: string): Saved => JSON.parse(readFileSync(f, 'utf8')) as Saved;
 
 /** The finished place: what a rich player has standing by about year three, laid out round the middle of the lot. */
-const PLACE = ['log_house', 'cottage', 'cottage', 'guest_house', 'well_drilled', 'well_drilled', 'cistern', 'root_cellar', 'field', 'field', 'field', 'field', 'field', 'field', 'garden', 'garden', 'orchard', 'barnyard', 'chicken_coop', 'workshop', 'forge', 'solar_array', 'solar_farm', 'battery_bank',
+const PLACE = ['log_house', 'cottage', 'cottage', 'guest_house', 'well_drilled', 'well_drilled', 'cistern', 'root_cellar', ...Array.from({ length: 16 }, () => 'field'), 'garden', 'garden', 'garden', 'greenhouse', 'orchard', 'orchard', 'barnyard', 'chicken_coop', 'workshop', 'forge', 'solar_array', 'solar_farm', 'battery_bank',
   'clinic', 'schoolroom', 'meeting_hall', 'watchtower_wood', 'watchtower_wood', 'watchtower_wood', 'septic'];
 function start(j: number): Saved {
   const r = mulberry32(j * 104729 + 7), seed = 7000 + j, region = REGIONS[j % REGIONS.length], kind = SURPRISE_POOL[Math.floor(r() * SURPRISE_POOL.length)] as DisasterKind;
@@ -56,8 +56,8 @@ function start(j: number): Saved {
   layCloseRing(s);
   for (const x of s.perimeter) { x.kind = 'steel_wall'; x.done = x.hours; x.supplied = true; x.finishedAt = 0; }
   const base = s.people.slice(), bs = s.personState.slice();
-  for (let i = 0; s.people.length < 10; i++) { const k = i % base.length; if (base[k].elder) continue; const p = structuredClone(base[k]), ps = structuredClone(bs[k]); p.id = ps.id = `k${i}`; p.first = `${p.first} ${i + 2}`; s.people.push(p); s.personState.push(ps); }
-  Object.assign(s.stock, { staples: 150, canned: 400, hardware: 80, firewood: 50, fuel: 60, meds: 12, antibiotics: 8, seed: 20, hygiene: 60, lids: 400, clinic_suite: 1, radio_mast: 1, gate_house: 1, cameras: 1, driveway_alarm: 1, floodlights: 1, radios: 1, steel_door: 1, sandbags: 20, ham_rig: 1, pump: 2, hand_pump: 1, ifak: 10, plate_carrier: 8 });
+  for (let i = 0; s.people.length < 8; i++) { const k = i % base.length; if (base[k].elder) continue; const p = structuredClone(base[k]), ps = structuredClone(bs[k]); p.id = ps.id = `k${i}`; p.first = `${p.first} ${i + 2}`; s.people.push(p); s.personState.push(ps); }
+  Object.assign(s.stock, { staples: 150, canned: 400, hardware: 80, firewood: 50, fuel: 60, meds: 12, antibiotics: 8, seed: 40, hygiene: 60, lids: 400, clinic_suite: 1, radio_mast: 1, gate_house: 1, cameras: 1, driveway_alarm: 1, floodlights: 1, radios: 1, steel_door: 1, sandbags: 20, ham_rig: 1, pump: 2, hand_pump: 1, ifak: 10, plate_carrier: 8 });
   for (let i = 0; i < 8; i++) buyGun(s, i % 2 ? 'ruger_mini14' : 'mossberg_500');
   buyAmmo(s, '556', 60); buyAmmo(s, '12ga', 40);
   setAutopilot(s, 'steward');
@@ -99,7 +99,7 @@ function playOn(v: Saved, to: number, bot: Bot | null, save: (v: Saved) => void)
       bot?.(s);
     }
     for (let k = 0; s.gate.pending && k < 5; k++) {
-      const e = s.gate.pending, fed = daysOfFood(s) > 200 && alive(s) < 16; card = true;
+      const e = s.gate.pending, fed = daysOfFood(s) > 200 && alive(s) < 12; card = true;
       const st = seasonalStance('careful', e as never, () => {}) ?? (e.kind === 'ransom' ? 'pay' as const : ['arrival', 'kin', 'shelter', 'trial_end', 'refugees'].includes(e.kind) ? welcomeStance(e, fed) : raidStance(s, e));
       resolve(s, e.stances.includes(st) ? st : e.stances[0]); s.gate.card = null;
       if (s.gate.aftermath) resolveAftermath(s, 'treat_release');
