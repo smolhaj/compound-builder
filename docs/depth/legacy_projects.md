@@ -60,5 +60,5 @@ Save v166: optional `GameState.legacy`. Absent means none begun, so old saves ne
 | Days after year 12 with no visitor, no question and nothing being built | 45% | 16% |
 | Works finished | | 11 (8 chapels, 2 libraries, 1 observatory) |
 
-Years 1 to 12 are the same game in both arms. After year 12 the two arms part (another building on the place moves every later die), so one place more or less at year 30 is noise: the place that was lost in the works arm only had staked a chapel and never paid a dollar for it. The works are never paid out of the living reserve, and it holds.
+Years 1 to 12 are the same game in both arms: a second check played the first ten years of four of the places (seeds 1, 2, 4 and 8) day by day on the build without this branch and on the one with it, and the whole saved state came out identical. After year 12 the two arms part (another building on the place moves every later die), so one place more or less at year 30 is noise: the place that was lost in the works arm only had staked a chapel and never paid a dollar for it. The works are never paid out of the living reserve, and it holds.
 In four of the 13 the banks or the roads never came back after the disaster: the first stake then waits unpaid for good. The What-to-do card does not suggest a work in that state.
