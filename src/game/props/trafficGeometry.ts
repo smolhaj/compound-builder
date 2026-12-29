@@ -129,8 +129,6 @@ function motorcycle(): Piece[] {
     { g: box(0.16, 0.012, 0.012, 0, 0.21, 0.1), c: CHROME }, { g: box(0.025, 0.1, 0.025, 0, 0.1, 0.13), c: CHROME },
     { g: box(0.03, 0.02, 0.01, 0, 0.17, 0.17), c: LAMP },
   ];
-  // the rider
-  p.push({ g: box(0.07, 0.1, 0.06, 0, 0.17, -0.04), c: 0x3a3a3e }, { g: box(0.05, 0.05, 0.05, 0, 0.27, -0.02), c: 0xc8a888 }, { g: box(0.035, 0.07, 0.12, 0.05, 0.1, 0.0), c: 0x2e3340 }, { g: box(0.035, 0.07, 0.12, -0.05, 0.1, 0.0), c: 0x2e3340 });
   return p;
 }
 
@@ -138,8 +136,6 @@ function bicycle(): Piece[] {
   const p: Piece[] = [
     { g: wheel(0.055, 0.012, 0, 0.115), c: BLACK }, { g: wheel(0.055, 0.012, 0, -0.115), c: BLACK },
     { g: box(0.014, 0.014, 0.23, 0, 0.1, 0), c: WHITE }, { g: box(0.012, 0.08, 0.012, 0, 0.1, -0.05), c: WHITE }, { g: box(0.1, 0.01, 0.01, 0, 0.19, 0.1), c: CHROME },
-    { g: box(0.075, 0.1, 0.05, 0, 0.14, -0.045), c: 0x4a5a6a }, { g: box(0.045, 0.045, 0.045, 0, 0.25, -0.025), c: 0xc8a888 },
-    { g: box(0.028, 0.012, 0.12, 0.035, 0.115, 0.03), c: 0x2e3340 }, { g: box(0.028, 0.012, 0.12, -0.035, 0.115, 0.03), c: 0x2e3340 },
   ];
   return p;
 }
@@ -157,18 +153,6 @@ function raider(): Piece[] {
   ];
 }
 
-/** A person on foot, 0.28 tall; the pack variant carries a bedroll and rucksack. White torso so the instance color is the clothes. */
-function walker(pack: boolean): Piece[] {
-  const p: Piece[] = [
-    { g: box(0.045, 0.125, 0.045, 0.026, 0, 0), c: 0x6a6a72 }, { g: box(0.045, 0.125, 0.045, -0.026, 0, 0), c: 0x6a6a72 },
-    { g: box(0.11, 0.115, 0.06, 0, 0.12, 0), c: WHITE },
-    { g: box(0.03, 0.1, 0.035, 0.07, 0.125, 0), c: WHITE }, { g: box(0.03, 0.1, 0.035, -0.07, 0.125, 0), c: WHITE },
-    { g: box(0.05, 0.055, 0.05, 0, 0.235, 0), c: 0xc8a888 },
-  ];
-  if (pack) p.push({ g: box(0.1, 0.12, 0.07, 0, 0.12, -0.06), c: 0x6a5a40 }, { g: box(0.12, 0.04, 0.04, 0, 0.245, -0.06).rotateX(0), c: 0x59603e });
-  return p;
-}
-
 /** A handcart: a box bed with a tarp over the load, two wheels, a pull handle. */
 function cart(): Piece[] {
   return [
@@ -180,26 +164,25 @@ function cart(): Piece[] {
   ];
 }
 
-const BUILD: Record<MemberKind, () => Piece[]> = {
+const BUILD: Record<VehicleKind, () => Piece[]> = {
   sedan, van, bus, semi, military, rv, motorcycle, bicycle, raider, cart,
   pickup: () => fromGroup(buildVehicle('pickup', WHITE)),
   suv: () => fromGroup(buildVehicle('suv', WHITE)),
   tractor: () => fromGroup(buildVehicle('tractor', WHITE)),
   flatbed: () => fromGroup(buildTruck(WHITE)),
-  walker: () => walker(false),
 };
 
 /** Kinds whose instance color tints the whole thing (paint / clothes); the rest are drawn as baked. */
-export const TINTED: ReadonlySet<MemberKind> = new Set<MemberKind>(['sedan', 'pickup', 'suv', 'van', 'tractor', 'motorcycle', 'bicycle', 'walker', 'flatbed', 'raider', 'rv']);
+export const TINTED: ReadonlySet<MemberKind> = new Set<MemberKind>(['sedan', 'pickup', 'suv', 'van', 'tractor', 'motorcycle', 'bicycle', 'flatbed', 'raider', 'rv']);
 
 export const PAINT = [0xc84a3a, 0x5b8fc4, 0xdedbd0, 0x9a9ea4, 0x86a85c, 0x2f3a4a, 0xd8c070, 0x6b3a3a, 0xb8b0a0];
-export const CLOTHES = [0x9aa57a, 0xb08a6a, 0x6f8fb5, 0xc2b898, 0xa08aa0, 0xd09a5a, 0x8a9095, 0xd8cba8];
 export const RAIDER_PAINT = [0x6a4a3a, 0x4a4a46, 0x5e3a2a, 0x3e4038];
 
-/** Baked geometry for each kind, plus the walker with a pack. */
-export function buildTrafficGeometries(): Record<MemberKind | 'walkerPack', G> {
-  const out = {} as Record<MemberKind | 'walkerPack', G>;
-  for (const k of Object.keys(BUILD) as MemberKind[]) out[k] = bake(BUILD[k]());
-  out.walkerPack = bake(walker(true));
+/** What is drawn as a thing on the road. The people (walkers, riders) are figures of the household's layer (people/roadFolk.ts). */
+export type VehicleKind = Exclude<MemberKind, 'walker'>;
+/** Baked geometry for each kind. */
+export function buildTrafficGeometries(): Record<VehicleKind, G> {
+  const out = {} as Record<VehicleKind, G>;
+  for (const k of Object.keys(BUILD) as VehicleKind[]) out[k] = bake(BUILD[k]());
   return out;
 }
