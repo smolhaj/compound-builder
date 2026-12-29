@@ -352,7 +352,7 @@ export class WaterEdgeRenderer {
         // drop by cells left a cloud of floating squares): leafy strands with small gaps below the crown's cap, a tone each; in winter a third of them, thin and bare
         if (eTint > 0.5) {
           float sR = length(vOP.xz), sA = atan(vOP.z, vOP.x) * 11.1408 + sR * 9.0 + sin(vOP.y * 17.0 + sR * 5.0) * 0.12;
-          float sH = fract(sin(floor(sA) * 12.9898 + floor(sR * 7.0) * 4.1) * 43758.5453);
+          float sH = fract(sin(floor(sA) * 12.9898 + 4.1) * 43758.5453);
           float sW = mix(mix(0.36, 0.5, smoothstep(0.78, 0.9, vOP.y)) + 0.1 * sH, 0.13, step(0.01, uBare));
           if (abs(fract(sA) - 0.5) > sW || sH < uBare * 0.4) discard;
           eShade *= 0.8 + 0.34 * sH;
