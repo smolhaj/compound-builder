@@ -4,6 +4,7 @@
  */
 import { it } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
+import type { Pt } from '../src/sim/perimeter';
 import { importJson } from '../src/sim/save/migrations';
 import { cutRoadGates, ungatedCrossings } from '../src/sim/roadGate';
 import { roadPlanFor } from '../src/sim/roadState';
@@ -13,9 +14,9 @@ import { ringCount } from '../src/sim/rings';
 it.skipIf(!process.env.SAVES)('the ring order on saves', () => {
   let o = '';
   for (const f of process.env.SAVES!.split(',')) {
-    const g = importJson(readFileSync(f, 'utf8')) as any, d = accessFromPlan(roadPlanFor(g.site, g.seed)).drive as any, geo = { drive: d };
+    const g = importJson(readFileSync(f, 'utf8')), d = accessFromPlan(roadPlanFor(g.site, g.seed)).drive as Pt[], geo = { drive: d };
     const t = performance.now(), why = closeRingProblem(g, geo), ms = performance.now() - t, p = planCloseRing(g, geo);
-    o += `${f} count ${ringCount(g)} why ${why} ${ms.toFixed(1)}ms runs ${p.runs.length} $${p.cost} ${JSON.stringify(p.runs[0]?.pts.map((q: any) => q.map((v: number) => +v.toFixed(1))))}\n`;
+    o += `${f} count ${ringCount(g)} why ${why} ${ms.toFixed(1)}ms runs ${p.runs.length} $${p.cost} ${JSON.stringify(p.runs[0]?.pts.map(q => q.map(v => +v.toFixed(1))))}\n`;
     const n = layCloseRing(g, geo);
     if (n) { cutRoadGates(g, d); for (const r of g.perimeter) if (r.finishedAt === null) r.finishedAt = g.clock.t; o += `   laid ${n}, count when up ${ringCount({ ...g })}, ungated ${ungatedCrossings(g, d).length}\n`; }
   }

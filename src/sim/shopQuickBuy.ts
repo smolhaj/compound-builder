@@ -14,7 +14,7 @@ import type { MaterialId } from './materials';
 import { MATERIALS } from './materials';
 import { SHELVES, type ShelfTab } from './shelves';
 import type { GameState, OrderLine } from './state';
-import { foodLine, onOrder, orderPrice, payWith } from './economy';
+import { foodLine, onOrder, orderCost, orderPrice, payWith, prices } from './economy';
 import { daysOfFood, needOf } from './needs';
 import { committedCrewWages, spendCheckCommitted } from './spendGuard';
 import { FOOD, KITS, kitUnits, type FoodItemId } from './pantry';
@@ -234,7 +234,7 @@ export function planQuickBuy(s: GameState, cart: Partial<Record<MaterialId, numb
   const costOf = (lines: OrderLine[]) => orderPrice(s, lines);
   const funds = fundsOf(s), committed = committedCrewWages(s);
   const fits = (lines: OrderLine[]) => {
-    const c = costOf(lines);
+    const c = orderCost(lines, prices(s));   // (the budget keeps the delivery fee in hand; the totals shown are what is charged)
     if (c > funds) return 'cannot afford it';
     return stay && spendCheckCommitted(funds, c, committed).below ? 'would leave less than your living reserve' : null;
   };
