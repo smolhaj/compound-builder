@@ -387,6 +387,11 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
   // the ruined world: living green ground (lawns, yards, fields outside the domes) dies to the world's dead colour (ash, char, frost, dust)
   if ( uRuinG.w > 0.002 ) {
     float seRk = clamp( uRuinG.w * 1.06, 0.0, 1.0 ) * ( 1.0 - seaDomeM );   // (all open ground, green or bare, goes to the dead colour: the old green-only mask left the bare-ground cells standing out as brick-red blocks from the air)
+#ifndef SEA_MUD
+    // (that is the ground's color, not the color of what stands on it: with no mask every tent, shed, wall and woodpile was painted the same charcoal and stood as a black cut-out.
+    // Things keep their own paint under a film of the fall: thick on flat tops, a trace on walls. Green flat things that are not the terrain, a turf roof or a plot, still die)
+    seRk *= max( seGreen, 0.1 + 0.32 * seUp );
+#endif
     diffuseColor.rgb = mix( diffuseColor.rgb, uRuinG.xyz * ( 0.8 + 0.4 * seN1 ), seRk );
   }
   // Fallen leaves: drifts on lawns, along curbs and in road gutters
