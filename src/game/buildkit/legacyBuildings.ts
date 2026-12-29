@@ -32,7 +32,9 @@ export function stoneLayers(stage: number, f: number, supplied: boolean): Partia
   return { frame: 0, walls: 1, deck: 1 };
 }
 /** Finish a stone building's group: no stud frame, its own stage timing. */
-function stone(group: THREE.Group, chimneyTop: THREE.Vector3 | null): THREE.Group {
+function stone(group: THREE.Group, chimneyTop: THREE.Vector3 | null, shell: { W: number; D: number; y0: number; wallH: number; rise: number; ox?: number; oz?: number }): THREE.Group {
+  const { W, D, ox = 0, oz = 0 } = shell, eave = shell.y0 + shell.wallH;
+  group.userData.mainShell = { x0: ox - W / 2, x1: ox + W / 2, z0: oz - D / 2, z1: oz + D / 2, eave, ridge: eave + shell.rise };   // (props/structureDamage.ts)
   for (const o of [...group.children]) {
     const u = o.userData as { layer?: string; mat?: string };
     if (u.layer === 'frame' && u.mat === 'frame') { group.remove(o); (o as THREE.Mesh).geometry.dispose(); }
@@ -255,7 +257,7 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) if (!(sx > 0 && sz < 0)) quoins(p, tx + sx * (h2 + 0.006), tz + sz * (h2 + 0.006), sx, sz, 0.02, shaft - 0.05, 12);
     p.collide({ x0: tx - h2, z0: tz - h2, x1: tx + h2, z1: tz + h2 });
   });
-  return stone(group, chimneyTop);
+  return stone(group, chimneyTop, { W, D, y0, wallH, rise, ox });
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -376,7 +378,7 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
       p.collide({ x0: sx * 0.72 - 0.1, z0: fz + 0.09, x1: sx * 0.72 + 0.1, z1: fz + 0.15 });
     }
   });
-  return stone(group, chimneyTop);
+  return stone(group, chimneyTop, { W, D, y0, wallH, rise, oz });
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -526,7 +528,7 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     p.add('lamp', box(0.03, 0.03, 0.03, 0.3, y0 + 0.4, dz + 0.24), 'decor');
     p.collide({ x0: -r, z0: dz - r, x1: -0.1, z1: dz - 0.32 }, { x0: 0.1, z0: dz - r, x1: r, z1: dz - 0.32 }, { x0: -r, z0: dz - r, x1: -0.38, z1: dz + r - 0.12 }, { x0: 0.38, z0: dz - r, x1: r, z1: dz + r - 0.12 }, { x0: -0.12, z0: dz - r, x1: 0.12, z1: dz - r + t });
   });
-  return stone(group, chimneyTop);
+  return stone(group, chimneyTop, { W, D, y0, wallH, rise, oz });
 }
 
 export const LEGACY_BUILDERS: Record<string, (def: KitPieceDef, seed?: number, opts?: BuildOpts) => THREE.Group> = { stone_chapel: stoneChapel, county_library: countyLibrary, observatory };
