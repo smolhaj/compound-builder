@@ -41,7 +41,7 @@ const setup = (kind, o = {}) => page.evaluate(([kind, o]) => {
   return true;
 }, [kind, o]);
 const light = async h => { await page.evaluate(t => window.__cb.store.getState().setTimeOfDay(t), h); await frame(3); };
-const setView = v => page.evaluate(v => window.__cb.store.getState().setView?.(v) ?? window.__cb.store.setState({ view: v }), v);
+const setView = v => page.evaluate(v => window.__cb.store.getState().setBuildingView(v), v);
 /** [name, radius, pitch, yaw (from the front), target height, person?] */
 const look = async (R, pitch, yaw, ty, person = true, off = [0, 0]) => {
   await page.evaluate(([R, pitch, yaw, ty, person, off]) => {
@@ -81,5 +81,33 @@ try {
       await light(14);
       for (const [n, o] of [['cut-stone-new', { stone: 'cut_stone' }], ['cut-stone-10y', { stone: 'cut_stone', years: 10 }], ['fieldstone-30y', { years: 30 }], ['burned', { stage: 3, hours: 2, burned: true }]]) { await setup(kind, o); await light(14); await look(...VIEWS.eye.with(1, 0.2)); await shot(`${kind}-${n}`); }
     }
+  }
+  if (sets.includes('hud')) {
+    // the Years > Works page, the What-to-do row and the Build drawer's Legacy group, with the full HUD, at both desktop sizes
+    const page2 = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page2.setDefaultTimeout(300000); page2.on('pageerror', e => console.error('PAGEERROR', e.message));
+    await page2.goto(`http://localhost:${port}/?lowrender&looktier=medium&seed=7`);
+    await page2.waitForFunction(() => window.__cb?.game && window.__cb?.qa, null, { timeout: 300000 });
+    await page2.evaluate(async () => {
+      window.__cb.game.getState().setSpeed(0);
+      window.__L = await import('/src/sim/legacyWorks.ts'); window.__C = await import('/src/sim/construction.ts'); window.__D = (await import('/src/store/drawerStore.ts')).useDrawerStore;
+      window.__cb.game.getState().money(d => {
+        d.money = 1_450_000; d.disaster.mode = 'scenario'; d.disaster.phase = 'peace'; d.disaster.hitAt = 99999; d.disaster.warnAt = 99999; d.clock.t = 13 * 365 + 40.5; d.clock.ticks = Math.round(d.clock.t / (0.25 / 24)); d.stock.staples = 4000; d.lineage.selfFedDays = 400;
+        const h = d.site.home, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2;
+        for (const [k, dx, dz] of [['log_house', 0, 0], ['well_drilled', 4, 2], ['field', -5, 4], ['garden', -3, -4], ['cistern', 6, -3]]) { const st = window.__C.planStructure(d, k, cx + dx, cz + dz, 0); st.stage = 5; st.finishedAt = 100; st.supplied = true; st.permit = 'ok'; }
+        return null;
+      });
+    });
+    const shoot = async name => { for (const [w, h] of [[1280, 800], [1512, 860]]) { await page2.setViewportSize({ width: w, height: h }); await page2.waitForTimeout(500); const f = `${outDir}/hud-${w}-${name}.png`; await page2.screenshot({ path: f }); console.error('shot', f); } };
+    const works = () => page2.evaluate(() => window.__D.getState().showPage('chronicle', 'works'));
+    const edit = fn => page2.evaluate(src => { window.__cb.game.getState().money(d => { (0, eval)(`(${src})`)(d, window.__L, window.__C); return null; }); }, fn.toString());
+    await works(); await page2.waitForTimeout(1200); await shoot('works-not-yet');
+    await edit(d => { d.lineage.established = { day: 4400, year: 12 }; }); await shoot('works-open');
+    await page2.evaluate(() => window.__D.getState().showPage('chronicle', 'family')); await page2.keyboard.press('Escape'); await page2.waitForTimeout(600); await shoot('card-row');
+    await page2.keyboard.press('b'); await page2.waitForTimeout(900); const chip = page2.getByRole('button', { name: 'Legacy', exact: true }).first(); if (await chip.count()) await chip.click(); await page2.waitForTimeout(500); await shoot('build-legacy'); await page2.keyboard.press('Escape');
+    await edit((d, L, C) => { const h = d.site.home; const st = C.planStructure(d, 'stone_chapel', h.x0 + 20, h.z0 + 20, 0); st.permit = 'ok'; void L; }); await works(); await shoot('works-stone');
+    await edit((d, L) => { const w = d.legacy.works[0], st = d.structures.find(x => x.id === w.id); L.answerWork(d, w.id, { q: 'stone', a: 'local' }); st.stage = 2; st.done = 120; st.supplied = true; w.paid = 3; w.stage = 2; w.days = 150; w.spent = 142000; }); await shoot('works-under-way');
+    await edit((d, L) => { const w = d.legacy.works[0], st = d.structures.find(x => x.id === w.id); st.stage = 4; st.done = 0; w.paid = 4; w.stage = 4; w.days = 0; w.spent = 202000; L.answerWork(d, w.id, { q: 'names', a: 'lost' }); }); await shoot('works-names');
+    await edit((d, L) => { const w = d.legacy.works[0], st = d.structures.find(x => x.id === w.id); L.answerWork(d, w.id, { q: 'door', a: 'county' }); st.stage = 5; st.done = 0; st.finishedAt = d.clock.t; w.paid = 5; w.spent = 257000; w.done = { day: 4785, year: 2040, by: w.by }; }); await shoot('works-finished');
   }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

@@ -199,7 +199,7 @@ export const LEGACY_KIT: readonly KitPieceDef[] = [{
   maxSlope: 0.2, floorY: 0.08, porch: 0, sleeps: 0, light: [0, 0.4, 0.3],
 }, {
   id: 'observatory', name: 'Hilltop observatory', category: 'legacy',
-  blurb: 'A 30 × 50 ft observatory: a round stone tower under an 18 ft copper dome, a brass telescope on its own pier, a small study with the charts, and a gallery with a rail. The family\'s own forecast is right more often, and the gallery sees over the trees (+3 warning). Best on high ground. A legacy work: about $420,000 to the masons, paid stage by stage, and a little over two years.',
+  blurb: 'A 30 × 50 ft observatory: a round stone tower under an 18 ft copper dome, a brass telescope on its own pier, a small study with the charts, and a gallery with a rail. The family\'s own forecast is right more often, and the gallery sees over the trees (+3 warning). It looks its best on high ground. A legacy work: about $420,000 to the masons, paid stage by stage, and a little over two years.',
   cellsX: 3, cellsZ: 5, frontCells: 1,
   parts: { foundation: 'fieldstone', walls: 'fieldstone', roof: 'copper' },
   maxSlope: 0.3, floorY: 0.06, porch: 0, sleeps: 0, light: [0, 0.3, 0.55],
