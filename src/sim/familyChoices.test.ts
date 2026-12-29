@@ -130,7 +130,7 @@ describe('a say in courtship', () => {
       let s: GameState | null = null;
       for (let seed = 1; seed < 60 && !s; seed++) { const g = home(seed); const c = court(g); courtshipCard(g, c, 200); answerCourtship(g, 'p90', 2); if (!g.lineage.courting!.length) { if (!warned) { g.kin!.strain = []; } s = g; } }
       let g = s!; g.lineage.planning = 'wait'; const at: Array<{ m: number; low: number; stress: number }> = []; let broke = 0;
-      for (let d = 0; d < 240; d++) { g = step(g, 1); if (g.gate.pending) resolve(g, 'turn_away'); g.gate.card = null; const n = g.personState.find(p => p.id === 'p90')!.needs, y = g.mind?.psyche.p90; at.push({ m: n.morale, low: y?.low ?? 0, stress: y?.stress ?? 0 }); if (y?.broke) broke++; }
+      for (let d = 0; d < 240; d++) { g = step(g, 1); if (g.gate.pending) resolve(g, 'turn_away'); g.gate.card = null; g.stock.canned = 200; for (const ps of g.personState) if (ps.needs.died == null) { ps.needs.health = 100; ps.needs.hunger = 0; ps.needs.dry = 0; ps.needs.hurt = []; } const n = g.personState.find(p => p.id === 'p90')!.needs, y = g.mind?.psyche.p90; at.push({ m: n.morale, low: y?.low ?? 0, stress: y?.stress ?? 0 }); if (y?.broke) broke++; }
       return { at, broke };
     };
     const a = run(true), b = run(false), gap = (k: 'm' | 'low' | 'stress') => a.at.map((x, i) => x[k] - b.at[i][k]);

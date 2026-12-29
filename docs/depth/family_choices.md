@@ -36,4 +36,41 @@ is left at home, they are home and well with what they had learned so far. The y
 Save v164, all optional: `Person.calling`, `Lineage.courtRest`, the answer on a `Lineage.courting` entry, `GateState.quiet`, `Needs.awayUntil`.
 
 ## Before and after: 40 seeded games of 15 years
-@@TABLE@@
+`scripts/familyYears.test.ts` (Surprise mode, six regions, 13 Cozy, 14 Standard, 13 Hardcore; a steward, a passive builder and a decent answer at the gate; family cards answered in a spread so that every answer is played). "Before" is the same
+build with the cards off, which is `main` bit for bit (state hashes after 800 days on three seeds).
+
+| | before | after |
+|---|---|---|
+| games (wiped) | 40 (32) | 40 (33) |
+| mean days played | 3292 | 3287 |
+| deaths in year 1 | 6 | 6 |
+| deaths in all | 164 | 166 |
+| median cash after year 1 | $139,159 (40 games) | $139,079 (40 games) |
+| median cash after year 5 | $107,847 (29 games) | $118,358 (29 games) |
+| median cash after year 15 | $360,559 (8 games) | $456,007 (7 games) |
+| births | 18 | 17 |
+| weddings | 17 | 15 |
+| children grown | 40 | 40 |
+| best skill at 18, mean | 6.45 | 6.28 |
+| all eight skills at 18, mean sum | 22.1 | 22.4 |
+| longest spell with no card, mean (worst) | 109 (169) days | 109 (172) days |
+| most cards in any 30 days, mean | 9.7 | 9.6 |
+| family cards | 0 courtship, 0 apprentice | 14 courtship, 72 apprentice |
+
+| by level | Cozy | Standard | Hardcore |
+|---|---|---|---|
+| games (wiped) | 13 (8) to 13 (10) | 14 (11) to 14 (10) | 13 (13) to 13 (13) |
+| deaths in year 1 | 0 to 0 | 2 to 2 | 4 to 4 |
+| deaths in all | 50 to 58 | 61 to 55 | 53 to 53 |
+| median cash after year 1 | $224,438 (13 games) to $224,812 (13 games) | $205,655 (14 games) to $205,655 (14 games) | $30,338 (13 games) to $31,966 (13 games) |
+| median cash after year 5 | $177,332 (13 games) to $177,332 (13 games) | $74,212 (12 games) to $118,358 (12 games) | $67,652 (4 games) to $67,652 (4 games) |
+| births | 10 to 11 | 5 to 3 | 3 to 3 |
+| weddings | 9 to 10 | 8 to 5 | 0 to 0 |
+| all eight skills at 18, mean sum | 21.6 to 21.8 | 25.2 to 25.4 | 13.8 to 14.0 |
+
+**Reading.** Year 1 is untouched: the same six deaths, median cash within $100. Skills at 18 add up to the same (22.1 and 22.4 over the eight on the person) and lean more or less to the household's best trade; births and weddings are within one or two
+of each other. Over 15 years deaths are 164 and 166. Cozy lost two more households and Standard one fewer; the games part ways as soon as one answer moves a dice roll and each arm has 13 or 14 games a level, so this neither shows a shift nor rules
+out a small one. Cash at year 15 is the median of 7 or 8 survivors and says nothing. The longest spell with no card does not shorten (the road visitors already cap it at 105 days in peace): the new cards fall inside the calm years, about two a
+game, 72 apprentice and 14 courtship. A match the family ended costs the son or daughter at most 4.5 points of morale (day 30), 3 at day 60, 1 at day 120 and nothing by day 180; low mood, stress and breakdowns do not move (pinned by a test).
+
+The harness ran an earlier cut of this change. Since then only the wording, which neighbor is offered when a trade would show up twice, and the birthday on the day a child comes home have changed.
