@@ -15,7 +15,6 @@
 import { CALLING, callingOn, type Calling, type CallingHow } from './calling';
 import { COURT, leaveOdds, matchOf, matchWords, mayLeave, mood, parentsHome, partOdds, supperOdds, tenths, warnOdds, type Courting, type Suitor } from './courtship';
 import { bondsMend } from './bonds';
-import { log } from './economy';
 import type { Encounter, Outcome, Stance } from './encounters';
 import type { Person } from './family';
 import { kinOf } from './kin';
@@ -43,7 +42,7 @@ const names = (ps: ReadonlyArray<{ first: string }>) => (ps.length <= 1 ? ps[0]?
 /** The two traits as a sentence takes them: "cheerful and a night owl". */
 const TRAIT_WORD: Record<TraitId, string> = { cheerful: 'cheerful', worrier: 'a worrier', night_owl: 'a night owl', early_bird: 'an early bird', steady_hands: 'steady under pressure', tender: 'tender-hearted' };
 const traitWords = (p: Pick<Person, 'id' | 'first'>) => traitsFor(p).map(t => TRAIT_WORD[t.id]).join(' and ');
-const card = (s: GameState, day: number, id: 'courtship' | 'apprentice', title: string, dossier: string[], kicker: string, who: string, opts: Array<[string, string]>, picks?: CallingPick[]): Encounter => ({
+const card = (day: number, id: 'courtship' | 'apprentice', title: string, dossier: string[], kicker: string, who: string, opts: Array<[string, string]>, picks?: CallingPick[]): Encounter => ({
   id: `fc${id[0]}${who}d${day}`, kind: 'seasonal', day, title, dossier, size: 1, armed: false, strength: 0,
   stances: [...(['opt_a', 'opt_b', 'opt_c', 'opt_d'] as const).slice(0, opts.length - 1), 'turn_away'],
   seasonal: { id, kicker, who, opts, ...(picks ? { picks } : {}) },
@@ -74,9 +73,9 @@ export function courtshipCard(s: GameState, c: Courting, day: number): Encounter
   const m: Suitor | Person = other ?? c.with!, [k, lv] = bestOf(m), left = c.until - day, folks = parentsHome(s, p);
   const cost = barterNow(s) ? `${COURT.SUPPER_CANNED} canned` : `$${COURT.SUPPER_USD} in groceries`;
   const go = mayLeave(s, p, c);
-  return card(s, day, 'courtship', `${p.first} is seeing someone`, [
+  return card(day, 'courtship', `${p.first} is seeing someone`, [
     `${p.first}, ${p.age}, has been walking out with ${other ? `${m.first}, ${m.age}, of this household` : `${m.first} ${m.last}, ${m.age}, from town`}, for ${weeks(day - c.since)}. ${p.first} would like to know what ${names(folks)} ${folks.length > 1 ? 'think' : 'thinks'}.`,
-    `${m.first} is ${traitWords(m)}, and best at ${SKILL_NAME[k].toLowerCase()} (level ${lv}). ${p.first} is ${traitWords(p)}. ${matchWords(matchOf(s, p, m))}`,
+    `${m.first} is ${traitWords(m)}, and best at ${tradeWord(k)} (level ${lv}). ${p.first} is ${traitWords(p)}. ${matchWords(matchOf(s, p, m))}`,
     `Left alone they would marry in ${weeks(left)}${other ? '' : ', with one more at the table'}.`,
   ], 'A family matter', p.id, [
     ['Have them to supper', `Costs ${cost}. ${cap(tenths(supperOdds(s, p, m)))} that it goes well: they marry in ${weeks(left * COURT.SOONER)}, bring ${COURT.CHEST.hardware} hardware and ${COURT.CHEST.canned} canned, and start out on good terms with the family. If not, nothing is lost but the evening.`],
@@ -157,7 +156,7 @@ export const AWAY_PLACE: Partial<Record<Practiced, string>> = {
 const WISHES = Object.keys(AWAY_PLACE) as Practiced[];
 const NOT_TAUGHT: ReadonlySet<Practiced> = new Set<Practiced>(['shooting', 'teacher', 'leadership', 'negotiator']);
 /** "carpentry", "medicine": the trade in a sentence. */
-export const tradeWord = (k: Practiced): string => SKILL_NAME[k].toLowerCase();
+export const tradeWord = (k: Practiced): string => (k === 'electrical' ? 'electrical work' : k === 'hunter' ? 'hunting' : k === 'radio' ? 'radio work' : SKILL_NAME[k].toLowerCase());
 /** What this child hopes to learn: fixed by the game's seed and who they are. */
 export const wishOf = (s: Pick<GameState, 'seed'>, p: Pick<Person, 'id' | 'first'>): Practiced => WISHES[hash(`${s.seed}:${p.id}${p.first}:wish`) % WISHES.length];
 
@@ -197,7 +196,7 @@ export function picksFor(s: GameState, p: Person): CallingPick[] {
   if (home[0]) picks.push({ how: 'home', skill: home[0].skill, who: home[0].who });
   const second = home.find(h => h.skill !== home[0].skill && h.who !== home[0].who) ?? home.find(h => h.skill !== home[0].skill);
   if (second) picks.push({ how: 'home', skill: second.skill, who: second.who });
-  const n = s.neighbors.filter(x => canFoster(x) && x.disposition >= 0 && !NOT_TAUGHT.has(x.skill) && levelFor(s, p, x.skill) < CALLING.CAP.neighbor)
+  const n = s.neighbors.filter(x => canFoster(x) && x.disposition >= 0 && !!SKILL_NAME[x.skill] && !NOT_TAUGHT.has(x.skill) && levelFor(s, p, x.skill) < CALLING.CAP.neighbor)
     .sort((a, b) => score(b.skill, b.disposition / 10) - score(a.skill, a.disposition / 10) || (a.id < b.id ? -1 : 1))[0];
   if (n) picks.push({ how: 'neighbor', skill: n.skill, who: n.id });
   if (seasonOpen(s) && s.money >= CALLING.BOARD_USD && levelFor(s, p, wish) < CALLING.CAP.away) picks.push({ how: 'away', skill: wish, who: AWAY_PLACE[wish]! });
@@ -216,12 +215,12 @@ export function apprenticeCard(s: GameState, p: Person, day: number): Encounter 
     const from = Math.floor(levelFor(s, p, x.skill)), to = expectedLevel(s, p, x), hope = x.skill === wish ? `, the one ${p.first} hoped for` : '';
     if (x.how === 'home') { const m = person(s, x.who)!; return [`${cap(tradeWord(x.skill))}, from ${m.first}`, `Costs ${m.first} about ${Math.round(CALLING.HOURS.home * 7)} hours a week for a year (5% slower at other work). ${cap(tradeWord(x.skill))} ${gain(from, to)}${hope}.`]; }
     if (x.how === 'neighbor') return [`${cap(tradeWord(x.skill))}, at ${house(s, x.who)}`, `Two afternoons a week for a year. Costs $${CALLING.FAVOR} of favors with them. ${cap(tradeWord(x.skill))} ${gain(from, to)}${hope}. Lessons stop if trouble comes.`];
-    return [`A season away: ${tradeWord(x.skill)}`, `Costs $${CALLING.BOARD_USD} for board at ${x.who}, and ${p.first} is gone ${CALLING.SEASON} days. ${cap(tradeWord(x.skill))} ${gain(from, to)}${hope}. If trouble comes they are driven home that day.`];
+    return [`A season away: ${tradeWord(x.skill)}`, `Costs $${CALLING.BOARD_USD} for board at ${x.who}, and ${p.first} is gone ${CALLING.SEASON} days. ${cap(tradeWord(x.skill))} ${gain(from, to)}${hope}. If trouble comes, ${p.first} is driven home that day.`];
   });
-  const best = topSkills(s, p, 1)[0];
-  return card(s, day, 'apprentice', `${p.first} wants to learn a trade`, [
+  const best = topSkills(s, p, 3).find(x => x.skill !== 'shooting');
+  return card(day, 'apprentice', `${p.first} wants to learn a trade`, [
     `${p.first} is ${p.age} and asked at supper what comes next, and who would teach it.`,
-    `${p.first} hopes for ${tradeWord(wish)}: what a person hopes for comes about a quarter faster.${best ? ` Best so far: ${tradeWord(best.skill)}, level ${Math.floor(best.level)}.` : ''} The trade picked is also the one ${p.first} keeps growing in until 18.`,
+    `${p.first} hopes to learn ${tradeWord(wish)}, and what a person hopes for comes about a quarter faster.${best ? ` Best so far: ${tradeWord(best.skill)}, level ${Math.floor(best.level)}.` : ''} The trade you pick is also the one ${p.first} keeps growing in until 18.`,
   ], 'A family matter', p.id, [...opts, ['Let it come as it comes', `Costs nothing. ${p.first} picks up a little of whatever the house does best, as before.`]], picks);
 }
 
@@ -254,10 +253,10 @@ export function answerApprentice(s: GameState, pid: string, x: CallingPick | nul
   const n = s.personState.find(q => q.id === pid)!.needs;
   n.died = day; n.left = true; n.awayUntil = day + CALLING.SEASON;   // (off the roll the way a drafted man is, sim/orderEncounters.ts; nothing outside or at home can touch them)
   s.lineage.mourned.push(pid);
-  for (const g of s.armory.guns) if (g.carrier === pid) g.carrier = undefined;
+  for (const g of s.armory.guns) if (g.carrier === pid) g.carrier = null;
   mood(s, -2, `${p.first} is away`, p.parents ?? []);
   chronicle(s, 'coming', `${p.first} left for a season at ${x.who}, to learn ${t}.`);
-  return out('A season away', `One bag, a packed lunch and a long wave from the gate. ${p.first} will be at ${x.who} for ${CALLING.SEASON} days.`, 'good', [`Gave: $${CALLING.BOARD_USD}.`, `${cap(t)}: ${gain(from, to)}.`, 'If the world turns, they are driven home the same day.']);
+  return out('A season away', `One bag, a packed lunch and a long wave from the gate. ${p.first} will be at ${x.who} for ${CALLING.SEASON} days.`, 'good', [`Gave: $${CALLING.BOARD_USD}.`, `${cap(t)}: ${gain(from, to)}.`, `If trouble comes, ${p.first} is driven home the same day.`]);
 }
 
 /** Home from a season away: on the day it ends, or the day peace does. */
@@ -297,9 +296,9 @@ export function familyDay(s: GameState): string[] {
     if (!n) continue;
     if (c.how === 'away') {
       if (n.awayUntil === undefined) { c.done = 'short'; continue; }
-      if ((p.bday ?? 1) === calendarOf(s.clock).doy) p.age++;
       if (!seasonOpen(s) || !s.people.some(a => !a.kid && alive(s, a.id))) lines.push(`${comeHome(s, p, run, day, 'trouble')}`);
       else if (day >= run.until) lines.push(comeHome(s, p, run, day, 'done'));
+      else if ((p.bday ?? 1) === calendarOf(s.clock).doy) p.age++;   // (on the day they come home the household's own birthday round has them, sim/lineage.ts)
       continue;
     }
     if (n.died != null) { c.done = 'short'; continue; }

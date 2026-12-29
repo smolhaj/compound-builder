@@ -147,6 +147,7 @@ describe('an apprentice year', () => {
       expect(kidOf(g).calling).toMatchObject({ how: 'none' }); expect(childToAsk(g)).toBeNull();
     }
   });
+  it('a household with no known trade makes no offer', () => { const g = kid14(); for (const n of g.neighbors) { n.disposition = 50; (n as { skill?: string }).skill = undefined; } expect(picksFor(g, kidOf(g)).some(p => p.how === 'neighbor')).toBe(false); expect(apprenticeCard(g, kidOf(g), 200)).not.toBeNull(); });
   it('asks nobody younger than 14', () => { const g = kid14(); kidOf(g).age = 13; expect(childToAsk(g)).toBeNull(); });
   it('a year with a grown hand: a level or more, a slower teacher, and the bumps before 18 go to that trade', () => {
     const g = kid14(), k = kidOf(g), pick = picksFor(g, k).find(p => p.how === 'home')!, from = Math.floor(levelFor(g, k, pick.skill)), hope = expectedLevel(g, k, pick);
@@ -178,6 +179,13 @@ describe('an apprentice year', () => {
     expect(Math.floor(levelFor(g, k, pick.skill))).toBeGreaterThanOrEqual(from + 1);
     expect(g.lineage.chronicle.filter(c => c.kind === 'death')).toHaveLength(0); expect(g.gate.card!.title).toMatch(/learned a trade/);
     expect(g.lineage.mourned).not.toContain(k.id);
+  });
+  it('a birthday away counts once, on whichever day it falls, the day home included', () => {
+    for (const at of [30, 90, 120]) {
+      const { g, k } = sent(); k.bday = (105 + 200 + at - 1) % 365 + 1; const age = k.age;
+      days(g, 125, x => { familyDay(x); x.gate.card = null; lineageDay(x); });
+      expect(k.age, String(at)).toBe(age + 1); expect(k.kid).toBe(true);
+    }
   });
   it('the day the world turns, by a warning or with none, the child is home, through the real engine', () => {
     for (const quick of [false, true]) {
