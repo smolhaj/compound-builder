@@ -12,7 +12,7 @@ import { hasMeetingHall } from './civic';
 import { waiters } from './stalls';
 import { projectNeedsYou } from './projectsAlert';
 import { migrate } from './save/migrations';
-import { whatToDo } from './whatToDo';
+import { todoKey, whatToDo } from './whatToDo';
 import { DIFFICULTY } from './difficulty';
 import { FT_PER_M } from './units';
 import {
@@ -152,6 +152,11 @@ describe('legacy works: the building of one', () => {
 });
 
 describe('legacy works: fire, death and the next generation', () => {
+  it('a payment or an answer with the clock stopped changes the card\'s key', () => {
+    const g = place(), st = stake(g, 'stone_chapel'), w = workOf(g, st.id)!, keys = new Set([todoKey(g)]);
+    w.paid = 1; keys.add(todoKey(g)); answerWork(g, st.id, { q: 'stone', a: 'local' }); keys.add(todoKey(g)); answerWork(g, st.id, { q: 'names', a: 'lost' }); keys.add(todoKey(g)); answerWork(g, st.id, { q: 'door', a: 'county' }); keys.add(todoKey(g));
+    expect(keys.size).toBe(5);
+  });
   it('a half-built work: laid stone does not burn, and a fire on the roof takes the roof work and nothing under it', () => {
     const g = place(), st = stake(g, 'stone_chapel');
     for (const stage of [0, 1, 2]) { st.stage = stage; st.done = 40; expect(burnStructure(g, st)).toBe(false); expect([st.stage, st.done]).toEqual([stage, 40]); }
