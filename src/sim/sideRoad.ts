@@ -66,6 +66,8 @@ export interface SidePlan {
   plan: RoadPlan;
   /** How far along the first drive (units from the front road) it comes in. */
   joinS: number;
+  /** Where on the first drive the two begin to run together (up to `joinS`). */
+  mouthS: number;
   /** Why this drive cannot be built (null: it can). */
   problem: string | null;
 }
@@ -75,6 +77,8 @@ export const KEEP_OFF = 0.8;
 /** The second drive joins the first where it comes this near its center line. */
 const JOIN_NEAR = 0.5;
 const EASE = 4;
+/** Center lines this near run together: the two surfaces overlap (units). */
+const TOGETHER = 0.7;
 /** A loaded truck climbs 12% (sim/laneWalk.ts): the second drive is graded a little under it, or the truck would never use it. */
 const TRUCK_GRADE = 0.105;
 
@@ -129,14 +133,14 @@ function planSide(site: SideSite, seed: number, sd: Side, xc: number, avoid: Sec
     county: v => { const x = fromSide(sd, 0, v)[0]; return toSide(sd, x, side.z(x))[0]; },
     roadHalf: ROAD_W * 0.43, yard: toSide(sd, first.yard[0], first.yard[1]), gradeCap: TRUCK_GRADE, easy: site.layout?.drive === 'easy',   // (long bends where the first drive has them)
   });
-  const { plan, joinS } = joinFirst(turnBack(sd, local), first);
+  const { plan, joinS, mouthS } = joinFirst(turnBack(sd, local), first);
   let problem: string | null = null;
   const inside = plan.pts.filter(q => q.s > plan.pts[plan.gateAt].s);
   if (plan.pts.some(q => p.pond && p.pondOff(q.x, q.z) < 0.4)) problem = 'the pond is in the way';
   else if (inside.some(q => keep.some(a => inRect(a, q.x, q.z, 0.45)))) problem = 'a building stands in the way';
   else if (plan.phase === 4 || plan.maxGradePct > 22) problem = 'the ground is too steep, or there is no way through';
   else if (plan.lengthU < 3) problem = 'the first drive already runs along that side';
-  return { side: sd, plan, joinS, problem };
+  return { side: sd, plan, joinS, mouthS, problem };
 }
 
 /** A plan made in the turned frame, back in the world. */
@@ -157,20 +161,47 @@ export function onDrive(pts: readonly RoadPt[], x: number, z: number): { d: numb
   return best;
 }
 
-/** End the second drive where it first meets the first one, at the first one's level, and price what is left. */
-export function joinFirst(p: RoadPlan, first: RoadPlan): { plan: RoadPlan; joinS: number } {
+/** The point `s` along a drive and the way it runs there (unit). */
+function alongDrive(pts: readonly RoadPt[], s: number): { x: number; z: number; dx: number; dz: number } {
+  let i = 1; while (i < pts.length - 1 && pts[i].s < s) i++;
+  const a = pts[i - 1], b = pts[i], l = Math.max(1e-6, b.s - a.s), t = Math.max(0, Math.min(1, (s - a.s) / l)), h = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: (b.x - a.x) / h, dz: (b.z - a.z) / h };
+}
+/** The curve at the join: it begins this far back on the second drive and ends this far on along the first (units), its stations this far apart. */
+const CURVE = { BACK: 3.6, ON: 3, MIN: 1.2, STEP: 0.4 } as const;
+
+/**
+ * The last stretch of the second drive as one curve onto the first one's center line. Where it runs the same way as the first (within about 105 degrees) it merges, as a
+ * truck turns for the yard; where it comes against it, it meets it square. Returns the stations (heights still its own) and where on the first drive they end.
+ */
+function curveIn(p: RoadPlan, cut: number, first: RoadPlan, hit: { s: number; x: number; z: number }): { pts: RoadPt[]; joinS: number } {
+  const S = p.pts[cut].s, own = p.structures.filter(x => x.s0 < S).map(x => x.s1 + 0.3);
+  const s0 = Math.max(p.pts[Math.min(p.gateAt + 1, cut)].s, S - CURVE.BACK, ...own), kept = p.pts.filter(q => q.s <= s0 + 1e-6).map(q => ({ ...q })), a = kept[kept.length - 1];
+  const h = alongDrive(p.pts, a.s), f0 = alongDrive(first.pts, hit.s);
+  if (kept.length < 2 || Math.hypot(hit.x - a.x, hit.z - a.z) < CURVE.MIN) return { pts: [...kept, { x: hit.x, z: hit.z, y: p.pts[cut].y, bank: 0, s: a.s + Math.hypot(hit.x - a.x, hit.z - a.z) }], joinS: hit.s };
+  const merge = h.dx * f0.dx + h.dz * f0.dz > -0.25, joinS = merge ? Math.min(first.lengthU, hit.s + CURVE.ON) : hit.s, e = alongDrive(first.pts, joinS);
+  // (square on: across the first drive, from the side the second one comes from)
+  const sg = Math.sign((a.x - e.x) * -e.dz + (a.z - e.z) * e.dx) || 1, ex = merge ? e.dx : e.dz * sg, ez = merge ? e.dz : -e.dx * sg;
+  const d = Math.hypot(e.x - a.x, e.z - a.z), k = d * 0.4, n = Math.max(3, Math.ceil(d * 1.1 / CURVE.STEP)), pts = kept;
+  for (let i = 1; i <= n; i++) {
+    const u = i / n, v = 1 - u, b0 = v * v * v, b1 = 3 * v * v * u, b2 = 3 * v * u * u, b3 = u * u * u, l = pts[pts.length - 1];
+    const x = b0 * a.x + b1 * (a.x + h.dx * k) + b2 * (e.x - ex * k) + b3 * e.x, z = b0 * a.z + b1 * (a.z + h.dz * k) + b2 * (e.z - ez * k) + b3 * e.z;
+    pts.push({ x, z, y: onDrive(p.pts, x, z).y, bank: a.bank * v, s: l.s + Math.hypot(x - l.x, z - l.z) });
+  }
+  return { pts, joinS };
+}
+
+/** End the second drive in a curve onto the first one, at the first one's level, and price what is left. `mouthS`: where on the first drive the two begin to run together. */
+export function joinFirst(p: RoadPlan, first: RoadPlan): { plan: RoadPlan; joinS: number; mouthS: number } {
   let i = p.gateAt + 1, hit = onDrive(first.pts, p.pts[Math.min(i, p.pts.length - 1)].x, p.pts[Math.min(i, p.pts.length - 1)].z);
   for (; i < p.pts.length; i++) { hit = onDrive(first.pts, p.pts[i].x, p.pts[i].z); if (hit.d < JOIN_NEAR) break; }
-  const cut = Math.min(i, p.pts.length - 1);
-  // (the last station within reach is replaced by the point on the first drive's center line)
-  const kept = p.pts.slice(0, Math.max(2, cut)).map(q => ({ ...q })), last = kept[kept.length - 1];
-  const end: RoadPt = { x: hit.x, z: hit.z, y: hit.y, bank: 0, s: last.s + Math.hypot(hit.x - last.x, hit.z - last.z) };
-  const pts = [...kept, end], off = hit.y - last.y, S = end.s;
-  // the last stretch eases onto the first drive's level, so a truck turns off one onto the other without a step (but never a deck or a slab)
+  const { pts, joinS } = curveIn(p, Math.max(1, Math.min(i, p.pts.length - 1)), first, hit), end = pts[pts.length - 1], S = end.s;
+  // the last stretch eases onto the first drive's level, so a truck turns off one onto the other without a step (but never a deck or a slab), and lies on it where the two run together
+  const near = pts.map(q => onDrive(first.pts, q.x, q.z)), ti = near.findIndex((q, k) => k > 0 && q.d < TOGETHER), touch = pts[ti < 0 ? pts.length - 1 : ti].s, off = near[near.length - 1].y - end.y;
   const hard = p.structures.filter(x => x.kind !== 'culvert' && x.kind !== 'arch_culvert' && x.kind !== 'cattle_guard' && x.kind !== 'pass');
-  const from = Math.max(S - Math.max(EASE, Math.abs(off) * 100), 0, ...hard.filter(x => x.s0 < S).map(x => Math.min(S - 0.5, x.s1)));
-  for (const q of kept) if (q.s > from) { q.y += off * sst((q.s - from) / Math.max(0.5, S - from)); q.bank *= 1 - sst((q.s - from) / Math.max(0.5, S - from)); }
-  const structures = p.structures.filter(x => x.s1 <= S - 0.2), clip = <T extends { s0: number; s1: number }>(l: T[]): T[] => l.filter(x => x.s0 < S - 1).map(x => ({ ...x, s1: Math.min(x.s1, S - 0.5) }));
+  const from = Math.max(touch - Math.max(EASE, Math.abs(off) * 100), 0, ...hard.filter(x => x.s0 < S).map(x => Math.min(touch - 0.5, x.s1)));
+  pts.forEach((q, k) => { if (q.s > from) { const w = sst((q.s - from) / Math.max(0.5, touch - from)); q.y += (near[k].y - q.y) * w; q.bank *= 1 - w; } });
+  const structures = p.structures.filter(x => x.s1 <= S - 0.2), clip = <T extends { s0: number; s1: number }>(l: T[]): T[] => l.filter(x => x.s0 < touch - 1).map(x => ({ ...x, s1: Math.min(x.s1, touch - 0.5) }));   // (no rail or wall of its own once the two run together)
   const k = S / Math.max(1e-6, p.lengthU), gone = new Map<string, number>();
   for (const x of p.structures) if (!structures.includes(x)) gone.set(x.kind, (gone.get(x.kind) ?? 0) + x.usd);
   const goneUsd = [...gone.values()].reduce((a, b) => a + b, 0), struct = structures.reduce((a, x) => a + x.usd, 0), kUsd = p.engineer ? 1.25 : 1;
@@ -182,7 +213,7 @@ export function joinFirst(p: RoadPlan, first: RoadPlan): { plan: RoadPlan; joinS
     lengthU: S, lengthM: Math.round(S * 6), lengthFt: Math.round(S * 6 * 3.28084), straightM: Math.round(Math.hypot(end.x - pts[0].x, end.z - pts[0].z) * 6),
     maxGradePct: Math.round(Math.max(maxG, 0) * 1000) / 10, earthM3: Math.round(p.earthM3 * k), driveMin: Math.round(p.driveMin * k * 10) / 10, usd: Math.max(3000, usd), days: Math.max(4, Math.round(p.days * (0.4 + 0.6 * k))), signature: `${p.signature}:${Math.round(S * 6)}`,
   };
-  return { plan, joinS: hit.s };
+  return { plan, joinS, mouthS: Math.min(joinS, near[ti < 0 ? near.length - 1 : ti].s) };
 }
 
 /** The second drive of this place while it stands (or null): what the world, the walls and the raids read. A drive still being built counts only with `building`. */

@@ -32,6 +32,7 @@ import { isFinished } from './construction';
 import { isHome } from './blueprints';
 import { onWay, raidRoad, sideAngle, startRd, wayIn } from './roadSide';
 import { mulberry32 } from './rng';
+import { landSeen, trueToLand, type LandSeen } from './captionLand';
 import { crewStyle, sceneStyle, sceneTactic, styleCaption, type CrewStyle, type Tactic } from './raiderKinds';
 import { dayIndex, hourOf, type GameState } from './state';
 import { pluralize } from './words';
@@ -168,6 +169,8 @@ export interface SiegePlan {
   totalReal: number;
   /** The crew's style (null: the dead, or a plan from before). */
   style?: CrewStyle | null;
+  /** What stands on the place (sim/captionLand.ts): the captions name nothing else. Absent: an old plan, or one made without a place. */
+  land?: LandSeen;
   /** False when no fence or wall stands on the place: captions then never say "along the fence". Absent (an old plan): fenced. */
   fenced?: boolean;
 }
@@ -402,26 +405,27 @@ export function promptNarration(s: GameState, e: Pick<Encounter, 'kind' | 'size'
     dog ? 'The dog barks downstairs, and then glass breaks.' : 'A floorboard creaks downstairs. Someone is in the kitchen.',
     'Footsteps in the hall, then a drawer pulled out. The bedroom door is shut.',
   ]);
+  const put = (l: string): string => trueToLand(l, landSeen(s), unfenced);
   if (night) {
     const lines = [
       dog ? 'The dog is at the window, hackles up. Headlights turn off the county road and slow at the mailbox.' : 'Headlights cross the ceiling. An engine idles at the end of the drive.',
       few ? 'One truck, lights off, rolls up the gravel with the window down.' : many ? 'Headlights at the end of the road. More than one truck.' : 'Two vehicles at the end of the drive. Doors shut, men talking low.',
       dog ? 'The dog barks at the end of the drive, then a man shouts from the road: "Hey! Anybody home?"' : 'A man shouts from the road: "Hey! We know somebody\'s in there!"',
     ];
-    return pickOf(r, lines);
+    return put(pickOf(r, lines));
   }
   const lines = [
     few ? 'A pickup turns in at the mailbox and rolls up the drive. The men in it are watching the house.' : 'Trucks at the mailbox. Men get out and spread along the fence.',
     dog ? 'The dog is barking at the gate. A truck is coming up the drive, trailing dust.' : 'A vehicle turns into the drive, trailing dust.',
     'A man at the gate shouts for whoever lives here to come out where he can see them.',
   ];
-  return pickOf(r, lines);
+  return put(pickOf(r, lines));
 }
 
 /** Captions for the time-lapsed lead-in and tail of a scene. */
 export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 'gap' | 'fight', seed: number): string {
   const line = sceneCaptionRaw(plan, scene, part, seed);
-  return plan.fenced === false ? unfenced(line) : line;
+  return plan.land ? trueToLand(line, plan.land, unfenced) : plan.fenced === false ? unfenced(line) : line;
 }
 
 function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 'gap' | 'fight', seed: number): string {
@@ -485,7 +489,7 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
       case 'harass': return pickOf(r, ['Single shots from the treeline, none of them aimed.', 'A voice from the treeline calls names and tells someone to come out.', 'A shot into the air from the road, then another.']);
       case 'fires': return pickOf(r, ['Orange light behind the barn. Something is burning on the side away from the road.', 'A fire in the ditch, then a second one. Smoke drifts across the drive.', 'Something burns at the far end of the field.']);
       default: return pickOf(r, night
-        ? ['Engines cut off, one after another. The men stop talking.', 'Every dog down the valley has stopped barking. Then something moves along the treeline.']
+        ? ['Engines cut off, one after another. The men stop talking.', 'Every dog down the road has stopped barking. Then something moves along the treeline.']
         : ['The men stop talking and fan out along the fence.', 'One whistle from the road, and the crew moves.', 'The men check their rifles and spread out along the ditch.']);
     }
   }

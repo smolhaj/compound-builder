@@ -53,6 +53,27 @@ describe('the second drive', () => {
     expect(built).toBeGreaterThan(0);
   });
 
+  it('runs into the first drive in a curve, never a kink, in every region and on both corners', { timeout: LONG_TEST_MS }, () => {
+    const bad: string[] = []; let n = 0;
+    for (const region of REGION_IDS) for (const road of ['cornerL', 'cornerR'] as const) for (const drive of [undefined, 'easy'] as const) {
+      if (drive && region !== 'plains') continue;
+      const site: Site = { ...lot(region, road), layout: { facing: 'E', road, ...(drive ? { drive } : {}) } }, [lo, hi] = entrance2Range(site)!, first = roadPlanFor(site, 7);
+      for (const k of [0.1, 0.5, 0.9]) {
+        const sp = sidePlanFor(site, 7, lo + (hi - lo) * k)!, p = sp.plan.pts; if (sp.problem) continue;
+        n++;
+        // (the last 60 ft: how far the way turns over any 10 ft, and at the join itself, which is along the first drive or square to it)
+        const at = (s: number) => { let i = 1; while (i < p.length - 1 && p[i].s < s) i++; const a = p[i - 1], b = p[i], u = Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s || 1))); return [a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u]; };
+        const dir = (s: number) => { const a = at(s - 0.25), b = at(s + 0.25); return Math.atan2(b[1] - a[1], b[0] - a[0]); }, S = sp.plan.lengthU;
+        const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * 180 / Math.PI;
+        for (let s = S - 3; s < S - 0.75; s += 0.25) if (turn(dir(s), dir(s + 0.5)) > 33) bad.push(`${region} ${road} ${drive ?? ''} ${k}: ${turn(dir(s), dir(s + 0.5)).toFixed(0)} degrees ${(S - s).toFixed(1)} short of the join`);
+        const i = Math.max(1, first.pts.findIndex(q => q.s >= sp.joinS - 1e-6)), f = Math.atan2(first.pts[i].z - first.pts[i - 1].z, first.pts[i].x - first.pts[i - 1].x), j = turn(dir(S - 0.26), f);
+        if (j > 20 && Math.abs(j - 90) > 25) bad.push(`${region} ${road} ${drive ?? ''} ${k}: meets at ${j.toFixed(0)} degrees`);
+        expect(sp.mouthS).toBeLessThanOrEqual(sp.joinS);
+      }
+    }
+    expect(n).toBeGreaterThan(20); expect(bad).toEqual([]);
+  });
+
   it('goes round what stands on the place, and stays where it was built', () => {
     const site = lot('plains', 'cornerL'), x = 30, bare = sidePlanFor(site, 7, x)!, mid = bare.plan.pts[Math.floor(bare.plan.pts.length * 0.5)];
     const barn: [number, number, number, number] = [mid.x - 1.5, mid.z - 1.5, mid.x + 1.5, mid.z + 1.5], round = sidePlanFor(site, 7, x, [barn])!;
