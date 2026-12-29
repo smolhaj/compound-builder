@@ -2,11 +2,11 @@
  * A suggestion's one-click action (a Next-steps button, a goal's primary button, a What-to-do-now row): one place, so the Build tab and the
  * layout A card do exactly the same thing. `showProjects` is how a "select" jump brings the Projects panel up.
  */
-import { closeRingCost } from '../../sim/closeRing';
+import { closeRingCost, closeRingProblem } from '../../sim/closeRing';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
-import { orderCost, prices } from '../../sim/economy';
+import { orderPrice } from '../../sim/economy';
 import { crewQuote } from '../../sim/crews';
 import { useSpendGuard } from './useSpendGuard';
 import { driveQuote, powerQuote } from '../../sim/improvements';
@@ -37,15 +37,16 @@ export function useRunAct(showProjects: () => void): { run: (a: SuggestionAct) =
     setNote(null);
     if (a.type === 'stake') arm(a.kind);
     else if (a.type === 'tool') g.setTool(a.tool);
-    else if (a.type === 'order') { const lines = a.lines; guard(orderCost(lines, prices(game)), () => { if (!g.order(lines)) setNote('Could not place that order.'); }); }
+    else if (a.type === 'order') { const lines = a.lines; guard(orderPrice(game, lines), () => { if (!g.order(lines)) setNote('Could not place that order.'); }); }
     else if (a.type === 'spendIt') { const p = spendItPlan(game); guard(p?.total ?? 0, () => { const why = g.spendIt(); if (why) setNote(why); }); }
     else if (a.type === 'markTrees') { const n = markTrees?.(a.n, a.logs) ?? 0; setNote(n ? `Marked ${pluralize(n, 'tree')}: the family fells ${n === 1 ? 'it' : 'them'} in work hours.` : a.logs ? 'There are no more pines or aspens to mark on your land. Logs are not for sale: buy a different kind of house instead.' : 'No more trees to mark near the yard.'); }
     else if (a.type === 'caretaker') { const why = g.money(d => hireCaretaker(d, a.kind)); if (why) setNote(`Could not arrange that: ${why}.`); }
     else if (a.type === 'fire') g.fireAllHands(a.on);
     else if (a.type === 'belt') { const why = g.daily(d => setBelt(d, a.on)); if (why) setNote(why[0].toUpperCase() + why.slice(1) + '.'); }
-    else if (a.type === 'crew') { const id = a.id, st = game.structures.find(x => x.id === id) ?? game.perimeter.find(x => x.id === id); const lines = a.lines, count = a.count ?? 1; guard((st ? crewQuote(st).usd : 0) + (lines ? orderCost(lines, prices(game)) : 0), () => { if (lines && !g.order(lines)) { setNote('Could not place that order.'); return; } const why = g.hire(id, count); if (why) setNote(/already on it/.test(why) ? CREW_ON_IT : `Could not hire them: ${why}.`); }); }
+    else if (a.type === 'crew') { const id = a.id, st = game.structures.find(x => x.id === id) ?? game.perimeter.find(x => x.id === id); const lines = a.lines, count = a.count ?? 1; guard((st ? crewQuote(st).usd : 0) + (lines ? orderPrice(game, lines) : 0), () => { if (lines && !g.order(lines)) { setNote('Could not place that order.'); return; } const why = g.hire(id, count); if (why) setNote(/already on it/.test(why) ? CREW_ON_IT : `Could not hire them: ${why}.`); }); }
     else if (a.type === 'focus') { const why = g.setFocus(a.id); setNote(why ? `Could not do that: ${why}.` : 'The wall comes first now. Clear it in the Projects tab.'); }
-    else if (a.type === 'ringWall') guard(closeRingCost(game, useWorldStore.getState().siteGeo ?? {}), () => { const n = g.closeRing(useWorldStore.getState().siteGeo ?? {}); setNote(n ? 'Staked a closed wall round the homes: the family builds it as the goods come in (Projects).' : 'The homes already stand inside a wall or a staked ring. This goal wants the whole property line closed: plan a wall along it in Defense, Walls & towers.'); });
+    else if (a.type === 'ringWall') { const geo = useWorldStore.getState().siteGeo ?? {}, why = closeRingProblem(game, geo); if (why) setNote(`No ring staked and nothing spent: ${why}. Draw a wall by hand in Defense, Walls & towers.`); else guard(closeRingCost(game, geo), () => { if (g.closeRing(geo)) setNote('Staked a closed wall round the homes: the family builds it as the goods come in (Projects).'); }); }
+    else if (a.type === 'roadGate') { const n = g.cutRoadGates(useWorldStore.getState().siteGeo?.drive); setNote(n ? `${n === 1 ? 'A gate stands' : `${n} gates stand`} where the drive comes in.` : 'No gate fits there. Draw the wall again clear of the drive in Defense, Walls & towers.'); }
     else if (a.type === 'hookup') { const q = a.what === 'drive' ? driveQuote(game.site.improvements, game.site, game.seed).usd : powerQuote(game.site.improvements, game.site).usd; guard(q, () => { const why = g.hookup(a.what); if (why) setNote(`Could not arrange that: ${why}.`); }); }
     else if (a.type === 'rent') { const q = rentalQuote(game, a.kind); guard(q.upfront + q.nightly, () => { const why = g.money(d => startRental(d, a.kind)); if (why) setNote(`Could not rent it: ${why}.`); }); }
     else if (a.type === 'rush') { const st = game.structures.find(x => x.id === a.id), q = st ? rushQuote(game, st) : null; guard(q?.fee ?? 0, () => { const why = g.money(d => rushPermit(d, a.id)); if (why) setNote(`Could not rush it: ${why}.`); }); }

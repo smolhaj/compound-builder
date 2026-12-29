@@ -101,7 +101,7 @@ export interface Vetting { rings: number; /** The share of the camp's stores a t
 export function vetting(s: GameState): Vetting {
   const rings = ringsHolding(s);
   if (rings < 2) return { rings, reach: 1, line: null };
-  const homes = s.structures.filter(st => isHome(st.kind) && isFinished(st));
+  const homes = s.structures.filter(st => isHome(st.kind) && isFinished(st) && !st.unplaced);
   const stores = s.structures.filter(st => isFinished(st) && STORE_KINDS.includes(st.kind));
   const inner = stores.filter(st => depthAt(s, [st.x, st.z]) >= 2).length;
   const outerShare = stores.length ? 1 - inner / stores.length : (homes.length ? 0.5 : 1);

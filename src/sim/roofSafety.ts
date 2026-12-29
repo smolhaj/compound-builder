@@ -15,7 +15,7 @@ import { isHome } from './blueprints';
 import { crewProblem, CREW_RATE, crewQuote, hireCrew } from './crews';
 import { fixBill, pendingFixes, type Fix } from './improvements';
 import { sheltered } from './cold';
-import { onOrder, orderCost, orderProblem, placeOrder, prices } from './economy';
+import { onOrder, orderProblem, placeOrder, orderPrice } from './economy';
 import { MATERIALS, type MaterialId } from './materials';
 import { daysToSeason, weatherOf } from './weatherThreats';
 import type { GameState, OrderLine, Structure } from './state';
@@ -57,7 +57,7 @@ export function winterRoofRisk(s: GameState): RoofRisk | null {
     if (!fix) continue;
     const lines = fix.supplied ? [] : missing(s, fixBill(fix));
     const crewUsd = Math.round((fix.hours - fix.done) * CREW_RATE / 100) * 100;
-    return { st, fix, days, lines, crewUsd, totalUsd: crewUsd + orderCost(lines, prices(s)) };
+    return { st, fix, days, lines, crewUsd, totalUsd: crewUsd + orderPrice(s, lines) };
   }
   return null;
 }
@@ -69,7 +69,7 @@ export function roofEmergencyDay(s: GameState): string[] {
   const since = (bare.roofLostAt ??= s.clock.t);
   if (s.clock.t - since < ROOF_GRACE_DAYS || crewProblem(s, bare)) return [];
   const lines = reroofLines(s, bare);
-  if (lines.length && (orderProblem(s, lines) || s.money < orderCost(lines, prices(s)) + crewQuote(bare).usd * 0.25 || placeOrder(s, lines) === null)) return [];
+  if (lines.length && (orderProblem(s, lines) || s.money < orderPrice(s, lines) + crewQuote(bare).usd * 0.25 || placeOrder(s, lines) === null)) return [];
   if (hireCrew(s, bare.id)) return [];
   return [`With the ${sentenceName(bare.kind)} roofless and nobody under a roof, the family ${lines.length ? 'ordered the roofing and ' : ''}hired a crew to put it back on.`];
 }

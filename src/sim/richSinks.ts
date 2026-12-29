@@ -12,7 +12,7 @@
  */
 import { isFinished, planProblem } from './construction';
 import { kitUsd } from './homeAdvice';
-import { orderCost, prices } from './economy';
+import { orderPrice } from './economy';
 import type { GameState, OrderLine } from './state';
 
 const n = (s: GameState, m: 'clinic_suite' | 'radio_mast' | 'gate_house'): number => Math.floor(s.stock[m] ?? 0);
@@ -73,7 +73,7 @@ export function sinkOffers(s: GameState, spare: number): SinkOffer[] {
   const out: SinkOffer[] = [];
   const homeUp = s.structures.some(x => !x.unplaced && x.stage >= 5 && x.kind !== 'tent' && /house|cabin|cottage|home|lodge|farm/.test(x.kind));
   if (!homeUp) return out;
-  const cost = (m: 'clinic_suite' | 'gate_house'): { lines: OrderLine[]; usd: number } => { const lines = [{ material: m, qty: 1 }]; return { lines, usd: orderCost(lines, prices(s)) }; };
+  const cost = (m: 'clinic_suite' | 'gate_house'): { lines: OrderLine[]; usd: number } => { const lines = [{ material: m, qty: 1 }]; return { lines, usd: orderPrice(s, lines) }; };
   const fits = (usd: number) => usd * 3 <= spare;
   if (!hasClinic(s)) { const c = cost('clinic_suite'); if (fits(c.usd) && !medicalBay(s)) out.push({ id: 'clinic_suite', name: 'Clinic suite', usd: c.usd, effect: SINK_LINE.clinic_suite, act: { type: 'order', lines: c.lines } }); }
   if (!hasGateHouse(s)) { const c = cost('gate_house'); if (fits(c.usd)) out.push({ id: 'gate_house', name: 'Hardened gate house', usd: c.usd, effect: `${SINK_LINE.gate_house} Guards sleep in it, so more of them are on the road.`, act: { type: 'order', lines: c.lines } }); }

@@ -246,7 +246,14 @@ export function chainFor(kind: FeltKind, own?: GoalChain): GoalChain | null {
   const fx = fxChain(kind);
   if (fx) return fx;
   const def = CHAINS[kind];
-  if (!def) return null;
+  return def ? build(kind, def) : null;
+}
+
+/** The fire is on the land: nobody digs now. The stand, the hoses and the way out; null once the front has passed over (nothing is left to get ready for). */
+const AT_THE_DOOR: { title: string; steps: Def[] } = { title: 'The fire is at the door', steps: [['stand', {}], ['hoses', {}], ['bugout', { title: 'Load the truck: the road may close', why: 'If the wind turns, you have minutes, not hours. The bag goes in the truck now, whether you stay or not.' }]] };
+export const wildfireNow = (s: GameState): GoalChain | null => (s.disaster.done?.includes('fire_front') ? null : build('wildfire', AT_THE_DOOR));
+
+function build(kind: FeltKind, def: { title: string; steps: Def[] }): GoalChain {
   const steps: GoalStep[] = def.steps.map(([p, o]) => {
     const base = PRIMS[p];
     return {

@@ -12,7 +12,7 @@ import { housingShortfall, TENT_PRICE, TENT_SEATS } from './housing';
 import { eta, paceOf, weeksUntil } from './pace';
 import { KIT } from '../game/buildkit/kit';
 import { pluralize } from './words';
-import { orderCost, prices } from './economy';
+import { orderPrice } from './economy';
 import { structureNeedLines } from './structureNeed';
 import type { GameState, OrderLine } from './state';
 import { sentenceName } from './kindName';
@@ -57,7 +57,7 @@ export function crewNudge(s: GameState): CrewNudge | null {
   if (blueprintOf(home).stages.slice(home.supplied ? home.stage + 1 : home.stage).reduce((a, g) => a + (g.materials.logs ?? 0), 0) > s.stock.logs) return null;
   const pace = paceOf(s), familyWeeks = weeksUntil(s, home.id, pace);
   if (familyWeeks !== null && familyWeeks <= CREW_NUDGE_WEEKS) return null;
-  const q = crewQuote(home), lines = structureNeedLines(s, home), mats = orderCost(lines, prices(s)), totalUsd = q.usd + mats;
+  const q = crewQuote(home), lines = structureNeedLines(s, home), mats = orderPrice(s, lines), totalUsd = q.usd + mats;
   if (crewProblem(s, home) || s.money < mats + q.usd * CREW_NUDGE_SHARE + CREW_NUDGE_SLACK) return null;
   const partial = s.money < totalUsd + CREW_NUDGE_SLACK;
   const name = (KIT[home.kind]?.name ?? sentenceName(home.kind)).toLowerCase();
@@ -85,7 +85,7 @@ export function foodCrewNudge(s: GameState): { id: string; usd: number; weeks: n
   if (!st) return null;
   const familyWeeks = weeksUntil(s, st.id, paceOf(s));
   if (familyWeeks !== null && familyWeeks <= CREW_NUDGE_WEEKS) return null;
-  const q = crewQuote(st), lines = structureNeedLines(s, st), mats = orderCost(lines, prices(s));
+  const q = crewQuote(st), lines = structureNeedLines(s, st), mats = orderPrice(s, lines);
   if (crewProblem(s, st) || s.money < mats + q.usd * CREW_NUDGE_SHARE + CREW_NUDGE_SLACK) return null;
   return { id: st.id, usd: lines.length ? q.usd + mats : q.usd, weeks: q.weeks, lines };
 }

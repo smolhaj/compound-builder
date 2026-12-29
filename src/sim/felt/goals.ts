@@ -12,7 +12,7 @@ import { CHAIN_DAYS, FX_CHAIN_DAYS, isFxChain } from './goalWindow';
 import { ensureFelt, feltOf } from './state';
 import type { FeltKind, FeltSpec, GoalChain } from './types';
 
-type ChainFor = (kind: FeltKind, own?: GoalChain) => GoalChain | null;
+type ChainFor = (kind: FeltKind, own?: GoalChain, s?: GameState) => GoalChain | null;
 let chainOf: ChainFor | null = null;
 /** Registers the chain source and returns the one it replaces (a test that wants a chain-less run puts it back afterwards). */
 export const registerChains = (f: ChainFor | null): ChainFor | null => { const old = chainOf; chainOf = f; return old; };
@@ -21,7 +21,7 @@ export const completeId = (c: GoalChain): string => `${c.id}:complete`;
 /** The daily step: latch finished steps (done stays done), log each reward once, and log the completion once. Returns log lines. */
 export function feltGoals(s: GameState, _ctx: FxCtx, spec: FeltSpec): string[] {
   if (!chainOf) return [];
-  const c = chainOf(s.disaster.kind as FeltKind, spec.goals);
+  const c = chainOf(s.disaster.kind as FeltKind, spec.goals, s);
   if (!c || s.clock.t >= s.disaster.hitAt + (isFxChain(c.id) ? FX_CHAIN_DAYS : CHAIN_DAYS)) return [];
   const g = (feltOf(s) ?? ensureFelt(s)).goals;
   g.chain = c.id;

@@ -238,7 +238,7 @@ export function gauges(s: GameState): string[] {
   if (k === 'dam_flood') { const F = floodOf(s); out.push(hit ? `River: ${Math.round(F.stage)} ft over normal at the first reach` : `Wave in about ${arrivalMin(F.miles, s.site.region === 'hill_country')} min after the siren`); }
   if (k === 'wildfire' && fireDepthOn(s) && !s.disaster.done?.includes('fire_front')) {
     const st = stanceOf(s), o = fireOdds(s);
-    out.push(st ? `Fire: your house burns about ${o.byStance[st]} in 10 with the stand you took` : `Fire: your house burns about ${o.byStance.go} in 10 if you leave, ${o.byStance.stay} if you stay, ${o.byStance.crew} with a crew`);
+    out.push(st ? `Fire: your house burns about ${o.byStance[st]} in 10 with the stand you took${st === 'stay' ? pondWords(s) : ''}` : `Fire: your house burns about ${o.byStance.go} in 10 if you leave, ${o.byStance.stay} if you stay, ${o.byStance.crew} with a crew${pondWords(s) && ` (staying${pondWords(s).slice(1)})`}`);
   }
   if (k === 'drought' && fireDepthOn(s) && hit) { const w = wellWorkOf(s), f = droughtWellFix(s); out.push(`Well: ${Math.round(wellYield(s, 'well_drilled') * 100)}% of its yield${w !== 'none' ? ` (${w === 'dig' ? 'pump lowered' : 'deepened'}${f.floor ? '' : ', one month bought'})` : ''}; the garden holds on stored water only (about 530 gal or more)`); }
   const o = ashOpts(k);
@@ -256,6 +256,15 @@ export function fireOdds(s: GameState): { home: number; byStance: Record<'go' | 
   const at = (st: 'go' | 'stay' | 'crew') => Math.round(Math.min(1, base * fireMult(s, true, st, adults, water)) * 10);
   return { home: at('go'), byStance: { go: at('go'), stay: at('stay'), crew: at('crew') } };
 }
+
+/** Points in 100 the open water near the house takes off its chance to burn if the family stays (0: none near, or it is no use now). */
+export function pondPoints(s: GameState): number {
+  const h = mainHome(s), w = h ? fireWaterAt(s, [h.x, h.z]) : 0; if (!h || !w) return 0;
+  const base = burnChance(s.disaster.fuel?.[h.id] ?? 6, emberFactor(h.kind), emberK(s)), a = adultsOf(s).length;
+  return 100 * (base * fireMult(s, true, 'stay', a, 0) - base * fireMult(s, true, 'stay', a, w));
+}
+/** ", and the pond takes about 2 in 100 off that" (empty with no water near). */
+const pondWords = (s: GameState): string => { const n = pondPoints(s); return n > 0 ? `; pumping from the ${s.site.creek ? 'creek' : 'pond'} takes ${n >= 1 ? `about ${Math.round(n)}` : 'under 1'} in 100 off that` : ''; };
 
 const LEVELS = ['dry', 'wet floors', 'major damage', 'ruined'] as const;
 /** What the water will do to the house (feet over the floor, damage with and without the sandbag line made so far), in words, and a one-line gauge. */

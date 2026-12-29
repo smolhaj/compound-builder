@@ -58,7 +58,7 @@ try {
     if (mode === 'eye') { const x = sp[0] + 2, z = sp[1] + 7; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: sp[0] - 1, ly: gr(sp[0], sp[1]) + 0.9, lz: sp[1] - 8, fov: 66 }; }
     else if (mode === 'road') { const z = H.gateZ - 1, x = H.roadX(z) - 1.6; cb.qa.pose = { x, y: gr(x, z) + 0.4, z, lx: H.roadX(H.gateZ - 30), ly: gr(x, z) + 0.45, lz: H.gateZ - 30, fov: 70 }; }
     else if (mode === 'farm') { const f = H.farms[0]; const x = f.x - 13, z = f.z - 13; cb.qa.pose = { x, y: gr(x, z) + 0.5, z, lx: f.x, ly: gr(f.x, f.z) + 0.35, lz: f.z, fov: 64 }; }
-    else if (mode === 'creek') { const x = H.size * 0.5, z = H.creekZ(x) + 7; cb.qa.pose = { x, y: gr(x, z) + 0.6, z, lx: x, ly: gr(x, z) - 0.1, lz: H.creekZ(x) - 6, fov: 70 }; }
+    else if (mode === 'creek') { const x = H.size * 0.5, z = H.creekPt(x)[1] + 7; cb.qa.pose = { x, y: gr(x, z) + 0.6, z, lx: x, ly: gr(x, z) - 0.1, lz: H.creekPt(x)[1] - 6, fov: 70 }; }
     else { cb.qa.pose = null; cb.cam.target.set(sp[0], gr(sp[0], sp[1]), sp[1]); cb.cam.radius = 30; cb.cam.pitch = 0.62; cb.cam.yaw = 0.7; }
   }, mode);
   const setDay = (kind, d, hour) => page.evaluate(async ([kind, d, hour, kinds]) => {

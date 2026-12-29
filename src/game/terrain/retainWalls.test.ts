@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { RW, planPad, wallAt, type Rect } from '../../sim/retainPlan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RetainWallLayer, wallGeometry } from './RetainWalls';
+import { RetainWallLayer, wallGeometry, drawnStair, hillTop } from './RetainWalls';
 import { crossesHard, walkRoute } from '../paths/walkRoute';
 import { inStair } from '../../sim/retainPlan';
 
@@ -439,5 +439,19 @@ describe('the landing of a cut stair', () => {
     let any = false;
     for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - s!.x) < 0.1 && pos.getZ(i) > fp.z1 + 0.003 && pos.getZ(i) < fp.z1 + 0.1) any = true;
     expect(any).toBe(true);
+  });
+});
+
+describe('a cut wall holds the hill that is drawn behind it (scenery162)', () => {
+  it('is topped to the drawn ground where the mesh climbs to the slope over a whole cell, and never stands over the plan', () => {
+    // the drawn hill climbs from the pad to the natural slope over 0.5 u, not over the 14 cm of the plan
+    const lag = (x: number, z: number): number => { const d = plan.rect.z0 - z; return d <= 0 || x < plan.rect.x0 || x > plan.rect.x1 ? ground(x, z) : plan.y + (ground(x, z) - plan.y) * Math.min(1, d / 0.5); };
+    const run = plan.runs.find(r => r.side === 0)!, mid = Math.floor(run.h.length / 2), s = Math.abs(run.pts[mid][0] - run.pts[0][0]), top = plan.y + run.h[mid];
+    expect(run.h[mid]).toBeGreaterThan(0.1);
+    expect(hillTop(run, ground, s, top, plan.maxH)).toBeLessThanOrEqual(top);
+    const t = hillTop(run, lag, s, top, plan.maxH);
+    expect(t).toBeLessThan(top - 0.05);
+    expect(t).toBeLessThan(lag(run.pts[mid][0], plan.rect.z0 - 0.3) + 0.03);
+    for (const st of plan.stairs.filter(q => q.cut)) expect(drawnStair(st, lag).topY).toBeLessThanOrEqual(st.topY);
   });
 });
