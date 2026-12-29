@@ -296,6 +296,7 @@ Three great works for a finished, wealthy place: **Years, Works**, or the Legacy
 - **The stone:** fieldstone off the place costs 20 percent less on the footing and the walls and takes 35 percent longer; cut limestone comes by truck. You can see which you chose.
 - **The names and the door:** before the last stage you say whose names are cut over the door (who began it, the ones you lost, or everyone who worked) and whether it is open to the county or kept for the family. Neighbors think better of an open door; a door kept for the family makes everyone here a little prouder.
 - **It waits.** Without money, in a disaster or after a death, a half-built work stands as it is and nothing is lost. When no crew can be hired the family goes on alone at half the pace. After a fire the walls stand: it gives nothing until it is roofed again, and the masons are not paid twice.
+- **The lamps:** a work is lit when it is in use and dark on an ordinary night. Stone chapel: lit on Sunday evenings, for a wedding, a funeral or a service, for three nights after a death, and on its own night. County library: lit on Tuesday and Thursday reading evenings, and on its own night. Hilltop observatory: lit on Friday and Saturday evenings, and on its own night. None is lit in a blackout.
 - **It outlasts you.** The chronicle names who began it and who finished it. A finished work is worth 60 dynasty points (none for a rich start).
 <!-- /gen:legacy-works -->
 
