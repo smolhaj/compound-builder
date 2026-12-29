@@ -150,6 +150,10 @@ export function autoRoadGates(kind: PerimeterKind, pts: readonly Pt[], gates: re
   return { gates: out, added };
 }
 
+/** A run's line and gates as a short key: every memo that draws or walks a wall holds it (a gate widened, moved or cut beside the road changes no count). */
+export const gateSig = (r: Pick<PerimeterRun, 'pts' | 'gates'>): string =>
+  `${r.pts.length},${r.pts.length ? `${r.pts[0][0].toFixed(1)},${r.pts[0][1].toFixed(1)},${r.pts.at(-1)![0].toFixed(1)},${r.pts.at(-1)![1].toFixed(1)}` : ''}:${r.gates.map(g => `${g.at.toFixed(2)}w${g.w.toFixed(2)}`).join(',')}`;
+
 export interface Ungated { run: PerimeterRun; crossing: Crossing }
 
 /** The runs laid out (finished or not) that cross the driveway with no vehicle gate there. */

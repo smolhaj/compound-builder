@@ -10,7 +10,7 @@ import { buildOff } from './guidance';
 import { enclosure } from './enclosure';
 import { guardCount } from './guards';
 import { ringCount } from './rings';
-import { ringUnderway } from './closeRing';
+import { closeRingProblem, ringUnderway } from './closeRing';
 import { daysOfFood } from './needs';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
@@ -63,7 +63,7 @@ function specs(s: GameState): Spec[] {
       line: lineClosed ? 'The line is closed all the way around' : ringGoing ? 'The ring is going up' : closed ? 'A closed wall rings the homes' : line.openShare >= 1 ? 'No wall on the line yet' : `${Math.round(line.openShare * 100)}% of the line is open`,
       why: 'Walkers go through the gaps, and a closed line is what the gate and the towers hang on. The Close the ring order stakes a priced chain-link wall round the homes; the Defense tab plans better ones.',
       reward: { title: 'A closed line', line: 'Anyone coming has to come to the gate.' },
-      act: closed || ringGoing ? undefined : { label: 'Close the ring', act: { type: 'ringWall' } } },
+      act: closed || ringGoing ? undefined : closeRingProblem(s) ? { label: 'Draw it in Defense', act: { type: 'open', right: 'defense', page: 'walls' } } : { label: 'Close the ring', act: { type: 'ringWall' } } },
     { id: 'mid_guard', short: 'A guard', title: 'Hire a guard for the gate', done: guardMet,
       line: guards > 0 ? `${pluralize(guards, 'guard')} on the roster` : guardMet ? 'A guard has stood the gate' : 'Nobody watches while the family sleeps',
       why: 'A paid shift on the gate sees trouble coming at night and takes the first fight. Contract guards are hired in the Defense tab by the month.',

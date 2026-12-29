@@ -13,7 +13,7 @@
  * the spare cash (the living reserve is never touched).
  */
 import { MATERIALS } from './materials';
-import { foodLine, orderCost, payWith, placeOrder, prices } from './economy';
+import { foodLine, payWith, placeOrder, orderPrice } from './economy';
 import { daysOfFood } from './needs';
 import { produce } from './needs';
 import { committedCrewWages, livingReserve, usdShort } from './spendGuard';
@@ -88,7 +88,7 @@ export function spendItPlan(s: GameState): SpendItPlan | null {
   };
   if (best) bag(best);
   const foodLines = lines.filter(l => l.food);
-  const orderUsd = lines.length ? orderCost(lines, prices(s)) : 0;
+  const orderUsd = lines.length ? orderPrice(s, lines) : 0;
   if (foodLines.length) items.unshift(`food to about ${pluralize(days, 'day')}`);
   let left = budget - orderUsd;
   // a first gun (only when the house has none), then a hired guard, both from the bank
@@ -153,5 +153,5 @@ export function pantryLow(s: GameState): { runOutDays: number; lines: OrderLine[
   if (!o || o.runOutDays > PANTRY_HORIZON) return null;
   const need = dailyNeed(s), units = pantryTopUp(need, foodDaysCovered(s, {}), PANTRY_TOPUP_DAYS);
   const lines = units.map(([id, n]) => foodLine(id, n));
-  return { runOutDays: o.runOutDays, lines, usd: lines.length ? orderCost(lines, prices(s)) : 0 };
+  return { runOutDays: o.runOutDays, lines, usd: lines.length ? orderPrice(s, lines) : 0 };
 }

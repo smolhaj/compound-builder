@@ -25,6 +25,8 @@ export * from './survivalFx';
 /** Days a card waits before it closes by itself. */
 export const STRETCH_LINE = 'Rations are stretched: a little less on every plate until the next harvest is in.';
 export const CARD_DAYS = 3;
+/** Days after the hit before a yearly advice card may come. */
+export const SETTLE_DAYS = 14;
 /** Days after a famine card before a second one may come in the same year (only when the food runs out inside 30 days). */
 export const FAMINE_AGAIN_DAYS = 120;
 /** Morale a head a day while rations are stretched. */
@@ -142,7 +144,8 @@ export function survivalDay(s: GameState): string[] {
   }
   if (!calm(s)) return out;
   const year = yearsSince(s);
-  if (sv?.smallYear !== year && smallFamilyCardText(s)) {
+  // (advice about fences and rifles waits until the disaster itself is over: it came up in the hour the fire stood at the door)
+  if (sv?.smallYear !== year && s.clock.t - d.hitAt >= SETTLE_DAYS && smallFamilyCardText(s)) {
     const v = ensureSurvival(s); v.smallYear = year; v.card = { kind: 'small', since: s.clock.t, year, taken: [] };
     return out;
   }

@@ -225,7 +225,7 @@ export function autopilotDay(s: GameState): string[] {
     let lines = shoppingList(s, cov);
     // within the budget: drop the last lines until it fits (food comes first in the list)
     while (lines.length && orderCost(lines, prices(s)) * (1 + SERVICE_FEE) > budgetLeft(s, level)) lines = lines.slice(0, -1);
-    if (lines.length && !orderProblem(s, lines)) {
+    if (lines.length && !orderProblem(s, lines, { by: 'hired' })) {
       const cost = orderCost(lines, prices(s));
       if (placeOrder(s, lines, { by: 'hired' })) {
         const f = fee(cost);

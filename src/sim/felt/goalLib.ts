@@ -8,7 +8,7 @@
  */
 import type { GameState } from '../state';
 import type { FirstHour, FirstHourGoal } from '../firstHour';
-import { chainFor } from './goalChains';
+import { chainFor, wildfireNow } from './goalChains';
 import { CHAIN_DAYS, FX_CHAIN_DAYS, chainWindowOpen } from './goalWindow';
 import { feltOf } from './state';
 import { registerChains } from './goals';
@@ -20,11 +20,14 @@ export { CHAIN_DAYS, FX_CHAIN_DAYS };
 
 const isDone = (s: GameState, st: GoalStep): boolean => !!feltOf(s)?.goals.done.includes(st.id) || st.done(s);
 
+/** The kind's chain as it stands today: a wildfire that has hit has its own (goalChains.ts `wildfireNow`). */
+const chainNow = (kind: FeltKind, own?: GoalChain, s?: GameState): GoalChain | null => (s && kind === 'wildfire' && s.clock.t >= s.disaster.hitAt ? wildfireNow(s) : chainFor(kind, own));
+
 /** The chain on the card now for this game, or null (no disaster yet, before the warning, past its window, or the kind has none). */
 export function activeChain(s: GameState): GoalChain | null {
   if (!chainWindowOpen(s)) return null;
   const kind = s.disaster.kind as FeltKind;
-  return chainFor(kind, feltSpec(kind)?.goals);
+  return chainNow(kind, feltSpec(kind)?.goals, s);
 }
 
 /** The step to show: the first not done. */
@@ -52,4 +55,4 @@ export function feltChain(s: GameState): FirstHour | null {
 }
 
 
-registerChains(chainFor);
+registerChains(chainNow);

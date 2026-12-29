@@ -6,7 +6,7 @@
  */
 import { casesOf, courses, medicalOf } from './medical';
 import { MATERIALS } from './materials';
-import { orderCost, orderProblem, prices } from './economy';
+import { orderProblem, orderPrice } from './economy';
 import { usdShort } from './spendGuard';
 import { dayIndex, type GameState, type OrderLine } from './state';
 import { joinNames } from './kin';
@@ -46,5 +46,5 @@ export function infectionRow(s: GameState): InfectionRow | null {
   const both: OrderLine[] = [...pick, { material: 'meds', qty: 1 }];
   if (s.stock.meds < 0.1 && !orderProblem(s, both) && s.people.some(p => casesOf(s, p.id).some(h => h.med!.kind === 'wound' || h.med!.kind === 'burn'))) pick.push({ material: 'meds', qty: 1 });
   return { tone: 'bad', title, sub: `No course on the shelf${s.stock.meds >= 0.1 ? ': what is left of the kit is dressings' : ''}. Dressings alone do not cure it.`,
-    ...(!orderProblem(s, pick) ? { act: { label: `Order ${pluralize(n, 'course')} of ${MATERIALS.antibiotics.name.toLowerCase()}${pick.length > 1 ? ' and a kit' : ''} (${usdShort(orderCost(pick, prices(s)))})`, act: { type: 'order' as const, lines: pick } } } : {}) };
+    ...(!orderProblem(s, pick) ? { act: { label: `Order ${pluralize(n, 'course')} of ${MATERIALS.antibiotics.name.toLowerCase()}${pick.length > 1 ? ' and a kit' : ''} (${usdShort(orderPrice(s, pick))})`, act: { type: 'order' as const, lines: pick } } } : {}) };
 }

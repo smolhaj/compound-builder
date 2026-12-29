@@ -8,7 +8,7 @@
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
 import { CREW_WEEK, crewMarket, crewProblem, crewQuote, crewRate, crewsFor, crewsOn, runHoursLeft } from './crews';
-import { orderCost, prices } from './economy';
+import { orderPrice } from './economy';
 import { PERIMETER, UTILITY_LINES, runBlocked, runFinished, type PerimeterRun } from './perimeter';
 import { runNeedLines } from './structureNeed';
 import { paceOf, weeksFor } from './pace';
@@ -55,7 +55,7 @@ export function wallPlan(s: GameState): WallPlan | null {
   if (!run) return null;
   const hours = runHoursLeft(run), add = crewsFor(s, run, WALL_TARGET_WEEKS), crews = crewsOn(s, run.id) + add, lines = runNeedLines(s, run);
   const q = crewQuote(run, crews, crewRate(s));
-  return { run, name: PERIMETER[run.kind].name.toLowerCase(), hours, add, familyWeeks: weeksFor(hours, paceOf(s)), crews, crewWeeks: q.weeks, wagesUsd: q.usd, lines, totalUsd: q.usd + orderCost(lines, prices(s)), blocked: runBlocked(s, run) };
+  return { run, name: PERIMETER[run.kind].name.toLowerCase(), hours, add, familyWeeks: weeksFor(hours, paceOf(s)), crews, crewWeeks: q.weeks, wagesUsd: q.usd, lines, totalUsd: q.usd + orderPrice(s, lines), blocked: runBlocked(s, run) };
 }
 
 /** "Wall first": a home is up (the family never starves its shelter for a wall) and the ring is not first yet. */
@@ -75,7 +75,7 @@ export function wallCrewCard(s: GameState): WallPlan | null {
   if (p.add < 1) return null;
   if (p.familyWeeks !== null && p.familyWeeks <= 2) return null;
   if (!crewMarket(s).open || crewProblem(s, p.run)) return null;
-  if (s.money < orderCost(p.lines, prices(s)) + p.wagesUsd * WALL_SHARE + WALL_SLACK) return null;
+  if (s.money < orderPrice(s, p.lines) + p.wagesUsd * WALL_SHARE + WALL_SLACK) return null;
   return p;
 }
 
