@@ -12,6 +12,7 @@ import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firs
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
 import { issueOf } from './issueIds';
+import { gateSig, ungatedCrossings } from './roadGate';
 import { orderProblem, orderShortfall, orderPrice } from './economy';
 import { committedCrewWages, foodNudge, livingReserve, monthOfStaples, spendCheck, spendCheckCommitted, staplesToDays, usdShort } from './spendGuard';
 import { drawLabel, needsHookup } from './hookups';
@@ -92,7 +93,7 @@ const FILL_URGENT = 30;
 /** Face cords in one step of the firewood goal (the cold-months row orders at most this many too). */
 const WOOD_STEP = 10;
 /** Clicks that do something (a jump to a panel or a map view is not a step). */
-const DOES = new Set(['stake', 'order', 'crew', 'hookup', 'rent', 'rx', 'focus', 'markTrees', 'fit', 'caretaker', 'enroll', 'gather', 'restDay', 'ringWall', 'terraces', 'drain', 'drills']);
+const DOES = new Set(['stake', 'order', 'crew', 'hookup', 'rent', 'rx', 'focus', 'markTrees', 'fit', 'caretaker', 'enroll', 'gather', 'restDay', 'ringWall', 'roadGate', 'terraces', 'drain', 'drills']);
 
 /** A stable key for a click, so two rows never offer the same one. */
 export function actKey(a: GoalAct | undefined): string {
@@ -278,6 +279,8 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   // people with no bed and the cash for one (sim/bedRow.ts): never left to the Shelter chip alone. Ahead of a later-tier goal (a year of food can wait for a bed), behind a first-hour one
   let beds: TodoRow | null = null;
   { const b = goal?.id === 'goal:roof' ? null : bedRow(s); if (b) beds = { id: 'next:beds', kind: 'next', tone: 'warn', title: b.title, sub: b.sub, act: b.act.act.type === 'order' ? fix(b.act.act, s, b.act.label) : { label: b.act.label, act: b.act.act } }; }
+  // the drive runs into a wall with no gate: trucks, guests and the family's own cars come that way (Defense, Walls & towers has the same button)
+  { const n = ungatedCrossings(s, ctx.drive).length; if (n) nextRows.push({ urgency: 96, row: { id: 'next:roadgate', kind: 'next', tone: 'warn', title: n > 1 ? `The drive runs into the wall in ${n} places with no gate` : 'The drive runs into a wall with no gate', sub: 'Trucks and guests come in that way.', act: { label: n > 1 ? 'Add gates on the drive' : 'Add a gate on the drive', act: { type: 'roadGate' } } } }); }
   // the middle years: a second open goal the bank can pay for today, when the tier has one
   if (middle && goal) {
     const g2 = tier.goals.filter(x => x.status === 'todo' && x.id !== fh.current?.id && x.act?.act.type === 'stake' && !x.act.off && s.money - kitUsd(s, x.act.act.kind) >= livingReserve(s.money))
@@ -350,5 +353,5 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
   const clicks = `${fitSig(s)}.${s.forestry.jobs.length}.${s.courses?.enrolled.length ?? 0}.${s.courses?.drills.perWeek ?? 0}.${s.medical?.epidemic ? (s.medical.epidemic.quarantine ? 2 : 1) : 0}.${s.mind?.restDay ?? ''}`;
-  return `${s.seed}|${clicks}|${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
+  return `${s.seed}|${clicks}|${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.map(gateSig).join(';')}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }

@@ -198,6 +198,8 @@ export type SuggestionAct =
   | { type: 'moveIn' }
   /** Stake the priced closed wall round the homes (sim/closeRing.ts). */
   | { type: 'ringWall' }
+  /** Cut a vehicle gate in every wall the drive runs into (sim/roadGate.ts; free). */
+  | { type: 'roadGate' }
   /** Rent a place to sleep while the house goes up (sim/shelterBridge.ts). */
   | { type: 'rent'; kind: import('./shelterBridge').RentalKind }
   /** Pay to rush a permit under review. */

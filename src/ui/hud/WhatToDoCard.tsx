@@ -54,7 +54,7 @@ export function WhatToDoCard({ chip = false, flow = false }: { chip?: boolean; /
   const readyLine = readinessLine(game);
   const openDrawer = useDrawerStore(d => d.open), openPage = useDrawerStore(d => (d.open ? d.pages[d.open] : undefined));
   const hide = useMemo(() => issuesShownBy(openDrawer, openPage), [openDrawer, openPage]);
-  const k = todoKey(game, `${closed}|${goalMem.seen.length}|${goalMem.done.length}|${[...hide].length}${openDrawer ?? ''}`);
+  const k = todoKey(game, `${closed}|${goalMem.seen.length}|${goalMem.done.length}|${[...hide].length}${openDrawer ?? ''}|${drive?.length ?? 0}`);
   const todo = useMemo(() => {
     if (memo.current?.k === k) return memo.current.v;
     const v = whatToDo(game, { drive, goalMem, goalsClosed: closed, board: cache(game, drive), hide });
