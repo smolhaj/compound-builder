@@ -81,8 +81,14 @@ try {
   // ── the yard by day ──
   await part('w', async () => {
     await base();
-    // the apprentice beside the teacher, and the newly married pair: walk the family's day to mid afternoon and look where they stand
-    const who = await act((g, m) => { g.lineage.courting = [{ a: 'p90', since: 40, until: 61, said: 'supper', well: true, with: m.L.makeSuitor(g, g.people.find(p => p.id === 'p90'), 40) }]; const k = g.people.find(p => p.kid); m.F.answerApprentice(g, k.id, m.F.picksFor(g, k)[0]); g.gate.pending = null; const t = k.calling.who; let s = m.T.step(g, 2); s.gate.card = s.gate.pending = null; s = m.T.step(s, 9.3 / 24 - (s.clock.t - Math.floor(s.clock.t)));   /* (a clock day starts at 6 AM: 3:18 PM) */ s.gate.card = s.gate.pending = null; return { clock: s.clock, ...s, _k: k.id, _t: t }; });
+    // the apprentice beside the teacher, and the newly married pair, on a Saturday with a workshop going up: the whole family builds, and the lesson is at three
+    const who = await act((g, m) => {
+      const c = window.__cb.world.camp;
+      g.structures.push({ id: 'fcshop', kind: 'workshop', x: c.x + 7, z: c.z + 5, rot: 0, stage: 1, done: 4, supplied: true, finishedAt: null });
+      g.lineage.courting = [{ a: 'p90', since: 40, until: 61, said: 'supper', well: true, with: m.L.makeSuitor(g, g.people.find(p => p.id === 'p90'), 40) }];
+      const k = g.people.find(p => p.kid); m.F.answerApprentice(g, k.id, m.F.picksFor(g, k)[0]); g.gate.pending = null;
+      const s = m.T.step(g, 2); s.gate.card = s.gate.pending = null; return { clock: s.clock, ...s };
+    });
     void who;
     await page.evaluate(() => { const cb = window.__cb; cb.store.getState().setHudHidden(true); cb.qa.hideHud?.(true); });
     // hour by hour through the day: keep the first hour the apprentice is outdoors, and the first the married pair both are
@@ -94,15 +100,17 @@ try {
       const P = world.family.positions(), out = world.family.shown;
       return g.people.map((p, i) => ({ id: p.id, first: p.first, partner: p.partner, calling: p.calling?.who, ...(P.find(q => q.id === p.id) ?? {}), out: out.has(p.id), task: g.personState[i].task }));
     }, scan.h);
-    const at = async (p, d, a, h, name) => { await page.evaluate(([x, z, d, a, h]) => { const { cam, world } = window.__cb, [ex, ez] = world.openSpotNear(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.4); cam.placeEye(ex, ez, x, z, h); }, [p.x, p.z, d, a, h]); await draw(6); await shot(name, [[1280, 800]]); };
-    let didK = false, didR = false, r = null;
-    for (scan.h = 9; scan.h <= 18 && !(didK && didR); scan.h++) {
-      const pos = await scan(), k = pos.find(p => p.calling), m = k && pos.find(p => p.id === k.calling), rr = pos.find(p => p.id === 'p90'), mate = pos.find(p => p.id === rr?.partner);
+    // right beside them: straight at the spot from eight sides (a wall in the way is a wasted frame, not a blind one: the good sides are picked by eye)
+    const at = async (c, d, h, name) => { for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4 + 0.3; await page.evaluate(([x, z, d, a, h]) => window.__cb.cam.placeEye(x + Math.cos(a) * d, z + Math.sin(a) * d, x, z, h), [c.x, c.z, d, a, h]); await draw(4); await shot(`${name}-${q}`, [[1280, 800]]); } };
+    const got = new Set();
+    for (scan.h = 9; scan.h <= 17 && got.size < 3; scan.h++) {
+      const pos = await scan(), k = pos.find(p => p.calling), m = k && pos.find(p => p.id === k.calling), r = pos.find(p => p.id === 'p90'), mate = pos.find(p => p.id === r?.partner);
       console.log(scan.h, pos.map(p => `${p.first}:${p.task}${p.out ? '*' : ''}@${p.x?.toFixed(1)},${p.z?.toFixed(1)}`).join(' '));
-      if (!didK && k?.out && m?.out && Math.hypot(k.x - m.x, k.z - m.z) < 5) { didK = true; const c = { x: (k.x + m.x) / 2, z: (k.z + m.z) / 2 }; for (const [i, a] of [0.6, 2.4, 4.3].entries()) await at(c, 2.6, a, 0.32, `w1-apprentice-${scan.h}h-${i}`); }
-      if (!didR && rr?.out && mate?.out) { didR = true; r = rr; const near = Math.hypot(rr.x - mate.x, rr.z - mate.z) < 5, c = near ? { x: (rr.x + mate.x) / 2, z: (rr.z + mate.z) / 2 } : rr; for (const [i, a] of [0.4, 2.6, 4.6].entries()) await at(c, near ? 2.8 : 2, a, 0.34, `w2-couple-${scan.h}h-${i}`); }
+      const pair = async (id, a, b, tasks) => { if (got.has(id) || !a?.out || !b?.out || !tasks.includes(a.task) || !tasks.includes(b.task)) return; const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > 4) return; got.add(id); await at({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, 1.1 + d * 0.7, 0.32, `${id}-${scan.h}h`); };
+      await pair('w1-apprentice-lesson', k, m, ['teach', 'school']);
+      await pair('w2-couple-build', r, mate, ['build', 'kitchen', 'meal', 'garden', 'leisure']);
+      await pair('w3-apprentice-build', k, m, ['build']);
     }
-    if (r) await at(r, 9, 1.2, 4, 'w3-yard-above');
   });
   writeFileSync(`${out}/cards.txt`, texts.join('\n\n'));
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

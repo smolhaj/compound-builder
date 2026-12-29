@@ -135,7 +135,7 @@ describe('a say in courtship', () => {
     };
     const a = run(true), b = run(false), gap = (k: 'm' | 'low' | 'stress') => a.at.map((x, i) => x[k] - b.at[i][k]);
     const m = gap('m'), low = gap('low'), st = gap('stress');
-    if (process.env.PRINT) console.log([7, 14, 30, 60, 90, 120, 180, 239].map(i => `d${i} morale ${a.at[i].m.toFixed(1)} (${m[i].toFixed(1)}) low ${a.at[i].low.toFixed(1)} (${low[i].toFixed(1)}) stress ${a.at[i].stress.toFixed(1)} (${st[i].toFixed(1)})`).join('\n'));
+    if ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.PRINT) console.log([7, 14, 30, 60, 90, 120, 180, 239].map(i => `d${i} morale ${a.at[i].m.toFixed(1)} (${m[i].toFixed(1)}) low ${a.at[i].low.toFixed(1)} (${low[i].toFixed(1)}) stress ${a.at[i].stress.toFixed(1)} (${st[i].toFixed(1)})`).join('\n'));
     expect(Math.min(...m)).toBeLessThan(-2); expect(Math.min(...m)).toBeGreaterThan(-9);
     expect(Math.min(...m.slice(150))).toBeGreaterThan(-2); expect(Math.max(...low)).toBeLessThan(8); expect(a.broke).toBeLessThanOrEqual(b.broke);
   });

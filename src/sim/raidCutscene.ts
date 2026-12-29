@@ -10,6 +10,7 @@
  *  raidReport  what the aftermath card says: who was hurt, killed or taken, what
  *              was lost, how many raiders are left on the drive.
  */
+import { parkBehind } from './roadSide';
 import { raidBreakdown, raidHeadline, type RaidBreakdown } from './raidBreakdown';
 import { hasFence, withKnownWalls } from './perimeter';
 import type { Battle, RaidFacts } from './battleTypes';
@@ -129,7 +130,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
   const deco = (b: Battle, sc: Scene): Battle => {
     const style = sc.style ?? fresh.style;
     if (e.kind === 'break_in') return b;
-    const d = style ? decorateRaiders(b, style, sc.tactic ?? 'rushing', b.night, seed + sc.index * 53) : b;
+    const d = style ? decorateRaiders(b, style, sc.tactic ?? 'rushing', b.night, seed + sc.index * 53, style === 'opportunists' ? parkBehind(game, b.units.filter(u => u.side === 'raider' && !u.machine)) : null) : b;
     return decorateDefenders(d, game, played, seed + sc.index, sc.index);
   };
   const finalBattle = (): Battle => {
@@ -152,7 +153,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
       if (sc.index === scenes.length - 1) { battles.push(finalBattle()); spent.push({}); continue; }
       // the man shot under his white flag is the opening of the siege: a murder on the drive, then the crew's answer (the scenes after it)
       if (sc.index === 0 && stance.startsWith('flag_')) { battles.push(gateScene(game, e, stance, stance === 'flag_shoot' ? 'bad' : outcome.tone, seed)); spent.push({}); continue; }
-      const p = probeBattle(game, sc.kind, e.size, seed + sc.index * 977);
+      const p = probeBattle(game, sc.kind, e.size, seed + sc.index * 977, e.id);
       battles.push(deco(p, sc)); spent.push(p.spent);
     }
   }

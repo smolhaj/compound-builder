@@ -115,7 +115,7 @@ describe('gravity feed', () => {
 });
 
 describe('raids come by the cheapest way', () => {
-  // a plateau ringed by cliffs but for a ramp on the west, away from the road side (south, +z)
+  // a plateau ringed by cliffs but for a ramp on the west, away from the road side (east, +x)
   const fort: GroundSource = { h: (x, z) => {
     const d = Math.hypot(x - 33, z - 33);
     if (d < 12) return 6;

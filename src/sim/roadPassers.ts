@@ -31,6 +31,7 @@ import { canGo } from './rescue';
 import { makeThreat, type Encounter, type EncounterKind } from './encounters';
 import { pluralize } from './words';
 import { blockManned, postNeed } from './roadPost';
+import { SIDE_PASSERS, secondGate } from './secondGate';
 
 // ─────────────────────────────────────────────────────────────────────────
 // State
@@ -44,6 +45,8 @@ export interface Pass {
   /** Game time it is abreast of the gate. */
   at: number;
   party: RoadParty;
+  /** It goes by on a corner lot's side road, past the second gate (sim/secondGate.ts). */
+  side?: true;
   /** Resolved (`at` has come). */
   done?: true;
   /** The family saw it go by. */
@@ -151,6 +154,14 @@ export function passesOfDay(s: GameState, day: number): Pass[] {
     if (!party || !REAL_CLASSES.has(party.cls)) continue;
     const frac = mulberry32(s.seed * 4001 + day * 53 + h)();
     out.push({ id: `p${day}.${h}`, at: day - 0.25 + (h + frac) / 24, party: { ...party, id: `p${day}.${h}` } });
+  }
+  // with a second gate on a corner lot's side road, that road's traffic passes the place too: half as much again
+  if (secondGate(s)) for (let h = 0; h < 24; h++) {
+    const c = trafficCtx(s, h), l = hourLevel(trafficLevel(c)), k = SIDE_PASSERS;
+    const party = spawnFor(c, 500000 + day * 32 + h, { ...l, motor: l.motor * k, wanderers: l.wanderers * k, raiders: l.raiders * k, convoy: l.convoy * k });
+    if (!party || !REAL_CLASSES.has(party.cls)) continue;
+    const id = `p${day}.${h}s`;
+    out.push({ id, side: true, at: day - 0.25 + (h + mulberry32(s.seed * 4001 + day * 53 + h + 7919)()) / 24, party: { ...party, id } });
   }
   return out;
 }
@@ -354,13 +365,15 @@ function resolvePass(s: GameState, pass: Pass): void {
   if (seen) { pass.seen = true; road.tally.seen++; }
   road.recent.push({ day, cls, heads: pass.party.heads, seen, id: pass.id });
   if (road.recent.length > 30) road.recent.splice(0, road.recent.length - 30);
-  if (road.block && atBlock(s, pass, road.block, r)) return;
+  // (a roadblock stands on the county road at the first drive: the side road goes round it)
+  if (road.block && !pass.side && atBlock(s, pass, road.block, r)) return;
   if (pass.fate === 'blocked') return;
+  const on = pass.side ? 'the side road' : 'the county road';
   const noticed = r() < noticeChance(s, cls);
   if (!noticed) {
     pass.fate = 'went_on';
-    if (seen && cls === 'raiders') log(s, `${cap(describePass(pass.party))} went by on the county road. They did not slow.`);
-    else if (seen && cls !== 'traffic') log(s, `${cap(describePass(pass.party))} went by on the county road.`);
+    if (seen && cls === 'raiders') log(s, `${cap(describePass(pass.party))} went by on ${on}. They did not slow.`);
+    else if (seen && cls !== 'traffic') log(s, `${cap(describePass(pass.party))} went by on ${on}.`);
     return;
   }
   pass.fate = 'noticed'; road.tally.noticed++;

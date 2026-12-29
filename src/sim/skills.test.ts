@@ -165,6 +165,18 @@ describe('skills from practice', () => {
 });
 
 describe('rust in the log (polish 152)', () => {
+  it('somebody who joins years in is not rusty in every trade on the first night (regress160)', () => {
+    const g = newGame(3); g.clock.t = 767;
+    const q = structuredClone(g.people[0]); q.id = 'joiner'; q.first = 'Leroy'; q.job = undefined; q.skills = { ...q.skills, hunter: 8, radio: 2, gardener: 2 };
+    g.people.push(q); g.personState.push({ ...structuredClone(g.personState[0]), id: 'joiner' });
+    practice(g, 'joiner', 'gardener', 1);   // (a first morning's work, before the first midnight)
+    const lines = skillsDay(g);
+    expect(lines.join(' ')).not.toMatch(/Leroy is getting rusty/);
+    expect(g.people.at(-1)!.skills.hunter).toBe(8);
+    expect(rusting(g, 'joiner', 'radio')).toBe(false);
+    g.clock.t += 2000; skillsDay(g);
+    expect(rusting(g, 'joiner', 'radio')).toBe(true);   // left alone for years, they still go
+  });
   it('several skills slipping the same day are one line a person, with every skill named', () => {
     const g = game(), p = g.people[1], L = learningOf(g);
     const ks = ['radio', 'gardener', 'mechanic'] as const;

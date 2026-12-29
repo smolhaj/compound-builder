@@ -53,10 +53,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   160: s => ({ ...s, version: 161 }),
   // 163 → 164: the family's choices (sim/familyChoices.ts): optional `Person.calling`, `Lineage.courtRest`, the answer on a courtship, `GateState.quiet` and `Needs.awayUntil`. Nothing to back-fill
   163: s => ({ ...s, version: 164 }),
-  // 162 → 163: held for claude/gate154 (its fields are optional); a pass-through here so the numbers do not collide
-  162: s => ({ ...s, version: 163 }),
   // 161 → 162: the farm pond's fish (sim/farmPond.ts): optional `Wild.pond`, absent is a full pond. Nothing to back-fill
   161: s => ({ ...s, version: 162 }),
+  // 162 → 163: a corner lot's second gate (sim/secondGate.ts): optional `Site.entrance2` and `Pass.side`; absent is no second gate. Nothing to back-fill
+  162: s => ({ ...s, version: 163 }),
   98: s => ({ ...s, version: 99 }),
   99: s => ({ ...s, version: 100 }),
   // 100 → 101: the cash shelter bridge (sim/shelterBridge.ts): optional GameState.rental and Structure.rushed, nothing to back-fill

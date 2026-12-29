@@ -15,7 +15,7 @@ import { PARCEL_SIZE } from './parcel/parcelTerrain';
 import { closestOnLine } from './parcel/parcelTerrain';
 import { useGameStore } from '../store/gameStore';
 import { useWorldStore } from '../store/worldStore';
-import { autoRoadGates } from '../sim/roadGate';
+import { autoRoadGates, drivesOf } from '../sim/roadGate';
 import { OFF_PARCEL_HOURS, PERIMETER, runBill, runHours, wallLength, type Gate, type PerimeterKind, type Pt } from '../sim/perimeter';
 import { orderCost } from '../sim/economy';
 import { MATERIALS, billText, type MaterialId } from '../sim/materials';
@@ -124,8 +124,9 @@ export class PerimeterTool {
   /** The gates this line will have: the ones placed, plus a vehicle gate wherever it crosses the driveway from the road (`added` says how many came free). */
   private _gatesFor(pts: readonly Pt[]): { gates: Gate[]; added: number } {
     if (!this._kind) return { gates: this._gates, added: 0 };
-    const r = autoRoadGates(this._kind, pts, this._gates, useWorldStore.getState().siteGeo?.drive);
-    return { gates: r.gates, added: r.added.length };
+    let gates = this._gates, added = 0;
+    for (const way of drivesOf(useGameStore.getState().game, useWorldStore.getState().siteGeo?.drive)) { const r = autoRoadGates(this._kind, pts, gates, way); gates = r.gates; added += r.added.length; }
+    return { gates, added };
   }
 
   private _len(): number { return wallLength({ pts: this._pts, gates: [] }); }
