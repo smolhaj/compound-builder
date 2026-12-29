@@ -67,7 +67,7 @@ describe('the second drive', () => {
         const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * 180 / Math.PI;
         for (let s = S - 3; s < S - 0.75; s += 0.25) if (turn(dir(s), dir(s + 0.5)) > 33) bad.push(`${region} ${road} ${drive ?? ''} ${k}: ${turn(dir(s), dir(s + 0.5)).toFixed(0)} degrees ${(S - s).toFixed(1)} short of the join`);
         const i = Math.max(1, first.pts.findIndex(q => q.s >= sp.joinS - 1e-6)), f = Math.atan2(first.pts[i].z - first.pts[i - 1].z, first.pts[i].x - first.pts[i - 1].x), j = turn(dir(S - 0.26), f);
-        if (j > 20 && Math.abs(j - 90) > 25) bad.push(`${region} ${road} ${drive ?? ''} ${k}: meets at ${j.toFixed(0)} degrees`);
+        if (first.lengthU - sp.joinS > 0.05 && j > 20 && Math.abs(j - 90) > 25) bad.push(`${region} ${road} ${drive ?? ''} ${k}: meets at ${j.toFixed(0)} degrees`);
         expect(sp.mouthS).toBeLessThanOrEqual(sp.joinS);
       }
     }

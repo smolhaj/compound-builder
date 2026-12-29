@@ -168,7 +168,7 @@ function alongDrive(pts: readonly RoadPt[], s: number): { x: number; z: number; 
   return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: (b.x - a.x) / h, dz: (b.z - a.z) / h };
 }
 /** The curve at the join: it begins this far back on the second drive and ends this far on along the first (units), its stations this far apart. */
-const CURVE = { BACK: 3.6, ON: 3, MIN: 1.2, STEP: 0.4 } as const;
+const CURVE = { BACK: 4.5, ON: 3, MIN: 1.2, STEP: 0.4, YARD: 1.6 } as const;
 
 /**
  * The last stretch of the second drive as one curve onto the first one's center line. Where it runs the same way as the first (within about 105 degrees) it merges, as a
@@ -181,8 +181,10 @@ function curveIn(p: RoadPlan, cut: number, first: RoadPlan, hit: { s: number; x:
   if (kept.length < 2 || Math.hypot(hit.x - a.x, hit.z - a.z) < CURVE.MIN) return { pts: [...kept, { x: hit.x, z: hit.z, y: p.pts[cut].y, bank: 0, s: a.s + Math.hypot(hit.x - a.x, hit.z - a.z) }], joinS: hit.s };
   const merge = h.dx * f0.dx + h.dz * f0.dz > -0.25, joinS = merge ? Math.min(first.lengthU, hit.s + CURVE.ON) : hit.s, e = alongDrive(first.pts, joinS);
   // (square on: across the first drive, from the side the second one comes from)
-  const sg = Math.sign((a.x - e.x) * -e.dz + (a.z - e.z) * e.dx) || 1, ex = merge ? e.dx : e.dz * sg, ez = merge ? e.dz : -e.dx * sg;
-  const d = Math.hypot(e.x - a.x, e.z - a.z), k = d * 0.4, n = Math.max(3, Math.ceil(d * 1.1 / CURVE.STEP)), pts = kept;
+  const sg = Math.sign((a.x - e.x) * -e.dz + (a.z - e.z) * e.dx) || 1, d = Math.hypot(e.x - a.x, e.z - a.z);
+  // (so near the end of the first drive that both are in the round of the turnaround: straight on into it)
+  const inYard = merge && joinS - hit.s < CURVE.YARD, ex = inYard ? (e.x - a.x) / d : merge ? e.dx : e.dz * sg, ez = inYard ? (e.z - a.z) / d : merge ? e.dz : -e.dx * sg;
+  const k = d * 0.4, n = Math.max(3, Math.ceil(d * 1.1 / CURVE.STEP)), pts = kept;
   for (let i = 1; i <= n; i++) {
     const u = i / n, v = 1 - u, b0 = v * v * v, b1 = 3 * v * v * u, b2 = 3 * v * u * u, b3 = u * u * u, l = pts[pts.length - 1];
     const x = b0 * a.x + b1 * (a.x + h.dx * k) + b2 * (e.x - ex * k) + b3 * e.x, z = b0 * a.z + b1 * (a.z + h.dz * k) + b2 * (e.z - ez * k) + b3 * e.z;
@@ -197,7 +199,7 @@ export function joinFirst(p: RoadPlan, first: RoadPlan): { plan: RoadPlan; joinS
   for (; i < p.pts.length; i++) { hit = onDrive(first.pts, p.pts[i].x, p.pts[i].z); if (hit.d < JOIN_NEAR) break; }
   const { pts, joinS } = curveIn(p, Math.max(1, Math.min(i, p.pts.length - 1)), first, hit), end = pts[pts.length - 1], S = end.s;
   // the last stretch eases onto the first drive's level, so a truck turns off one onto the other without a step (but never a deck or a slab), and lies on it where the two run together
-  const near = pts.map(q => onDrive(first.pts, q.x, q.z)), ti = near.findIndex((q, k) => k > 0 && q.d < TOGETHER), touch = pts[ti < 0 ? pts.length - 1 : ti].s, off = near[near.length - 1].y - end.y;
+  const near = pts.map(q => onDrive(first.pts, q.x, q.z)), ti = near.findIndex((q, k) => k > 0 && q.d < TOGETHER), touch = pts[ti < 0 ? pts.length - 1 : ti].s, off = near[ti < 0 ? near.length - 1 : ti].y - pts[ti < 0 ? pts.length - 1 : ti].y;
   const hard = p.structures.filter(x => x.kind !== 'culvert' && x.kind !== 'arch_culvert' && x.kind !== 'cattle_guard' && x.kind !== 'pass');
   const from = Math.max(touch - Math.max(EASE, Math.abs(off) * 100), 0, ...hard.filter(x => x.s0 < S).map(x => Math.min(touch - 0.5, x.s1)));
   pts.forEach((q, k) => { if (q.s > from) { const w = sst((q.s - from) / Math.max(0.5, touch - from)); q.y += (near[k].y - q.y) * w; q.bank *= 1 - w; } });
