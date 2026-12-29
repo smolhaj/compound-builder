@@ -1,0 +1,43 @@
+# Legacy projects: big works for a finished, wealthy place
+
+Owner-approved 2026-12-29. Code: `src/sim/legacyWorks.ts` (rules), `src/sim/legacyText.ts` (words), `src/game/buildkit/legacyBuildings.ts` (drawing), `src/ui/LegacyPanel.tsx` (Years > Works).
+
+## What a rich place already has, and what it lacks
+
+| System | What it does with money or years | Why it is not this |
+|---|---|---|
+| `peaceProjects.ts`, `midGoals.ts`, `elderYears.ts` | 21 goals read off things that stand anyway; each *pays* money or goods | They add cash, they do not take it |
+| `richSinks.ts`, `idleCash.ts` | Clinic suite, mast, gate house, a second well, a solar farm, guards; $8k to $70k each, bought once, only before the hit | All power and safety; done by year 3 |
+| `moneySinks.ts`, `estate.ts` | Yearly upkeep, comfort tier | A cost, not a goal |
+| `landLadder.ts` | Up to five parcels at rising prices | Ends at five; nothing to look at |
+| `founded.ts`, `legacyDepth.ts`, `eras.ts` | Points, heirlooms, epilogues | Words and points only |
+
+Between Established (year 12) and Founded (year 20), and after it, nothing costs real money, takes years, or stands on the land as the family's own mark.
+
+## The three works
+
+| | Stone chapel | County library and seed vault | Hilltop observatory |
+|---|---|---|---|
+| Kit id | `stone_chapel` | `county_library` | `observatory` |
+| Size | 30 x 50 ft, a 38 ft bell tower | 40 x 50 ft, a vault in the back | 30 x 50 ft, an 18 ft copper dome |
+| Money | $290,000 | $380,000 | $420,000 |
+| Family hours | about 900 | about 1,000 | about 850 |
+| Shortest time | about 2 years | about 2 1/2 years | about 2 1/3 years |
+| Perk | Grief weighs 15% less; a bell heard on the whole place (+4 warning); the table can vote here | Children learn 8% faster; two seasons of heirloom seed kept in stone, refilled every spring | A forecast that needs no radio; +3 warning from the gallery; a night of stars |
+| Yearly moment | The bell is rung once for each of the dead and each of the living | The chronicle is read aloud: one line from years ago | The August meteors |
+
+**Why an observatory and not a bridge or a mill dam.** The brief offered a bridge or dam where there is a creek and an observatory where there is none. That makes a fourth building, and half of all places would see only one of the pair. The game also already draws a covered bridge (`waterWorks.ts`), a grain mill with a wheel, a micro-hydro plant and farm ponds: a creek place has its works on the water. An observatory can stand on every place, and nothing like it exists. The bridge is a line in `docs/BACKLOG.md`.
+
+## Rules
+
+1. **Opens** when the place is Established (12 years, self-fed) and the basics are secure: a finished home, a finished water source and 90 days of food, and no disaster in its impact phase. All three difficulties, scored or not (a rich start gets the building and no points). One work goes up at a time.
+2. **The player starts it** by placing it from the build menu or the Works page. Neither the caretaker nor the steward starts one, pays for one or answers its questions, and no advice row offers one with a one-tap buy.
+3. **Money** is paid stage by stage, by the player's click. A stage can be paid only from spare cash: what is left over the living reserve, the wages of crews already hired and a cushion of $60,000. So it can never take the money the family lives on.
+4. **Labor and time.** The masons set the pace: each stage has a least number of days, and stone is not laid in deep winter (November 25 to March 1). The family still works its own hours on each stage, like any building, and a hired crew can do them. Work stops at the share of the stage the days have earned.
+5. **Choices.** At the start: stone off the place (20% cheaper on the walls, a third slower, rubble walls) or cut stone by the truck (dressed limestone). Before the last stage: whose names go on the stone (the founders, the ones lost, or everyone who worked), and whether the door is open to the county or kept for the family. Each answer gives something and none takes anything away.
+6. **It waits.** With no money the stage waits, forever if need be. In a disaster's impact the masons stay home. When crews cannot be hired at all (banks, law or fuel down) the family goes on alone at half the pace. A fire or a storm can take the roof of a finished work: the walls stand, its perk stops, and the repair needs only materials and hours, never the masons' price again.
+7. **Generations.** The work remembers who began it. If that person is dead when it is finished, the chronicle says so and names who finished it.
+8. **Monotone.** Every defensive number only goes up, and goes back to exactly what it was if the building is lost.
+9. **Seeded and deterministic**: no dice at all.
+
+Save v166: optional `GameState.legacy`. Absent means none begun, so old saves need no change.
