@@ -1489,7 +1489,11 @@ float vegLeafMask(vec2 uv, float sd, float fw) {
 // bare 0 = the summer card, 1 = twigs only. Line widths never fall below about a pixel, so the spray holds together out to the mid LOD.
 float vegSprayMask(vec2 uv, float sd, float fw, float bare) {
   float m = bare < 0.4 ? vegLeafMask(uv, sd, fw) - smoothstep(0.0, 0.4, bare) * 1.1 : -1.0;
+#ifdef VEG_DEPTH
+  float px = fw * 0.07;   // (the shadow map's texels are coarse: twigs a texel wide would throw the solid shade of a summer crown)
+#else
   float px = fw * 0.28;
+#endif
   vec2 c = uv - 0.5;
   float r = length(c) * 2.0;
   // small leaves: one to a cell, there while the cell's draw is under the leaf share
@@ -1956,7 +1960,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
  */
 export function createVegetationDepthMaterial(leafFill: { value: number }, wind: { value: number } = VEG_WIND, evergreen = false): THREE.MeshDepthMaterial {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  m.defines = evergreen ? {} : { SEA_DECID: '' };
+  m.defines = evergreen ? { VEG_DEPTH: '' } : { VEG_DEPTH: '', SEA_DECID: '' };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, SEASON_UNIFORMS);
     shader.uniforms['uWindTime'] = wind;
@@ -1979,7 +1983,7 @@ export function createVegetationDepthMaterial(leafFill: { value: number }, wind:
     shader.fragmentShader = VEG_FRAG_PARS + SEA_VEG_FRAG_PARS + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>', VEG_DISCARD);
   };
-  m.customProgramCacheKey = () => `campus-veg-depth-v4-${evergreen ? 'e' : 'd'}`;
+  m.customProgramCacheKey = () => `campus-veg-depth-v5-${evergreen ? 'e' : 'd'}`;
   return m;
 }
 
