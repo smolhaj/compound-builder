@@ -63,7 +63,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
     </div>
     {bestFor.length > 0 && <div data-testid="best-for" style={{ color: TONE.good, marginTop: 1 }} title="The household's best hand at these (level 3 or better)">best for: {bestFor.join(', ')}</div>}
     {callingLine(game, p) && <div data-testid="calling-line" style={{ color: '#c9b27a', marginTop: 1 }} title="What they chose to learn at 14, and from whom. Until 18 they go on growing in it.">{callingLine(game, p)}</div>}
-    {courtLine(game, p) && <div data-testid="court-line" style={{ color: '#9cc070', marginTop: 1 }}>{courtLine(game, p)}</div>}
+    {courtLine(game, p) && <div data-testid="court-line" style={{ color: /against|awkward/.test(courtLine(game, p)!) ? TONE.warn : '#9cc070', marginTop: 1 }}>{courtLine(game, p)}</div>}
     {generationNote(game, p) && <div data-testid="generation-note" style={{ color: noteColor(generationNote(game, p) ?? ''), fontStyle: 'italic', marginTop: 1 }} title="Children's fears and an elder's care (Standard)">{generationNote(game, p)}</div>}
     {(mood || skills.length > 0) && <div style={{ color: b ? TONE.bad : mood ? TONE.warn : DIM, marginTop: 1 }}>
       {mood || ''}{mood && skills.length > 0 ? ' · ' : ''}<span style={{ color: DIM }}>{skills.map(x => `${SKILL_NAME[x.skill].split(' ')[0].toLowerCase()} ${Math.floor(x.level)}${x.rusty ? '↓' : ''}`).join(', ')}</span>

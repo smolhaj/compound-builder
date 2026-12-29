@@ -79,7 +79,7 @@ export function weddingAfter(s: GameState, p: Person, mate: Person, c: Courting)
   if (c.said === 'warn') {
     mood(s, -5, `${p.first} married without a blessing`, [p.id, ...folks.map(x => x.id)]);
     for (const f of folks) bondsStrife(s, f.id, mate.id, 42);
-    return { title: `${p.first} and ${mate.first} married anyway`, text: 'It was a short day with few people. They took the far end of the table that night, and nobody has found the right words yet.', tone: 'mixed', lines: ['They stay on the place.', folks.length ? `${folks.map(x => x.first).join(' and ')} and ${mate.first} are at odds. Time and shared work can mend it.` : 'The house is quiet about it.'] };
+    return { title: `${p.first} and ${mate.first} married anyway`, text: 'It was a short day with few people. They took the far end of the table that night, and nobody has found the right words yet.', tone: 'mixed', lines: ['They stay on the place.', folks.length ? `${mate.first} is at odds with ${folks.map(x => x.first).join(' and ')}. Time can mend it.` : 'The house is quiet about it.'] };
   }
   for (const f of folks) bondsMend(s, f.id, mate.id, 0, c.said === 'supper' && c.well ? 25 : c.said === 'time' ? 15 : 5);
   if (c.said === 'supper') {
@@ -87,7 +87,7 @@ export function weddingAfter(s: GameState, p: Person, mate: Person, c: Courting)
       s.stock.hardware += COURT.CHEST.hardware; s.stock.canned += COURT.CHEST.canned;
       mood(s, 4, `${p.first} and ${mate.first}'s wedding`, [p.id, mate.id]);
       lines.push(`${mate.first} brings a tool chest and a shelf of jars: ${COURT.CHEST.hardware} hardware, ${COURT.CHEST.canned} canned.`);
-      if (folks.length) lines.push(`${folks.map(x => x.first).join(' and ')} and ${mate.first} already know each other.`);
+      if (folks.length) lines.push(`${mate.first} is no stranger to ${folks.map(x => x.first).join(' and ')}.`);
     }
   } else {
     if (cash) { s.money += COURT.SAVED_USD; lines.push(`They put by $${COURT.SAVED_USD} while they waited, and it goes in the house account.`); }

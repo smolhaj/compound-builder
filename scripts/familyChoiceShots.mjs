@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { setSeasonDay } from './seasonQa.mjs';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
 const out = process.argv[2] ?? '/tmp/claude-0/courtship167', port = Number(process.argv[3] ?? 6167), only = process.argv[4];
@@ -20,8 +21,7 @@ try {
   await page.waitForFunction(() => window.__cb?.qa?.lowrender && window.__cb.world?.camp);
   const draw = async (n = 2) => { for (let i = 0; i < n; i++) await page.evaluate(() => window.__cb.qa.renderNow()); };
   const shot = async (name, sizes = [[1280, 800], [1512, 860]]) => {
-    if (only && !name.startsWith(only)) return;
-    for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500); await draw(); await page.screenshot({ path: `${out}/${name}-${w}.png` }); }
+        for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500); await draw(); await page.screenshot({ path: `${out}/${name}-${w}.png` }); }
     console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${name}`);
   };
   // a farmhouse and a barn, a grown child of 22 and one of 14, in a quiet peace
@@ -29,8 +29,8 @@ try {
     const S = await import('/src/sim/state.ts'), cb = window.__cb, G = cb.game; G.getState().setSpeed(0);
     window.__fc ??= structuredClone(G.getState().game);
     const g = structuredClone(window.__fc), c = cb.world.camp;
-    g.disaster = S.newGame(7, 102, 2027, { mode: 'surprise', difficulty: 'standard' }).disaster; g.disaster.hitAt = 4000; g.disaster.warnAt = 3980; g.disaster.day = 200;
-    g.clock.t = 200.35; g.clock.ticks = 200 * 96 + 30; g.weekend = undefined;
+    g.disaster = S.newGame(7, 102, 2027, { mode: 'surprise', difficulty: 'standard' }).disaster; g.disaster.hitAt = 4000; g.disaster.warnAt = 3980; g.disaster.day = 60;
+    g.clock.t = 60.2; g.clock.ticks = 60 * 96 + 19; g.weekend = undefined;
     for (const [kind, dx, dz] of [['farmhouse', -3, -4], ['barn', -10, -7.5]]) g.structures.push({ id: 'fc' + kind, kind, x: c.x + dx, z: c.z + dz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
     const kid = g.people.find(p => p.kid), [a, b] = g.people; kid.age = 14; delete kid.calling;
     g.people.push({ ...structuredClone(kid), id: 'p90', first: 'Rowan', age: 22, kid: false, body: 'm', shirt: 0x5a6e3a }); g.personState.push({ ...structuredClone(g.personState[0]), id: 'p90', employed: false });
@@ -40,6 +40,8 @@ try {
     G.setState({ game: g }); cb.store.getState().setTimeOfDay(10.5);
     (await import('/src/store/drawerStore.ts')).useDrawerStore.getState().close();
   });
+  const part = async (id, f) => { if (only && !only.includes(id)) return; try { await f(); } catch (e) { console.error(`part ${id} stopped:`, e.message.slice(0, 300)); } };
+  await base(); await setSeasonDay(page, 165, { tod: 11 }).catch(e => console.error('season:', e.message));
   const act = (f, a) => page.evaluate(async ([src, a]) => {
     const G = window.__cb.game, g = structuredClone(G.getState().game), m = { F: await import('/src/sim/familyChoices.ts'), E: await import('/src/sim/encounters.ts'), L: await import('/src/sim/lineage.ts'), T: await import('/src/sim/engine.ts') };
     const r = await (new Function('g', 'm', 'a', `return (${src})(g, m, a)`))(g, m, a); G.setState({ game: r && r.clock ? r : g }); return r && r.clock ? null : r ?? null;
@@ -47,10 +49,10 @@ try {
   const text = async name => { const t = await page.evaluate(() => [...document.querySelectorAll('[data-testid^=stance-]')][0]?.parentElement?.parentElement?.innerText ?? ''); texts.push(`== ${name}\n${t}`); };
   const panel = async (d, p) => { await page.evaluate(async ([d, p]) => { (await import('/src/store/drawerStore.ts')).useDrawerStore.getState().showPage(d, p); }, [d, p]); await page.waitForTimeout(400); };
   const openRow = async id => { const r = page.locator(`[data-testid=person-${id}]`); await r.scrollIntoViewIfNeeded().catch(() => {}); if (await r.getAttribute('data-open') === '0') await r.locator('button').first().click(); await page.waitForTimeout(200); };
-  const courting = () => act((g, m) => { const d = 200; g.lineage.courting = [{ a: 'p90', since: d - 14, until: d + 42 }]; const k = g.people.find(p => p.kid); k.calling = { how: 'none', day: 1 }; g.gate.pending = m.F.familyCard(g, d); });
+  const courting = () => act((g, m) => { const d = 60; g.lineage.courting = [{ a: 'p90', since: d - 14, until: d + 42 }]; const k = g.people.find(p => p.kid); k.calling = { how: 'none', day: 1 }; g.gate.pending = m.F.familyCard(g, d); });
 
   // ── courtship ──
-  if (!only || only.startsWith('c')) {
+  await part('c', async () => {
     await base(); await courting(); await shot('c1-card'); await text('courtship');
     for (const [st, n] of [['opt_a', 'supper'], ['opt_b', 'time'], ['opt_c', 'warn']]) {
       await base(); await courting(); await page.locator(`[data-testid=stance-${st}]`).click(); await page.waitForTimeout(500); await shot(`c2-${n}-answer`, [[1280, 800]]);
@@ -59,13 +61,13 @@ try {
       const end = await act((g, m) => { for (let i = 0; i < 90 && g.lineage.courting.length; i++) { g.clock.t += 1; g.gate.card = null; m.L.lineageDay(g); } return g.gate.card?.title ?? 'no card'; }); console.log(n, end);
       await shot(`c4-${n}-result`, n === 'supper' ? undefined : [[1280, 800]]);
       if (n === 'supper') {
-        await act(g => { g.gate.card = null; }); await panel('family', 'people'); await shot('c5-married-people', [[1280, 800]]); await panel('years', 'family'); await shot('c6-tree', [[1280, 800]]);
+        await act(g => { g.gate.card = null; }); await panel('family', 'people'); await shot('c5-married-people', [[1280, 800]]); await panel('chronicle', 'family'); await shot('c6-tree', [[1280, 800]]);
       }
     }
-  }
+  });
   // ── the apprentice ──
-  if (!only || only.startsWith('a')) {
-    const ask = () => act((g, m) => { g.lineage.courting = []; g.gate.pending = m.F.familyCard(g, 200); return [g.gate.pending.stances, g.gate.pending.seasonal.picks.map(p => p.how), g.people.find(p => p.kid).id]; });
+  await part('a', async () => {
+    const ask = () => act((g, m) => { g.lineage.courting = []; g.gate.pending = m.F.familyCard(g, 60); return [g.gate.pending.stances, g.gate.pending.seasonal.picks.map(p => p.how), g.people.find(p => p.kid).id]; });
     await base(); const [stances, hows, kid] = await ask(); await shot('a1-card'); await text('apprentice');
     for (const how of ['home', 'neighbor', 'away']) {
       const i = hows.indexOf(how); if (i < 0) { console.log('no', how); continue; }
@@ -75,12 +77,12 @@ try {
       await act((g, m) => { for (let i = 0; i < 340 && !g.gate.card; i++) { g.clock.t += 1; m.F.familyDay(g); } }); await shot(`a4-${how}-result`, how === 'away' ? undefined : [[1280, 800]]);
       await act(g => { g.gate.card = null; }); await panel('family', 'people'); await openRow(kid); await shot(`a5-${how}-after`, [[1280, 800]]);
     }
-  }
+  });
   // ── the yard by day ──
-  if (!only || only.startsWith('w')) {
+  await part('w', async () => {
     await base();
     // the apprentice beside the teacher, and the newly married pair: walk the family's day to mid afternoon and look where they stand
-    const who = await act((g, m) => { g.lineage.courting = [{ a: 'p90', since: 180, until: 201, said: 'supper', well: true, with: m.L.makeSuitor(g, g.people.find(p => p.id === 'p90'), 180) }]; const k = g.people.find(p => p.kid); m.F.answerApprentice(g, k.id, m.F.picksFor(g, k)[0]); g.gate.pending = null; const t = k.calling.who; let s = m.T.step(g, 2); s.gate.card = s.gate.pending = null; s = m.T.step(s, 15.3 / 24); s.gate.card = s.gate.pending = null; return { clock: s.clock, ...s, _k: k.id, _t: t }; });
+    const who = await act((g, m) => { g.lineage.courting = [{ a: 'p90', since: 40, until: 61, said: 'supper', well: true, with: m.L.makeSuitor(g, g.people.find(p => p.id === 'p90'), 40) }]; const k = g.people.find(p => p.kid); m.F.answerApprentice(g, k.id, m.F.picksFor(g, k)[0]); g.gate.pending = null; const t = k.calling.who; let s = m.T.step(g, 2); s.gate.card = s.gate.pending = null; s = m.T.step(s, 9.3 / 24 - (s.clock.t - Math.floor(s.clock.t)));   /* (a clock day starts at 6 AM: 3:18 PM) */ s.gate.card = s.gate.pending = null; return { clock: s.clock, ...s, _k: k.id, _t: t }; });
     void who;
     await page.evaluate(() => { const cb = window.__cb; cb.store.getState().setHudHidden(true); cb.store.getState().setTimeOfDay(15.3); cb.qa.hideHud?.(true); });
     const walk = n => page.evaluate(n => { const { world, game } = window.__cb, g = game.getState().game; for (let i = 0; i < n; i++) world.updatePeople(0.1, g, 15.3, 1); }, n);
@@ -93,6 +95,6 @@ try {
     const mid = r && mate ? { x: (r.x + mate.x) / 2, z: (r.z + mate.z) / 2 } : r;
     if (mid) for (const [i, a] of [0.4, 2.6, 4.6].entries()) await at(mid, 2.2, a, 0.34, `w2-couple-${i}`);
     if (r) await at(r, 9, 1.2, 4, 'w3-yard-above');
-  }
+  });
   writeFileSync(`${out}/cards.txt`, texts.join('\n\n'));
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

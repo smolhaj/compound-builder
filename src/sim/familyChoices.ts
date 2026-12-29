@@ -74,9 +74,9 @@ export function courtshipCard(s: GameState, c: Courting, day: number): Encounter
   const cost = barterNow(s) ? `${COURT.SUPPER_CANNED} canned` : `$${COURT.SUPPER_USD} in groceries`;
   const go = mayLeave(s, p, c);
   return card(day, 'courtship', `${p.first} is seeing someone`, [
-    `${p.first}, ${p.age}, has been walking out with ${other ? `${m.first}, ${m.age}, of this household` : `${m.first} ${m.last}, ${m.age}, from town`}, for ${weeks(day - c.since)}. ${p.first} would like to know what ${names(folks)} ${folks.length > 1 ? 'think' : 'thinks'}.`,
-    `${m.first} is ${traitWords(m)}, and best at ${tradeWord(k)} (level ${lv}). ${p.first} is ${traitWords(p)}. ${matchWords(matchOf(s, p, m))}`,
-    `Left alone they would marry in ${weeks(left)}${other ? '' : ', with one more at the table'}.`,
+    `${p.first}, ${p.age}, has been walking out with ${other ? `${m.first}, ${m.age}, of this household` : `${m.first} ${m.last}, ${m.age}, from town`} for ${weeks(day - c.since)}. ${p.first} would like to know what ${names(folks)} ${folks.length > 1 ? 'think' : 'thinks'}.`,
+    `${m.first} is ${traitWords(m)}, and best at ${tradeWord(k)} (level ${lv}). ${p.first} is ${traitWords(p)}.`,
+    `${matchWords(matchOf(s, p, m))} Left alone they would marry in ${weeks(left)}${other ? '' : ', with one more at the table'}.`,
   ], 'A family matter', p.id, [
     ['Have them to supper', `Costs ${cost}. ${cap(tenths(supperOdds(s, p, m)))} that it goes well: they marry in ${weeks(left * COURT.SOONER)}, bring ${COURT.CHEST.hardware} hardware and ${COURT.CHEST.canned} canned, and start out on good terms with the family. If not, nothing is lost but the evening.`],
     ['Give it time', `Costs nothing but the wait: ${weeks(longer(c, day))} instead of ${weeks(left)}. ${cap(tenths(partOdds(s, p, m)))} that they part. If they last, they are sure of each other (spirits up) and bring ${barterNow(s) ? `${COURT.SAVED_CANNED} canned` : `$${COURT.SAVED_USD}`} put by.`],
@@ -185,7 +185,7 @@ export const expectedLevel = (s: GameState, p: Person, x: CallingPick): number =
 /** Who could teach this child what: up to two offers from grown hands of the place, a neighbor on good terms, a season away. The hoped-for trade comes first wherever it can be had. */
 export function picksFor(s: GameState, p: Person): CallingPick[] {
   const wish = wishOf(s, p), picks: CallingPick[] = [];
-  const score = (k: Practiced, lv: number) => lv + (k === wish ? 20 : 0);
+  const score = (k: Practiced, lv: number) => lv + (k === wish ? 20 : 0) - (picks.some(x => x.skill === k) ? 15 : 0);   // (a second offer of the same trade only when there is no other)
   const home: Array<{ who: string; skill: Practiced; lv: number }> = [];
   for (const m of s.people) if (!m.kid && m.id !== p.id && alive(s, m.id) && !isAbsent(s, m.id)) for (const k of PRACTICED) {
     if (NOT_TAUGHT.has(k)) continue;
@@ -220,7 +220,8 @@ export function apprenticeCard(s: GameState, p: Person, day: number): Encounter 
   const best = topSkills(s, p, 3).find(x => x.skill !== 'shooting');
   return card(day, 'apprentice', `${p.first} wants to learn a trade`, [
     `${p.first} is ${p.age} and asked at supper what comes next, and who would teach it.`,
-    `${p.first} hopes to learn ${tradeWord(wish)}, and what a person hopes for comes about a quarter faster.${best ? ` Best so far: ${tradeWord(best.skill)}, level ${Math.floor(best.level)}.` : ''} The trade you pick is also the one ${p.first} keeps growing in until 18.`,
+    `${p.first} hopes to learn ${tradeWord(wish)}, and what a person hopes for comes about a quarter faster.${best ? ` Best so far: ${tradeWord(best.skill)}, level ${Math.floor(best.level)}.` : ''}`,
+    `The trade you pick is also the one ${p.first} keeps growing in until 18.`,
   ], 'A family matter', p.id, [...opts, ['Let it come as it comes', `Costs nothing. ${p.first} picks up a little of whatever the house does best, as before.`]], picks);
 }
 
@@ -281,7 +282,7 @@ function close(s: GameState, p: Person, c: Calling & { skill: Practiced }, done:
   const line = `${how}: ${tradeWord(c.skill)}, level ${c.from ?? 0} to ${c.to}.`;
   chronicle(s, 'coming', line);
   if (peaceful(s) && !s.gate.pending && !s.gate.incoming && !s.gate.card && !s.gate.aftermath)
-    s.gate.card = out(done === 'full' ? `${p.first} has learned a trade` : `${p.first}'s year is over early`, done === 'full' ? `${how}, a head taller and full of opinions about how it ought to be done.` : `${how}.`, done === 'full' ? 'good' : 'mixed', [`${SKILL_NAME[c.skill]}: level ${c.from ?? 0} to ${c.to}.`, `${p.first} goes on growing in it until 18.`]);
+    s.gate.card = out(done === 'full' ? `${p.first} has learned a trade` : `${p.first}'s year is over early`, done === 'full' ? `${how}, ${c.how === 'away' ? 'brown from the sun' : 'a head taller'} and full of opinions about how it ought to be done.` : `${how}.`, done === 'full' ? 'good' : 'mixed', [`${SKILL_NAME[c.skill]}: level ${c.from ?? 0} to ${c.to}.`, `${p.first} goes on growing in it until 18.`]);
   return line;
 }
 
