@@ -249,10 +249,10 @@ export class FarTreeRenderer {
       m.compose(v.set(t.x, t.y, t.z), q, s.set(t.h * sh.w, t.h, t.h * sh.w));
       add(t.sp, m.clone(), new THREE.Color(sh.col).multiplyScalar(0.85 + 0.3 * hash(t.x, t.z)));
     }
-    const makeMat = (decid: boolean): THREE.MeshStandardMaterial => {
+    const makeMat = (decid: boolean, bloom = true): THREE.MeshStandardMaterial => {
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
       mat.onBeforeCompile = (sh) => {
-        applySeasonToFarTrees(sh, decid);
+        applySeasonToFarTrees(sh, decid, bloom);
         {
           // r20: shaded faces of a broadleaf (undersides, the side away from the sun) keep a sky-bounce share of their color, not black; every far trunk keeps a brown floor (conifer shells: deep-green albedo lift and their own daylight floor, r24); gone by night
           sh.uniforms['uVegNight'] = VEG_NIGHT;
@@ -284,17 +284,17 @@ export class FarTreeRenderer {
             ${HEIGHT_FOG_GLSL}
           #endif`);
       };
-      mat.customProgramCacheKey = () => `regional_trees_v6_${decid ? 'd' : 'e'}`;
+      mat.customProgramCacheKey = () => `regional_trees_v7_${decid ? 'd' : 'e'}`;
       return mat;
     };
-    const conMat = makeMat(false), brMat = makeMat(true);
-    this._disposables.push(conMat, brMat);
+    const conMat = makeMat(false), brMat = makeMat(true), popMat = makeMat(true, false);   // (poplars never flower pink; same program, one uniform apart)
+    this._disposables.push(conMat, brMat, popMat);
     for (const sp of Object.keys(geos) as TreeSpecies[]) {
       const [near, far] = geos[sp];
       this._disposables.push(near, far);
       const l = lists.get(sp);
       if (!l || l.m.length === 0) continue;
-      const set = new InstancedLodSet(this._scene, [{ geometry: near, maxDist: 110 }, { geometry: far, maxDist: Infinity }], SPECIES_DECIDUOUS[sp] ? brMat : conMat, l.m, {
+      const set = new InstancedLodSet(this._scene, [{ geometry: near, maxDist: 110 }, { geometry: far, maxDist: Infinity }], sp === 'poplar' ? popMat : SPECIES_DECIDUOUS[sp] ? brMat : conMat, l.m, {
         name: 'regional_trees', userData: { type: 'regional_trees', species: sp, noSSAO: true }, noSSAOFromLevel: 0, maxDrawDist: 1400,
       });
       l.c.forEach((c, i) => set.setColorAt(i, c));

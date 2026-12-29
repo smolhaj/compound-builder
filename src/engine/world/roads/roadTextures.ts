@@ -114,6 +114,39 @@ export function roadMaterial(surface: RoadSurface, lengthRepeat = 2): THREE.Mesh
   return mat;
 }
 
+const _verges = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
+/**
+ * The county road's own copy of a surface (textures shared): vertex colors tint its shoulder toward the grass, and the shoulder's vertex alpha, broken up by
+ * clump noise, lets the grass in, so the road ends in a worn verge. (It was cut off where the shoulder went under the ground: a pale slab with a saw-toothed edge.)
+ * `Material.clone` leaves shader patches behind, so the night floor is put on again: without it the road printed as black and white stripes under the moon.
+ * At night the grain's relief is eased too: a low moon lit one side of every stone and left the other black.
+ */
+export function vergeMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const have = _verges.get(src);
+  if (have) return have;
+  const m = src.clone();
+  m.vertexColors = true; m.transparent = true;
+  addNightFill(m, VEG_NIGHT, ROAD_NIGHT_FILL, ROAD_NIGHT_TINT);
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        float vgH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vgN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vgH(i), vgH(i + vec2(1.0, 0.0)), f.x), mix(vgH(i + vec2(0.0, 1.0)), vgH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        #ifdef USE_COLOR_ALPHA
+        { float va = vColor.a, vn = vgN(vec2(vMapUv.y * 46.0, va * 3.0)) * 0.6 + vgN(vec2(vMapUv.y * 131.0, va * 7.0 + 5.0)) * 0.4;
+          diffuseColor.a = va > 0.995 ? 1.0 : smoothstep(0.08, 0.62, va + (vn - 0.5) * 0.8 * smoothstep(1.0, 0.7, va)) * smoothstep(0.0, 0.2, va); }
+        #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(mix(normal, nonPerturbedNormal, 0.75 * smoothstep(0.3, 0.85, uVegNight)));`);
+  };
+  m.customProgramCacheKey = () => 'verge-nfu';
+  _verges.set(src, m);
+  return m;
+}
+
 const _tracks = new Map<string, THREE.MeshStandardMaterial>();
 /** The two-track's look across its width at (u across, v along, both 0..1), pure: `rut` 0..1 how deep in a wheel rut, `a` the bare earth's opacity (the lawn itself shows on the crown and at the ragged edge). */
 export function trackSample(u: number, edge: number, patch: number): { rut: number; a: number } {

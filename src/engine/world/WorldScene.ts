@@ -69,6 +69,8 @@ installShadowEdgeFade();
 
 /** Sky fill a fire front on the hills adds under its smoke, most at dusk (hemisphere intensity at full glow). */
 const FIRE_FILL = 0.9;
+/** The sky's fill under a smoke-red day sky (hemisphere intensity at full smoke): the sun is a dim disc, but the whole glowing ceiling lights the yard. */
+const SMOKE_FILL = 1.5;
 
 /** Far plane: the regional landscape (mountain ranges) reaches ~2 km out. */
 export const CAMERA_FAR = 2600;
@@ -608,6 +610,14 @@ export class WorldScene {
       this._hemiLight.intensity += FIRE_FILL * burn;
       this._hemiLight.color.lerp(tmp.setRGB(1, 0.74, 0.52), 0.55 * burn);
       this._hemiLight.groundColor.lerp(tmp.setRGB(0.5, 0.36, 0.26), 0.55 * burn);
+    }
+    // noon under smoke, wherever the front is by then: the light was dimmed and dyed the sky's own red, whose blue is a tenth, so the tent, the sheds and the woodpile were black
+    // cut-outs on flat brown ground. The fill comes up nearly neutral and the bounce off the ground with it, so each thing keeps its shape and its own color; the sky is not touched
+    const smoky = col.night ? 0 : Math.min(1, col.smoke) * Math.min(1, tintAmt) * Math.min(1, (1 - col.dim) / 0.45) * (wd + 0.5 * wg) * (1 - 0.6 * burn);
+    if (smoky > 0.001) {
+      this._hemiLight.intensity += SMOKE_FILL * smoky;
+      this._hemiLight.color.lerp(tmp.setRGB(1, 0.84, 0.72), 0.75 * smoky);
+      this._hemiLight.groundColor.lerp(tmp.setRGB(0.6, 0.5, 0.42), 0.75 * smoky);
     }
 
     if (overcast > 0.001 || wx.flash > 0.001) {
