@@ -70,7 +70,7 @@ installShadowEdgeFade();
 /** Sky fill a fire front on the hills adds under its smoke, most at dusk (hemisphere intensity at full glow). */
 const FIRE_FILL = 0.9;
 /** The sky's fill under a smoke-red day sky (hemisphere intensity at full smoke): the sun is a dim disc, but the whole glowing ceiling lights the yard. */
-const SMOKE_FILL = 1.6;
+const SMOKE_FILL = 0.8;
 
 /** Far plane: the regional landscape (mountain ranges) reaches ~2 km out. */
 export const CAMERA_FAR = 2600;
@@ -618,7 +618,7 @@ export class WorldScene {
       this._hemiLight.intensity += SMOKE_FILL * smoky;
       this._hemiLight.color.lerp(tmp.setRGB(1, 0.84, 0.72), 0.75 * smoky);
       // (the bounce is stronger than the ceiling: a wall takes half its light from each, the ground only from above, so the walls come up without bleaching the yard)
-      this._hemiLight.groundColor.lerp(tmp.setRGB(1.7, 1.42, 1.2), 0.75 * smoky);
+      this._hemiLight.groundColor.lerp(tmp.setRGB(1, 0.84, 0.72), 0.75 * smoky);
     }
 
     if (overcast > 0.001 || wx.flash > 0.001) {
