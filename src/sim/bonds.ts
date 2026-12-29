@@ -270,7 +270,8 @@ export function bondsDay(s: GameState): string[] {
     keys.sort((x, y) => weight(y) - weight(x) || (x < y ? -1 : 1));
     for (const k of keys.slice(BONDS.maxPairs)) delete B.pairs[k];
   }
-  return s.log.slice(before).map(l => l.text);
+  // (`moment` writes to the log; the caller logs what is returned. Take the lines back out, or each stands in the Log twice until it is full, regress160)
+  return s.log.splice(before).map(l => l.text);
 }
 
 /**

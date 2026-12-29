@@ -52,9 +52,10 @@ describe('household bonds', () => {
     const plan = dailyOf(g).plan;
     for (const p of g.people) plan.hours[p.id] = baseRow(p);
     for (const p of [elder, kid]) for (const h of [14, 15]) plan.hours[p.id][h] = 'mentor';
-    run(g, 8);
+    const logged = run(g, 8);
     expect(bondTag(g, 'x', 'y')).toBe('mentor');
     expect(bondsOf(g).pairs[pairKey('x', 'y')].guide).toBe('x');
+    expect([...logged, ...g.log.map(l => l.text)].filter(l => l.startsWith('x has taken y'))).toHaveLength(1);   // (the caller logs what is returned: each line stood in the Log twice, regress160)
     const [a, b] = g.people.filter(p => p.partner).slice(0, 2);
     if (a && b) expect(bondTag(g, a.id, b.id)).toBe('couple');
     expect(closeRows(g).some(r => r.tag === 'couple')).toBe(g.people.some(p => p.partner));

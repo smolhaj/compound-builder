@@ -302,7 +302,7 @@ export function awayRoster(s: GameState): AwayRow[] {
 export function wouldDo(s: GameState, miles: number): { now: string; dark: string } {
   const say = (o: { phoneDown?: boolean }): string => {
     const { how } = reach(s, miles, o), plan = s.commsPlan;
-    if (!how) return plan ? `nothing in the plan reaches ${pluralize(Math.round(miles), 'mile')} out${farOk(s) ? `: they head for ${farName(s, plan.far)} on their own` : ''}` : 'no plan: nothing reaches them but a phone call';
+    if (!how) return plan ? `nothing in the plan reaches ${pluralize(Math.round(miles), 'mile')} out${farOk(s) ? `: they head for ${farName(s, plan.far)} on their own` : ''}` : 'with no plan, nothing reaches them but a phone call';
     const g = methodStatus(s, how, miles, o).gather;
     return `${MODE_NAME[how].toLowerCase()} (everyone gathered ${g < 0.2 ? 'within hours' : `in about ${pluralize(Math.round(g * 10) / 10, 'day')}`})`;
   };

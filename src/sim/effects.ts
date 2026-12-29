@@ -117,7 +117,8 @@ export function effectsDay(s: GameState): string[] {
       if (home) homeBurned = true;
       burnedNow.push(st);
       out.push(st.kind === 'well_drilled' ? 'The pump house over the drilled well burned. The bore and the pump down it came through; the pump house, pressure tank and controls have to be redone.'
-        : st.kind === 'well_hand' ? 'The well house burned. The stoned shaft and the hand pump came through; it needs a new roof.' : `The ${sentenceName(st.kind)} burned: embers in the timber${near > 8 ? ' right up against it' : ''}.`);
+        : st.kind === 'well_hand' ? 'The well house burned. The stoned shaft and the hand pump came through; it needs a new roof.' : /^(garden|field|orchard)/.test(st.kind) ? `The ${sentenceName(st.kind)} burned: the grass fire went right through it.`
+        : `The ${sentenceName(st.kind)} burned: embers in the timber${near > 8 ? ' right up against it' : ''}.`);
       const paid = deep ? null : insuranceClaim(s, st, st.kind.startsWith('well_') ? 0.2 : 1);   // (Standard: the claim is a decision chain, sim/fireAftermath.ts)
       if (paid) out.push(paid);
     }
