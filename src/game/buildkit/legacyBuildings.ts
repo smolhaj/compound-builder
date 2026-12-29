@@ -139,7 +139,7 @@ function dateStone(p: Parts, x: number, y: number, z: number, w = 0.2): void {
 function doorLight(p: Parts, at: number, z: number, t: number, y0: number, w: number, h: number, step: number): void {
   const wash = (pw: number, ph: number, k = 0.3) => { const g = new THREE.PlaneGeometry(pw, ph), uv = g.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * 2 * k, 0.5 + (uv.getY(i) - 0.5) * 2 * k); g.userData.keepUV = true; return g; };
   // (on the leaf: a soft share of the pool's falloff, brighter toward the edge that stands in the room, not a disc of light)
-  const leaf = wash(w - 0.01, h - 0.01), lu = leaf.getAttribute('uv'); for (let i = 0; i < lu.count; i++) lu.setXY(i, lu.getX(i) > 0.5 ? 0.76 : 0.88, lu.getY(i) > 0.5 ? 0.56 : 0.44);
+  const leaf = wash(w - 0.01, h - 0.01), lu = leaf.getAttribute('uv'); for (let i = 0; i < lu.count; i++) lu.setXY(i, lu.getX(i) > 0.5 ? 0.67 : 0.8, lu.getY(i) > 0.5 ? 0.56 : 0.44);
   p.add('spill_glow', leaf.translate(w / 2, h / 2, 0.008).rotateY(1.35).translate(at - w / 2 + 0.006, y0, z - t), 'openings');
   p.add('spill_glow', wash(w * 2.2, 0.5, 0.5).rotateX(-Math.PI / 2).translate(at, y0 + 0.012, z - t - 0.2), 'openings');
   p.add('spill_glow', wash(w * 3.2, 0.72, 0.5).rotateX(-Math.PI / 2).translate(at, step, z + 0.04), 'openings');
