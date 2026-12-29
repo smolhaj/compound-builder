@@ -15,6 +15,7 @@ import { floodCandidates } from '../terrainFx';
 import type { FirstHourGoal } from '../firstHour';
 import type { GameState } from '../state';
 import { spanText } from '../words';
+import { breakOf, fireDepthOn, prepAnswered, readyOf, stanceOf } from '../fireResponse';
 import { sentenceName } from '../kindName';
 
 export type Act = NonNullable<FirstHourGoal['act']>;
@@ -30,7 +31,7 @@ export interface Prim {
 export type PrimId =
   | 'breakers' | 'cage' | 'spares' | 'radio' | 'dark' | 'cellar' | 'shelter' | 'defended' | 'watch' | 'pact' | 'cash' | 'metals' | 'trade'
   | 'filters' | 'iodine' | 'sandbags' | 'highStore' | 'repairs' | 'water' | 'cistern' | 'food30' | 'food90' | 'fuel' | 'firewood' | 'meds'
-  | 'bugout' | 'seed' | 'coldCrops' | 'firebreak' | 'tents';
+  | 'bugout' | 'seed' | 'coldCrops' | 'firebreak' | 'tents' | 'stand' | 'hoses';
 
 const n = (s: GameState, m: string): number => Math.floor((s.stock as unknown as Record<string, number>)[m] ?? 0);
 const fin = (s: GameState, kinds: (k: string) => boolean): boolean => s.structures.some(st => !st.unplaced && isFinished(st) && kinds(st.kind));
@@ -244,10 +245,25 @@ export const PRIMS: Record<PrimId, Prim> = {
     pace: s => poorTail(s, 'a plastic polytunnel is the cheap cover.'),
     reward: { title: 'Growing under cover', line: 'A greenhouse or tunnel stands: crops can ripen in a short season.' },
   },
+  stand: {
+    short: 'The stand', title: 'Go, or stay and defend', line: s => (stanceOf(s) ? 'Decided' : 'The fire is at the door and nobody has said what the family does'),
+    why: 'A house with people and water at it stands far more often than an empty one, and an empty truck saves nobody. Decide while the road is open.',
+    done: s => stanceOf(s) !== null, act: () => null,
+    reward: { title: 'Everyone knows the plan', line: 'The family knows whether it stays or goes.' },
+  },
+  hoses: {
+    short: 'Hoses', title: 'Wet the roof and run the hoses', line: s => (readyOf(s) === 'pump' ? 'A pump and hose stand at the house' : readyOf(s) === 'ready' ? 'The roofs are wet and the tubs are full' : 'Dry roof, full gutters, no hose out'),
+    why: 'Embers kill houses, not flames. A wet roof, clear gutters and a pump at the house are what a family that stays fights with.',
+    done: s => prepAnswered(s, 'w_ready') || stanceOf(s) === 'go' || stanceOf(s) === 'crew',
+    act: s => (fireDepthOn(s) ? { label: 'Open the Place page: wet it down', act: { type: 'open', right: 'land', page: 'place' } } : null),
+    reward: { title: 'Wet and ready', line: 'The roofs are wet and there is water at the house.' },
+  },
   firebreak: {
-    short: 'Firebreak', title: 'Cut a firebreak', line: s => (s.perimeter.some(r => runFinished(r) && (r.kind === 'ditch' || r.kind === 'earth_berm')) ? 'A ditch or berm runs around the place' : 'Nothing bare between the woods and the house'),
+    short: 'Firebreak', title: 'Cut a firebreak', line: s => (breakOf(s) !== 'none' ? 'A bare line is cut' : s.perimeter.some(r => runFinished(r) && (r.kind === 'ditch' || r.kind === 'earth_berm')) ? 'A ditch or berm runs around the place' : 'Nothing bare between the woods and the house'),
     why: 'Fire runs on fuel. A bare ditch or berm around the buildings gives crews and hoses something to stand behind.',
-    done: s => s.perimeter.some(r => runFinished(r) && (r.kind === 'ditch' || r.kind === 'earth_berm')), act: () => ({ label: 'Dig a ditch', act: { type: 'tool', tool: 'fence:ditch' } }),
+    done: s => s.perimeter.some(r => runFinished(r) && (r.kind === 'ditch' || r.kind === 'earth_berm')) || breakOf(s) !== 'none',
+    // (the line a dozer or the family cuts in a day is what the odds count: Place page; a ditch is for the years after)
+    act: s => (fireDepthOn(s) && s.disaster.kind === 'wildfire' && !prepAnswered(s, 'w_break') ? { label: 'Cut the line (Place page)', act: { type: 'open', right: 'land', page: 'place' } } : { label: 'Dig a ditch', act: { type: 'tool', tool: 'fence:ditch' } }),
     reward: { title: 'A bare line around the place', line: 'A finished ditch or berm: a fire coming through the grass has something to stop it.' },
   },
   tents: {

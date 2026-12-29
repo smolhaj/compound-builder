@@ -8,7 +8,7 @@
  */
 import type { GameState } from '../state';
 import type { FirstHour, FirstHourGoal } from '../firstHour';
-import { chainFor } from './goalChains';
+import { chainFor, wildfireNow } from './goalChains';
 import { CHAIN_DAYS, FX_CHAIN_DAYS, chainWindowOpen } from './goalWindow';
 import { feltOf } from './state';
 import { registerChains } from './goals';
@@ -24,6 +24,7 @@ const isDone = (s: GameState, st: GoalStep): boolean => !!feltOf(s)?.goals.done.
 export function activeChain(s: GameState): GoalChain | null {
   if (!chainWindowOpen(s)) return null;
   const kind = s.disaster.kind as FeltKind;
+  if (kind === 'wildfire' && s.clock.t >= s.disaster.hitAt) return wildfireNow(s);
   return chainFor(kind, feltSpec(kind)?.goals);
 }
 
