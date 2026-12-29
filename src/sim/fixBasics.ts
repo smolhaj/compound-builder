@@ -7,7 +7,7 @@
 import { isHome } from './blueprints';
 import { isFinished } from './construction';
 import { crewProblem, crewQuote, crewsOn, hireCrew } from './crews';
-import { orderCost, orderProblem, placeOrder, prices } from './economy';
+import { orderProblem, placeOrder, orderPrice } from './economy';
 import { housingShortfall } from './housing';
 import { dailyNeed } from './shopQuickBuy';
 import { foodDaysAhead } from './foodAhead';
@@ -40,7 +40,7 @@ export function fixBasicsPlan(s: GameState): FixBasics {
     const qty = Math.max(1, Math.ceil((FOOD_NUDGE_TARGET_DAYS - foodDaysAhead(s)) * dailyNeed(s) / KCAL.staples));
     const lines: OrderLine[] = [{ material: 'staples', qty }];
     if (!orderProblem(s, lines)) {
-      const usd = orderCost(lines, prices(s));
+      const usd = orderPrice(s, lines);
       if (take(usd)) { steps.push({ id: 'food', label: 'A month of staples for the shelf', usd }); out.food = lines; }
     }
   }

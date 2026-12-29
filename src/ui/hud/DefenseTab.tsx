@@ -35,7 +35,7 @@ import { armsReadout, cullAmmo } from '../../sim/armsKeeping';
 import { CALIBER } from '../../sim/armory';
 import { repairLine, watchcraftReadout } from '../../sim/watchcraft';
 import { readiness } from '../../sim/courses';
-import { GUARD_MONTH, MAX_GUARDS, WAGE, dismissGuard, guardCount, guardPosture, guardProblem, wageDay, type WageTier } from '../../sim/guards';
+import { MAX_GUARDS, WAGE, dismissGuard, guardCount, guardMonthUsd, guardPosture, guardProblem, type WageTier } from '../../sim/guards';
 import { INSIDER, isVetted, loyaltyOf, loyaltyWord, startVet, vetProblem } from '../../sim/insider';
 
 const DRILL_NAME = ['', 'weekly drills', 'drills twice a week', 'drills three times a week'] as const;
@@ -84,10 +84,10 @@ function GuardsSection() {
   const [msg, setMsg] = useState<string | null>(null);
   const n = guardCount(game), why = guardProblem(game), p = guardPosture(game), last = game.guards?.lastQuit;
   const wage = game.guards?.wage ?? 'fair', vetNew = !!game.guards?.vetNew;
-  const month = Math.round(GUARD_MONTH * WAGE[wage].pay).toLocaleString('en-US');
+  const month = guardMonthUsd(game, 1).toLocaleString('en-US');
   const setG = (f: (g: NonNullable<typeof game.guards>) => void) => money(d => { f(d.guards ??= { staff: [], days: 0, paid: 0, collapseDays: 0, lastQuit: null }); return null; });
   return <Section title="Security staff">
-    <Row label="Guards at the gate" value={n + ' of ' + MAX_GUARDS + (n ? ' · $' + Math.round(n * wageDay(game) * 365 / 12).toLocaleString('en-US') + ' a month' : '')} title="Contract guards from an agency: each adds a fighter at the gate and warning on the road. They leave when the money runs out, or if the world collapses for good (banks and law both below 25% for a week)." />
+    <Row label="Guards at the gate" value={n + ' of ' + MAX_GUARDS + (n ? ' · $' + guardMonthUsd(game, n).toLocaleString('en-US') + ' a month' : '')} title="Contract guards from an agency: each adds a fighter at the gate and warning on the road. They leave when the money runs out, or if the world collapses for good (banks and law both below 25% for a week)." />
     {n > 0 && <Hint more="Each guard works one 8-hour shift; only the one on shift counts. With a hardened gate house they bunk in it, otherwise they park their cars at the drive. In a permanent collapse (banks and law gone for a week) they leave one by one.">{p.fighters ? '+' + p.fighters + ' fighter, +' + p.detection + ' warning at the gate now' : 'nobody on shift this hour'}</Hint>}
     {game.guards?.staff.map(g => {
       const l = Math.round(loyaltyOf(g)), vp = vetProblem(game, g.id);

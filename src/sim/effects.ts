@@ -127,7 +127,9 @@ export function effectsDay(s: GameState): string[] {
       const a = adultsOf(s);
       if (a.length) { const v = a[Math.floor(r() * a.length)]; v.ps.needs.hurt.push({ what: 'burns fighting the fire', sev: 30 }); out.push(`${v.p.first} was burned fighting for the house, and it burned anyway.`); }
     }
+    const pumped = deep && stance === 'stay' && adults > 0 && s.structures.some(st => fireWaterAt(s, [st.x, st.z]) > 0);
     if (!out.length) out.push(deep && stance !== 'go' ? 'The fire went around: every building is standing. Wet roofs and a held line saved it.' : 'The fire went around: every building is standing. The cleared ground saved it.');
+    if (pumped) out.push(`The hoses drew on the ${s.site.creek ? 'creek' : 'pond'} all through it: a little more water on every roof near it.`);
   }
   // the unknown: half the neighbors are simply gone
   if (d.kind === 'unknown' && once('vanished')) {

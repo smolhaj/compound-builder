@@ -8,7 +8,7 @@
  * material any waiting project lacks). The only saved state is `GameState.stalls` (project key -> first day seen waiting).
  */
 import { shortfall, MATERIALS, MATERIAL_IDS, shortText, type MaterialId, type Stock } from './materials';
-import { onOrder, orderCost, orderProblem, placeOrder, prices } from './economy';
+import { onOrder, orderProblem, placeOrder, orderPrice } from './economy';
 import { FOOD_NAG_KEY } from './foodNagKey';
 import { blueprintOf, isFinished, roadWaiting } from './construction';
 import { runFinished, runBill, wallLength } from './perimeter';
@@ -137,13 +137,13 @@ export function stuckProject(s: GameState): Stuck | null {
     const lines = missLines(s, c.w.miss, pending);
     if (!lines.length || orderProblem(s, lines)) continue;
     if (isGentle(c.w, c.days, pending)) { calm.push({ c, lines }); continue; }
-    return { escalated: c.days >= ESCALATE_DAYS, key: c.w.key, at: c.w.at, label: c.w.label, days: Math.min(Math.floor(c.days), STUCK_DAYS_SHOWN), lines, cost: orderCost(lines, prices(s)), others: cands.length - 1 };
+    return { escalated: c.days >= ESCALATE_DAYS, key: c.w.key, at: c.w.at, label: c.w.label, days: Math.min(Math.floor(c.days), STUCK_DAYS_SHOWN), lines, cost: orderPrice(s, lines), others: cands.length - 1 };
   }
   if (!calm.length) return null;
   const merged = mergeLines(calm.map(x => x.lines));
   if (orderProblem(s, merged)) return null;   // (the one button must work: the cash does not cover all of them at once)
   const f = calm[0].c;
-  return { gentle: true, gentleCount: calm.length, escalated: false, key: f.w.key, at: f.w.at, label: f.w.label, days: Math.floor(f.days), lines: merged, cost: orderCost(merged, prices(s)), others: calm.length - 1 };
+  return { gentle: true, gentleCount: calm.length, escalated: false, key: f.w.key, at: f.w.at, label: f.w.label, days: Math.floor(f.days), lines: merged, cost: orderPrice(s, merged), others: calm.length - 1 };
 }
 
 /** "3 projects are waiting on you to order materials". */
@@ -164,7 +164,7 @@ export function stuckRows(s: GameState): StuckRow[] {
     .sort((a, b) => Number(b.w.home) - Number(a.w.home) || b.days - a.days)
     .map(({ w, days }) => {
       const lines = missLines(s, w.miss, pending), ok = lines.length > 0 && !orderProblem(s, lines);
-      return { key: w.key, at: w.at, label: w.label, days, what: shortText(w.miss), lines: ok ? lines : null, cost: ok ? orderCost(lines, prices(s)) : 0 };
+      return { key: w.key, at: w.at, label: w.label, days, what: shortText(w.miss), lines: ok ? lines : null, cost: ok ? orderPrice(s, lines) : 0 };
     });
 }
 
@@ -199,7 +199,7 @@ export function groupStuckRows(s: GameState, rows: readonly StuckRow[]): StuckGr
       const sum = new Map<OrderLine['material'], number>();
       for (const r of g) for (const l of r.lines!) sum.set(l.material, (sum.get(l.material) ?? 0) + l.qty);
       const all = [...sum].map(([material, qty]) => ({ material, qty }));
-      if (!orderProblem(s, all)) { lines = all; cost = orderCost(all, prices(s)); }
+      if (!orderProblem(s, all)) { lines = all; cost = orderPrice(s, all); }
     }
     if (!lines && first.lines) { lines = first.lines; cost = first.cost; }
     out.push({ ...first, lines, cost, count: g.length, minDays: Math.min(...g.map(r => r.days)), ats: g.flatMap(r => (r.at ? [r.at] : [])) });
@@ -259,7 +259,7 @@ export function stallsDay(s: GameState): string[] {
     if (!lines.length || orderProblem(s, lines)) continue;
     if (isGentle(w, days, pending)) continue;   // the calm window: one gentle row on the card, no loud log line (said stays unset, so the line comes if it turns real)
     s.stalls![w.key].said = true;
-    out.push(`${theLabel(w.label, true)} has been stuck for ${pluralize(Math.floor(days), 'day')} waiting on ${linesText(lines)}. Order it (${usd(orderCost(lines, prices(s)))}) so work can continue.`);
+    out.push(`${theLabel(w.label, true)} has been stuck for ${pluralize(Math.floor(days), 'day')} waiting on ${linesText(lines)}. Order it (${usd(orderPrice(s, lines))}) so work can continue.`);
   }
   // food, beds and medicine that stay short get the same loud line when they cross the limit
   const NEED_LINE: Record<NeedKey, (d: number) => string> = {
@@ -287,7 +287,7 @@ export function stallsDay(s: GameState): string[] {
     if (days !== ESCALATE_DAYS) continue;
     const lines = missLines(s, w.miss, pending);
     if (!lines.length || orderProblem(s, lines) || isGentle(w, days, pending)) continue;
-    out.push(`STILL STUCK: ${theLabel(w.label)} has waited ${pluralize(days, 'day')} and you have ${usd(s.money)}. Order ${linesText(lines)} (${usd(orderCost(lines, prices(s)))}) or the work cannot go on.`);
+    out.push(`STILL STUCK: ${theLabel(w.label)} has waited ${pluralize(days, 'day')} and you have ${usd(s.money)}. Order ${linesText(lines)} (${usd(orderPrice(s, lines))}) or the work cannot go on.`);
   }
   return out;
 }
@@ -311,7 +311,7 @@ export function autoOrderParts(s: GameState): string[] {
   }
   const lines = [...want].map(([material, qty]) => ({ material, qty }));
   if (!lines.length || orderProblem(s, lines)) return [];
-  const cost = orderCost(lines, prices(s));
+  const cost = orderPrice(s, lines);
   if (cost > AUTO_PARTS_USD || cost > s.money * AUTO_PARTS_SHARE) return [];
   if (!placeOrder(s, lines)) return [];
   return [`Ordered for you: ${linesText(lines)} (${usd(cost)}) for the repairs that were waiting on parts.`];

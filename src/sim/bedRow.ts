@@ -8,7 +8,7 @@ import { BLUEPRINTS, HOME_BEDS, isHome, totalBill } from './blueprints';
 import { blueprintOf, isFinished, planProblem } from './construction';
 import { homeAdvice, kitUsd } from './homeAdvice';
 import { housingFixes, housingShortfall } from './housing';
-import { orderCost, orderProblem, prices } from './economy';
+import { orderProblem, orderPrice } from './economy';
 import { livingReserve, permitSpend, usdShort } from './spendGuard';
 import { nobodyHome } from './orphans';
 import type { GoalAct } from './firstHour';
@@ -52,7 +52,7 @@ export function bedRow(s: GameState): BedRow | null {
   const lines: OrderLine[] = housingFixes(s, k => kitUsd(s, k)).filter(f => f.action === 'buy').map(f => ({ material: f.item as OrderLine['material'], qty: f.qty }));
   const ordered = (m: string) => s.orders.some(o => o.status === 'ordered' && o.lines.some(l => l.material === m)), buy = lines.filter(l => !ordered(l.material));
   if (buy.length && !orderProblem(s, buy)) {
-    const cost = orderCost(buy, prices(s)), what = buy.map(l => (l.material === 'tent' ? pluralize(l.qty, 'tent') : pluralize(l.qty, 'sleeping bag'))).join(' and ');
+    const cost = orderPrice(s, buy), what = buy.map(l => (l.material === 'tent' ? pluralize(l.qty, 'tent') : pluralize(l.qty, 'sleeping bag'))).join(' and ');
     return { title, sub: 'A home is out of reach of the bank today. Bags and tents keep people warm and dry until it is not.', act: { label: `Order ${what} (${usdShort(cost)})`, act: { type: 'order', lines: buy } } };
   }
   return null;

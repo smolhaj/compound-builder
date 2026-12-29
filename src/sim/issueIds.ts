@@ -18,6 +18,7 @@ const BOARD = [...PROJECTS, 'food', 'water', 'power', 'hurt', 'dome_air', 'last_
 /** The issues an open drawer already shows (so the card leaves them out), by drawer id and page. */
 export function issuesShownBy(drawer: string | null, page?: string): ReadonlySet<string> {
   if (drawer === 'projects') return new Set(PROJECTS);
+  if (drawer === 'defense' && page === 'walls') return new Set(['roadgate']);
   if (drawer === 'board' && (!page || page === 'status')) return new Set(BOARD);
   return new Set();
 }

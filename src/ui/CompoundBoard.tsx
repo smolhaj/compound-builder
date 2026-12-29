@@ -7,7 +7,7 @@ import { shortestRunway, type RunwayRow } from '../sim/runway';
 import { Clamp, Group, Hint } from './hud/common';
 import { WaveCard } from './WaveClock';
 import { useSpendGuard } from './hud/useSpendGuard';
-import { orderCost, prices } from '../sim/economy';
+import { orderPrice } from '../sim/economy';
 import { AgingPanel } from './AgingPanel';
 import { FeedCard } from './felt/FeedCard';
 import { DIM, FS, LINE, TONE, btn, miniBtn } from './hud/style';
@@ -31,7 +31,7 @@ export function BoardBody({ page = 'all', onClose, onSide }: { page?: BoardPage;
     if (a.type === 'open') { g.focusHud({ right: a.right, ...(a.supplies ? { supplies: a.supplies } : {}) }); onSide('right'); }
     else if (a.type === 'select') { g.select(a.id); onSide('left'); }
     else if (a.type === 'stake') { g.setTool(a.kind); onSide('left'); }
-    else if (a.type === 'order') { const lines = a.lines; guard(orderCost(lines, prices(g.game)), () => { g.order(lines); onClose(); }); return; }
+    else if (a.type === 'order') { const lines = a.lines; guard(orderPrice(g.game, lines), () => { g.order(lines); onClose(); }); return; }
     else g.openShop(true, a.tab);
     onClose();
   };
