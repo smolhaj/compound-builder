@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LONG_TEST_MS } from '../../testTime';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
+import { CELL } from './cell';
 import type { RibbonLook } from './ribbonDress';
 // (the mock only reaches modules loaded after it: see clipAudit.test.ts)
 vi.resetModules();

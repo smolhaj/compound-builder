@@ -7,6 +7,7 @@ import { useGameStore } from '../../store/gameStore';
 import { answerNotice, answerStop, bestPlan, closeResult, FEE, GATE_USD, MAX_ENTRIES, partyOf, planCost, planProblem, PRIZE, RIBBON_WORD, stopOptions, watchLine, type EntryId, type FairResult, type Judged } from '../../sim/countyFair';
 import { ENTRIES, entryRows, GUESS_WORD, missingRows } from '../../sim/fairEntries';
 import { levelFor, SKILL_NAME } from '../../sim/skills';
+import { homeOf } from '../../sim/kitchen';
 import { gallonsText } from '../../sim/units';
 import { calendarOf, dayIndex, type GameState } from '../../sim/state';
 import { listText, pluralize, possessive } from '../../sim/words';
@@ -54,14 +55,14 @@ function Notice({ game }: { game: GameState }) {
     <Frame id="fair-notice" title="The county fair" sub={`Saturday, ${dateOf(game, f.at!)}, in ${pluralize(days, 'day')}. ${f.back ? `The first in ${pluralize(f.back, 'year')}: the board found the bunting and is asking everyone who can to come.` : 'Go, and show what the place makes, or stay home. The sheet can be changed until the day.'}`}>
       <div style={head}>Enter up to {MAX_ENTRIES} ({picks.length} picked)</div>
       {rows.length === 0 && <div style={small}>Nothing on the place is ready to show this year. You can still go and look.</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, maxHeight: 236, overflowY: 'auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, maxHeight: 268, overflowY: 'auto' }}>
         {rows.map(r => {
           const on = picks.includes(r.id), can = on || picks.length < MAX_ENTRIES, d = ENTRIES[r.id];
           return (
-            <button key={r.id} role="checkbox" aria-checked={on} disabled={!can} style={row(can, on)} onClick={() => toggle(r.id)} title={`Uses ${d.uses}. Entry fee ${usd(d.cls === 'stock' ? FEE.stock : FEE.small)}.`}>
+            <button key={r.id} role="checkbox" aria-checked={on} disabled={!can} style={row(can, on)} onClick={() => toggle(r.id)} title={`${d.uses ? `Uses ${d.uses}` : 'It comes home with you'}. Entry fee ${usd(d.cls === 'stock' ? FEE.stock : FEE.small)}.`}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{on ? '☑' : '☐'} {d.name}</b><span style={{ fontSize: 12, color: r.guess === 'strong' ? TONE.good : r.guess === 'fair' ? '#e6dcb8' : TONE.warn, whiteSpace: 'nowrap' }}>{GUESS_WORD[r.guess]}</span></div>
               <div style={small}>{r.maker.first}, {SKILL_NAME[d.skill]} {Math.floor(levelFor(game, r.maker, d.skill))}; {r.why}</div>
-              <div style={small}>To beat: {r.beat.name}. Uses {d.uses}.</div>
+              <div style={small}>To beat: {r.beat.name}. {d.uses ? `Uses ${d.uses}.` : 'Comes home.'}</div>
             </button>
           );
         })}
@@ -137,7 +138,7 @@ function ResultCard({ game }: { game: GameState }) {
   return (
     <Frame id="fair-result" title={r.back ? 'The fair, after all this time' : 'Home from the fair'} sub={`${pluralize(r.went.length, 'person')} went, ${pluralize(r.home.length, 'person')} kept the place.`}>
       <FairResultBody r={r} />
-      <button style={{ ...row(true), marginTop: 10, textAlign: 'center', fontWeight: 600 }} data-testid="fair-close" onClick={() => act(d => { closeResult(d); return null; })}>{won ? `Hang the ${won === 1 ? 'ribbon' : 'ribbons'} in the house` : 'Put the truck away'}</button>
+      <button style={{ ...row(true), marginTop: 10, textAlign: 'center', fontWeight: 600 }} data-testid="fair-close" onClick={() => act(d => { closeResult(d); return null; })}>{won ? `${homeOf(game) ? 'Hang' : 'Keep'} the ${won === 1 ? 'ribbon' : 'ribbons'} ${homeOf(game) ? 'in the house' : 'for the house to come'}` : 'Put the truck away'}</button>
     </Frame>
   );
 }

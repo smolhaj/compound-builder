@@ -29,7 +29,8 @@ const stage = (page, what) => page.evaluate(async what => {
   let out = null;
   window.__cb.game.setState(s => {
     const g = structuredClone(s.game);
-    g.clock.speed = 0; g.gate.pending = null; g.gate.card = null; g.money = 24000; delete g.fair;
+    g.clock.speed = 0; g.gate.pending = null; g.gate.card = null; g.money = 24000; delete g.fair; for (const v of g.vehicles ?? []) delete v.away;
+    if (!g.structures.some(x => x.id === 'fh')) { const c = window.__cb.world.camp; g.structures.push({ id: 'fh', kind: 'farmhouse', x: c.x - 3, z: c.z - 4, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }); }
     const { doy } = (() => { const d = Math.floor(g.clock.t); return { doy: ((g.clock.startDoy - 1 + d) % 365) + 1 }; })();
     const at = F.fairDayOf(Math.floor(g.clock.t), doy);
     g.clock.t = at - F.NOTICE_DAYS; g.clock.ticks = Math.round(g.clock.t * 96);
@@ -65,11 +66,11 @@ try {
       console.log(w, await stage(page, w));
       await page.waitForSelector(sel, { timeout: 20000 });
       console.log(w, JSON.stringify(await info(page, sel)));
-      await page.waitForTimeout(500); await page.screenshot({ path: `${outDir}/${w}-${VP}.png` });
+      await page.evaluate(() => window.__cb.qa.renderFull('medium')); await page.waitForTimeout(500); await page.screenshot({ path: `${outDir}/${w}-${VP}.png` });
     }
     console.log('section', await stage(page, 'section'));
     await page.waitForTimeout(400); await page.screenshot({ path: `${outDir}/todo-${VP}.png` });
-    await page.keyboard.press('f'); await page.waitForTimeout(900);
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent === 'Open Farm')?.click()); await page.waitForTimeout(900);
     await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /County fair/i.test(x.textContent ?? '')); b?.scrollIntoView({ block: 'center' }); });
     await page.waitForTimeout(300); await page.screenshot({ path: `${outDir}/section-${VP}.png` });
   }
@@ -94,18 +95,19 @@ try {
       const at = await page.evaluate(() => { let r = null; window.__cb.world._ws.scene.traverse(o => { if (o.userData?.ribbonAt) { const p = o.userData.ribbonAt; o.updateWorldMatrix(true, false); const v = o.position.clone().set(p.x, p.y, p.z).applyMatrix4(o.matrixWorld); r = { x: v.x, y: v.y, z: v.z, rot: p.rot + o.rotation.y }; } }); return r; });
       console.log(kind, 'ribbons at', JSON.stringify(at));
       if (!at) continue;
-      for (const [name, hour, r, side, view] of [['day', 12, 0.62, 0.15, 'full'], ['day-person', 12, 0.75, 0.35, 'full'], ['night', 21, 0.62, 0.15, 'full'], ['night-person', 21, 0.75, 0.35, 'full'], ['day-above', 12, 5, 0.5, 'cutaway']]) {
-        await page.evaluate(([at, name, hour, r, side, view]) => {
-          const { world, cam, store } = window.__cb, s = store.getState();
-          s.setTimeOfDay(hour); s.setBuildingView(view); s.setWeatherMode('clear');
+      await page.evaluate(id => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.utilities.lit = [id]; return { game: g }; }), 'h' + kind);
+      for (const [name, hour, fwd, side, person] of [['day', 12, 0.3, 0.06, 0], ['day-person', 12, 0.55, 0.2, 1], ['night', 21, 0.3, 0.06, 0], ['night-person', 21, 0.55, 0.2, 1]]) {
+        await page.evaluate(([at, hour, fwd, side, person]) => {
+          const cb = window.__cb, W = cb.world, s = cb.store.getState();
+          s.setTimeOfDay(hour); s.setBuildingView('full'); s.setWeatherMode('clear');
           const nx = Math.sin(at.rot), nz = Math.cos(at.rot), tx = Math.cos(at.rot), tz = -Math.sin(at.rot);
-          const ag = [...world.family._agents.values()][0];
-          if (ag) { const near = name.includes('person'); ag.x = at.x + nx * (near ? 0.16 : 9) + tx * (near ? 0.17 : 0); ag.z = at.z + nz * (near ? 0.16 : 9) + tz * (near ? 0.17 : 0); if (ag.rot !== undefined) ag.rot = at.rot + Math.PI * 0.8; }
-          cam.target.set(at.x, at.y - (name.includes('person') ? 0.06 : 0.02), at.z); cam.radius = r; cam.pitch = name === 'day-above' ? 0.9 : 0.04; cam.yaw = at.rot + side;
-        }, [at, name, hour, r, side, view]);
-        await settle(); await settle();
-        const pose = await page.evaluate(() => { const c = window.__cb.world._ws?.camera ?? window.__cb.cam.camera; return c ? [c.position.x, c.position.y, c.position.z].map(v => +v.toFixed(2)) : null; });
-        await page.screenshot({ path: `${outDir}/home-${kind}-${name}.png` }); console.log('shot', kind, name, JSON.stringify(pose));
+          if (window.__fig) { window.__fig.removeFromParent(); window.__fig = null; }
+          if (person) { W.qaFigure(at.x + nx * 0.12 - tx * 0.24, at.z + nz * 0.12 - tz * 0.24); const f = W._root.children[W._root.children.length - 1]; f.position.y += (at.y - 1.72 / 6) - W.groundAt(f.position.x || at.x, f.position.z || at.z); window.__fig = f; }
+          cb.qa.pose = { x: at.x + nx * fwd + tx * side, y: at.y - 0.02, z: at.z + nz * fwd + tz * side, lx: at.x - (person ? tx * 0.06 : 0), ly: at.y - (person ? 0.07 : 0.03), lz: at.z - (person ? tz * 0.06 : 0), fov: person ? 65 : 55 };
+        }, [at, hour, fwd, side, person]);
+        for (let i = 0; i < 3; i++) await page.evaluate(() => window.__cb.qa.renderNow());
+        await page.evaluate(() => { const cb = window.__cb, p = cb.qa.pose; cb.ws.camera.position.set(p.x, p.y, p.z); cb.world._updateLights(0.3); cb.qa.renderNow(); cb.qa.renderFull('high'); });
+        await page.screenshot({ path: `${outDir}/home-${kind}-${name}.png` }); console.log('shot', kind, name);
       }
     }
   }

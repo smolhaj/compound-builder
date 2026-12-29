@@ -84,7 +84,7 @@ export function fairBar(s: GameState): { kind: BarKind; why: string; /** A colla
   if (d.tracks.law < 0.5) return { kind: 'county', why: 'there is no county board left to hold one', fell: true };
   const loss = (s.losses ?? []).filter(l => s.clock.t - l.at <= MOURN_DAYS).pop();
   if (loss) return { kind: 'home', why: `the family is in mourning for ${s.people.find(p => p.id === loss.id)?.first ?? 'one of its own'}` };
-  if (s.gate.incoming || s.raidFires?.length || s.gate.history.some(h => RAIDERS.has(h.kind) && day - h.day <= RAID_DAYS)) return { kind: 'home', why: 'nobody is leaving the place with trouble this close behind' };
+  if ((s.gate.incoming && RAIDERS.has(s.gate.incoming.e.kind)) || s.raidFires?.length || s.gate.history.some(h => RAIDERS.has(h.kind) && day - h.day <= RAID_DAYS)) return { kind: 'home', why: 'nobody is leaving the place with trouble this close behind' };
   if (s.people.some((_, i) => well(s, i) && s.personState[i].needs.hurt.some(h => h.med?.kind === 'flu' || h.what.startsWith('fever')))) return { kind: 'home', why: 'there is fever in the house, and the board asks the sick to stay home' };
   const w = s.weather?.active;
   if (w && day >= Math.floor(w.at) && day <= w.until) return { kind: 'county', why: 'the weather has the grounds under it' };

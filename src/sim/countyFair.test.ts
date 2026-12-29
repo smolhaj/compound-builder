@@ -87,6 +87,11 @@ describe('the county fair: what calls it off', () => {
     b.clock.t += 1; expect(fairDay(b)).toEqual([]);
   });
 
+  it('a peddler on the road, a trader or a hand looking for work does not call it off', () => {
+    const g = world(); g.gate.incoming = { e: { kind: 'seasonal' }, at: g.clock.t + 0.2 } as never; expect(fairBar(g)).toBeNull();
+    g.gate.incoming = { e: { kind: 'gang' }, at: g.clock.t + 0.2 } as never; expect(fairBar(g)!.kind).toBe('home');
+  });
+
   it('the first fair after a collapse is told as one, lifts everybody and is in the chronicle; one a storm stopped is not', () => {
     const run = (fell: boolean) => { const g = world(); Object.assign(fairOf(g), { held: 2024, off: 2, ...(fell ? { fell: true } : {}) }); for (const p of g.personState) p.needs.morale = 50; play(g, ['jar']); return g; };
     const g = run(true), h = run(false);

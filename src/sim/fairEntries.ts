@@ -34,7 +34,7 @@ import type { EntryId } from './fairState';
 
 export const ENTRY_IDS: readonly EntryId[] = ['jar', 'loaf', 'cheese', 'honey', 'syrup', 'pumpkin', 'apples', 'blanket', 'mittens', 'candles', 'knife', 'goat', 'cow', 'sheep', 'pig', 'rabbit', 'hen'];
 export type FairClass = 'pantry' | 'garden' | 'craft' | 'stock';
-export interface EntryDef { name: string; /** "June's blue ribbon for ..." */ noun: string; cls: FairClass; skill: Practiced; /** What entering it takes, in words. */ uses: string; /** What it needs, for the entry the family cannot make yet. */ needs: string; good: readonly NeighborKind[] }
+export interface EntryDef { name: string; /** "June's blue ribbon for ..." */ noun: string; cls: FairClass; skill: Practiced; /** What entering it takes, in words (empty: it comes home again). */ uses: string; /** What it needs, for the entry the family cannot make yet. */ needs: string; good: readonly NeighborKind[] }
 export const ENTRIES: Record<EntryId, EntryDef> = {
   jar: { name: 'A jar of preserves', noun: 'preserves', cls: 'pantry', skill: 'cooking', uses: 'one quart from the shelf', needs: 'home-canned jars (a canner, lids and a garden)', good: ['widow', 'old_farmer'] },
   loaf: { name: 'A loaf of bread', noun: 'bread', cls: 'pantry', skill: 'cooking', uses: 'a little flour', needs: 'a wood oven and flour', good: ['young_family', 'widow'] },
@@ -43,16 +43,16 @@ export const ENTRIES: Record<EntryId, EntryDef> = {
   syrup: { name: 'A jug of maple syrup', noun: 'maple syrup', cls: 'pantry', skill: 'cooking', uses: 'a pint of syrup', needs: 'a sugar bush, tapped in spring', good: ['old_farmer', 'loner'] },
   pumpkin: { name: 'A pumpkin', noun: 'the pumpkin', cls: 'garden', skill: 'gardener', uses: 'one pumpkin', needs: 'a finished garden', good: ['old_farmer', 'young_family'] },
   apples: { name: 'A plate of apples', noun: 'apples', cls: 'garden', skill: 'gardener', uses: 'five apples', needs: 'an apple tree old enough to bear', good: ['old_farmer', 'widow'] },
-  blanket: { name: 'A wool blanket', noun: 'weaving', cls: 'craft', skill: 'cooking', uses: 'nothing: it comes home', needs: 'a blanket woven since the last one shown (sheep, yarn, Trade panel)', good: ['widow', 'young_family'] },
-  mittens: { name: 'A pair of mittens', noun: 'knitting', cls: 'craft', skill: 'cooking', uses: 'nothing: they come home', needs: 'mittens knit since the last pair shown (yarn, Trade panel)', good: ['widow', 'young_family'] },
-  candles: { name: 'A dozen candles', noun: 'candles', cls: 'craft', skill: 'cooking', uses: 'nothing: they come home', needs: 'candles dipped since the last dozen shown (lard, Trade panel)', good: ['prepper', 'widow'] },
+  blanket: { name: 'A wool blanket', noun: 'weaving', cls: 'craft', skill: 'cooking', uses: '', needs: 'a blanket woven since the last one shown (sheep, yarn, Trade panel)', good: ['widow', 'young_family'] },
+  mittens: { name: 'A pair of mittens', noun: 'knitting', cls: 'craft', skill: 'cooking', uses: '', needs: 'mittens knit since the last pair shown (yarn, Trade panel)', good: ['widow', 'young_family'] },
+  candles: { name: 'A dozen candles', noun: 'candles', cls: 'craft', skill: 'cooking', uses: '', needs: 'candles dipped since the last dozen shown (lard, Trade panel)', good: ['prepper', 'widow'] },
   knife: { name: 'A forged knife', noun: 'the knife', cls: 'craft', skill: 'mechanic', uses: 'a little hardware and firewood', needs: 'a forge', good: ['loner', 'prepper'] },
-  goat: { name: 'A milk doe', noun: 'the doe', cls: 'stock', skill: 'husbandry', uses: 'nothing: she comes home', needs: 'a goat in good health', good: ['ranch', 'young_family'] },
-  cow: { name: 'The family cow', noun: 'the cow', cls: 'stock', skill: 'husbandry', uses: 'nothing: she comes home', needs: 'a cow in good health', good: ['ranch', 'old_farmer'] },
-  sheep: { name: 'A ram', noun: 'the ram', cls: 'stock', skill: 'husbandry', uses: 'nothing: he comes home', needs: 'sheep in good health', good: ['ranch', 'old_farmer'] },
-  pig: { name: 'A hog', noun: 'the hog', cls: 'stock', skill: 'husbandry', uses: 'nothing: it comes home', needs: 'pigs in good health', good: ['ranch', 'old_farmer'] },
-  rabbit: { name: 'A meat rabbit', noun: 'the rabbit', cls: 'stock', skill: 'husbandry', uses: 'nothing: it comes home', needs: 'rabbits in good health', good: ['young_family', 'loner'] },
-  hen: { name: 'A laying hen', noun: 'the hen', cls: 'stock', skill: 'husbandry', uses: 'nothing: she comes home', needs: 'a coop with hens in it', good: ['young_family', 'widow'] },
+  goat: { name: 'A milk doe', noun: 'the doe', cls: 'stock', skill: 'husbandry', uses: '', needs: 'a goat in good health', good: ['ranch', 'young_family'] },
+  cow: { name: 'The family cow', noun: 'the cow', cls: 'stock', skill: 'husbandry', uses: '', needs: 'a cow in good health', good: ['ranch', 'old_farmer'] },
+  sheep: { name: 'A ram', noun: 'the ram', cls: 'stock', skill: 'husbandry', uses: '', needs: 'sheep in good health', good: ['ranch', 'old_farmer'] },
+  pig: { name: 'A hog', noun: 'the hog', cls: 'stock', skill: 'husbandry', uses: '', needs: 'pigs in good health', good: ['ranch', 'old_farmer'] },
+  rabbit: { name: 'A meat rabbit', noun: 'the rabbit', cls: 'stock', skill: 'husbandry', uses: '', needs: 'rabbits in good health', good: ['young_family', 'loner'] },
+  hen: { name: 'A laying hen', noun: 'the hen', cls: 'stock', skill: 'husbandry', uses: '', needs: 'a coop with hens in it', good: ['young_family', 'widow'] },
 };
 
 /** Every number of the judging, in one place. */

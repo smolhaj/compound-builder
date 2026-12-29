@@ -20,6 +20,6 @@ export function countyFair(): string {
     '**The ribbons** belong to the person who made the thing. The Farm Season page keeps the list, and the best of them hang on a wall of the biggest house.',
     '**Nobody answers the card:** the family stays home. A household on the Steward policy sends its best entries and keeps one grown person at home.',
   ]);
-  const rows = ENTRY_IDS.map(id => { const d = ENTRIES[id]; return [d.name, SKILL_NAME[d.skill], cap(d.needs), cap(d.uses)]; });
+  const rows = ENTRY_IDS.map(id => { const d = ENTRIES[id]; return [d.name, SKILL_NAME[d.skill], cap(d.needs), d.uses ? cap(d.uses) : 'Nothing: it comes home']; });
   return facts + '\n\n' + table(['Entry', 'Judged on the hand at', 'What you need', 'What it uses'], rows);
 }
