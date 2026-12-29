@@ -39,7 +39,7 @@ import { runFinished } from './perimeter';
 import { STRIKE, crossingRelief, strikeChance } from './roadWildlife';
 import { roadPlanOf } from './roadState';
 import { exposed } from './vehicleYard';
-import { pluralize } from './words';
+import { listText, pluralize } from './words';
 
 export type VehicleKind = 'pickup' | 'suv' | 'motorhome' | 'tractor' | 'atv' | 'old_pickup' | 'trailer';
 
@@ -164,7 +164,7 @@ export function empVehicles(s: GameState, chance = 1, r: () => number = () => 0)
   const hit = fleetOf(s).filter(v => VEHICLES[v.kind].emp && !v.fried && (chance >= 1 || r() < chance));
   hit.forEach(v => { v.fried = true; delete v.down; });
   const spared = fleetOf(s).filter(v => VEHICLES[v.kind].emp && !v.fried);
-  const out = hit.length ? [`The EMP killed ${hit.map(v => VEHICLES[v.kind].name.toLowerCase()).join(', ')}.`] : [];
+  const out = hit.length ? [`The EMP killed ${listText(hit.map(v => `the ${VEHICLES[v.kind].name.toLowerCase()}`))}.`] : [];
   if (chance < 1 && spared.length) out.push(`${spared.map(v => VEHICLES[v.kind].name).join(', ')} stalled and restarted: the pulse missed it.`);
   const old = fleetOf(s).filter(v => !VEHICLES[v.kind].emp && VEHICLES[v.kind].mpg > 0 && !v.fried);
   if (chance < 1 && old.length) out.push(`The ${old.map(v => VEHICLES[v.kind].name.toLowerCase()).join(' and ')} (no electronics) runs as if nothing happened.`);

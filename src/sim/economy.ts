@@ -222,11 +222,16 @@ export function releaseCarried(s: GameState, r: GameState['roadside'][number]): 
 /** Is any of this good sitting at the road waiting to be carried in? */
 export const atTheRoad = (s: GameState, m: MaterialId): boolean => (s.roadside ?? []).some(r => r.lines.some(l => l.material === m && !l.food && l.qty > 0));
 
+/** What is never left lying at the road behind the lumber. */
+const CARRY_FIRST: ReadonlySet<MaterialId> = new Set<MaterialId>(['staples', 'canned', 'fresh', 'frozen', 'water_jugs', 'meds', 'antibiotics']);
 /** Carry person-hours of deliveries in from the road (oldest first); returns the hours used. */
 export function addCarryWork(s: GameState, hours: number, wanted?: ReadonlySet<MaterialId>): number {
   let left = hours;
-  // the load a waiting project needs comes in first; otherwise the oldest
-  if (wanted?.size && s.roadside.length > 1) {
+  // food, water and medicine come in first (an hour or two: a month of staples sat behind 300 hours of lumber while the card said "1 day of food"),
+  // then the load a waiting project needs; otherwise the oldest
+  const need = s.roadside.findIndex(r => r.lines.some(l => l.food || CARRY_FIRST.has(l.material)));
+  if (need >= 0) { if (need > 0) s.roadside.unshift(...s.roadside.splice(need, 1)); }
+  else if (wanted?.size && s.roadside.length > 1) {
     const i = s.roadside.findIndex(r => r.lines.some(l => wanted.has(l.material)));
     if (i > 0) s.roadside.unshift(...s.roadside.splice(i, 1));
   }

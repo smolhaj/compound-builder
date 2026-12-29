@@ -82,9 +82,11 @@ export function listCapped(items: readonly string[], cap = 3): string {
 
 /**
  * How a material reads after a count: [one, many]. Only the ones whose store name is a plural, a mass of parts or an
- * acronym need an entry; the rest ("lumber", "concrete", "metal roofing") read the same either way.
+ * acronym need an entry (and firewood: "10 firewood" read as ten sticks); the rest ("lumber", "concrete", "metal roofing") read the same either way.
  */
 export const MATERIAL_WORDS: Partial<Record<MaterialId, readonly [string, string]>> = {
+  firewood: ['face cord of firewood', 'face cords of firewood'],
+  antibiotics: ['course of antibiotics', 'courses of antibiotics'],
   hardware: ['door and window kit', 'door and window kits'],
   pipe: ['coil of PEX pipe', 'coils of PEX pipe'],
   fixtures: ['set of plumbing fixtures', 'sets of plumbing fixtures'],
@@ -134,6 +136,9 @@ export const MATERIAL_WORDS: Partial<Record<MaterialId, readonly [string, string
   games: ['game', 'games'],
   novels: ['paperback', 'paperbacks'],
   toys: ['toy', 'toys'],
+  water_jugs: ['jug of drinking water', 'jugs of drinking water'],
+  water_filter: ['gravity water filter', 'gravity water filters'],
+  plate_carrier: ['plate carrier', 'plate carriers'],
 };
 
 /** "1 door and window kit", "3 door and window kits", "1 snare dozen": a count of a material as a person says it. `name` is the store name, used when the material needs no special wording. */
@@ -148,6 +153,9 @@ export function materialCount(id: MaterialId, n: number, name: string, text = St
  * Use these for every "the Ortizes" in text; never `${last}s`.
  */
 export const pluralSurname = (last: string): string => (/(s|x|z|ch|sh)$/i.test(last) ? `${last}es` : `${last}s`);
+
+/** "the Ortizes'", "Tom's": a name before the thing it owns. */
+export const possessive = (n: string): string => (/s$/.test(n) ? `${n}'` : `${n}'s`);
 
 /** The singular of a family name that may be stored as a plural: "the Ortizes", "the Ortizs" (older saves), "the Hendersons", "the Running Horses" -> "Ortiz", "Ortiz", "Henderson", "Running Horse". */
 export function singularSurname(stored: string): string {
