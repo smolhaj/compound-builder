@@ -1,20 +1,23 @@
+/**
+ * "Close the ring" on real saves: what it would lay, what it costs, whether it counts once it stands, and whether the drive has its gate.
+ *   SAVES=a.json,b.json OUT=/tmp/ring.txt npx vitest run scripts/zz.test.ts
+ */
 import { it } from 'vitest';
-import { readFileSync, appendFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { importJson } from '../src/sim/save/migrations';
-import { ungatedCrossings, crossings, cutRoadGates } from '../src/sim/roadGate';
+import { cutRoadGates, ungatedCrossings } from '../src/sim/roadGate';
 import { roadPlanFor } from '../src/sim/roadState';
 import { accessFromPlan } from '../src/game/region/access';
-import { planCloseRing, layCloseRing, closeRingRect } from '../src/sim/closeRing';
+import { planCloseRing, layCloseRing, closeRingProblem } from '../src/sim/closeRing';
 import { ringCount } from '../src/sim/rings';
-const L = (...a: any[]) => appendFileSync('/tmp/claude-0/ring166/zz.txt', a.join(' ') + '\n');
-it('x', () => {
-  for (const f of ['v160-s2-y1','v160-s2-y2','gp-s3-y6','gp-s3-y12','app-s1-y6','app-s1-y12','oz-m1','mw-m1','plains-m1']) {
-    const s = importJson(readFileSync(`/tmp/claude-0/regress160/saves/${f}.json`, 'utf8')) as any; const g = s.game ?? s;
-    const d = accessFromPlan(roadPlanFor(g.site, g.seed)).drive as any;
-    L(f, g.site.region, 'day', g.clock.t|0, 'ungated', ungatedCrossings(g, d).map((u: any) => [u.run.id, u.run.kind, u.crossing.x.toFixed(1), u.crossing.z.toFixed(1)]).join(';'), 'rings', ringCount(g));
-    L(' rect', JSON.stringify(closeRingRect(g)), 'homes', JSON.stringify(g.structures.filter((q:any)=>/cabin|house|home|earth/.test(q.kind)).map((q:any)=>[q.kind,q.x,q.z])));
-    for (const r of g.perimeter) L('  ', r.id, r.kind, r.finishedAt !== null, JSON.stringify(r.pts.map((p: any) => p.map((v: number) => +v.toFixed(1)))), 'gates', r.gates.length);
-    const p = planCloseRing(g, { drive: d }); L(' plan', p.cost, p.gateNote, p.runs.map((r: any) => JSON.stringify(r.pts.map((q: any) => q.map((v: number) => +v.toFixed(1)))) + r.gates.length).join(' '));
-    const n = cutRoadGates(g, d); L(' cut', n, 'left', ungatedCrossings(g, d).length);
+it.skipIf(!process.env.SAVES)('the ring order on saves', () => {
+  let o = '';
+  for (const f of process.env.SAVES!.split(',')) {
+    const g = importJson(readFileSync(f, 'utf8')) as any, d = accessFromPlan(roadPlanFor(g.site, g.seed)).drive as any, geo = { drive: d };
+    const t = performance.now(), why = closeRingProblem(g, geo), ms = performance.now() - t, p = planCloseRing(g, geo);
+    o += `${f} count ${ringCount(g)} why ${why} ${ms.toFixed(1)}ms runs ${p.runs.length} $${p.cost} ${JSON.stringify(p.runs[0]?.pts.map((q: any) => q.map((v: number) => +v.toFixed(1))))}\n`;
+    const n = layCloseRing(g, geo);
+    if (n) { cutRoadGates(g, d); for (const r of g.perimeter) if (r.finishedAt === null) r.finishedAt = g.clock.t; o += `   laid ${n}, count when up ${ringCount({ ...g })}, ungated ${ungatedCrossings(g, d).length}\n`; }
   }
+  writeFileSync(process.env.OUT ?? '/tmp/ring.txt', o);
 });
