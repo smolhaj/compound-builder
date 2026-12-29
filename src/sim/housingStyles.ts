@@ -233,7 +233,7 @@ export function heatFactor(s: Pick<GameState, 'structures' | 'site'>): number {
 }
 
 /** Ember ignition in a wildfire against a wooden building's 1.0. */
-export const emberFactor = (kind: string): number => HOUSING_STYLES[kind]?.ember ?? 1;
+export const emberFactor = (kind: string): number => HOUSING_STYLES[kind]?.ember ?? (isLegacyKind(kind) ? 0.25 : 1);
 /** Do the walls stand when it burns anyway (it loses its roof and its finish, not its walls)? */
 export const keepsWalls = (kind: string): boolean => HOUSING_STYLES[kind]?.keepsWalls ?? isLegacyKind(kind);   // (a legacy work is laid stone: sim/legacyDefs.ts)
 /** The multiplier on a building's cover in a raid (1 for a cabin). */

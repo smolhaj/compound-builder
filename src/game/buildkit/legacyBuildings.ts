@@ -122,7 +122,7 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
   const front: WallOpening[] = [{ kind: 'door', at: 0, w: 0.2, h: 0.36 }];
   const { group, chimneyTop } = buildGabled({
     W, D, floor: y0, wallH, wallT: T, rise, eave: 0.055, gableOver: 0.035, porch: 0,
-    foundation: 'fieldstone', floorMat: 'pavers', outer: 'fieldstone', inner: 'plaster', roof: ROOF, trim: DRESSED,
+    foundation: 'fieldstone', floorMat: 'pavers', outer: 'fieldstone', inner: 'plaster', roof: ROOF, trim: DRESSED, noSteps: true,
     front, back: back.map(lancet), left: left.map(lancet), right: right.map(lancet),
     chimney: { kind: 'pipe', x: 0.33, z: 0.92 }, tieBeams: [-0.6, -0.2, 0.2, 0.6], ceiling: 'pine_panel', corners: 'none',
   }, (c: FurnishCtx) => {
@@ -192,9 +192,11 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     p.add(outer, box(s2, head - belfry, s2, tx, belfry, tz), 'walls');
     p.add(DRESSED, box(s2 + 0.06, 0.026, s2 + 0.06, tx, head, tz), 'walls');
     for (const side of ['front', 'back', 'left', 'right'] as const) {
-      const arch = new THREE.Shape(), w = s2 - 0.2, ah = 0.075;
-      arch.moveTo(-w / 2, 0.001); arch.quadraticCurveTo(-w * 0.4, -ah * 0.4, -w / 2, -ah); arch.lineTo(-w / 2, 0.001);
-      for (const m of [1, -1]) p.add(outer, onFace(new THREE.ExtrudeGeometry(arch, { depth: 0.05, bevelEnabled: false }).scale(m, 1, 1).translate(0, belfry, -0.055), side, h2, h2, 0, 0, tx, tz), 'walls');
+      const w = s2 - 0.2, ah = 0.075;
+      for (const m of [1, -1]) {   // the two haunches of the pointed head
+        const arch = new THREE.Shape(); arch.moveTo(-m * w / 2, 0.001); arch.lineTo(-m * w / 2, -ah); arch.quadraticCurveTo(-m * w * 0.36, -ah * 0.3, 0, 0.001); arch.closePath();
+        p.add(outer, onFace(new THREE.ExtrudeGeometry(arch, { depth: 0.05, bevelEnabled: false }).translate(0, belfry, -0.055), side, h2, h2, 0, 0, tx, tz), 'walls');
+      }
       p.add('iron', onFace(box(w, 0.006, 0.006, 0, shaft + 0.1, 0), side, h2, h2, 0, -0.05, tx, tz), 'openings');
       // a slit light in the shaft
       if (side !== 'right') {
@@ -254,7 +256,7 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
   const front: WallOpening[] = [{ kind: 'door', at: 0, w: 0.24, h: 0.42 }, tall(-0.56), tall(0.56)];
   const { group, chimneyTop } = buildGabled({
     W, D, floor: y0, wallH, wallT: T, rise, eave: 0.06, gableOver: 0.04, porch: 0,
-    foundation: 'fieldstone', floorMat: 'floorboards', outer: 'fieldstone', inner: 'plaster', roof: ROOF, trim: DRESSED,
+    foundation: 'fieldstone', floorMat: 'floorboards', outer: 'fieldstone', inner: 'plaster', roof: ROOF, trim: DRESSED, noSteps: true,
     front, back: [], left: side, right: side,
     chimney: { kind: 'pipe', x: -0.7, z: -0.36 }, tieBeams: [-0.1, 0.3, 0.7], ceiling: 'pine_panel', corners: 'none',
   }, (c: FurnishCtx) => {
@@ -322,11 +324,11 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
     for (const e of [-1, 1]) p.add(DRESSED, box(0.075, 0.055, 0.008, 0, 0, 0).rotateZ(e * 0.12).translate(e * 0.038, cy + 0.12, pz - 0.032), 'roof');
     // the lantern on the ridge: a glazed box with a hipped cap, light for the middle of the room
     const yR = y0 + wallH + rise, lz = 0.22, lw = 0.24, ld = 0.6;
-    p.add(ROOF, box(lw + 0.02, 0.1, ld + 0.02, 0, yR - 0.07, lz), 'roof');
+    p.add('lead', box(lw + 0.02, 0.1, ld + 0.02, 0, yR - 0.07, lz), 'roof');
     for (const sx of [-1, 1]) for (const z of [-0.2, 0, 0.2]) windowAt(p, sx * lw / 2, lz + z, yR + 0.045, sx, 0, 0.02, 0.12, 0.09, DRESSED);
     for (const sx of [-1, 1]) p.add(DRESSED, box(0.012, 0.13, ld, sx * (lw / 2 - 0.008), yR + 0.03, lz), 'roof');
     for (const sz of [-1, 1]) p.add(DRESSED, box(lw, 0.13, 0.012, 0, yR + 0.03, lz + sz * (ld / 2 - 0.006)), 'roof');
-    { const g = new THREE.ConeGeometry(0.5, 1, 4).rotateY(Math.PI / 4).scale((lw + 0.08) * Math.SQRT2, 0.13, (ld + 0.08) * Math.SQRT2); p.add(ROOF, g.translate(0, yR + 0.225, lz), 'roof'); }
+    { const g = new THREE.ConeGeometry(0.5, 1, 4).rotateY(Math.PI / 4).scale((lw + 0.08) * Math.SQRT2, 0.13, (ld + 0.08) * Math.SQRT2); p.add('lead', g.translate(0, yR + 0.225, lz), 'roof'); }
     p.add('copper', new THREE.SphereGeometry(0.018, 8, 6).translate(0, yR + 0.3, lz), 'roof');
     // two stone benches and a lamp post at the steps
     for (const sx of [-1, 1]) {
@@ -373,7 +375,7 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
   const front: WallOpening[] = [{ kind: 'door', at: 0.2, w: 0.17, h: 0.36 }, { kind: 'window', at: -0.2, w: 0.24, h: 0.24, sill: 0.13 }];
   const { group, chimneyTop } = buildGabled({
     W, D, floor: y0, wallH, wallT: T, rise, eave: 0.05, gableOver: 0.03, porch: 0,
-    foundation: 'fieldstone', floorMat: 'floorboards', outer: 'fieldstone', inner: 'plaster', roof: ROOF, trim: DRESSED,
+    foundation: 'fieldstone', floorMat: 'floorboards', outer: 'fieldstone', inner: 'plaster', roof: ROOF, trim: DRESSED, noSteps: true,
     front, back: [{ kind: 'arch', at: 0, w: 0.18, h: 0.38 }], left: [win(0.28), win(-0.12)], right: [win(0.28), win(-0.12)],
     chimney: { kind: 'pipe', x: 0.34, z: -0.42 }, tieBeams: [-0.15, 0.25], ceiling: 'pine_panel', corners: 'none',
   }, (c: FurnishCtx) => {
@@ -415,7 +417,7 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     // bands of dressed stone: one at the observing floor, a cornice under the dome
     const band = (y: number, h: number, out: number, layer: BuildLayer) => { for (let i = 0; i < 16; i++) p.add(DRESSED, box(2 * (r + out) * Math.tan(Math.PI / 16) + 0.002, h, t * 0.7, 0, y, r + out - t * 0.35).rotateY(i * Math.PI / 8).translate(0, 0, dz), layer); };
     band(y0 + floor2 - 0.02, 0.028, 0.012, 'walls');
-    band(yT - 0.004, 0.034, 0.03, 'walls');
+    band(yT - 0.004, 0.034, 0.03, 'roof');
     // the gallery: a stone walk on brackets under the dome, an iron rail (the ground falls away and the trees are below)
     const gy = y0 + floor2 + 0.03, gr = 0.63;
     for (let i = 0; i < 16; i++) {

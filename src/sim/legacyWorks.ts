@@ -71,7 +71,7 @@ export function legacyOpen(s: GameState): { open: boolean; why: string | null } 
 }
 /** Why this kind cannot be staked now (null = it can; not a legacy work: always null). sim/construction.ts `planProblem`. */
 export function legacyProblem(s: GameState, kind: string): string | null {
-  if (!isLegacyKind(kind)) return null;
+  if (!isLegacyKind(kind) || unscripted(s.disaster.mode)) return null;   // (Free build and God Mode: build what you like)
   if (s.structures.some(x => x.kind === kind)) return `the place already has its ${lc(kind)}`;
   const up = underWay(s);
   if (up) return `the masons are on the ${lc(up.kind)}: one great work at a time`;
