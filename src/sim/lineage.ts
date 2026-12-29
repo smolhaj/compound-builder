@@ -278,7 +278,7 @@ export function lineageDay(s: GameState): string[] {
       if (p.age >= 18) {
         p.kid = false;
         if (town) { p.job = dayJob(p, s.seed + year); const ps = s.personState.find(x => x.id === p.id); if (ps) ps.employed = true; }
-        if (p.kin) say('coming', `${p.first} turned 18${p.bornHere ? ', the first of the place\'s own children to come of age' : ''}${p.job ? ` and found work as a ${p.job.title.toLowerCase()}` : ''}.`);
+        if (p.kin) say('coming', `${p.first} turned 18${p.bornHere ? ', the first of the place\'s own children to come of age' : ''}${p.job ? ` and found work as ${/^[aeiou]/i.test(p.job.title) ? 'an' : 'a'} ${p.job.title.toLowerCase()}` : ''}.`);
       }
     } else if (!p.elder && p.age >= 67) {
       p.elder = true;

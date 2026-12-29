@@ -93,7 +93,7 @@ import { resolveTrialEnd, startTrial, trialDay, type Character, type TrialCamp }
 import { vetArrival } from './gateVetting';
 import { admitNewcomers, resolveShelter, strangerArrival, type Extras, type ShelterWhy } from './newcomers';
 import { gallonsText } from './units';
-import { pluralize, familyLabel, pluralSurname } from './words';
+import { pluralize, familyLabel, listText, pluralSurname } from './words';
 import { heldCost } from './raidFacts';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
@@ -1169,7 +1169,7 @@ export function resolve(s: GameState, stance: Stance): Outcome {
         const hurtNew = s.personState.filter(ps => ps.needs.died == null && ps.needs.hurt.length > 0 && !hurtBefore.has(ps.id)).length;
         const lostNew = s.personState.filter(ps => ps.needs.died != null && aliveBefore.has(ps.id)).length;   // killed in the fight: the card must not read as a clean hold
         const cost = heldCost(hurtNew, lostNew);
-        title = `The fence held${cost.title}`; text = `${help ? `${allies.map(a => familyLabel(a.name)).join(' and ')} came over the ridge when they heard the shooting. ` : ''}${b.result === 'fled' ? 'They broke off and ran.' : 'None of them got past the fence.'}${cost.text}`; tone = hurtNew + lostNew > 0 ? 'mixed' : 'good';
+        title = `The fence held${cost.title}`; text = `${help ? `${listText(allies.map((a, i) => familyLabel(a.name).replace(/^the/, i ? 'the' : 'The')))} came over when they heard the shooting. ` : ''}${b.result === 'fled' ? 'They broke off and ran.' : 'None of them got past the fence.'}${cost.text}`; tone = hurtNew + lostNew > 0 ? 'mixed' : 'good';
         if (b.raid?.linePassed) lines.push(...applyRaidDamage(s, b, false, r));   // they were in the yard once: the gap stays in the wall
         if (b.raid?.ending) { title = b.raid.ending.kind === 'tribute' ? 'They took terms' : 'They passed through'; text = b.raid.text; tone = 'mixed'; }
         else if (b.raid?.beatenBack) { title = 'Driven back out'; text = b.raid.text; tone = 'mixed'; }

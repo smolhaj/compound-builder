@@ -35,10 +35,12 @@ try {
       // one open-standing tree of each leafy kind (few neighbors, not far from the camp), and the thickest leafy stand
       const near = (t, r) => T.reduce((n, o) => n + (o !== t && Math.hypot(o.x - t.x, o.z - t.z) < r ? 1 : 0), 0);
       const picks = {};
-      for (const k of B) { let best = null; for (const t of T) if (t.kind === k) { const s = near(t, 5) * 4 + Math.hypot(t.x - c.x, t.z - c.z) * 0.08; if (!best || s < best.s) best = { s, t }; } if (best) picks[k] = best.t; }
+      for (const k of B) { let best = null; for (const t of T) if (t.kind === k && Math.min(t.x, t.z) > 8 && Math.max(t.x, t.z) < 56) {   // (well inside the lot: off the road and its bridge)
+ const s = near(t, 5) * 4 + Math.hypot(t.x - c.x, t.z - c.z) * 0.08; if (!best || s < best.s) best = { s, t }; } if (best) picks[k] = best.t; }
       let wood = null; for (const t of T) if (B.includes(t.kind)) { const s = T.reduce((n, o) => n + (B.includes(o.kind) && Math.hypot(o.x - t.x, o.z - t.z) < 7 ? 1 : 0), 0); if (!wood || s > wood.s) wood = { s, t }; }
       // the clearest side to stand on
-      const side = (t, d) => { let b = null; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let s = 0; for (const o of T) { if (o === t) continue; const dx = o.x - t.x, dz = o.z - t.z, u = dx * Math.cos(a) + dz * Math.sin(a), v = Math.abs(-dx * Math.sin(a) + dz * Math.cos(a)); if (u > 0 && u < d + 2 && v < 2.2) s += 1 + (v < 1.2 ? 1 : 0); } s += Math.sin(a) < 0 ? 0.6 : 0; if (!b || s < b.s) b = { s, a }; } return b.a; };
+      const side = (t, d) => { let b = null; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let s = 0; for (const o of T) { if (o === t) continue; const dx = o.x - t.x, dz = o.z - t.z, u = dx * Math.cos(a) + dz * Math.sin(a), v = Math.abs(-dx * Math.sin(a) + dz * Math.cos(a)); if (u > 0 && u < d + 2 && v < 2.4) s += (1 + (v < 1.2 ? 1 : 0)) * (o.kind === 'conifer' ? 2 : 1); }
+          { const ex = t.x + Math.cos(a) * d, ez = t.z + Math.sin(a) * d; for (const o of T) if (Math.hypot(o.x - ex, o.z - ez) < 1.8) s += 8; if (Math.min(ex, ez) < 3 || Math.max(ex, ez) > 61) s += 5; } s += Math.sin(a) < 0 ? 0.6 : 0; if (!b || s < b.s) b = { s, a }; } return b.a; };
       window.__tp = { picks, wood: wood.t, side };
       return { cnt, kinds: Object.keys(picks), stand: wood.s };
     });
@@ -58,7 +60,7 @@ try {
             return true;
           }
           const t = picks[a.kind]; if (!t) return false;
-          const sy = t.scale * t.sy, small = a.kind === 'mesquite' || a.kind === 'paloverde', ch = (small ? 0.66 : 1.45) * sy, g = W.groundAt(t.x, t.z), an = side(t, Math.min(a.d, 12)), lx = t.x, ly = g + ch * a.look, lz = t.z;
+          const sy = t.scale * t.sy, small = a.kind === 'mesquite' || a.kind === 'paloverde', ch = (small ? 0.66 : 1.45) * sy, g = W.groundAt(t.x, t.z), an = side(t, a.d), lx = t.x, ly = g + ch * a.look, lz = t.z;
           const x = t.x + Math.cos(an) * a.d, z = t.z + Math.sin(an) * a.d;
           if (a.d < 8) W.qaFigure(t.x + Math.cos(an + 0.5) * 0.9, t.z + Math.sin(an + 0.5) * 0.9);
           cb.qa.pose = { x, y: Math.max(W.groundAt(x, z) + 0.3, a.up ? g + ch + a.up : 0), z, lx, ly, lz, fov: a.fov };

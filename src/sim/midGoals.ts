@@ -68,7 +68,7 @@ function specs(s: GameState): Spec[] {
       line: guards > 0 ? `${pluralize(guards, 'guard')} on the roster` : guardMet ? 'A guard has stood the gate' : 'Nobody watches while the family sleeps',
       why: 'A paid shift on the gate sees trouble coming at night and takes the first fight. Contract guards are hired in the Defense tab by the month.',
       reward: { title: 'The gate is watched', line: 'Someone is up when the family is not.' },
-      act: { label: 'Hire a guard (Defense tab)', act: { type: 'open', right: 'defense' } } },
+      act: { label: 'Hire a guard (Defense tab)', act: { type: 'open', right: 'defense', page: 'staff' } } },
     { id: 'mid_cellar', short: 'Root cellar', title: 'A root cellar', done: cellar > 0, underway: staked(s, k => k === 'root_cellar'),
       line: cellar > 0 ? 'Built' : staked(s, k => k === 'root_cellar') ? 'Going in' : 'Nowhere cool to keep the harvest',
       why: 'Roots, apples and jars keep for months in the cool, and a cellar keeps the freezer stock from thawing when the power fails.',
