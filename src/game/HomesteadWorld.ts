@@ -156,6 +156,7 @@ import { blueprintOf } from '../sim/construction';
 import { buildSiteDress, disposeSiteDress, siteDressPlan } from './buildkit/siteDress';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { SmokePlume } from '../engine/world/fx/SmokePlume';
+import { footOf, ruinState, syncRuin } from './buildkit/legacyRuin';
 import { ContactShadows, groundNormal, wantsWallBand } from '../engine/world/fx/ContactShadows';
 import type { Pad, Pit } from './parcel/parcelTerrain';
 import { pitReach } from './parcel/parcelTerrain';
@@ -3372,7 +3373,8 @@ export class HomesteadWorld {
       const done = st.stage >= stages.length;
       const f = done ? 0 : st.done / stages[st.stage].hours;
       const crew = hands[st.id] ?? 0;
-      const key = `${st.stage}:${Math.round(f * 200)}:${st.supplied ? 1 : 0}:${st.slumpedAt === undefined ? 0 : 1}:${crew}`;
+      const ruin = ruinState(st, done);
+      const key = `${st.stage}:${Math.round(f * 200)}:${st.supplied ? 1 : 0}:${st.slumpedAt === undefined ? 0 : 1}:${crew}${ruin ? ':' + ruin : ''}`;
       if (key === b.key) continue;
       b.key = key;
       if (b.wall) {
@@ -3380,8 +3382,9 @@ export class HomesteadWorld {
         const fi = Math.max(0, stages.findIndex(x => x.id === 'foundation'));
         this.walls.set(st.id, b.wall, st.slumpedAt !== undefined ? 0.375 : done || st.stage > fi ? 1 : st.stage === fi ? f : 0, hashStr(st.id + ':wall'));   // a fallen wall is a heap at the foot (a third of its height)
       }
+      syncRuin(b.group, ruin);
       showStage(b.group, done ? 5 : st.stage, f, st.supplied);
-      this._dressSite(b, st, stages, done, f, crew);
+      this._dressSite(b, st, stages, done, f, crew, ruin === 'gutted');
       const mark = b.group.getObjectByName('planMark');
       const dTier = b.cover ? tierOfKind(st.kind) : null;
       if (mark) mark.visible = st.stage === 0 && (!dTier || digState(dTier, 0, f, st.supplied).phase === 'layout');
@@ -3395,9 +3398,10 @@ export class HomesteadWorld {
   }
 
   /** A site under construction: its lumber stack, ladder and the people at work (buildkit/siteDress.ts, look only; two meshes at most). */
-  private _dressSite(b: Built, st: Structure, stages: ReturnType<typeof blueprintOf>['stages'], done: boolean, f: number, hands: number): void {
+  private _dressSite(b: Built, st: Structure, stages: ReturnType<typeof blueprintOf>['stages'], done: boolean, f: number, hands: number, bare = false): void {
     const old = b.group.getObjectByName('siteDress');
     if (b.cover || b.under) return;
+    if (bare) { if (old) disposeSiteDress(old); return; }   // (a burned shell nobody has started on: no lumber, no ladder)
     let hh = b.group.userData.siteH as number | undefined;
     if (hh === undefined) {
       const box = new THREE.Box3().setFromObject(b.group);
@@ -3869,7 +3873,9 @@ export class HomesteadWorld {
           const f = b.fpBody;
           if (f.x1 - f.x0 < 0.3 || f.z1 - f.z0 < 0.3) continue;
           // each side in short pieces, every one on the ground (or the pad, where that stands higher) and tilted to it, so a band follows a slope instead of floating or sinking
-          const sides: Array<[number, number, number, number, number, number]> = [[f.x0, f.z0, f.x1, f.z0, 0, -1], [f.x0, f.z1, f.x1, f.z1, 0, 1], [f.x0, f.z0, f.x0, f.z1, -1, 0], [f.x1, f.z0, f.x1, f.z1, 1, 0]];
+          // (a building that does not fill its lot, a tower and a nave or a round drum, gives its own wall feet: the box round it printed as a dark square on the grass)
+          const own = b.group.userData.wallFeet as ReadonlyArray<readonly [number, number, number, number]> | undefined;
+          const sides: Array<[number, number, number, number, number, number]> = own ? own.map(q => footOf(b.group, q)) : [[f.x0, f.z0, f.x1, f.z0, 0, -1], [f.x0, f.z1, f.x1, f.z1, 0, 1], [f.x0, f.z0, f.x0, f.z1, -1, 0], [f.x1, f.z0, f.x1, f.z1, 1, 0]];
           for (const [x0, z0, x1, z1, ox, oz] of sides) {
             const len = Math.hypot(x1 - x0, z1 - z0), m = Math.max(1, Math.ceil(len / 1.6));
             for (let i = 0; i < m; i++) {

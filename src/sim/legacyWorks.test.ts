@@ -16,7 +16,7 @@ import { whatToDo } from './whatToDo';
 import { DIFFICULTY } from './difficulty';
 import { FT_PER_M } from './units';
 import {
-  answerWork, earnedShare, inscription, LEGACY, LEGACY_KINDS, LEGACY_TUNE, legacyMorale, legacyOpen, legacyProblem, legacyRow, legacyWarning, legacyWorksDay, LOCAL, masonDay, MOMENT_DOY,
+  answerWork, earnedShare, inscription, LEGACY, legacyEvening, LEGACY_KINDS, LEGACY_TUNE, legacyMorale, legacyOpen, legacyProblem, legacyRow, legacyWarning, legacyWorksDay, LOCAL, masonDay, MOMENT_DOY,
   payProblem, payStage, spareFor, stageDays, stageUsd, underWay, workOf, type LegacyKind,
 } from './legacyWorks';
 import { KIT } from '../game/buildkit/kit';
@@ -152,6 +152,24 @@ describe('legacy works: the building of one', () => {
 });
 
 describe('legacy works: fire, death and the next generation', () => {
+  it('a half-built work: laid stone does not burn, and a fire on the roof takes the roof work and nothing under it', () => {
+    const g = place(), st = stake(g, 'stone_chapel');
+    for (const stage of [0, 1, 2]) { st.stage = stage; st.done = 40; expect(burnStructure(g, st)).toBe(false); expect([st.stage, st.done]).toEqual([stage, 40]); }
+    st.stage = 3; st.done = 0; expect(burnStructure(g, st)).toBe(false);
+    st.done = 20; st.supplied = true; expect(burnStructure(g, st)).toBe(true); expect([st.stage, st.done, st.supplied, st.roofLost]).toEqual([3, 0, false, true]);
+  });
+  it('is lit on the evenings it is used and dark on an ordinary night', () => {
+    const g = place(); const at = (dow: number, h: number) => { const d = Math.floor(g.clock.t / 7) * 7 + dow; g.clock.t = d + h / 24 - 0.25; return h; };
+    const nights = (k: LegacyKind, h: number) => [0, 1, 2, 3, 4, 5, 6].filter(d => legacyEvening(g, k, at(d, h)) !== null);
+    expect(nights('stone_chapel', 19)).toEqual([6]); expect(nights('county_library', 19)).toEqual([1, 3]); expect(nights('observatory', 20)).toEqual([4, 5]);
+    for (const k of LEGACY_KINDS) { expect(nights(k, 12)).toEqual([]); expect(nights(k, 22.5)).toEqual([]); expect(nights(k, 3)).toEqual([]); }
+    // three nights after a death the chapel keeps a lamp till morning, and only the chapel
+    at(1, 12); g.personState[0].needs.died = g.clock.t; const d0 = dayIndex(g.clock.t);
+    const lit = (day: number, h: number, k: LegacyKind) => { g.clock.t = day + h / 24 - 0.25; return legacyEvening(g, k, h); };
+    expect([lit(d0, 23.5, 'stone_chapel'), lit(d0 + 1, 3, 'stone_chapel'), lit(d0 + 2, 22.5, 'stone_chapel'), lit(d0 + 3, 22.5, 'stone_chapel')]).toEqual(['a vigil', 'a vigil', 'a vigil', null]);
+    expect(lit(d0, 23.5, 'county_library')).toBeNull();
+    g.disaster.phase = 'impact'; expect(lit(d0, 23.5, 'stone_chapel')).toBeNull();
+  });
   it('a burned work keeps its walls, its perk stops, and it is mended without the masons\' price', () => {
     const g = place(), st = stake(g, 'stone_chapel'); build(g, st); const w = workOf(g, st.id)!, spent = w.spent, m = g.money;
     expect(legacyWarning(g)).toBe(LEGACY.stone_chapel.warning);

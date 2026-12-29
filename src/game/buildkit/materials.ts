@@ -75,7 +75,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   // cosy decor: a woollen throw, dried herbs, a braid of garlic, a pot of tea
   | 'wool_grey' | 'herb_green' | 'herb_dry' | 'garlic'
   // the legacy works (buildkit/legacyBuildings.ts): cut limestone, a dome's copper as it ages, bell bronze, instrument brass, colored glass
-  | 'ashlar' | 'copper_roof' | 'copper_brown' | 'verdigris' | 'bronze' | 'brass' | 'stained';
+  | 'ashlar' | 'copper_roof' | 'copper_brown' | 'verdigris' | 'bronze' | 'brass' | 'stained' | 'stained_lit';
 
 /** World units covered by one texture repeat. Fieldstone: 0.25 u (1.5 m) a repeat, so a stone reads 9-21 cm (0.14 gave pebbles on a cottage). */
 const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
@@ -1031,6 +1031,8 @@ export function nightFilled<T extends THREE.MeshStandardMaterial>(mat: T, scale 
 
 /** Self-light of a lit walkway's ceiling (the bulbs' bounce) by day and at night, when the eye is open wider. */
 const STAINED_DAY = 0.12;
+/** How hard lamplight shows through colored glass at night: strong enough to read across the yard, below where the tone curve bleaches it. */
+const STAINED_LIT = 0.42;
 const LINK_CEILING_DAY = 0.3, LINK_CEILING_NIGHT = 0.24;
 /** The same for its walls and floor (`link_lining`): brightest beside each bulb, so by day it hardly shows and at night it is the light in there. */
 const LINK_LINING_DAY = 0.12, LINK_LINING_NIGHT = 0.5;
@@ -1107,7 +1109,8 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'verdigris': m = texMat(id, () => paintCopper(2), 1.0, 0.78, 0.12, 0.6); break;
     case 'bronze': m = new THREE.MeshStandardMaterial({ color: 0x8a6434, roughness: 0.42, metalness: 0.7 }); break;
     case 'brass': m = new THREE.MeshStandardMaterial({ color: 0xc79a45, roughness: 0.3, metalness: 0.75 }); break;
-    case 'stained': { const t = new THREE.CanvasTexture(paintStained()); t.colorSpace = THREE.SRGBColorSpace; m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.25, metalness: 0.1, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: STAINED_DAY }); break; }
+    // colored glass: 'stained' is a dark window; 'stained_lit' the same glass with lamps behind it (Atmosphere swaps them with the building's lamp)
+    case 'stained': case 'stained_lit': { const t = id === 'stained_lit' ? kitMaterial('stained').map! : new THREE.CanvasTexture(paintStained()); t.colorSpace = THREE.SRGBColorSpace; m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.25, metalness: 0.1, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: STAINED_DAY }); break; }
     case 'metal_roof': m = texMat(id, paintMetalRoof, 2.0, 0.55, 0.35, 0.9); break;
     case 'metal_roof_green': m = texMat(id, () => paintMetalRoof([46, 84, 62]), 2.0, 0.5, 0.4, 0.9); break;
     case 'metal_roof_grey': m = texMat(id, () => paintMetalRoof([104, 110, 116]), 2.0, 0.5, 0.45, 0.9); break;
@@ -1409,7 +1412,14 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
   { const gl = _cache.get('glass') as THREE.MeshStandardMaterial | undefined; if (gl) { const kc = Math.max(0, Math.min(1, k)); const base = (gl.userData.baseColor ??= gl.color.clone()) as THREE.Color; gl.color.copy(base).multiplyScalar(1 - 0.55 * kc); (gl.userData.glassEnv as { value: number }).value = 1 - 0.8 * kc; } }
   const g = _cache.get('glow');
   if (g) { g.emissiveIntensity = 1.1 * kk * far; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
-  { const sg = _cache.get('stained') as THREE.MeshStandardMaterial | undefined; if (sg) sg.emissiveIntensity = STAINED_DAY + 0.75 * kk * far; }   // (colored glass: dull by day, lit from inside with the other windows)
+  // colored glass: dull by day; at night it loses its shine (the moon's glint washed the rose window to pale pastel) and glows only with lamps behind it, never so hard that the colors bleach
+  for (const id of ['stained', 'stained_lit'] as const) {
+    const sg = _cache.get(id) as THREE.MeshStandardMaterial | undefined;
+    if (!sg) continue;
+    const kc = Math.max(0, Math.min(1, k));
+    sg.roughness = 0.25 + 0.7 * kc; sg.metalness = 0.1 * (1 - kc); sg.color.setScalar(1 - 0.6 * kc);
+    sg.emissiveIntensity = id === 'stained' ? STAINED_DAY * (1 - kc) : STAINED_DAY + STAINED_LIT * kk;
+  }
   const l = _cache.get('lamp');
   if (l) l.emissiveIntensity = 0.18 + 2.82 * kk * far;      // (a dim lens by day: a cream head under glass was the brightest thing in an eye-level frame)
   // the lifted self-light of the painted panel steel (so shaded gates read by day) fades with the daylight: a dim blue-gray at night, never glowing

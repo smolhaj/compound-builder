@@ -1,6 +1,6 @@
 # Legacy projects: big works for a finished, wealthy place
 
-Owner-approved 2026-12-29. Code: `src/sim/legacyWorks.ts` (rules), `src/sim/legacyText.ts` (words), `src/game/buildkit/legacyBuildings.ts` (drawing), `src/ui/LegacyPanel.tsx` (Years > Works).
+Owner-approved 2026-12-29. Code: `src/sim/legacyWorks.ts` (rules), `src/game/buildkit/legacyBuildings.ts` (drawing), `src/ui/LegacyPanel.tsx` (Years > Works).
 
 ## What a rich place already has, and what it lacks
 
@@ -39,5 +39,7 @@ Between Established (year 12) and Founded (year 20), and after it, nothing costs
 7. **Generations.** The work remembers who began it. If that person is dead when it is finished, the chronicle says so and names who finished it.
 8. **Monotone.** Every defensive number only goes up, and goes back to exactly what it was if the building is lost.
 9. **Seeded and deterministic**: no dice at all.
+10. **Lit when it is used.** A work's lamps are on only on the evenings somebody uses it, and then the windows, the colored glass, the door and the light on the step come on together; on an ordinary night all of it is dark (`legacyEvening`). Chapel: Sunday evening 5 to 10, a wedding, a funeral or a service, all night for three nights after a death, and November 1. Library: Tuesday and Thursday evenings, and its January night. Observatory: Friday and Saturday evenings, and August 12. Never in a blackout, in an impact, or with nobody awake at home.
+11. **Stone does not burn.** A fire takes nothing from a half-built work but a roof going on. A finished work loses its roof and inside: it stands as a black shell (soot over every opening, charred timbers and slate on the floor, no scaffold) until the first hour of repair, and only then do the scaffold and the lumber come (`game/buildkit/legacyRuin.ts`). The soot goes when it is finished again.
 
 Save v166: optional `GameState.legacy`. Absent means none begun, so old saves need no change.

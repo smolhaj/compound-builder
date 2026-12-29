@@ -36,7 +36,7 @@ import { seasonState } from '../../engine/world/season/seasonState';
 import { writeSeasonExtras } from '../../engine/world/season/seasonShader';
 import { containerWear, overgrowth, packWear, structureAge, wearFor, wetnessOf, type Wear } from './aging';
 import { curtainSets, lightsOutNow } from '../../sim/blackout';
-import { awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, windowLight, type LampKind, type NightPerson } from './nightLife';
+import { awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, isDark, windowLight, type LampKind, type NightPerson } from './nightLife';
 import { homeSafety, homeSafetyInput, type HomeSafety, type HomeSafetyInput } from './homeSafety';
 import { fireLevel, roomVariant } from './hearth';
 import { frostAt, mudSeason, troughIce } from './seasonCover';
@@ -52,6 +52,7 @@ import { WallLanterns } from './WallLanterns';
 import { homeSafetyNow } from './OasisState';
 import { regionFor } from '../../sim/climate';
 import { sleepSpotFor } from '../../sim/housing';
+import { isLegacyKind, legacyEvening } from '../../sim/legacyWorks';
 
 /** What the atmosphere needs of a built structure. */
 export interface AtmosBuilding {
@@ -244,6 +245,11 @@ export class Atmosphere {
       // lights out: a house with a set of curtains keeps its room lit behind them; every other building goes dark
       const covered = lightsOut && home && rank < curtains;
       const w = windowLight({ hour: f.hour, night: f.night, home, awake: here, powered, blackout: covered, dark: lightsOut && !covered, watch: watch && rank === 0, furnished: home && this._furnished(b), seed: roomVariant(b.id + 'lamp') / 3 + (roomVariant(b.id) / 9) });
+      // a legacy work is lit only on the evenings it is used, windows, colored glass and door together (sim/legacyWorks.ts `legacyEvening`); dark on any other night
+      if (isLegacyKind(b.kind)) {
+        const used = !lightsOut && awake > 0 && isDark(f.night) && legacyEvening(game, b.kind, f.hour) !== null;
+        Object.assign(w, used ? { kind: powered ? 'electric' : 'oil', room: 0.8 } : { kind: 'off', room: 0 });
+      }
       const kind = this.qa.lamp ?? w.kind;
       this._room.set(b.id, this.qa.lamp ? (kind === 'off' ? 0 : 0.8) : w.room);
       const variant = roomVariant(b.id);
@@ -348,6 +354,12 @@ export class Atmosphere {
       // the fire's glow and its pool on the floor: drawn only while the stove burns (no draw call by day)
       if (ud.mat === 'hearth_glow') { m.visible = this.hearthFire > 0.03; continue; }
       const base = ud.baseMat ?? (m.material as THREE.Material);
+      // colored glass: lamps behind it, or a dark window
+      if (ud.mat === 'stained') {
+        const want = kitMaterial(kind === 'oil' || kind === 'electric' ? 'stained_lit' : 'stained');
+        if (base !== want) { if (m.material === base) m.material = want; ud.baseMat = want; }
+        continue;
+      }
       const spill = base.name.startsWith('kit_spill');
       if (!ud.glow && !spill && !base.name.startsWith('kit_glow')) continue;
       ud.glow = true;

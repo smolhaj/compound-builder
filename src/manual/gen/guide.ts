@@ -1,7 +1,7 @@
 import { GOAL_IDS, firstHour } from '../../sim/firstHour';
 import { MID_HEADING, midGoals } from '../../sim/midGoals';
 import { BLUEPRINTS } from '../../sim/blueprints';
-import { LEGACY, LEGACY_KINDS, LEGACY_TUNE, LOCAL, type LegacyKind } from '../../sim/legacyWorks';
+import { EVENINGS, LEGACY, LEGACY_KINDS, LEGACY_TUNE, LOCAL, type LegacyKind } from '../../sim/legacyWorks';
 import { ELDER_HEADING, ELDER_PROJECTS, elderGoals } from '../../sim/elderYears';
 import { DYNASTY_TIERS, PEACE_HEADING, PROJECTS, peaceGoals } from '../../sim/peaceProjects';
 import { DRAWERS, type DrawerId } from '../../ui/hud/drawerRegistry';
@@ -57,6 +57,7 @@ export function legacyWorks(): string {
       `**The stone:** fieldstone off the place costs ${pct(1 - LOCAL.USD)} less on the footing and the walls and takes ${pct(LOCAL.DAYS - 1)} longer; cut limestone comes by truck. You can see which you chose.`,
       '**The names and the door:** before the last stage you say whose names are cut over the door (who began it, the ones you lost, or everyone who worked) and whether it is open to the county or kept for the family. Neighbors think better of an open door; a door kept for the family makes everyone here a little prouder.',
       '**It waits.** Without money, in a disaster or after a death, a half-built work stands as it is and nothing is lost. When no crew can be hired the family goes on alone at half the pace. After a fire the walls stand: it gives nothing until it is roofed again, and the masons are not paid twice.',
+      `**The lamps:** a work is lit when it is in use and dark on an ordinary night. ${LEGACY_KINDS.map(k => `${LEGACY[k].name}: ${EVENINGS[k][0].toLowerCase()}${EVENINGS[k].slice(1).replace(' Dark otherwise.', '')}`).join(' ')} None is lit in a blackout.`,
       `**It outlasts you.** The chronicle names who began it and who finished it. A finished work is worth ${LEGACY.stone_chapel.points} dynasty points (none for a rich start).`,
     ]);
 }

@@ -10,6 +10,7 @@ const { buildLayers } = await import('./buildings');
 const { showStage } = await import('./shell');
 const { stoneLayers } = await import('./legacyBuildings');
 
+const { footOf, ruinState, syncRuin } = await import('./legacyRuin');
 const mats = (g: THREE.Group) => new Set(g.children.filter(o => (o as THREE.Mesh).isMesh).map(o => o.userData.mat as string));
 const shown = (g: THREE.Group, layer: string) => g.children.some(o => o.visible && o.userData.layer === layer);
 const top = (g: THREE.Group) => { const b = new THREE.Box3(); for (const o of g.children as THREE.Mesh[]) if (o.isMesh && o.userData.layer !== 'scaffold') { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox!); } return b.max.y; };
@@ -34,6 +35,32 @@ describe('the legacy works, drawn', () => {
   });
   it('a burned work (the roof stage again) keeps its stone and shows no roof', () => {
     for (const k of LEGACY_ORDER) { const g = buildLayers(KIT[k]); showStage(g, 3, 0.02); expect([shown(g, 'walls'), shown(g, 'roof')]).toEqual([true, false]); }
+  });
+  it('burned out, it is a black shell with fallen timbers and no scaffold; the scaffold comes with the repair, and the soot goes when it is finished', () => {
+    const st = { kind: 'stone_chapel' as const, roofLost: true, done: 0 };
+    expect([ruinState(st, false), ruinState({ ...st, done: 3 }, false), ruinState(st, true), ruinState({ ...st, kind: 'log_house' as never }, false), ruinState({ ...st, roofLost: false }, false)]).toEqual(['gutted', 'mending', '', '', '']);
+    for (const k of LEGACY_ORDER) {
+      const g = buildLayers(KIT[k]), has = (n: string) => !!g.getObjectByName(n)?.visible;
+      syncRuin(g, 'gutted'); showStage(g, 3, 0, false);
+      expect([shown(g, 'walls'), shown(g, 'scaffold'), shown(g, 'rafters'), shown(g, 'roof'), has('legacyRuin'), has('legacySoot')], k).toEqual([true, false, false, false, true, true]);
+      // what fell in stays inside the walls and under their tops, bar the rafter stubs
+      const b = new THREE.Box3().setFromObject(g.getObjectByName('legacyRuin')!), w = new THREE.Box3(); for (const o of g.children) if (o.userData.layer === 'walls' && o.name.startsWith('bldg_')) w.union(new THREE.Box3().setFromObject(o));
+      expect(b.min.x).toBeGreaterThanOrEqual(w.min.x - 1e-3); expect(b.max.x).toBeLessThanOrEqual(w.max.x + 1e-3); expect(b.min.z).toBeGreaterThanOrEqual(w.min.z - 1e-3); expect(b.max.z).toBeLessThanOrEqual(w.max.z + 1e-3);
+      let tris = 0; for (const n of ['legacyRuin', 'legacySoot']) tris += (g.getObjectByName(n) as THREE.Mesh).geometry.getAttribute('position').count / 3; expect(tris, k).toBeLessThan(9000);
+      syncRuin(g, 'mending'); showStage(g, 3, 0.05); expect([shown(g, 'scaffold'), has('legacyRuin'), has('legacySoot')]).toEqual([true, false, true]);
+      syncRuin(g, ''); showStage(g, 5, 0); expect([has('legacyRuin'), has('legacySoot'), shown(g, 'roof')]).toEqual([false, false, true]);
+    }
+  });
+  it('the shade at the wall foot follows the walls, not the lot: every strip faces away from the building', () => {
+    for (const k of LEGACY_ORDER) {
+      const g = buildLayers(KIT[k]), feet = g.userData.wallFeet as Array<[number, number, number, number]>, p = g.userData.ruin as { x0: number; x1: number; z0: number; z1: number; drum?: { x: number; z: number; r: number } };
+      const inside = (x: number, z: number) => (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || (!!p.drum && Math.hypot(x - p.drum.x, z - p.drum.z) < p.drum.r * 0.97);
+      for (const q of feet) { const [ax, az, bx, bz, ox, oz] = footOf(g, q); expect(inside((ax + bx) / 2 + ox * 0.02, (az + bz) / 2 + oz * 0.02), `${k} ${q}`).toBe(false); }
+    }
+  });
+  it('the library porch goes up as it can stand: columns and beams with the walls, its roof with the roof', () => {
+    const g = buildLayers(KIT.county_library), box = (layer: string) => { const b = new THREE.Box3(); for (const o of g.children as THREE.Mesh[]) if (o.isMesh && o.userData.layer === layer) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox!); } return b; };
+    expect(box('walls').max.z).toBeGreaterThan(0.82 + 0.25); expect(box('roof').max.z).toBeGreaterThan(0.82 + 0.25);
   });
   it('is laid in the stone the family chose, and the copper ages from penny to brown to green', () => {
     for (const k of LEGACY_ORDER) {

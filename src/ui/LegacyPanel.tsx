@@ -7,7 +7,7 @@ import { useGameStore } from '../store/gameStore';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { blueprintOf, holdReason, isFinished } from '../sim/construction';
 import {
-  inscription, LEGACY, LEGACY_KINDS, LEGACY_TUNE, legacyOpen, legacyProblem, LOCAL, openChoice, payProblem, spareFor, stageDays, stageUsd, workLine, workName, worksOf,
+  EVENINGS, inscription, LEGACY, LEGACY_KINDS, LEGACY_TUNE, legacyOpen, legacyProblem, LOCAL, openChoice, payProblem, spareFor, stageDays, stageUsd, workLine, workName, worksOf,
   type Door, type LegacyAnswer, type LegacyKind, type LegacyWork, type Names, type Stone,
 } from '../sim/legacyWorks';
 import { Hint, Note, Section } from './hud/common';
@@ -89,7 +89,7 @@ function WorkCard({ kind, g }: { kind: LegacyKind; g: Store }) {
     return <div style={card(false)} data-testid={`work-${kind}`}>
       {head}
       <div style={{ fontSize: FS.small, margin: '4px 0', fontStyle: 'italic', color: '#d8c08a' }}>&ldquo;{inscription(game, w)}&rdquo;</div>
-      <div style={{ fontSize: FS.small }}>{up ? GIVES[kind] : `Its roof is off, so it gives nothing for now. ${holdReason(game, st) ?? 'It is being mended.'}`} <span style={{ color: DIM }}>{MOMENT[kind]}</span></div>
+      <div style={{ fontSize: FS.small }}>{up ? GIVES[kind] : `Its roof is off, so it gives nothing for now. ${holdReason(game, st) ?? 'It is being mended.'}`} <span style={{ color: DIM }}>{MOMENT[kind]}{up ? ` ${EVENINGS[kind]}` : ''}</span></div>
       <div style={{ fontSize: FS.small, color: DIM }}>{w.door === 'county' ? 'The door is open to the county.' : 'The door is kept for the family.'} {usd(w.spent)} went into it.</div>
       <button type="button" style={{ ...btn(), marginTop: 4 }} onClick={() => g.select(w.id)}>Show it</button>
     </div>;

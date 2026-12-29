@@ -199,6 +199,27 @@ function finishWork(s: GameState, w: LegacyWork): string[] {
 /** The day of the year each work keeps (a named night). */
 export const MOMENT_DOY: Record<LegacyKind, number> = { stone_chapel: 305, county_library: 15, observatory: 224 };   // (All Souls, November 1; a January evening; August 12, the Perseids)
 
+/** The evenings each work is used, in words (the Works page and the manual say it; `legacyEvening` is the rule). */
+export const EVENINGS: Record<LegacyKind, string> = {
+  stone_chapel: 'Lit on Sunday evenings, for a wedding, a funeral or a service, for three nights after a death, and on its own night. Dark otherwise.',
+  county_library: 'Lit on Tuesday and Thursday reading evenings, and on its own night. Dark otherwise.',
+  observatory: 'Lit on Friday and Saturday evenings, and on its own night. Dark otherwise.',
+};
+/** Why a finished work has its lamps lit at this hour, or null: it is dark on an ordinary night. (Days run from a Monday, as in sim/weekender.ts.) Presentation only. */
+export function legacyEvening(s: GameState, kind: LegacyKind, hour: number): string | null {
+  if (s.disaster.phase === 'impact') return null;
+  const late = hour < 6, day = dayIndex(s.clock.t) - (late ? 1 : 0), dow = ((day % 7) + 7) % 7;   // (the small hours belong to the night before)
+  if (kind === 'stone_chapel' && (hour >= 17 || late) && s.personState.some(p => p.needs.died != null && !p.needs.taken && !p.needs.left && day - dayIndex(p.needs.died) >= 0 && day - dayIndex(p.needs.died) < 3)) return 'a vigil';
+  if (hour < 17 || hour >= 23) return null;
+  const g = s.daily?.social?.active;
+  if (kind === 'stone_chapel' && g && s.clock.t >= g.at - 0.05 && s.clock.t <= g.until && (g.kind === 'wedding' || g.kind === 'funeral' || g.kind === 'service')) return `a ${g.kind}`;
+  if (calendarOf(s.clock).doy === MOMENT_DOY[kind]) return 'its yearly night';
+  if (hour >= 22) return null;
+  if (kind === 'stone_chapel') return dow === 6 ? 'the Sunday service' : null;
+  if (kind === 'county_library') return dow === 1 || dow === 3 ? 'a reading evening' : null;
+  return dow === 4 || dow === 5 ? 'the telescope' : null;
+}
+
 function keepMoment(s: GameState, w: LegacyWork, year: number): string {
   const n = livingAt(s).length, dead = s.personState.filter(p => p.needs.died != null).length, nm = workName(s, w);
   for (const ps of s.personState) if (ps.needs.died == null && !ps.needs.left && !ps.needs.taken) ps.needs.morale = Math.min(100, ps.needs.morale + LEGACY_TUNE.MOMENT);

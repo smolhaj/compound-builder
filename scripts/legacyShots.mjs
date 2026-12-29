@@ -1,7 +1,7 @@
 /**
  * The legacy works (sim/legacyWorks.ts): each building at each stage, finished by day, dusk and night, from above and at eye level with a person, its inside, its burned
  * state, its age, and the Years > Works page.
- *   flock /tmp/cb.lock node scripts/legacyShots.mjs --out /tmp/qa/legacy [--only stone_chapel,county_library,observatory] [--set stages,finished,inside,look,hud] [--w 1280 --h 800]
+ *   flock /tmp/cb.lock node scripts/legacyShots.mjs --out /tmp/qa/legacy [--only stone_chapel,county_library,observatory] [--set stages,finished,inside,look,burned,hud] [--w 1280 --h 800]
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -10,7 +10,7 @@ const { chromium } = await import('/opt/node22/lib/node_modules/playwright/index
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5369)), outDir = resolve(opt('--out', 'shots/legacy')), W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
-const kinds = opt('--only', 'stone_chapel,county_library,observatory').split(','), sets = opt('--set', 'stages,finished,inside,look,hud').split(','), views = opt('--views', '').split(',').filter(Boolean);
+const kinds = opt('--only', 'stone_chapel,county_library,observatory').split(','), sets = opt('--set', 'stages,finished,inside,look,burned,hud').split(','), views = opt('--views', '').split(',').filter(Boolean);
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
@@ -30,11 +30,11 @@ const setup = (kind, o = {}) => page.evaluate(([kind, o]) => {
     if (!best) return false;
     window.__spot = { kind, ...best };
   }
-  const s = window.__spot, g = structuredClone(G.getState().game), day = 15 * 365 + 150;
+  const s = window.__spot, g = structuredClone(G.getState().game), day = Math.floor((15 * 365 + 150) / 7) * 7 + (o.used ? { stone_chapel: 6, county_library: 1, observatory: 4 }[kind] : 0);   // (a Monday: an ordinary night; `used`: an evening the work is lit, sim/legacyWorks.ts legacyEvening)
   g.clock.t = day + 0.45; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24));
   const fin = o.stage === undefined, hours = o.hours ?? 0;
   const st = { id: 'q1', kind, x: s.sp[0], z: s.sp[1], rot: s.r, stage: fin ? 5 : o.stage, done: hours, supplied: true, finishedAt: fin ? day - (o.years ?? 0) * 365 : null, permit: 'ok', finish: { wall: o.stone ?? 'stone' } };
-  if (o.burned) { st.roofLost = true; st.roofLostAt = day - 3; st.lost = true; }
+  if (o.burned) { st.roofLost = true; st.roofLostAt = day - 3; st.lost = true; st.supplied = hours > 0; }
   g.structures = [st]; g.utilities.lit = ['q1'];
   g.lineage.established = { day: 4400, year: 12 };
   G.setState({ game: g });
@@ -52,7 +52,8 @@ const look = async (R, pitch, yaw, ty, person = true, off = [0, 0]) => {
   }, [R, pitch, yaw, ty, person, off]);
   await frame(2);
 };
-const VIEWS = { eye: [3.6, 0.07, 0.55, 0.55], above: [4.6, 0.75, 0.6, 0.35], side: [3.9, 0.12, 2.1, 0.55], far: [11, 0.55, 0.8, 0.3] };
+const VIEWS = { eye: [4.7, 0.045, 0.5, 0.78], above: [4.6, 0.75, 0.6, 0.35], side: [4.6, 0.08, 1.9, 0.72], far: [11, 0.55, 0.8, 0.3] };
+const DOOR = [2.1, 0.05, 0.12, 0.38];
 try {
   await page.goto(`http://localhost:${port}/?lowrender&looktier=high&clean&seed=7`);
   await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 300000 });
@@ -68,8 +69,9 @@ try {
     }
     if (sets.includes('finished')) {
       if (!await setup(kind)) { console.error('NOSPOT', kind); continue; }
-      for (const [tag, h] of [['day', 14], ['dusk', 19.7], ['night', 22]]) {
-        await light(h);
+      for (const [tag, h, used] of [['day', 14, 0], ['dusk', 19.9, 1], ['night-lit', 21.5, 1], ['night-ordinary', 21.5, 0]]) {
+        await setup(kind, { used }); await light(h);
+        if (tag === 'night-lit' && (!views.length || views.includes('door'))) { await look(...DOOR, false); await shot(`${kind}-door-${tag}`); }
         for (const [v, a] of Object.entries(VIEWS)) if (!views.length || views.includes(v)) { await look(...a); await shot(`${kind}-${v}-${tag}`); }
       }
     }
@@ -79,7 +81,11 @@ try {
     }
     if (sets.includes('look')) {
       await light(14);
-      for (const [n, o] of [['cut-stone-new', { stone: 'cut_stone' }], ['cut-stone-10y', { stone: 'cut_stone', years: 10 }], ['fieldstone-30y', { years: 30 }], ['burned', { stage: 3, hours: 2, burned: true }]]) { await setup(kind, o); await light(14); await look(...VIEWS.eye.with(1, 0.2)); await shot(`${kind}-${n}`); }
+      for (const [n, o] of [['cut-stone-new', { stone: 'cut_stone' }], ['cut-stone-10y', { stone: 'cut_stone', years: 10 }], ['fieldstone-30y', { years: 30 }], ]) { await setup(kind, o); await light(14); await look(...VIEWS.eye.with(1, 0.2)); await shot(`${kind}-${n}`); }
+    }
+    if (sets.includes('burned')) {
+      // the burned shell before anyone touches it, and the first days of the repair
+      for (const [n, o] of [['burned', { stage: 3, burned: true }], ['burned-repair-begun', { stage: 3, hours: 6, burned: true }]]) { await setup(kind, o); await light(14); await look(...VIEWS.eye.with(1, 0.2)); await shot(`${kind}-${n}`); await look(...VIEWS.above); await shot(`${kind}-${n}-above`); await look(...VIEWS.side); await shot(`${kind}-${n}-side`); }
     }
   }
   if (sets.includes('hud')) {

@@ -228,6 +228,11 @@ function burnInner(s: GameState, st: Structure): boolean {
   // stone, earth and steel walls come through a fire: the roof and everything inside burn, and it has to be re-roofed and refinished
   if (keepsWalls(st.kind)) {
     const roof = stages.findIndex(x => x.id === 'roof');
+    // (a legacy work half built: laid stone does not burn, and what burns of a roof going on is that roof, never the years of masonry under it)
+    if (isLegacyKind(st.kind) && !isFinished(st) && st.stage <= roof) {
+      if (st.stage < roof || st.done <= 0) return false;
+      st.done = 0; st.supplied = false; st.roofLost = true; st.roofLostAt = s.clock.t; return true;
+    }
     if (roof >= 0 && st.stage > roof) { st.lost = true; st.stage = roof; st.done = 0; st.supplied = false; st.finishedAt = null; st.roofLost = true; st.roofLostAt = s.clock.t; return true; }
   }
   if (st.finishedAt != null) st.lost = true;
