@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import type { KitPieceDef } from './kit';
-import { M, wallRun, Furniture, type Add } from './interior';
+import { M, piece, wallRun, Furniture, type Add } from './interior';
 import { Clutter } from './clutter';
 import { ACTIVE, box, buildGabled, CUT_H, Parts, windowAt, type BuildLayer, type BuildOpts, type FurnishCtx, type WallOpening } from './shell';
 import type { KitMaterialId } from './materials';
@@ -52,6 +52,26 @@ function firstLift(p: Parts, W: number, D: number, y0: number, t: number, front:
   CLIP.on = was;
 }
 
+/** Take out the shell's own scaffold where `hit` says (its pieces are straight runs, tested by their middles, in the building's frame): a tower stands there. */
+function dropScaffold(p: Parts, hit: (x: number, z: number) => boolean): void {
+  for (const k of ['scaffold|scaffold', 'scaffold|deck']) {
+    const l = p.map.get(k); if (!l) continue;
+    p.map.set(k, l.filter(g => { g.computeBoundingBox(); const b = g.boundingBox!, out = hit((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2); if (out) g.dispose(); return !out; }));
+  }
+}
+/** A scaffold along a line of standards: a pole at each point, rails and a plank walk between them at each level. */
+function scaffold(p: Parts, pts: ReadonlyArray<readonly [number, number]>, top: number, levels: readonly number[]): void {
+  pts.forEach(([x, z], i) => {
+    p.add('scaffold', box(0.009, top + 0.03, 0.009, x, -0.03, z), 'scaffold');
+    const q = pts[i + 1]; if (!q) return;
+    const l = Math.hypot(q[0] - x, q[1] - z), a = -Math.atan2(q[1] - z, q[0] - x), mx = (x + q[0]) / 2, mz = (z + q[1]) / 2;
+    for (const y of levels) {
+      p.add('scaffold', box(l, 0.007, 0.007, 0, y + 0.13, 0).rotateY(a).translate(mx, 0, mz), 'scaffold');
+      p.add('deck', box(l, 0.008, 0.05, 0, y, 0).rotateY(a).translate(mx, 0, mz), 'scaffold');
+    }
+  });
+}
+
 type Side = 'front' | 'back' | 'left' | 'right';
 /** Put a shape drawn in the x/y plane (outward +z) on a wall's outer face: `at` along the wall, `out` clear of it. */
 function onFace(g: THREE.BufferGeometry, side: Side, hw: number, hd: number, at: number, out: number, ox = 0, oz = 0): THREE.BufferGeometry {
@@ -74,6 +94,13 @@ function pointed(p: Parts, side: Side, hw: number, hd: number, at: number, y: nu
     const [x0, y0] = pt(i / 3), [x1, y1] = pt((i + 1) / 3), l = Math.hypot(x1 - x0, y1 - y0) + 0.012;
     p.add(DRESSED, onFace(new THREE.BoxGeometry(l, 0.02, 0.022).rotateZ(Math.atan2(y1 - y0, sx * (x1 - x0))).translate(sx * (x0 + x1) / 2 + sx * 0.008, y + (y0 + y1) / 2 + 0.004, 0), side, hw, hd, at, 0.006, ox, oz), 'openings');
   }
+}
+/** The sloped cap of a buttress: a wedge, high against the wall and running down to the outer edge (`sx`: which way is out). */
+function weathering(sx: number, out: number, h: number, d: number): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  if (sx > 0) { s.moveTo(0, 0); s.lineTo(out, 0); s.lineTo(out, 0.01); s.lineTo(0, h); } else { s.moveTo(-out, 0); s.lineTo(0, 0); s.lineTo(0, h); s.lineTo(-out, 0.01); }
+  s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
 }
 /** Long and short dressed stones up a corner. */
 function quoins(p: Parts, x: number, z: number, sx: number, sz: number, y0: number, h: number, n: number): void {
@@ -145,7 +172,7 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     void rt;
     for (const z of [-0.45, 0.05, 0.55]) hangLamp(c.parts, 0, c.yE - 0.02, z, 0.13);
   }, parts, p => {
-    p.ox = ox;   // (the nave stands to the right of its lot; everything below is in the nave's own frame, like its furniture)
+    p.layer = 'openings'; p.ox = ox;   // (the nave stands to the right of its lot; everything below is in the nave's own frame, like its furniture)
     const cx = 0, y1 = y0 + SILL + LH;
     firstLift(p, W, D, y0, T, front);
     for (const at of right) pointed(p, 'right', hw, hd, at, y1 + 0.006, LW, HEAD);
@@ -156,8 +183,8 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
       const x = cx + sx * hw;
       p.add(outer, box(0.1, 0.36 + y0, 0.07, x + sx * 0.048, 0, z), 'walls');
       p.add(outer, box(0.055, 0.16, 0.066, x + sx * 0.026, y0 + 0.36, z), 'walls');
-      p.add(DRESSED, box(0.075, 0.014, 0.078, 0, 0, 0).rotateZ(-sx * 0.62).translate(x + sx * 0.076, y0 + 0.372, z), 'walls');
-      p.add(DRESSED, box(0.062, 0.014, 0.074, 0, 0, 0).rotateZ(-sx * 0.62).translate(x + sx * 0.032, y0 + 0.524, z), 'walls');
+      p.add(DRESSED, weathering(sx, 0.058, 0.06, 0.078).translate(x + sx * 0.05, y0 + 0.36, z), 'walls');
+      p.add(DRESSED, weathering(sx, 0.062, 0.055, 0.074).translate(x - sx * 0.002, y0 + 0.52, z), 'walls');
       p.collide({ x0: Math.min(x, x + sx * 0.1), z0: z - 0.036, x1: Math.max(x, x + sx * 0.1), z1: z + 0.036 });
       p.add(outer, box(0.098, 0.17 + y0, 0.066, x + sx * 0.048, 0, z), 'frame');
     };
@@ -184,8 +211,15 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     const lifts = 6;
     for (let i = 0; i < lifts; i++) { const g = 0.012 * (1 - i / lifts); p.add(outer, box(s2 + g, (shaft - 0.0) / lifts, s2 + g, tx, i * shaft / lifts, tz), 'walls'); }
     p.add(outer, box(s2 + 0.01, 0.17 + y0, s2 + 0.01, tx, 0, tz), 'frame');
-    p.add('cutcap', box(s2 + 0.01, 0.004, s2 + 0.01, tx, y0 + CUT_H, tz), 'cutwalls');
-    p.add(outer, box(s2 + 0.008, y0 + CUT_H, s2 + 0.008, tx, 0, tz), 'cutwalls');
+    // (cut open, the tower's foot is the ringing room: the rope, a ladder, a coat on a peg)
+    { const e = h2, q = 0.035, c = (ax: number, az: number, bx: number, bz: number) => wallRun((l, m, g) => p.add(m, g, l as BuildLayer), 'cutwalls', outer, { ax: tx + ax, az: tz + az, bx: tx + bx, bz: tz + bz, y0, h: CUT_H + 0.01, t: 2 * q, cut: CUT_H });
+      c(-e, e - q, e, e - q); c(-e, -e + q, e, -e + q); c(-e + q, -e + 2 * q, -e + q, e - 2 * q);
+      p.add('pavers', box(s2 - 0.14, 0.006, s2 - 0.14, tx, y0 - 0.004, tz), 'cutwalls');
+      p.add('linen', cyl(0.005, CUT_H, tx + 0.02, y0 + 0.03, tz, 6), 'cutwalls'); p.add('quilt_red', cyl(0.009, 0.05, tx + 0.02, y0 + 0.1, tz, 6), 'cutwalls');
+      for (const o of [-0.03, 0.03]) p.add('wood_mid', box(0.008, CUT_H, 0.008, tx - 0.1, y0, tz - 0.04 + o), 'cutwalls'); }
+    dropScaffold(p, x => x < ox - hw - 0.03);
+    { const sx = -hw - 0.07; scaffold(p, [[sx, -hd - 0.07], [sx, -0.75], [sx, -0.4], [sx, -0.05], [sx, 0.3], [sx, tz - h2 - 0.09]], y0 + wallH + 0.05, [y0 + 0.2, y0 + wallH - 0.02]);
+      const o = h2 + 0.09; scaffold(p, [[tx + h2 - 0.02, tz - o], [tx - o, tz - o], [tx - o, tz], [tx - o, tz + o], [tx, tz + o], [tx + h2, tz + o]], head + 0.05, [0.3, 0.66, 1.02]); }
     for (const y of [y0 + 0.5, shaft]) p.add(DRESSED, box(s2 + 0.05, 0.024, s2 + 0.05, tx, y - 0.012, tz), 'walls');
     // the belfry: four corner piers, a stone head with pointed openings, a louver behind each, the bell in the middle
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(outer, box(0.1, belfry - shaft, 0.1, tx + sx * (h2 - 0.05), shaft + 0.012, tz + sz * (h2 - 0.05)), 'walls');
@@ -214,10 +248,10 @@ function stoneChapel(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     p.add('iron', cyl(0.012, 0.03, tx, by - 0.165, tz, 6), 'openings');
     // the spire: a steep slate pyramid, a ball and a weathervane
     p.add(ROOF, new THREE.ConeGeometry((h2 + 0.05) * Math.SQRT2, tip - head - 0.02, 4).rotateY(Math.PI / 4).translate(tx, (tip + head + 0.02) / 2 + 0.002, tz), 'roof');
-    p.add('iron', cyl(0.005, 0.13, tx, tip - 0.02, tz, 5), 'roof');
-    p.add('copper', new THREE.SphereGeometry(0.014, 8, 6).translate(tx, tip + 0.025, tz), 'roof');
-    p.add('copper', box(0.09, 0.012, 0.003, tx, tip + 0.075, tz), 'roof');
-    p.add('copper', new THREE.ConeGeometry(0.014, 0.03, 4).rotateZ(-Math.PI / 2).translate(tx + 0.058, tip + 0.081, tz), 'roof');
+    p.add('iron', cyl(0.005, 0.13, tx, tip - 0.02, tz, 5), 'openings');
+    p.add('copper', new THREE.SphereGeometry(0.014, 8, 6).translate(tx, tip + 0.025, tz), 'openings');
+    p.add('copper', box(0.09, 0.012, 0.003, tx, tip + 0.075, tz), 'openings');
+    p.add('copper', new THREE.ConeGeometry(0.014, 0.03, 4).rotateZ(-Math.PI / 2).translate(tx + 0.058, tip + 0.081, tz), 'openings');
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) if (!(sx > 0 && sz < 0)) quoins(p, tx + sx * (h2 + 0.006), tz + sz * (h2 + 0.006), sx, sz, 0.02, shaft - 0.05, 12);
     p.collide({ x0: tx - h2, z0: tz - h2, x1: tx + h2, z1: tz + h2 });
   });
@@ -272,9 +306,14 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
     I({ x: -0.42, z: -0.68 }, a => Furniture.table(a, 1.5, 0.7));
     c.C({ x: -0.42, z: -0.68, y: y0 + 0.131 }, a => Clutter.openBook(a), 1);
     c.parts.add('lamp', box(0.05, 0.012, 0.05, 0, c.yE - 0.06, -0.7), 'decor');
+    /** A bookcase to the eaves: the lower case, and one like it on top (with the upper floor's pieces, so a cutaway shows the low one). */
+    const tallCase = (x: number, z: number, rot: number, lm: number): void => {
+      I({ x, z, rot }, a => Furniture.shelfUnit(a, lm, 1.7, 'books'));
+      c.L({ x, z, rot, y: y0 + 0.006 + 1.7 * M }, a => Furniture.shelfUnit(a, lm, 1.7, 'books'));
+    };
     // the reading room: bookcases between the windows and along the vault's wall, two long tables, chairs, a globe, the chronicle on its stand
-    for (const [x, rot] of [[left + 0.04, Math.PI / 2], [right - 0.04, -Math.PI / 2]] as const) for (const z of [-0.07, 0.27, 0.61]) { I({ x, z, rot }, a => Furniture.shelfUnit(a, 0.78, 3.4, 'books')); }
-    for (const x of [-0.42, 0.28, 0.6]) I({ x, z: VZ + 0.055 }, a => Furniture.shelfUnit(a, 1.5, 3.4, 'books'));
+    for (const [x, rot] of [[left + 0.04, Math.PI / 2], [right - 0.04, -Math.PI / 2]] as const) for (const z of [-0.07, 0.27, 0.61]) { tallCase(x, z, rot, 0.78); }
+    for (const x of [-0.42, 0.28, 0.6]) tallCase(x, VZ + 0.055, 0, 1.5);
     for (const x of [-0.36, 0.36]) {
       I({ x, z: 0.28 }, readingTable);
       for (const dx of [-0.16, 0.12]) { I({ x: x + dx, z: 0.28 + 0.15, rot: Math.PI }, a => Furniture.chair(a), false); I({ x: x + dx, z: 0.28 - 0.15 }, a => Furniture.chair(a), false); }
@@ -289,7 +328,7 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
     I({ x: 0, z: 0.72, rot: Math.PI / 2 }, a => Furniture.rug(a, 2.4, 1.6), false);
     for (const [x, z] of [[-0.36, 0.28], [0.36, 0.28], [0, 0.72]] as const) hangLamp(c.parts, x, c.yE - 0.01, z, 0.11);
   }, parts, p => {
-    p.oz = oz;   // (everything below is in the shell's own frame, like its furniture)
+    p.layer = 'openings'; p.oz = oz;   // (everything below is in the shell's own frame, like its furniture)
     const fz = hd;
     firstLift(p, W, D, y0, T, front);
     // dressed work: a plinth and an eaves course round the walls, a flat arch with a keystone over every window
@@ -300,7 +339,7 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
     // blind arches on the vault's walls, where there is no glass
     for (const [sd, ats] of [['back', [-0.56, 0, 0.56]], ['left', [-0.72]], ['right', [-0.72]]] as Array<[Side, number[]]>) for (const at of ats) {
       for (const e of [-1, 1]) p.add(DRESSED, onFace(box(0.022, 0.44, 0.016, e * 0.11, y0 + 0.12, 0), sd, hw, hd, at, 0.004), 'walls');
-      p.add(DRESSED, onFace(box(0.242, 0.022, 0.018, 0, y0 + 0.56, 0), sd, hw, hd, at, 0.004), 'walls');
+      p.add(DRESSED, onFace(box(0.29, 0.04, 0.026, 0, y0 + 0.56, 0), sd, hw, hd, at, 0.004), 'walls');
     }
     // the porch: four round columns, an entablature with the name stone, a pediment, three broad steps
     const pd = 0.3, pw = 1.02, pz = fz + pd, cy = y0 + 0.56;
@@ -317,20 +356,20 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
     for (const sx of [-1, 1]) p.add(DRESSED, box(0.08, 0.075, pd - 0.1, sx * 0.47, cy, fz + (pd - 0.1) / 2), 'openings');
     dateStone(p, 0, cy + 0.001, pz + 0.004, 0.5);
     const ph = 0.2, tri = new THREE.Shape(); tri.moveTo(-pw / 2, 0); tri.lineTo(pw / 2, 0); tri.lineTo(0, ph); tri.closePath();
-    p.add(outer, new THREE.ExtrudeGeometry(tri, { depth: 0.05, bevelEnabled: false }).translate(0, cy + 0.075, pz - 0.085), 'roof');
+    p.add(outer, new THREE.ExtrudeGeometry(tri, { depth: 0.05, bevelEnabled: false }).translate(0, cy + 0.075, pz - 0.085), 'openings');
     const sl = Math.hypot(pw / 2 + 0.05, ph * (pw / 2 + 0.05) / (pw / 2)), pa = Math.atan2(ph, pw / 2);
-    for (const e of [-1, 1]) p.add(ROOF, new THREE.BoxGeometry(sl, 0.02, pd + 0.05).translate(e * sl / 2, 0.01, 0).rotateZ(-e * pa).translate(0, cy + 0.075 + ph + 0.006, fz + pd / 2 + 0.018), 'roof');
+    for (const e of [-1, 1]) p.add(ROOF, new THREE.BoxGeometry(sl, 0.02, pd + 0.05).translate(e * sl / 2, 0.01, 0).rotateZ(-e * pa).translate(0, cy + 0.075 + ph + 0.006, fz + pd / 2 + 0.018), 'openings');
     // an open book cut in the pediment
-    for (const e of [-1, 1]) p.add(DRESSED, box(0.075, 0.055, 0.008, 0, 0, 0).rotateZ(e * 0.12).translate(e * 0.038, cy + 0.12, pz - 0.032), 'roof');
+    for (const e of [-1, 1]) p.add(DRESSED, box(0.075, 0.055, 0.008, 0, 0, 0).rotateZ(e * 0.12).translate(e * 0.038, cy + 0.12, pz - 0.032), 'openings');
     // the lantern on the ridge: a glazed box with a hipped cap, light for the middle of the room
     const yR = y0 + wallH + rise, lz = 0.22, lw = 0.24, ld = 0.6;
-    p.add('lead', box(lw + 0.02, 0.1, ld + 0.02, 0, yR - 0.07, lz), 'roof');
+    p.add('lead', box(lw + 0.02, 0.1, ld + 0.02, 0, yR - 0.07, lz), 'openings');
     for (const sx of [-1, 1]) for (const z of [-0.2, 0, 0.2]) windowAt(p, sx * lw / 2, lz + z, yR + 0.045, sx, 0, 0.02, 0.12, 0.09, DRESSED);
-    for (const sx of [-1, 1]) p.add(DRESSED, box(0.012, 0.13, ld, sx * (lw / 2 - 0.008), yR + 0.03, lz), 'roof');
-    for (const sz of [-1, 1]) p.add(DRESSED, box(lw, 0.13, 0.012, 0, yR + 0.03, lz + sz * (ld / 2 - 0.006)), 'roof');
-    { const g = new THREE.ConeGeometry(0.5, 1, 4).rotateY(Math.PI / 4).scale((lw + 0.08) * Math.SQRT2, 0.13, (ld + 0.08) * Math.SQRT2); p.add('lead', g.translate(0, yR + 0.225, lz), 'roof'); }
-    p.add('copper', new THREE.SphereGeometry(0.018, 8, 6).translate(0, yR + 0.3, lz), 'roof');
-    // two stone benches and a lamp post at the steps
+    for (const sx of [-1, 1]) p.add(DRESSED, box(0.012, 0.13, ld, sx * (lw / 2 - 0.024), yR + 0.03, lz), 'openings');
+    for (const sz of [-1, 1]) p.add(DRESSED, box(lw, 0.13, 0.012, 0, yR + 0.03, lz + sz * (ld / 2 - 0.006)), 'openings');
+    { const g = new THREE.ConeGeometry(0.5, 1, 4).rotateY(Math.PI / 4).scale((lw + 0.08) * Math.SQRT2, 0.13, (ld + 0.08) * Math.SQRT2); p.add('lead', g.translate(0, yR + 0.225, lz), 'openings'); }
+    p.add('copper', new THREE.SphereGeometry(0.018, 8, 6).translate(0, yR + 0.3, lz), 'openings');
+    // two stone benches by the steps
     for (const sx of [-1, 1]) {
       p.add(DRESSED, box(0.2, 0.014, 0.06, sx * 0.72, 0.062, fz + 0.12), 'decor');
       for (const e of [-1, 1]) p.add(DRESSED, box(0.022, 0.062, 0.05, sx * 0.72 + e * 0.075, 0, fz + 0.12), 'decor');
@@ -347,7 +386,7 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
 /** The round tower: `z` is its center in the study's own frame. */
 export const DRUM = { z: -1.12, r: 0.5, t: 0.07, h: 1.0, seg: 16, floor2: 0.6, dome: 0.47 } as const;
 /** The dome's slit: which way it faces (radians from +z toward +x) and half its opening. */
-export const SLIT = { az: 0.42, half: 0.2 } as const;
+export const SLIT = { az: 0.42, half: 0.25 } as const;
 
 /** The round wall as sixteen flat faces: `open` maps a face to its opening. Face i looks along angle i × 22.5° from +z toward +x. */
 function drumWall(p: Parts, layer: BuildLayer, mat: KitMaterialId, y0: number, h: number, open: ReadonlyMap<number, { w: number; sill: number; h: number }>, cap = false, shrink = 0): void {
@@ -394,7 +433,7 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     hangLamp(c.parts, 0, c.yE - 0.02, 0.1, 0.09);
   }, parts, p => {
     const { z: dz, r, h: dh, floor2, dome: dr, t } = DRUM, yT = y0 + dh;
-    p.oz = oz;   // (everything below is in the study's own frame, like its furniture)
+    p.layer = 'openings'; p.oz = oz;   // (everything below is in the study's own frame, like its furniture)
     firstLift(p, W, D, y0, T, front);
     for (const [sx, sz] of [[1, 1], [-1, 1]] as const) quoins(p, sx * (hw + 0.002), sz * (hd + 0.002), sx, sz, y0, wallH, 7);
     for (const o of front) if (o.kind === 'window') p.add(DRESSED, box(0.32, 0.032, 0.026, o.at, y0 + 0.385, hd + 0.004), 'openings');
@@ -425,7 +464,7 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
       if (Math.cos(a) > 0.75) continue;   // (the study's roof is there: the walk stops at it)
       p.add('deck', box(2 * gr * Math.tan(Math.PI / 16), 0.014, gr - r + 0.002, 0, gy, (gr + r) / 2).rotateY(a).translate(0, 0, dz), 'roof');
       p.add('iron', box(0.012, 0.012, gr - r, 0, gy - 0.012, (gr + r) / 2).rotateY(a).translate(0, 0, dz), 'roof');
-      p.add('iron', box(0.012, 0.14, 0.012, 0, 0, 0).rotateX(0.72).translate(0, gy - 0.115, r + 0.065).rotateY(a).translate(0, 0, dz), 'roof');
+      p.add('iron', box(0.012, 0.15, 0.012, 0, 0, 0).rotateX(0.82).translate(0, gy - 0.105, r - 0.002).rotateY(a).translate(0, 0, dz), 'roof');
       for (const y of [0.075, 0.15]) p.add('iron', box(2 * gr * Math.tan(Math.PI / 16) + 0.004, 0.007, 0.007, 0, gy + y, gr - 0.008).rotateY(a).translate(0, 0, dz), 'openings');
       for (const e of [-0.5, 0]) p.add('iron', box(0.007, 0.15, 0.007, e * 2 * gr * Math.tan(Math.PI / 16), gy + 0.014, gr - 0.008).rotateY(a).translate(0, 0, dz), 'openings');
     }
@@ -445,21 +484,24 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
       for (let k = 0; k < ix.count; k += 3) { const s = ix.getX(k); ix.setX(k, ix.getX(k + 1)); ix.setX(k + 1, s); }
       p.add('wood_mid', inn.translate(0, yD, dz), 'roof');
       // a standing seam at each joint; the same arcs stand as bare ribs while the roof goes on
-      const rib = () => new THREE.TorusGeometry(dr + 0.004, 0.006, 4, 9, Math.PI / 2).rotateY(-(a0 - Math.PI)).translate(0, yD, dz);
+      const rib = () => new THREE.TorusGeometry(dr + 0.004, 0.006, 4, 9, Math.PI / 2).rotateY(a0 + Math.PI).translate(0, yD, dz);
       p.add(cu, rib(), 'roof');
       p.add('iron', rib().scale(1, 1, 1), 'rafters');
     }
     // the slit's cheeks and the two shutters parked beside it: curved strips standing a little proud of the shell
     for (const e of [-1, 1]) {
       const a = SLIT.az + Math.PI / 2 + e * gap;
-      p.add('iron', new THREE.TorusGeometry(dr + 0.006, 0.011, 5, 12, Math.PI / 2).rotateY(-(a - Math.PI)).translate(0, yD, dz), 'roof');
+      p.add('iron', new THREE.TorusGeometry(dr + 0.006, 0.011, 5, 12, Math.PI / 2).rotateY(a + Math.PI).translate(0, yD, dz), 'roof');
       const s0 = e > 0 ? a + 0.02 : a - 0.3;
       p.add(cu, new THREE.SphereGeometry(dr + 0.022, 3, 7, s0, 0.28, 0.12, Math.PI / 2 - 0.14).translate(0, yD, dz), 'roof');
     }
-    p.add(cu, cyl(0.05, 0.03, 0, yD + dr - 0.012, dz, 12, 0.03), 'roof');
-    p.add('copper', new THREE.SphereGeometry(0.016, 8, 6).translate(0, yD + dr + 0.034, dz), 'roof');
+    p.add(cu, cyl(0.05, 0.03, 0, yD + dr - 0.012, dz, 12, 0.03), 'openings');
+    p.add('copper', new THREE.SphereGeometry(0.016, 8, 6).translate(0, yD + dr + 0.034, dz), 'openings');
+    dropScaffold(p, (_x, z) => z < oz - hd - 0.03);
+    scaffold(p, Array.from({ length: 13 }, (_, i): [number, number] => { const a = 0.55 + i * (2 * Math.PI - 1.1) / 12; return [Math.sin(a) * (r + 0.1), dz + Math.cos(a) * (r + 0.1)]; }), yT + 0.1, [0.3, 0.66, yT - 0.06]);
     // ── the instrument: its own pier up through both floors, a fork, a brass tube looking out of the slit ──
-    p.add('concrete', cyl(0.075, floor2 - 0.02, 0, y0, dz, 12, 0.06), 'interior');
+    p.add('concrete', cyl(0.075, 0.2, 0, y0, dz, 12, 0.07), 'interior');
+    p.add('concrete', cyl(0.07, floor2 - 0.22, 0, y0 + 0.2, dz, 12, 0.06), 'loft');
     p.collide({ x0: -0.075, z0: dz - 0.075, x1: 0.075, z1: dz + 0.075 });
     p.add('deck', cyl(r - t - 0.004, 0.02, 0, y0 + floor2 - 0.02, dz, 24), 'loft');
     p.add('concrete', cyl(0.055, 0.17, 0, y0 + floor2, dz, 12, 0.045), 'loft');
@@ -471,14 +513,17 @@ function observatory(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gr
     p.add('panel_dark', turn(new THREE.CircleGeometry(0.036, 14).translate(0, 0, 0.4515)), 'loft');
     p.add('iron', turn(cyl(0.013, 0.09, 0, 0, 0, 8).rotateX(Math.PI / 2).translate(0, 0, -0.29)), 'loft');
     p.add('brass', turn(new THREE.CylinderGeometry(0.009, 0.009, 0.24, 8).rotateX(Math.PI / 2).translate(0, 0.052, 0.02)), 'loft');
-    // the round room below: a stair winding up the wall, a star globe, a bench
+    // the round room below: a stair winding up the wall (its upper half with the upper floor's pieces), a bench with a mirror half ground, crates of glass plates
+    piece(p.sink, 'interior', { x: 0.3, z: dz - 0.02, rot: -Math.PI / 2, y: y0 + 0.006 }, a => { Furniture.workbench(a, 1.9); });
+    p.add('steel', cyl(0.04, 0.012, 0.29, y0 + 0.16, dz - 0.08, 14), 'interior'); p.add('glass', cyl(0.032, 0.004, 0.29, y0 + 0.172, dz - 0.08, 14), 'interior');
+    for (const [x, z, y] of [[0.17, -0.31, 0], [0.17, -0.31, 0.055], [0.08, -0.34, 0]] as const) p.add('wood_mid', box(0.07, 0.05, 0.055, x, y0 + 0.006 + y, dz + z), 'interior');
     const steps = 13;
     for (let i = 0; i < steps; i++) {
-      const a = 2.0 + i * 0.27, sy = y0 + (i + 1) * (floor2 - 0.03) / (steps + 1);
-      p.add('wood_mid', box(0.14, 0.012, 0.085, r - t - 0.078, sy, 0).rotateY(-a + Math.PI / 2).translate(0, 0, dz), 'interior');
-      p.add('iron', cyl(0.004, 0.13, Math.sin(a) * (r - t - 0.145), sy + 0.012, dz + Math.cos(a) * (r - t - 0.145), 4), 'decor');
+      const a = 3.55 + i * 0.2, sy = y0 + (i + 1) * (floor2 - 0.03) / (steps + 1), lay: BuildLayer = sy > y0 + CUT_H + 0.02 ? 'loft' : 'interior';
+      p.add('wood_mid', box(0.14, 0.012, 0.085, r - t - 0.078, sy, 0).rotateY(a - Math.PI / 2).translate(0, 0, dz), lay);
+      p.add('iron', cyl(0.004, 0.13, Math.sin(a) * (r - t - 0.145), sy + 0.012, dz + Math.cos(a) * (r - t - 0.145), 4), lay);
     }
-    p.add('lamp', box(0.03, 0.03, 0.03, 0.3, y0 + 0.4, dz + 0.2), 'decor');
+    p.add('lamp', box(0.03, 0.03, 0.03, 0.3, y0 + 0.4, dz + 0.24), 'decor');
     p.collide({ x0: -r, z0: dz - r, x1: -0.1, z1: dz - 0.32 }, { x0: 0.1, z0: dz - r, x1: r, z1: dz - 0.32 }, { x0: -r, z0: dz - r, x1: -0.38, z1: dz + r - 0.12 }, { x0: 0.38, z0: dz - r, x1: r, z1: dz + r - 0.12 }, { x0: -0.12, z0: dz - r, x1: 0.12, z1: dz - r + t });
   });
   return stone(group, chimneyTop);

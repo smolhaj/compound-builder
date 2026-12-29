@@ -62,8 +62,9 @@ function Stages({ w, stage, done }: { w: LegacyWork; stage: number; done: boolea
   </div>;
 }
 
-function WorkCard({ kind }: { kind: LegacyKind }) {
-  const g = useGameStore(), game = g.game, [why, setWhy] = useState<string | null>(null);
+type Store = Pick<ReturnType<typeof useGameStore.getState>, 'game' | 'payLegacy' | 'answerLegacy' | 'select'>;
+function WorkCard({ kind, g }: { kind: LegacyKind; g: Store }) {
+  const game = g.game, [why, setWhy] = useState<string | null>(null);
   const { arm } = useRunAct(() => undefined);
   const w = worksOf(game).find(x => x.kind === kind), st = w ? game.structures.find(x => x.id === w.id) : undefined, d = LEGACY[kind];
   const total = d.stages.reduce((a, s) => a + s.usd, 0), days = d.stages.reduce((a, s) => a + s.days, 0);
@@ -110,12 +111,14 @@ function WorkCard({ kind }: { kind: LegacyKind }) {
 }
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
 
-export function LegacyPanel() {
-  const game = useGameStore(s => s.game), o = legacyOpen(game), spare = spareFor(game);
+export function LegacyPanel() { return <LegacyWorksView g={useGameStore()} />; }
+/** The page for a given store state (the tests hand it one: a server render reads the store's first state). */
+export function LegacyWorksView({ g }: { g: Store }) {
+  const game = g.game, o = legacyOpen(game), spare = spareFor(game);
   return <Section title="Legacy works">
     {!o.open && <Note>{cap(o.why ?? '')}.</Note>}
     <Hint more={`Each stage is paid out of spare cash only: what is left over the living reserve, the crews' wages and a cushion of ${usd(LEGACY_TUNE.CUSHION)}. The masons go at their own pace and do not lay stone in deep winter. A work waits half built for as long as you like, and nobody starts or pays for one but you: not the steward, not the caretaker.`}>Three great works. One at a time; each takes years, and stands for good.</Hint>
     {o.open && <div style={{ fontSize: FS.small, color: DIM, margin: '2px 0 4px' }}>Spare cash today: {usd(spare)}</div>}
-    {LEGACY_KINDS.map(k => <WorkCard key={k} kind={k} />)}
+    {LEGACY_KINDS.map(k => <WorkCard key={k} kind={k} g={g} />)}
   </Section>;
 }
