@@ -127,7 +127,7 @@ function planSide(site: SideSite, seed: number, sd: Side, xc: number, avoid: Sec
     region: site.region, seed: seed + 5077, ground, rect,
     frontage: { x: rect.x1, zMin: gv - 1.6, zMax: gv + 1.6, band: [gv - 1.6, gv + 1.6] },
     county: v => { const x = fromSide(sd, 0, v)[0]; return toSide(sd, x, side.z(x))[0]; },
-    roadHalf: ROAD_W * 0.43, yard: toSide(sd, first.yard[0], first.yard[1]), gradeCap: TRUCK_GRADE,
+    roadHalf: ROAD_W * 0.43, yard: toSide(sd, first.yard[0], first.yard[1]), gradeCap: TRUCK_GRADE, easy: site.layout?.drive === 'easy',   // (long bends where the first drive has them)
   });
   const { plan, joinS } = joinFirst(turnBack(sd, local), first);
   let problem: string | null = null;

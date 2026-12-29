@@ -12,7 +12,8 @@ import { distToLine } from '../region/access';
 import { buildAuditWorld, type AuditWorld } from './harness';
 import { roadMoverHits } from './roadMovers';
 
-const CASES: Array<[RegionId, 'cornerL' | 'cornerR', 'bare' | 'built', number]> = [
+const CASES: Array<[RegionId, 'cornerL' | 'cornerR', 'bare' | 'built', number, 'easy'?]> = [
+  ['plains', 'cornerR', 'bare', 7, 'easy'], ['plains', 'cornerL', 'built', 5, 'easy'],
   ['plains', 'cornerL', 'built', 7], ['ozarks', 'cornerR', 'built', 5], ['new_england', 'cornerL', 'bare', 5], ['hill_country', 'cornerR', 'bare', 5], ['mountain_west', 'cornerL', 'bare', 3],
 ];
 /** Half the width of the first drive's gravel at its very end (0.275 is the full drive: a square cut). */
@@ -27,8 +28,8 @@ function tipHalfWidth({ world, scene }: AuditWorld): number {
   return w;
 }
 describe('the second drive on the ground', () => {
-  for (const [region, road, mode, seed] of CASES) it(`${region} ${road} (${mode})`, { timeout: LONG_TEST_MS }, () => {
-    const site: Site = { ...CLASSIC, region, acres: 40, home: HOME_RECT[40], creek: false, layout: { facing: 'E', road } };
+  for (const [region, road, mode, seed, drive] of CASES) it(`${region} ${road} (${mode}${drive ? ', long bends' : ''})`, { timeout: LONG_TEST_MS }, () => {
+    const site: Site = { ...CLASSIC, region, acres: 40, home: HOME_RECT[40], creek: false, layout: { facing: 'E', road, ...(drive ? { drive } : {}) } };
     const built = buildAuditWorld(site, seed, mode), { world, g } = built, before = world.groundAt(30, road === 'cornerL' ? 3 : 64), trees = world.treeSpecs.length;
     const tip = tipHalfWidth(built);
     g.money = 1e6;

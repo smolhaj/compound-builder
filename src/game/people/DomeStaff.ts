@@ -60,7 +60,7 @@ export function staffAt(spec: StaffSpec, t: number, lite = detailTier() !== 'hig
   (['yard', 'gate'] as const).forEach((from, i) => {
     if (lite && i === 1) return;
     const w = walkerAt(routeOf(plan, from), t, i * 17);
-    out.push({ wear: wearOf(4 + i), pose: { x: ox + w.x, y, z: oz + w.z, rot: w.rot, scale: 1, pose: FIG_POSE.STAND, phase: w.moving ? stridePhase(w.dist, 1, 0.5) : 0, amp: w.moving ? 0.5 : 0 } });
+    out.push({ wear: wearOf(4 + i), pose: { x: ox + w.x, y: y + 0.012, z: oz + w.z, rot: w.rot, scale: 1, pose: FIG_POSE.STAND, phase: w.moving ? stridePhase(w.dist, 1, 0.5) : 0, amp: w.moving ? 0.5 : 0 } });
   });
   return out;
 }

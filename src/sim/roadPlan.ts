@@ -76,6 +76,8 @@ export interface RoadInput {
   yard: Pt;
   /** Grade the profile no steeper than this, whatever the region builds (absent: the region's own limit). */
   gradeCap?: number;
+  /** On the survey grid: no square jogs, the plain way in long bends (`SiteLayout.drive`). */
+  easy?: boolean;
 }
 
 export type StructureKind = 'culvert' | 'arch_culvert' | 'ford' | 'low_water' | 'bridge1' | 'bridge' | 'tunnel' | 'cattle_guard' | 'pass';
@@ -520,7 +522,7 @@ export function boreInset(i0: number, i1: number, groundAt: (i: number) => numbe
 }
 
 export function planRoad(inp: RoadInput): RoadPlan {
-  const style = ROAD_STYLE[inp.region];
+  const base = ROAD_STYLE[inp.region], style = inp.easy && base.grid ? { ...base, grid: false } : base;
   const grid = buildGrid(inp, style);
   // The limit is on the *ground's* slope along a move, not on the road's grade: the road is cut into the slope (the profile is held to the
   // style's grade below, and the earthwork is priced), so a switchback's turn may cross the steepest line of the slope at a price that

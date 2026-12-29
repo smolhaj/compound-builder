@@ -8,6 +8,7 @@ import { countyRoad, pastRoadEnd } from '../game/region/countyRoad';
 import { pinSeed } from './lotSeed';
 import { planRun, type Pt } from './perimeter';
 import { autoRoadGates, crossings } from './roadGate';
+import { sideDriveOf } from './sideRoad';
 import { distToLine } from '../game/region/access';
 import { secondGateOptions, suggestedSide, surveyRound } from './secondGate';
 import { approachesOf, pickApproach, raidRoad, roadBearing, startRd, wayIn, type Approach } from './roadSide';
@@ -177,5 +178,22 @@ describe('the way in', () => {
     expect(bare.far && w.far).toBe(true);
     const off = Math.min(...[0, 90, 180, 270].map(k => deg(w.ang - k * Math.PI / 180)));
     expect(off).toBeLessThan(0.01); expect(deg(w.ang - bare.ang)).toBeLessThanOrEqual(45.01);
+  });
+  it('a corner lot on the Plains with a drive in long bends: both drives bend, and a crew comes in by the bends of whichever it takes', { timeout: LONG_TEST_MS }, () => {
+    const square = (pts: readonly Pt[]) => { let n = 0; for (let i = 3; i < pts.length - 3; i++) { const a = pts[i - 3], b = pts[i], c = pts[i + 3], t = deg(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])); if (t > 60 && Math.hypot(c[0] - a[0], c[1] - a[1]) < 2.4) n++; } return n; };
+    for (const road of ['cornerL', 'cornerR'] as const) {
+      const g = lot({ facing: 'E', road, drive: 'easy' }, 7, 'plains'); g.site.improvements.drive = true;
+      const o = secondGateOptions(g), k = suggestedSide(o); expect(k).toBeGreaterThanOrEqual(0);
+      g.site.entrance2 = { x: o[k].x, avoid: surveyRound(g), due: null }; ring(g, 15);
+      const l = approachesOf(g), h = houseOf(g); expect(l.map(a => a.id)).toEqual(['drive', 'side']);
+      expect(square(driveOf(g))).toBe(0); expect(square(sideDriveOf(g)!)).toBe(0);
+      for (const want of ['drive', 'side']) {
+        let i = 0; while (raidRoad(g, `e${i}`).id !== want) i++;
+        const a = raidRoad(g, `e${i}`), w = wayIn(a, h, g.perimeter), b = planBattle(g, 8, 5, { ...CREW, raid: `e${i}` });
+        expect(w.far).toBe(false); expect(w.cross).not.toBeNull();
+        // every raider sets out on the road or the drive, not over the field
+        for (const u of b.units.filter(q => q.side === 'raider')) expect(distToLine(a.path, u.x, u.z), `${road} ${want} ${u.id}`).toBeLessThan(2);
+      }
+    }
   });
 });

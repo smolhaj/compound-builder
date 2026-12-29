@@ -55,7 +55,7 @@ const click = async (re, opts = {}) => { const b = page.getByRole('button', { na
 
 /** The charter, by its buttons. */
 async function wizard({ region, difficulty, lotPick = 'first', mode = 'Surprise', kin = 0, scenario: sc, extra }) {
-  await page.goto(`http://localhost:${port}/?new&lowrender`);
+  await page.goto(`http://localhost:${port}/?new&lowrender${process.env.QA_SEED ? `&seed=${process.env.QA_SEED}` : ''}`);
   await page.getByText('1. Region').waitFor();
   await page.waitForFunction(() => window.__cb?.qa?.lowrender);
   await page.evaluate(u => { try { localStorage.clear(); if (u) localStorage.setItem('cb.unlocked', '1'); } catch {} }, !!process.env.QA_UNLOCK);
@@ -75,6 +75,7 @@ async function wizard({ region, difficulty, lotPick = 'first', mode = 'Surprise'
     for (let i = 0; i < nc; i++) { if (extra?.maxPrice && await priceOf(i) > extra.maxPrice) continue; const t = await cards.nth(i).innerText(); const m = t.match(/height ×([\d.]+)/); const mm = t.match(/(\d+) m\s*$/m); const sc2 = (m ? Number(m[1]) : 1) * 10 + (mm ? Number(mm[1]) / 100 : 0); if (sc2 > best) { best = sc2; bi = i; } }
     pickIdx = bi; note('steep pick card ' + bi + ' score ' + best);
   }
+  if (typeof lotPick === 'number') pickIdx = Math.min(lotPick, nc - 1);
   if (lotPick === 'farmhouse') { for (let i = 0; i < nc; i++) if (/farmhouse/i.test(await cards.nth(i).innerText())) { pickIdx = i; break; } }
   if (lotPick === 'bare') { for (let i = 0; i < nc; i++) { const tx = await cards.nth(i).innerText(); if (!/farmhouse|house|cabin|barn|trailer|mobile|rv/i.test(tx.replace(/Leaves[^\n]*/g, ''))) { pickIdx = i; break; } } note('bare pick card ' + pickIdx); }
   if (lotPick instanceof RegExp) { pickIdx = -1; for (let i = 0; i < nc && pickIdx < 0; i++) if (lotPick.test(await cards.nth(i).innerText()) && !/Over budget/.test(await cards.nth(i).innerText())) pickIdx = i; note(`card matching ${lotPick}: ${pickIdx}`); pickIdx = Math.max(0, pickIdx); }

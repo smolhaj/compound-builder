@@ -26,7 +26,7 @@ import { goodsDue } from './homeEta';
 import { crewProblem, crewQuote } from './crews';
 import { eta, paceOf, weeksFor, weeksUntil } from './pace';
 import { permitHold } from './paperwork';
-import { FOOD_NUDGE_DAYS, foodNudge, spendCheck, usdShort } from './spendGuard';
+import { committedCrewWages, FOOD_NUDGE_DAYS, foodNudge, spendCheck, spendCheckCommitted, usdShort } from './spendGuard';
 import { daysOfFood } from './needs';
 import { driveQuote, hookupProblem } from './improvements';
 import { TENT_PRICE, TENT_SEATS, housingShortfall } from './housing';
@@ -293,13 +293,13 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
     }
     // a finished home with too few beds, or no home at all
     const et = kind ? etaForKind(s, kind) : null;
-    return { ...base, ...(et ? { line: `${base.line} ${et.line}.` } : {}), ...(kind ? { act: { label: `Stake a ${adv?.name ?? (kind === 'cottage' ? 'cottage' : 'cabin')} (~${usd(kitCost(s, kind))}${adv ? `, ${pluralize(adv.beds, 'bed')}` : ''})`, act: { type: 'stake' as const, kind }, ...(buildOff(s, kind) ? { off: buildOff(s, kind)! } : {}) } } : op.act ? { act: { label: op.act.label, act: op.act.act } } : {}) };
+    return { ...base, ...(et ? { line: `${base.line.replace(/\.$/, '')}. ${et.line}.` } : {}), ...(kind ? { act: { label: `Stake a ${adv?.name ?? (kind === 'cottage' ? 'cottage' : 'cabin')} (~${usd(kitCost(s, kind))}${adv ? `, ${pluralize(adv.beds, 'bed')}` : ''})`, act: { type: 'stake' as const, kind }, ...(buildOff(s, kind) ? { off: buildOff(s, kind)! } : {}) } } : op.act ? { act: { label: op.act.label, act: op.act.act } } : {}) };
   }
   if (id === 'fence') {
     if (!anyOwnPlaced(s) && starterFits(s)) return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' }, note: STARTER_NOTE } };
     const kind = (['woven_wire', 'barbed_wire', 'split_rail'] as const).find(k => !perimeterOff(s, k));
     if (kind) return { ...base, act: { label: `Draw a ${PERIMETER[kind].name.replace(/ \(.*\)/, '').toLowerCase()} around the house (about ${usd(costPer100m(kind) * 30.48 / 100)} per 100 ft)`, act: { type: 'tool', tool: `fence:${kind}` } } };
-    return { ...base, act: { label: 'Open Defense: walls and gates', act: { type: 'open', right: 'defense' } } };
+    return { ...base, act: { label: 'Open Defense: walls and gates', act: { type: 'open', right: 'defense', page: 'walls' } } };
   }
   // finished but not working (a pump with no power, a home with no running water): the repair is waiting on materials, so the one click is the order
   if (op.act?.act.type === 'select') { const o = order(); if (o) return { ...base, act: o }; }
@@ -381,7 +381,11 @@ function firstHourNow(s: GameState, drive: readonly Pt[] | undefined, memory: Go
   const done = goals.filter(g => g.status === 'done').length;
   // the first goal with a button; else the first one the family is working on; else a goal waiting on cash
   const payable = (g: FirstHourGoal) => !!g.act && !g.act.off && actCost(s, g.act.act) <= s.money;   // (a button the cash cannot press is not the one to lead with)
-  const current = goals.find(g => g.status === 'todo' && payable(g)) ?? goals.find(g => g.status === 'underway') ?? goals.find(g => g.status === 'todo' && g.act && !g.act.off) ?? goals.find(g => g.status === 'todo') ?? null;
+  // the drive and the fence never lead with the last of the cash while the roof, the water or the food is still missing (regress160: a contractor at $24,800 led the card with $25,038 left, a day of
+  // food and no water; the button did ask first, but the card should not be the one to suggest it). They stay in the list, and lead again once the reserve holds or those three are done
+  const bare = goals.some(g => (g.id === 'roof' || g.id === 'water' || g.id === 'food') && g.status !== 'done');
+  const wise = (g: FirstHourGoal) => !(bare && (g.id === 'drive' || g.id === 'fence') && g.act && spendCheckCommitted(s.money, actCost(s, g.act.act), committedCrewWages(s)).below);
+  const current = goals.find(g => g.status === 'todo' && payable(g) && wise(g)) ?? goals.find(g => g.status === 'underway') ?? goals.find(g => g.status === 'todo' && g.act && !g.act.off) ?? goals.find(g => g.status === 'todo') ?? null;
   // food is promoted (playtest 3: 2 days of food at day 146 with $486k): once the roof is staked the drive and the fence do not push it off the card,
   // and a low pantry gets its own one-tap order of a month of staples in place of "plant a garden"
   const lead = current && (current.id === 'roof' || current.id === 'drive' || current.id === 'fence') && current.status === 'todo';
