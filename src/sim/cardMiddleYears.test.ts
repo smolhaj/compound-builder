@@ -153,8 +153,7 @@ describe('rows that sit', () => {
       noteShown(g, w.rows, w.offered ?? []); expect(reportDue(g)).toBe(false);
       g.clock.t += CARD_NOTE_EVERY - 0.25; g = step(g, 0.5);   // (over the day the sim's own reading falls on)
       const aged = Object.keys(g.stalls!).filter(k => k.startsWith(CARD_KEY) && k !== HUD_MARK).map(k => k.slice(CARD_KEY.length));
-      console.log('T', Date.now(), [...shown], aged, w.offered);
-      expect(shown.size + (w.offered ?? []).length).toBeGreaterThan(0);
+      expect(w.offered).toContain('next:hookups');   // (on offer in both, on the card in neither)
       expect(aged.filter(id => !shown.has(id)), 'never shown').toEqual([]);
       expect([...shown].filter(id => !aged.includes(id)), 'shown and not counted').toEqual([]);
     }
