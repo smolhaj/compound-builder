@@ -25,9 +25,10 @@ function season(seed: number, policy: 'everyone' | 'careful', days = 200): GameS
 }
 const unhappy = (g: GameState) => newcomersOf(g).departed.filter(d => /short of food|unhappy/.test(d.why)).length;
 
-// eight seeds: the stores total is chaotic (a different crew size at the gate re-rolls it), so one seed's few cans are not the claim, the sum is.
+// many seeds: the stores total is chaotic (a different crew size at the gate re-rolls it), so one seed's few cans are not the claim, the sum is.
 // One test per seed plays that seed's two seasons (about 7 s each, so no single test nears the 30 s default under load); the last test sums them. `ofSeed` memoizes, so the sum also runs alone.
-const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+// (24 seeds, owner decision 2026-12-29: on eight the two sums were a percent apart, so any change to what a joiner does flipped them; over 32 the claim holds by eight percent.)
+const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
 interface Pair { left: [number, number]; hum: [number, number]; can: [number, number] }
 const memo = new Map<number, Pair>();
 function ofSeed(seed: number): Pair {
