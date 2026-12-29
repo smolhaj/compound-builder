@@ -9,6 +9,7 @@ import { issueOf } from './issueIds';
 import { suppliesAlert, suppliesAlertWhy } from './farmPlan';
 import { planRun, type Pt } from './perimeter';
 import { cutRoadGates, gateSig, ungatedCrossings } from './roadGate';
+import { guardMonthUsd, hireGuard, wageDay } from './guards';
 import { orderPrice, placeOrder } from './economy';
 import { actKey, CRISIS_ROWS, TODO_ROWS, todoKey, whatToDo } from './whatToDo';
 
@@ -223,6 +224,12 @@ describe('a wall across the drive with no gate (ring166)', () => {
     expect(read(h, drive)).not.toBe(a);
     expect(read(h, undefined)).not.toBe(read(h, drive));                       // (the drive arrives after the first card is drawn)
   });
+  it('a guard hired with the clock stopped is off the card and on the Board at once (ring166)', () => {
+    const g = newGame(7), read = boardCache(), a = read(g), k = todoKey(g), h = structuredClone(g);
+    const m = planStructure(h, 'timber_cabin', 0, 0, 0); m.stage = 99; m.finishedAt = 0; g.structures = structuredClone(h.structures); h.money = 90_000; g.money = 90_000;
+    const k2 = todoKey(g), b = read(g); expect(b).not.toBe(a); expect(k2).not.toBe(k);
+    expect(hireGuard(h)).toBeNull(); expect(todoKey(h)).not.toBe(k2); expect(read(h)).not.toBe(b);
+  });
   it('says nothing with no wall in the way, or before the drive is known', () => {
     expect(whatToDo(newGame(7), { drive }).rows.some(r => r.id === 'next:roadgate')).toBe(false);
     expect(whatToDo(place()).rows.some(r => r.id === 'next:roadgate')).toBe(false);
@@ -230,6 +237,13 @@ describe('a wall across the drive with no gate (ring166)', () => {
   it('the drawn wall is told apart by where its gates are, not by how many', () => {
     const g = place(), r = g.perimeter[0], one = { ...r, gates: [{ at: 4, w: 0.6 }] }, two = { ...r, gates: [{ at: 14, w: 0.6 }] };
     expect(gateSig(one)).not.toBe(gateSig(two)); expect(gateSig(r)).not.toBe(gateSig({ ...r, pts: [[40, 21], [40, 48]] }));
+  });
+});
+
+describe('a guard costs what the button says (ring166)', () => {
+  it('the roster names the button\'s month, and a month of daily pay comes to it', () => {
+    const g = newGame(7); expect(guardMonthUsd(g, 1)).toBe(5200); expect(guardMonthUsd(g, 2)).toBe(10_400);
+    for (const wage of ['low', 'fair', 'high'] as const) { g.guards = { staff: [], days: 0, paid: 0, collapseDays: 0, lastQuit: null, wage }; expect(Math.abs(guardMonthUsd(g, 1) - wageDay(g) * 365 / 12)).toBeLessThan(20); }
   });
 });
 

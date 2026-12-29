@@ -237,7 +237,7 @@ export function boardCache(): (s: GameState, drive?: readonly Pt[]) => CompoundB
   let key = '', last: CompoundBoard | null = null;
   return (s, drive) => {
     const fin = s.structures.reduce((a, st) => a + (isFinished(st) ? 1 : 0), 0);
-    const k = `${s.seed}|${fitSig(s)}|${s.orders.length}|${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.map(gateSig).join(';')}|${drive?.length ?? 0}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
+    const k = `${s.seed}|${fitSig(s)}|${s.orders.length}|${hurtSig(s)}|${s.guards?.staff.length ?? 0}${s.guards?.wage ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.map(gateSig).join(';')}|${drive?.length ?? 0}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
     if (!last || k !== key) { last = compoundBoard(s, drive); key = k; }
     return last;
   };

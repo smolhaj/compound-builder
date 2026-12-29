@@ -83,6 +83,8 @@ export const GUARD_MONTH = 5200;
 export const GUARD_DAY = Math.round(GUARD_MONTH * 12 / 365);
 /** What one guard costs a day at the chosen wage. */
 export const wageDay = (s: GameState): number => Math.round(GUARD_DAY * WAGE[s.guards?.wage ?? 'fair'].pay);
+/** What `n` guards cost a month at the wage tier in force: the figure on the hire button (billed by the day, `wageDay`, which rounds to a dollar). */
+export const guardMonthUsd = (s: GameState, n: number): number => Math.round(n * GUARD_MONTH * WAGE[s.guards?.wage ?? 'fair'].pay);
 /** What each guard on shift adds at the gate: a fighter and warning points (capped in total). */
 export const GUARD = { fighters: 1, detection: 4, detectionCap: 12 };
 /** A permanent collapse: banks and law below this, for this many days running. */
