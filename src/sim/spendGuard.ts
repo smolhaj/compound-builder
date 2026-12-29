@@ -6,7 +6,7 @@
  */
 import { RESERVE_MIN, RESERVE_SHARE } from './starterCompound';
 import { daysOfFood, KCAL, needOf } from './needs';
-import { orderCost, prices } from './economy';
+import { orderPrice } from './economy';
 import { CREW_RATE, crewHoursLeft, crewMarket } from './crews';
 import type { GameState, OrderLine } from './state';
 import { isGod } from './godMode';
@@ -100,7 +100,7 @@ export function foodNudge(s: GameState, below = FOOD_NUDGE_DAYS): FoodNudge | nu
   const days = daysOfFood(s) + inTransit;
   if (days >= below) return null;
   const qty = Math.max(1, Math.ceil((FOOD_NUDGE_TARGET_DAYS - Math.max(0, days)) * perDay / KCAL.staples));
-  const cost = orderCost([{ material: 'staples', qty }], prices(s));
+  const cost = orderPrice(s, [{ material: 'staples', qty }]);
   return spendCheck(s.money, cost).below ? null : { days, cost, lines: [{ material: 'staples', qty }] };
 }
 
@@ -109,7 +109,7 @@ export function monthOfStaples(s: GameState): { cost: number; lines: OrderLine[]
   const perDay = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
   if (perDay <= 0) return null;
   const lines: OrderLine[] = [{ material: 'staples', qty: Math.max(1, Math.ceil(30 * perDay / KCAL.staples)) }];
-  return { cost: orderCost(lines, prices(s)), lines };
+  return { cost: orderPrice(s, lines), lines };
 }
 
 /** Staples to bring the shelf up to `days` days (what is already put by or on order counts), or null when it is there or nobody eats. */
@@ -117,5 +117,5 @@ export function staplesToDays(s: GameState, days: number, have: number): { cost:
   const perDay = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
   if (perDay <= 0 || have >= days) return null;
   const lines: OrderLine[] = [{ material: 'staples', qty: Math.max(1, Math.ceil((days - Math.max(0, have)) * perDay / KCAL.staples)) }];
-  return { cost: orderCost(lines, prices(s)), lines, days };
+  return { cost: orderPrice(s, lines), lines, days };
 }

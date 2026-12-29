@@ -31,6 +31,11 @@ export function readyOf(s: Pick<GameState, 'disaster'>): FireReady { const d = p
 /** The firebreak cut before the front: by hand or by dozer. */
 export function breakOf(s: Pick<GameState, 'disaster'>): FireBreak { const d = physDone(s, 'w_break'); return d === 'hand' || d === 'dozer' ? d : 'none'; }
 
+/** Has the family answered this warning-days card at all ("wait and see" counts: it does not come again)? */
+export const prepAnswered = (s: Pick<GameState, 'disaster'>, id: 'w_ready' | 'w_break'): boolean => physDone(s, id) !== undefined;
+/** What the family has decided about the fire so far, as a short key for the HUD's memos. */
+export const fireKey = (s: Pick<GameState, 'disaster'>): string => (s.disaster.kind === 'wildfire' ? `${physDone(s, 'w_ready') ?? ''}/${physDone(s, 'w_break') ?? ''}/${stanceOf(s) ?? ''}/${s.disaster.done?.includes('fire_front') ? 1 : 0}` : '');
+
 /** Days after the hit when an unanswered front is resolved anyway (the family went). */
 export const FRONT_LATEST_DAY = 6;
 

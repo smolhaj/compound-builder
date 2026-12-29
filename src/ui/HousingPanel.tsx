@@ -6,8 +6,8 @@
 import { kitUsd } from '../sim/homeAdvice';
 import type { CSSProperties } from 'react';
 import { useGameStore } from '../store/gameStore';
-import { orderProblem } from '../sim/economy';
-import { arrivalOutlook, BAG_PRICE, cachedPlan, housingFixes, SPOT_ORDER, TENT_PRICE, type SpotKind } from '../sim/housing';
+import { orderPrice, orderProblem } from '../sim/economy';
+import { arrivalOutlook, cachedPlan, housingFixes, SPOT_ORDER, type SpotKind } from '../sim/housing';
 import type { Person } from '../sim/family';
 import { Hint } from './hud/common';
 import { bridgeOffers, endRental, startRental, RENTALS, type RentalKind } from '../sim/shelterBridge';
@@ -36,7 +36,7 @@ export function HousingPanel() {
   const buy = (item: 'tent' | 'sleeping_bag', qty: number) => {
     const lines = [{ material: item, qty }];
     const why = orderProblem(game, lines);
-    return <button key={item} style={{ ...btn, opacity: why ? 0.5 : 1, cursor: why ? 'not-allowed' : 'pointer' }} disabled={!!why} title={why ?? `Order ${qty} to the road`} onClick={() => g.order(lines)}>Buy {qty} {item === 'tent' ? (qty === 1 ? 'tent' : 'tents') : (qty === 1 ? 'bag' : 'bags')} {usd(qty * (item === 'tent' ? TENT_PRICE : BAG_PRICE))}</button>;
+    return <button key={item} style={{ ...btn, opacity: why ? 0.5 : 1, cursor: why ? 'not-allowed' : 'pointer' }} disabled={!!why} title={why ?? `Order ${qty} to the road`} onClick={() => g.order(lines)}>Buy {qty} {item === 'tent' ? (qty === 1 ? 'tent' : 'tents') : (qty === 1 ? 'bag' : 'bags')} {usd(orderPrice(game, lines))}</button>;
   };
   const offers = bridgeOffers(game), rental = game.rental;
   const rent = (k: RentalKind) => { g.money(d => startRental(d, k)); };
