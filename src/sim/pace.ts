@@ -52,14 +52,11 @@ const runLeft = (r: PerimeterRun) => (runFinished(r) ? 0 : Math.max(0, r.hours -
 /** The queue the family works through, oldest first: structures, then lines, then hardening (as engine.subStep picks them). */
 export interface QueueItem { id: string; name: string; hours: number }
 
-/** Hours a week a hired crew puts in (four people, 9 hours, 5 weekdays). */
-export const CREW_WEEK_HOURS = CREW_WEEK;
-
 const crewed = (s: GameState, id: string): boolean => (s.crews ?? []).some(c => c.target === id);
 
-/** Weeks the hired crews need for what is left on a building or a run (null: no crew on it); several crews on a run work side by side. */
+/** Weeks the hired crews need for what is left on a building or a run (null: no crew on it); several crews on a run work side by side. (`CREW_WEEK` is read when asked, not copied while the modules load: the copy was empty when the crews' module was still loading.) */
 export function crewWeeksFor(s: GameState, id: string): number | null {
-  return crewed(s, id) ? crewHoursLeft(s, id) / (CREW_WEEK_HOURS * crewsOn(s, id)) : null;
+  return crewed(s, id) ? crewHoursLeft(s, id) / (CREW_WEEK * crewsOn(s, id)) : null;
 }
 
 export function workQueue(s: GameState): QueueItem[] {

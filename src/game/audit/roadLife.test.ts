@@ -20,6 +20,7 @@ import { offPavement } from './roadMovers';
 import { DeliveryTruck } from '../DeliveryTruck';
 import { countyRoad, roadAt, type CountyRoad } from '../region/countyRoad';
 import { RoadTraffic } from '../RoadTraffic';
+import { cornerCrossroads } from '../region/crossroads';
 
 installFakeDom();
 const ROADS: Array<RoadLay | undefined> = [undefined, 'bendL', 'bendR', 'cornerL', 'cornerR', 'across', 'teeL', 'teeR', 'deadL', 'deadR'];
@@ -235,5 +236,38 @@ describe('the delivery truck', () => {
       t.setCrossers([]); for (let i = 0; i < 30; i++) t.update(0.1, 1);
       expect(dir * (t.at![1] - deer)).toBeGreaterThan(1);
     }
+  });
+});
+
+describe('the crossroads of a corner lot with a second gate', () => {
+  const pair = (region: RegionId, road: 'cornerL' | 'cornerR'): Rig & { side: RoadTraffic; both(dt: number): void; cr: NonNullable<ReturnType<typeof cornerCrossroads>> } => {
+    const r = rig(region, road), cr = cornerCrossroads(r.c)!, side = new RoadTraffic(new THREE.Scene(), cr.road, flat, { world: cr.world, turn: cr.turn, share: 1, slots: 700_000 });
+    side.setQuality('high'); side.setGate(cr.turned(35, 0)[1]); side.meet(r.rl); r.rl.meet(side); busy(r.g);
+    return { ...r, side, cr, both: dt => { side.update(dt, r.g, 1, { x: 60, z: road === 'cornerL' ? 0 : 67 }, 0); r.rl.update(dt, r.g, 1, { x: 60, z: road === 'cornerL' ? 0 : 67 }, 0); } };
+  };
+  it('the side road\'s traffic keeps to the pavement round the corner, and no two vehicles meet in it', { timeout: LONG_TEST_MS }, () => {
+    for (const region of ['plains', 'ozarks'] as RegionId[]) for (const road of ['cornerL', 'cornerR'] as const) {
+      const r = pair(region, road);
+      let seen = 0, met = 0;
+      const J = r.cr.world(r.cr.road.x(r.cr.road.end!.z), r.cr.road.end!.z);
+      for (let i = 0; i < 6000; i++) {
+        // (busier than life: a car each way on each road every few seconds)
+        if (i % 70 === 0) { const d = i % 140 ? 1 : -1; r.rl.qaDrive(i % 210 ? 'sedan' : 'semi', GATE - d * 60, d, 1.6 + (i % 3) * 0.7); r.side.qaDrive(i % 350 ? 'pickup' : 'semi', r.cr.road.end!.z - d * 60, d, 1.5 + (i % 4) * 0.5); }
+        r.both(0.1);
+        const side = r.side.drawnNow().filter(d => !afoot(d.kind)), all = [...side, ...r.rl.drawnNow().filter(d => !afoot(d.kind))];
+        seen += side.length;
+        for (const d of side) {
+          const half = LENGTH[d.kind as MemberKind] / 2, off = Math.max(...[-1, 0, 1].map(k => offPavement(r.cr.road, ...r.cr.turned(d.x + Math.sin(d.yaw) * half * k, d.z + Math.cos(d.yaw) * half * k))));
+          if (off > (d.kind === 'semi' || d.kind === 'bus' ? 0.45 : 0.06)) expect.fail(`${region} ${road}: ${d.kind} at (${d.x.toFixed(1)}, ${d.z.toFixed(1)}) is ${off.toFixed(2)} off the road`);
+        }
+        const near = all.filter(d => Math.hypot(d.x - J[0], d.z - J[1]) < 12);
+        near.forEach((a, m) => { for (const b of near.slice(m + 1)) if (overlap(a, b)) { met++; if (met < 5) console.log(`${region} ${road} step ${i}: ${JSON.stringify([side.includes(a), a, side.includes(b), b])}`); } });
+      }
+      expect(seen, `${region} ${road}`).toBeGreaterThan(500); expect(met, `${region} ${road}: vehicles in each other`).toBe(0);
+      r.side.dispose(); r.rl.dispose();
+    }
+  });
+  it('is there on a corner lot only', () => {
+    for (const road of ROADS) expect(!!cornerCrossroads(countyRoad('plains', SEED, { facing: 'E', ...(road ? { road } : {}) })), road ?? 'straight').toBe(road === 'cornerL' || road === 'cornerR');
   });
 });

@@ -122,7 +122,7 @@ describe('a breach ends with a fate for every defender on the ground', () => {
   it('never a defender standing unhurt among the raiders, across temper and seed', () => {
     let breaches = 0, ground = 0;
     const kinds: Array<[BattleOptions['temper'], string]> = [['desperate', 'looters'], ['hard', 'gang'], ['savage', 'gang'], ['hard', 'militia']];
-    for (const [temper, kind] of kinds) for (let i = 0; i < 25; i++) {
+    for (const [temper, kind] of kinds) for (let i = 0; i < 50; i++) {   // (50 seeds a crew, owner decision 2026-12-29: 25 left 9 to 11 on the ground, too close to the bound of 10; the bounds are the same)
       const g = afterHit(i % 6 + 1);   // no wall, no guns beyond a family's: the line breaks often
       if (i % 2) armed(g);
       const b = planBattle(g, 9, 500 + i, { armed: true, temper, kind, organized: true });

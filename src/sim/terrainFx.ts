@@ -40,6 +40,7 @@ import { wallHoldsAt } from './retaining';
 import { doorTierOf, holdLine, holdSeconds, DOOR } from './doorBreach';
 import { sallyPorts } from './rings';
 import { towerPosts } from './towers';
+import { approachesOf, roadBearing, roadDoor, wayIn } from './roadSide';
 import { DROPPED_SCORE, RFX, bridgeDown, roadBridgeOf, roadChokeLines, roadChokes, roadEase } from './roadFx';
 import { lengthText } from './units';
 
@@ -108,13 +109,16 @@ export function gravityHeadM(s: GameState): number {
 /** Multiplier on the well pump's draw: 1, or 0.4 with a reservoir at gravity head. */
 export const pumpDrawFactor = (s: GameState): number => (gravityHeadM(s) >= FX.GRAVITY_M ? 1 - FX.GRAVITY_CUT : 1);
 
-/** The way a raid comes from (radians, 0 = east, π/2 = the road side to the south), or null to take the road. */
+/** The road side as the lanes are read: the bearing of the gate from the camp (sim/roadSide.ts) and how easy the road is. */
+const roadLane = (s: GameState): { ang: number; bonus: number } => ({ ang: roadBearing(s, campOf(s)), bonus: roadEase(s, FX.ROAD_EASE) });   // (a long, winding road with a ford is not the easy way in)
+
+/** The way a raid comes from (radians in the frame, 0 = +x, the road side), or null to take the road. */
 export function raidAngle(s: GameState, rnd: () => number): { ang: number; lane: Lane; via?: string } | null {
   const lanes = lanesOf(s);
   if (lanes.length < 4) return null;
-  const road = lanes.reduce((a, l) => (Math.abs(l.ang - Math.PI / 2) < Math.abs(a.ang - Math.PI / 2) ? l : a), lanes[0]);
-  const ease = roadEase(s, FX.ROAD_EASE);   // (a long, winding road with a ford is not the easy way in)
-  const best = bestLane(lanes, { ang: Math.PI / 2, bonus: ease });
+  const rd = roadLane(s), ease = rd.bonus, off = (l: Lane) => Math.abs(Math.atan2(Math.sin(l.ang - rd.ang), Math.cos(l.ang - rd.ang)));
+  const road = lanes.reduce((a, l) => (off(l) < off(a) ? l : a), lanes[0]);
+  const best = bestLane(lanes, rd);
   // a lake lot: crews with boats (or walking the ice) cross the water when the landing is easier than the land lanes (sim/waterfront.ts)
   const wl = waterLaneOf(s);
   if (wl && rnd() < wl.crews) {
@@ -127,6 +131,14 @@ export function raidAngle(s: GameState, rnd: () => number): { ang: number; lane:
   // by a tunnel-bridge they gather at its outer door, so they come from the door's direction
   const c = campOf(s), toDoor = best.via && best.choke ? Math.atan2(best.choke.at[1] - c[1], best.choke.at[0] - c[0]) : null;
   return { ang: (toDoor ?? best.ang) + (rnd() - 0.5) * (toDoor !== null ? 0.12 : 0.5), lane: best, ...(best.via ? { via: best.via } : {}) };
+}
+
+/** The line a crew walks in by, for the Lanes overlay: the lane that draws it off the road, else the drive from the county road. */
+export function crewWay(s: GameState): readonly Pt[] {
+  const l = raidAngle(s, () => 0.999)?.lane;   // (a crew without boats)
+  if (l && l.path.length > 1) return l.path;
+  const a = approachesOf(s).reduce((x, y) => (y.weight > x.weight ? y : x));   // (with two gates: the one more crews take)
+  return a.path.slice(Math.max(0, a.path.findIndex(p => Math.hypot(p[0] - a.gate[0], p[1] - a.gate[1]) < 14)));
 }
 
 /** The crossing a crew with boats (or on the ice) would make from the lake side, or null (no lake, thin ice, no open shore near the camp). `crews`: the share of crews that have the means. */
@@ -163,7 +175,7 @@ export interface TerrainDefense { score: number; lines: string[]; lane: Lane | n
 /** The ground's share of the defense, 0–1, with plain-language lines. 0 where nothing is known. */
 export function terrainDefense(s: GameState): TerrainDefense {
   const lanes = lanesOf(s);
-  const best = lanes.length ? bestLane(lanes, { ang: Math.PI / 2, bonus: roadEase(s, FX.ROAD_EASE) }) : null;
+  const best = lanes.length ? bestLane(lanes, roadLane(s)) : null;
   const lines: string[] = [];
   const wl = waterLaneOf(s);
   if (wl) lines.push(wl.ice === 'ice' ? 'The lake is frozen hard: a crew can walk across it, and the shore is the front. Watch it until the thaw.'
@@ -301,10 +313,11 @@ export const BORE_CROWN_M = BORE.CROWN * 6;
 /** The gate card's line when the crew's way in is a locked tunnel door: "The door holds about N s". Null when the way in is not a door. */
 export function doorHoldLine(s: GameState): string | null {
   const lanes = lanesOf(s);
-  const best = lanes.length ? bestLane(lanes, { ang: Math.PI / 2, bonus: roadEase(s, FX.ROAD_EASE) }) : null;
-  if (!best?.via) return null;
-  const run = s.perimeter.find(r => r.id === best.via);
-  const at = best.choke?.at;
+  const best = lanes.length ? bestLane(lanes, roadLane(s)) : null;
+  const c = campOf(s), road = best?.via ? null : roadDoor(s, wayIn(approachesOf(s)[0], { x: c[0], z: c[1] }, s.perimeter)), via = best?.via ?? road?.id;
+  if (!via) return null;
+  const run = s.perimeter.find(r => r.id === via);
+  const at = road?.at ?? best?.choke?.at;
   const eyes = at ? towerPosts(s).filter(tp => Math.hypot(tp.st.x - at[0], tp.st.z - at[1]) <= 14).length : 0;
   const t = holdSeconds(doorTierOf(run?.kind, !!(run && PERIMETER[run.kind].bore)), eyes, sallyPorts(s));
   const sec = (x: number) => x > DOOR.GIVE_UP ? 'longer than they will stay' : `about ${Math.round(x)} s`;
