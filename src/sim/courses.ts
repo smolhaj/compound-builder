@@ -48,7 +48,7 @@ import { calendarOf, dayIndex, type GameState } from './state';
 import { log } from './economy';
 import { GUN } from './armory';
 import { standardArms } from './armsKeeping';
-import { bestLevel, learningOf, levelOf, practice, rangeWork, SKILL_NAME, type Practiced } from './skills';
+import { bestLevel, learningOf, levelOf, practice, rangeWork, SKILL_NAME, usedOf, type Practiced } from './skills';
 import type { Person } from './family';
 import type { MaterialId } from './materials';
 
@@ -247,8 +247,8 @@ export function teachHour(s: GameState, p: Person, personHours: number): void {
   const mine = (s.courses?.enrolled ?? []).filter(e => e.teacher === p.id && !e.stalled);
   if (!mine.length) return;
   practice(s, p.id, 'teacher', personHours * 0.4);
-  const L = learningOf(s), day = dayIndex(s.clock.t);
-  for (const e of mine) (L.used[p.id] ??= {})[COURSES[e.course].skill] = day;
+  const day = dayIndex(s.clock.t);
+  for (const e of mine) usedOf(s, p.id)[COURSES[e.course].skill] = day;
 }
 
 function finishCourse(s: GameState, e: Enrollment): string {
@@ -271,7 +271,7 @@ function raiseTo(s: GameState, p: Person, skill: Practiced, to: number): void {
   else p.skills[skill] = to;
   const pk = (L.peak[p.id] ??= {});
   pk[skill] = Math.max(pk[skill] ?? 0, to);
-  (L.used[p.id] ??= {})[skill] = dayIndex(s.clock.t);
+  usedOf(s, p.id)[skill] = dayIndex(s.clock.t);
   (L.xp[p.id] ??= {})[skill] = 0;
 }
 
@@ -400,7 +400,8 @@ export function courseIdea(s: GameState): CourseIdea | null {
     ['carpentry', bestLevel(s, 'builder') < 2, 'the building goes slowly with no carpenter'],
   ];
   for (const [course, need, why] of wants) {
-    if (!need || C.enrolled.some(e => e.course === course)) continue;
+    // (one certificate in the house is what this asks for: it leaves a hand at level 2, under the teaching level, so the same course was offered to everyone in turn as "nobody here is trained", regress160)
+    if (!need || C.enrolled.some(e => e.course === course) || s.people.some(p => here(s, p.id) && hasCert(s, p.id, course))) continue;
     // the student: whoever already has the most of the skill (the best base to build on), who is free of a course
     const def = COURSES[course];
     const cands = adults.filter(p => p.age >= def.minAge && !hasCert(s, p.id, course) && !enrollmentOf(s, p.id)).sort((a, b) => levelOf(s, b.id, def.skill) - levelOf(s, a.id, def.skill));

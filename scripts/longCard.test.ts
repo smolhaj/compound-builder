@@ -26,6 +26,9 @@ import { orderFit } from '../src/sim/utilities';
 import { housingShortfall } from '../src/sim/housing';
 import { setPolicy } from '../src/sim/medical';
 import { resolve } from '../src/sim/encounters';
+import { cutRoadGates } from '../src/sim/roadGate';
+import { roadPlanFor } from '../src/sim/roadState';
+import { accessFromPlan } from '../src/game/region/access';
 import { layCloseRing } from '../src/sim/closeRing';
 import { doneKeys, timeUp } from './harnessResume';
 import { choiceLog, fairCards, fairStance } from './quietLog';
@@ -81,7 +84,7 @@ describe.skipIf(!E.LONGCARD)('the card over a long game', () => {
       const day = dayIndex(s.clock.t), live = new Set<string>();
       s.people.forEach((p, i) => { for (const h of s.personState[i]?.needs.hurt ?? []) if (h.med?.kind === 'infection' || /infected/.test(h.what)) { live.add(p.id); const e = inf.get(p.id) ?? { from: day, care: new Set<string>() }; e.care.add(`${h.what}/${h.med?.kind ?? '-'}/${(h.med?.care ?? '-').replace(/\d+/g, '#')}`); inf.set(p.id, e); } });
       for (const [k, e] of inf) if (!live.has(k)) { if (day - e.from > 40) infOut.push(`${k} d${e.from}+${day - e.from}: ${[...e.care].join('; ')}`); inf.delete(k); }
-      if (E.DUMP && (E.DUMP_YEARS ?? '6').split(',').some(y => d === Number(y) * 365)) writeFileSync(`${E.DUMP}-s${seed}-y${d / 365}.json`, JSON.stringify(s));   // (a save for the frame script)
+      if (E.DUMP && (E.DUMP_YEARS ?? '6').split(',').some(y => d === Number(y) * 365)) { const out = structuredClone(s); cutRoadGates(out, accessFromPlan(roadPlanFor(out.site, out.seed)).drive, true); writeFileSync(`${E.DUMP}-s${seed}-y${d / 365}.json`, JSON.stringify({ game: 'compound-builder', ...out })); }   // (a save the Save menu takes; the bot plans with a made-up straight drive, so the ring gets its gate where the real one crosses)
       if (d % 10) continue;
       const w = whatToDo(s), ids = w.rows.map(r => r.id).join(' ');
       for (const r of w.rows) shown.set(r.id, (shown.get(r.id) ?? 0) + 10);

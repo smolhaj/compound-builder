@@ -6,7 +6,7 @@ import { BLUEPRINTS } from './blueprints';
 import { placeOrder } from './economy';
 import { hireCrew } from './crews';
 import { structureNeedLines } from './structureNeed';
-import { homeEta } from './homeEta';
+import { dateAfter, homeEta } from './homeEta';
 import { FOOD_FOLD_DAYS } from './foodNagKey';
 import { foodNagDay, foodNagFolded, isSnoozed, motelWorthOffering, nagHidden, nagOf, pruneSnoozes, snoozable, snoozeNag, SNOOZE_DAYS } from './nagSnooze';
 import { suggestions } from './guidance';
@@ -38,6 +38,8 @@ describe('the home ETA', () => {
     const e = homeEta(g)!;
     expect(e).not.toBeNull();
     expect(e.line).toMatch(/^Your house is ready about [A-Z][a-z]{2} \d{1,2} \(\d+ days?\)$/);
+    // (more than half a year off and in another year: the year is said, regress160)
+    expect(dateAfter(g, 376)).toMatch(/^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/); expect(dateAfter(g, 30)).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/);
     expect(e.permitDays).toBeGreaterThanOrEqual(12);
     expect(e.days).toBeGreaterThanOrEqual(e.permitDays);
   });

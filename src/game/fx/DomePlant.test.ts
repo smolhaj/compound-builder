@@ -5,7 +5,8 @@ vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStand
 // The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
 vi.resetModules();
 afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
-const { makeDomePlant } = await import('./DomePlant');
+const { CROP_NEAR, makeDomePlant } = await import('./DomePlant');
+const { interiorPlan } = await import('./domeInteriorPlan');
 const { plantLayout } = await import('../../sim/dome/plant');
 const { auditMeshes, components, floaters, triangleStats } = await import('../buildkit/geometryAudit');
 import type { Filtering } from '../../sim/dome/air';
@@ -81,5 +82,21 @@ describe('dome day and night lamp look (docs/BACKLOG.md dome lamps)', () => {
   it('its lamp pools leave the scene while their shared material is off, and come back with it', () => {
     const f = makeDomePlant('arcology', 9, 'closed', () => 0), pools = f.group.getObjectByName('plant_pools') as THREE.InstancedMesh, m = pools.material as THREE.Material, was = m.visible;
     try { m.visible = false; f.syncPools(); expect(pools.visible).toBe(false); m.visible = true; f.syncPools(); expect(pools.visible).toBe(true); } finally { m.visible = was; f.dispose(); }
+  });
+});
+
+describe('the grow hall from afar (dome159)', () => {
+  it('leaves its crops out of the draw past CROP_NEAR and draws them all under the shell; they are the last vertices of the mesh', () => {
+    const r = 9.35, plan = interiorPlan('arcology', r, [0.4, 2.4], [], 1, [4.2]);
+    expect(plan.hydro).toBeDefined();
+    const fx = makeDomePlant('arcology', r, 'closed', () => 0, { interior: plan }), m = fx.group.getObjectByName('plant_machinery') as THREE.Mesh, g = m.geometry, all = g.getAttribute('position').count;
+    const cam = new THREE.PerspectiveCamera(), look = (x: number): number => { cam.position.set(x, 1, 0); m.onBeforeRender(null as never, null as never, cam, g, m.material as THREE.Material, null as never); return g.drawRange.count; };
+    fx.group.position.set(100, 5, 0);
+    const far = look(100 + r + CROP_NEAR + 5);
+    expect((all - far) / 3).toBeGreaterThan(5000); expect(far % 3).toBe(0);
+    expect(look(100 + r)).toBe(all); expect(look(100 - r)).toBe(all);
+    const p = g.getAttribute('position'), h = plan.hydro!, R = Math.hypot(h.hx, h.hz) + 0.05;
+    for (let i = far; i < all; i += 7) expect(Math.hypot(p.getX(i) - h.x, p.getZ(i) - h.z)).toBeLessThan(R);
+    fx.dispose();
   });
 });
