@@ -72,7 +72,7 @@ function WorkCard({ kind }: { kind: LegacyKind }) {
     <CatIcon cat="legacy" kind={kind} size={36} />
     <div style={{ flex: 1, minWidth: 0 }}>
       <b>{w?.done ? cap(workName(game, w)) : d.name}</b>
-      <div style={{ fontSize: FS.small, color: DIM }}>{w?.done ? `Finished in ${w.done.year} by ${w.done.by}. Begun by ${w.by}.` : w ? `Begun by ${w.by}. ${usd(w.spent)} of ${usd(d.stages.reduce((a, _s, i) => a + stageUsd(w, i), 0))} spent` : `${usd(total)} in five payments, about ${(days / 365 + 0.3).toFixed(1)} years at least`}</div>
+      <div style={{ fontSize: FS.small, color: DIM }}>{w?.done ? `Finished in ${w.done.year} by ${w.done.by}. Begun by ${w.by}.` : w ? `Begun by ${w.by}. ${usd(w.spent)} of ${usd(d.stages.reduce((a, _s, i) => a + stageUsd(w, i), 0))} spent` : `${usd(total)} in five payments, about ${(days / 365 + 0.2).toFixed(1)} years or more`}</div>
     </div>
   </div>;
   if (!w || !st) {

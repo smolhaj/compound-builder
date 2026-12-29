@@ -22,7 +22,7 @@ import { lengthText } from './units';
 import { reportPowerLoss } from './powerLoss';
 import { handFactor } from './hands';
 import { sentenceName } from './kindName';
-import { isLegacyKind, legacyHold } from './legacyDefs';
+import { isLegacyKind, legacyHold, legacyRoom } from './legacyDefs';
 import { beginWork, legacyProblem } from './legacyWorks';
 
 export function blueprintOf(st: Structure) {
@@ -145,7 +145,7 @@ export function addWork(s: GameState, st: Structure, personHours: number, own = 
     // spring-thaw mud on a floodplain slows the work (sim/terrainFx.ts)
     const m = (own ? workSpeed(s, task) * handFactor(s, st.kind) : 1) * mudFactor(s, st);
     if (m <= 0) break;   // no tool for it (holdReason says which): the family makes do in a day or two
-    const use = Math.min(need / m, left);
+    const use = Math.min(need / m, left, legacyRoom(s, st, stage.hours) / m);
     st.done += use * m;
     left -= use;
     if (own) wearTools(s, task, use);

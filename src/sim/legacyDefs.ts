@@ -29,9 +29,9 @@ export interface LegacyWork {
 export interface LegacyStage { usd: number; days: number }
 export interface LegacyDef { kind: LegacyKind; name: string; stages: readonly LegacyStage[]; points: number; warning: number }
 export const LEGACY: Record<LegacyKind, LegacyDef> = {
-  stone_chapel: { kind: 'stone_chapel', name: 'Stone chapel', points: 60, warning: 4, stages: [{ usd: 10_000, days: 20 }, { usd: 45_000, days: 70 }, { usd: 120_000, days: 210 }, { usd: 60_000, days: 100 }, { usd: 55_000, days: 120 }] },
-  county_library: { kind: 'county_library', name: 'County library', points: 60, warning: 0, stages: [{ usd: 12_000, days: 25 }, { usd: 63_000, days: 90 }, { usd: 150_000, days: 240 }, { usd: 70_000, days: 110 }, { usd: 85_000, days: 160 }] },
-  observatory: { kind: 'observatory', name: 'Hilltop observatory', points: 60, warning: 3, stages: [{ usd: 10_000, days: 20 }, { usd: 50_000, days: 80 }, { usd: 130_000, days: 200 }, { usd: 90_000, days: 130 }, { usd: 140_000, days: 160 }] },
+  stone_chapel: { kind: 'stone_chapel', name: 'Stone chapel', points: 60, warning: 4, stages: [{ usd: 10_000, days: 25 }, { usd: 45_000, days: 90 }, { usd: 120_000, days: 270 }, { usd: 60_000, days: 150 }, { usd: 55_000, days: 170 }] },
+  county_library: { kind: 'county_library', name: 'County library', points: 60, warning: 0, stages: [{ usd: 12_000, days: 30 }, { usd: 63_000, days: 110 }, { usd: 150_000, days: 300 }, { usd: 70_000, days: 170 }, { usd: 85_000, days: 220 }] },
+  observatory: { kind: 'observatory', name: 'Hilltop observatory', points: 60, warning: 3, stages: [{ usd: 10_000, days: 25 }, { usd: 50_000, days: 100 }, { usd: 130_000, days: 260 }, { usd: 90_000, days: 190 }, { usd: 140_000, days: 200 }] },
 };
 export const STAGE_MASONRY: ReadonlySet<number> = new Set([1, 2]);   // the footing and the walls: laid stone, which waits for spring
 /** Stone off the place: the share of the footing's and the walls' price, and how much longer they take. */
@@ -55,6 +55,14 @@ export function openChoice(w: LegacyWork, stage: number): 'stone' | 'names' | 'd
 export const stageReady = (w: LegacyWork, stage: number): boolean => w.paid > stage && openChoice(w, stage) === null;
 /** The share of a stage's work the masons' days have earned (0 to 1). */
 export const earnedShare = (w: LegacyWork, stage: number): number => (w.stage === stage ? Math.min(1, w.days / stageDays(w, stage)) : 0);
+
+/** Hours the masons' days still leave room for on this stage (Infinity: not a legacy work under way), so one long day of many hands never runs ahead of them. */
+export function legacyRoom(s: Pick<GameState, 'legacy'>, st: Pick<Structure, 'id' | 'stage' | 'done'>, hours: number): number {
+  const w = s.legacy ? workOf(s, st.id) : undefined;
+  if (!w || w.done) return Infinity;
+  const share = earnedShare(w, st.stage);
+  return share >= 1 ? Infinity : Math.max(0, hours * share - st.done);
+}
 
 const usd = (n: number): string => `$${n.toLocaleString('en-US')}`;
 /** A pace or a payment the building waits on (null: work can go on). `hours` is the stage's person-hours. A finished work that lost its roof is mended like any building. */

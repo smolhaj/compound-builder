@@ -281,6 +281,24 @@ Once the place is **Established** (year 12) the card moves on to **Elder years**
 | 5 households that stand with you | In the long years the neighbors are the second wall. Fair swaps, kept favors and barn raisings earn it. | +30 points; Five households stand with you; one of them settles an old account: $2,000. |
 <!-- /gen:elder-years -->
 
+### Legacy works
+
+<!-- gen:legacy-works -->
+Three great works for a finished, wealthy place: **Years, Works**, or the Legacy group of the Build menu. They open once the place is **Established** with its basics secure: a finished home, its own water, 90 days of food, and no disaster on top of you. All three difficulties. One goes up at a time.
+
+| Work | The masons | At the least | The family's own hours | What it gives |
+| --- | --- | --- | --- | --- |
+| Stone chapel | $290,000 | 705 days of masons, and no laid stone in deep winter | 914 h | Grief weighs 15 percent less, the table can vote in it, and the bell is an alarm (+4 warning). On November 1 it is rung for the dead and the living. |
+| County library | $380,000 | 830 days of masons, and no laid stone in deep winter | 1014 h | Children's lessons go 8 percent faster (Standard), and each spring the vault makes up 2 seasons of heirloom seed. On a January night the chronicle is read aloud. |
+| Hilltop observatory | $420,000 | 775 days of masons, and no laid stone in deep winter | 850 h | The family's own forecast is right 10 points more often, and the gallery sees over the trees (+3 warning). On August 12 everyone watches the meteors. |
+
+- **You pay stage by stage**, five payments, with a button on the Works page. A stage can only be paid from spare cash: what is left over the living reserve, the wages of the crews you have hired and a cushion of $60,000. The steward and the caretaker never start one or pay for one.
+- **The stone:** fieldstone off the place costs 20 percent less on the footing and the walls and takes 35 percent longer; cut limestone comes by truck. You can see which you chose.
+- **The names and the door:** before the last stage you say whose names are cut over the door (who began it, the ones you lost, or everyone who worked) and whether it is open to the county or kept for the family. Neighbors think better of an open door; a door kept for the family makes everyone here a little prouder.
+- **It waits.** Without money, in a disaster or after a death, a half-built work stands as it is and nothing is lost. When no crew can be hired the family goes on alone at half the pace. After a fire the walls stand: it gives nothing until it is roofed again, and the masons are not paid twice.
+- **It outlasts you.** The chronicle names who began it and who finished it. A finished work is worth 60 dynasty points (none for a rich start).
+<!-- /gen:legacy-works -->
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
@@ -447,7 +465,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 | Family | F | People & world | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | People & world | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
 | Defense | D | Protect | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
-| Years | Y | Records | The family chronicle, season by season | Family, Eras & milestones, Album, Chronicle |
+| Years | Y | Records | The family chronicle, season by season | Family, Works, Eras & milestones, Album, Chronicle |
 | Board | N | Records | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What's different, Radio, Log |
 | Log | G | Records | The latest events on the place (the Board, Log page) | none |
 | Field Guide | I | no button | The player manual: searchable, generated from the game's own data | none |
@@ -514,6 +532,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Years**
 
 - Family: The family over the years, the generations
+- Works: The great works: a chapel, a library, an observatory
 - Eras & milestones: Eras lived through and milestones reached
 - Album: Photos
 - Chronicle: Births, deaths, weddings, the eras
@@ -1357,6 +1376,14 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Geodesic dome | $2,240,585 | $2,610,285 | 770 work days | A 60 ft geodesic dome of steel struts glazed in twin-wall polycarbonate, berm-footed, two airlocks: one climate under one skin, frost-free greens all winter. |
 | Glass & steel dome | $30,681,605 | $33,096,905 | 5,032 work days | A 150 ft steel gridshell glazed in laminated glass on a concrete ring beam: a conservatory over a whole yard, house, beds and well. |
 | Arcology dome | $1,099,155,425 | $1,108,232,625 | 18,911 work days | A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fire, rockets and shrapnel cannot get through. |
+
+### Legacy
+
+| Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
+| --- | --- | --- | --- | --- |
+| Stone chapel | $72,255 | $127,055 | 114 work days | A 30 × 50 ft stone chapel with a 38 ft bell tower: lancet windows, oak pews, a rose window over the altar end. For weddings, funerals and votes. |
+| County library | $92,555 | $153,355 | 127 work days | A 40 × 50 ft stone library: a reading room with tall windows and long tables, shelves to the eaves, and a vault at the back with heirloom seed in numbered drawers. |
+| Hilltop observatory | $68,815 | $119,815 | 106 work days | A 30 × 50 ft observatory: a round stone tower under an 18 ft copper dome, a brass telescope on its own pier, a small study with the charts, and a gallery with a rail. |
 
 ### Walls
 
@@ -2731,6 +2758,7 @@ On Standard the day before an ice storm, and the warning days of a grid-down, pu
 | kW and kWh | kW is how fast power is made or used at one moment. kWh is an amount, like gallons in a tank: a 20 kWh battery runs a 1 kW load for twenty hours. |
 | Lean year | A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share. |
 | Lesson card | A small card that appears the first time something goes wrong (a thin pantry, low water, someone hurt). It says what happened and what to do, comes once per game and never stops the clock. |
+| Legacy work | One of three great stone buildings for an Established place: a chapel, a county library, an observatory. Each is paid for in five stages out of spare cash and takes years. See Years, Works. |
 | Meeting hall | A plank hall for the table. Votes on house rules can come every 20 days instead of 30, the overruled side feels it less, and everyone is a little less alone. |
 | Net worth | Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card. |
 | Operational | The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place. |

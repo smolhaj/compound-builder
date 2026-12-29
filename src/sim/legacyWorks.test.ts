@@ -24,9 +24,9 @@ import { KIT } from '../game/buildkit/kit';
 const up = (g: GameState, kind: string, id = kind): Structure => { const st = { id, kind, x: 30, z: 30, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 } as Structure; g.structures.push(st); return st; };
 /** An Established place in late spring with a home, a well, food, money and every good on the shelf. */
 function place(money = 2_000_000): GameState {
-  const g = newGame(7);
+  const g = newGame(7, 105, 2027, { mode: 'scenario', peace: 'medium', kind: 'grid_down' });
   g.clock.t = 13 * 365 + 40; g.money = money; g.structures = []; g.perimeter = [];
-  g.lineage.established = { day: 4400, year: 12 };
+  g.lineage.established = { day: 4400, year: 12 }; g.disaster.hitAt = 20 * 365; g.disaster.warnAt = 20 * 365 - 60; g.disaster.phase = 'peace';
   for (const k of ['fieldstone', 'concrete', 'lumber', 'roofing', 'hardware', 'membrane', 'staples'] as const) g.stock[k] = 5000;
   up(g, 'timber_cabin'); up(g, 'well_drilled');
   return g;
@@ -108,7 +108,7 @@ describe('legacy works: the building of one', () => {
     for (const k of LEGACY_KINDS) for (const stone of ['cut', 'local'] as const) {
       const g = place(3_000_000), st = stake(g, k), days = build(g, st, { stone }), w = workOf(g, st.id)!;
       console.log(k, stone, 'days', days, 'years', (days / 365).toFixed(2), 'spent', w.spent, 'hours', BLUEPRINTS[k].stages.reduce((a, s) => a + s.hours, 0));
-      expect(w.done).toBeTruthy(); expect(days / 365).toBeGreaterThanOrEqual(1.6); expect(days / 365).toBeLessThanOrEqual(4);
+      expect(w.done).toBeTruthy(); expect(days / 365).toBeGreaterThanOrEqual(1.9); expect(days / 365).toBeLessThanOrEqual(4);
       expect(w.paid).toBe(5); expect(w.spent).toBe(LEGACY[k].stages.reduce((a, _s, i) => a + stageUsd(w, i), 0));
     }
   }, 60_000);
@@ -130,9 +130,9 @@ describe('legacy works: the building of one', () => {
   });
   it('the family\'s hours never run ahead of the masons\' days', () => {
     const g = place(), st = stake(g, 'observatory'); answerWork(g, st.id, { q: 'stone', a: 'cut' }); const w = workOf(g, st.id)!;
-    payStage(g, st.id); expect(blockedReason(g, st)).toMatch(/masons' pace: day 0 of 20/);
-    for (let i = 0; i < 10; i++) { g.clock.t += 1; legacyWorksDay(g); addWork(g, st, 500); }
-    expect(st.stage).toBe(0); expect(st.done / BLUEPRINTS.observatory.stages[0].hours).toBeGreaterThan(0.3); expect(earnedShare(w, 0)).toBeCloseTo(0.5, 1);
+    payStage(g, st.id); expect(blockedReason(g, st)).toMatch(/masons' pace: day 0 of 25/);
+    for (let i = 0; i < 10; i++) { g.clock.t += 1; legacyWorksDay(g); addWork(g, st, 500); expect(st.done).toBeLessThanOrEqual(BLUEPRINTS.observatory.stages[0].hours * earnedShare(w, 0) + 1e-6); }
+    expect(st.stage).toBe(0); expect(st.done / BLUEPRINTS.observatory.stages[0].hours).toBeGreaterThan(0.3); expect(earnedShare(w, 0)).toBeCloseTo(0.4, 1);
     expect(projectNeedsYou(g, st)).toBe(false);   // only the calendar: nothing to press
   });
   it('an unpaid stage is no stalled project; a paid one asks for its materials', () => {

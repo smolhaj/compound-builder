@@ -180,7 +180,7 @@ function goodwill(s: GameState, n: number): void {
 function finishWork(s: GameState, w: LegacyWork): string[] {
   const h = headOf(s), year = calendarOf(s.clock).year, L = s.lineage;
   w.done = { day: dayIndex(s.clock.t), year, by: h?.name ?? w.by };
-  w.kept = year;
+  w.kept = calendarOf(s.clock).doy >= MOMENT_DOY[w.kind] ? year : year - 1;   // (its first night may still be ahead this year)
   award(L, 'works', LEGACY[w.kind].points);
   if (w.door === 'county') goodwill(s, LEGACY_TUNE.COUNTY_GOODWILL);
   if (w.names === 'hands') goodwill(s, LEGACY_TUNE.HANDS_GOODWILL);
