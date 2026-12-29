@@ -69,23 +69,28 @@ export class FloodPlane {
             vec2 g = vec2(fNoise(rp + vec2(e, 0.0) + uTime * vec2(0.6, 0.2)) - fNoise(rp - vec2(e, 0.0) + uTime * vec2(0.6, 0.2)), fNoise(rp + vec2(0.0, e) + uTime * vec2(0.6, 0.2)) - fNoise(rp - vec2(0.0, e) + uTime * vec2(0.6, 0.2)));
             vec2 rp2 = vWxz * 19.0; g += 0.5 * vec2(fNoise(rp2 + vec2(e, 0.0) - uTime * vec2(0.9, 0.3)) - fNoise(rp2 - vec2(e, 0.0) - uTime * vec2(0.9, 0.3)), fNoise(rp2 + vec2(0.0, e) - uTime * vec2(0.9, 0.3)) - fNoise(rp2 - vec2(0.0, e) - uTime * vec2(0.9, 0.3)));
             vec3 upv = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), tx = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), tz = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
-            normal = normalize(upv + (tx * g.x + tz * g.y) * 0.55 * uSoft);
+            normal = normalize(upv + (tx * g.x + tz * g.y) * 0.4 * uSoft);
           }`)
         // (the scene IBL mirrors the pale rain sky at a grazing angle with full strength; material.envMapIntensity does not scale the scene environment, so the flood takes the reflection down in the shader and the silt's brown shows; the sun's glint goes down with it: hard white sparks on a rain-gray day)
         .replace('#include <lights_fragment_end>', 'radiance *= mix(1.0, 0.3, uSoft);\n#include <lights_fragment_end>\nreflectedLight.directSpecular *= mix(1.0, 0.3, uSoft);')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           {
-            // fresnel: at a grazing eye-level angle the flood mirrors the sky (and is bright where it is shallow and stirred up)
-            float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
-            // (under a gray rain sky the water only mirrored the cloud and read as flat gray: the sheen takes a muddy tint, and the silt's own brown glows through at any depth, deeper water a dark chocolate)
-            // the sky lies on it in long, slow patches carried by the current: smooth water mirrors the cloud, ruffled water shows the silt (one even sheen read as a floor)
-            float swell = smoothstep(0.42, 0.64, fNoise(vWxz * vec2(0.5, 1.1) + vec2(uTime * 0.16, 0.0)) * 0.6 + fNoise(vWxz * vec2(1.6, 3.6) + vec2(uTime * 0.34, uTime * 0.05)) * 0.4);
-            swell = mix(swell, 0.45, smoothstep(14.0, 45.0, length(vViewPosition)));   // (one even sheen far off: from the air the patches read as plowed rows)
-            float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0), 3.0);
-            totalEmissiveRadiance += uSky * vec3(0.85, 0.88, 0.89) * (fr * 0.14 + graze * swell * 0.46) * uSoft * fShore;
+            // One even sheet that mirrors what stands beyond it: a ray that meets the water at a low angle leaves it at the same angle, so far off it shows the tree line (dark, ragged, a little
+            // green) and nearer the bank the open cloud. The ripples only tilt that ray a little. (Patches of sheen on brown read as wet mud, one flat brown as sand.) The mirror never takes
+            // more than about half, so the silt still colors the water; it fades at the wet edge.
+            vec3 vd = normalize(vViewPosition), upw = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+            float el = clamp(dot(vd, upw), 0.0, 1.0), rip = dot(normal - upw, vd);
+            float mir = clamp(0.03 + 0.97 * pow(1.0 - el, 4.0), 0.0, 1.0) * 0.52 * uSoft * fShore;
+            vec3 wd = normalize(cameraPosition - vec3(vWxz.x, cameraPosition.y, vWxz.y));
+            float az = atan(wd.z, wd.x);
+            float crowns = 0.05 + 0.05 * fNoise(vec2(az * 14.0, 1.0)) + 0.03 * fNoise(vec2(az * 47.0, 5.0));
+            float trees = smoothstep(crowns + 0.05, crowns - 0.02, el + rip * 0.12) * 0.62;
+            vec3 seen = mix(uSky * vec3(0.92, 0.95, 0.98), uSky * vec3(0.13, 0.17, 0.12), trees);
+            totalEmissiveRadiance += seen * mir;
+            diffuseColor.rgb *= 1.0 - mir;
             // (the deep channel too: at a third of the shallows' glow the gray sky won over it and the flood read slate; the glow is daylight in the silt, so it follows the sky down at night)
             float skyLum = clamp(dot(uSky, vec3(0.2126, 0.7152, 0.0722)) * 2.4, 0.08, 1.0);
-            totalEmissiveRadiance += mix(vec3(0.08, 0.043, 0.013), vec3(0.066, 0.034, 0.009), smoothstep(0.0, 0.3, fDepth)) * mix(0.55, 1.0, fShore) * uSoft * skyLum;
+            totalEmissiveRadiance += mix(vec3(0.08, 0.043, 0.013), vec3(0.066, 0.034, 0.009), smoothstep(0.0, 0.3, fDepth)) * mix(0.55, 1.0, fShore) * uSoft * skyLum * (1.0 - mir);
           }`);
     };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), mat);

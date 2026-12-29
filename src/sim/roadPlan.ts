@@ -74,6 +74,8 @@ export interface RoadInput {
   roadHalf: number;
   /** Where the road ends (the stockpile yard beside the camp). */
   yard: Pt;
+  /** Grade the profile no steeper than this, whatever the region builds (absent: the region's own limit). */
+  gradeCap?: number;
   /** On the survey grid: no square jogs, the plain way in long bends (`SiteLayout.drive`). */
   easy?: boolean;
 }
@@ -671,7 +673,7 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
     }
   }
   // grade limit (the landing on a hairpin is eased)
-  const lim = new Float64Array(n).fill(phaseNo >= 3 ? style.gradeHard : style.gradeMax);
+  const lim = new Float64Array(n).fill(Math.min(inp.gradeCap ?? 1, phaseNo >= 3 ? style.gradeHard : style.gradeMax));
   for (const h of hairpins) for (let i = 0; i < n; i++) if (Math.abs(s[i] - h.s) < 1.4) lim[i] = Math.min(lim[i], 0.05);
   const y = Float64Array.from(y0);
   for (let it = 0; it < 6; it++) {

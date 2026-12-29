@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import type { KitMaterialId } from './materials';
-import { CLIP, clipTag, clipZone, fitNudge, fitObb, type Obb, type Solid } from './clip';
+import { CLIP, clipTag, clipZone, fitNudge, fitObb, fitRound, type Cyl, type Obb, type RoundSource, type Solid } from './clip';
 
 /** One meter in world units. */
 export const M = 1 / 6;
@@ -111,6 +111,10 @@ export function piece(sink: Sink, layer: string, p: Place, fn: (add: (m: KitMate
         // a part that is tilted or turned inside its piece (a stringer, a rail, a turned armchair) is tested by its tight oriented box
         const ob = fitObb(g.getAttribute('position').array, g.index?.array ?? null);
         if (ob) s.obb = turnObb(ob, cs, sn);
+        else if (CLIP.audit) {
+          const pos = g.getAttribute('position').array.slice(), idx = g.index?.array ?? null, src = { type: g.type, parameters: (g as unknown as RoundSource).parameters }, my = (b.min.y + b.max.y) / 2;
+          s.fit = () => fitRound(pos, idx, src)?.cyl.map(c => turnCyl(c, lx, my, lz, cs, sn)) ?? null;
+        }
         rec.push(s);
       }
     }
@@ -147,6 +151,12 @@ function turnObb(o: Obb, cs: number, sn: number): Obb {
   const t = (v: [number, number, number]): [number, number, number] => [v[0] * cs + v[2] * sn, v[1], -v[0] * sn + v[2] * cs];
   return { c: t(o.c), u: [t(o.u[0]), t(o.u[1]), t(o.u[2])], h: o.h };
 }
+
+/** A round part's cylinder (piece frame, center absolute) turned with its piece, its center as an offset from the part's own center (lx, my, lz). */
+const turnCyl = (y: Cyl, lx: number, my: number, lz: number, cs: number, sn: number): Cyl => {
+  const x = y.c[0] - lx, z = y.c[2] - lz;
+  return { c: [x * cs + z * sn, y.c[1] - my, -x * sn + z * cs], u: [y.u[0] * cs + y.u[2] * sn, y.u[1], -y.u[0] * sn + y.u[2] * cs], h: y.h, r: y.r };
+};
 
 /** Pieces that are never dropped for lack of room (a home needs them); they are nudged, and any clip left shows in the audit. */
 const KEEP = new Set(['bed', 'single', 'bunk', 'stairs', 'fireplace', 'woodStove', 'cookstove', 'counter', 'toilet', 'flushToilet', 'tub', 'shelfUnit', 'foodPallet', 'chestFreezer', 'fridge', 'table', 'diningTable', 'ladder']);
@@ -435,6 +445,7 @@ export const Furniture = {
 
   /** Ladder from the floor up `hm` (m) to a loft edge at -z (leans back 12°). */
   ladder(add: Add, hm = 2.7): void {
+    clipZone(0, 0.33 * M, 0.2 * M, 0.27 * M, 0, 1.8 * M);   // room to stand at its foot and climb
     const lean = 0.21, h = hm * M, len = h / Math.cos(lean);
     const g = (geo: THREE.BufferGeometry) => geo.rotateX(-lean);
     for (const sx of [-1, 1]) add('wood_mid', g(box(0.05 * M, len, 0.05 * M, sx * 0.22 * M, 0, 0)));
@@ -455,11 +466,11 @@ export const Furniture = {
     for (const sx of [-1, 1]) add('iron', box(0.04 * M, 0.52 * M, 0.52 * M, sx * 0.3 * M, 0, 0));
   },
 
-  /** Loft rail: posts and a rail along x, `lm` long, at the floor edge. */
-  rail(add: Add, lm: number): void {
+  /** Loft rail: posts and a rail along x, `lm` long and `hm` high, at the floor edge. */
+  rail(add: Add, lm: number, hm = 0.9): void {
     const l = lm * M;
-    add('wood_mid', box(l, 0.05 * M, 0.05 * M, 0, 0.9 * M, 0));
-    for (let x = -l / 2; x <= l / 2 + 1e-6; x += Math.max(0.15 * M, l / Math.max(1, Math.round(lm / 0.9)))) add('wood_dark', box(0.05 * M, 0.9 * M, 0.05 * M, x, 0, 0));
+    add('wood_mid', box(l, 0.05 * M, 0.05 * M, 0, hm * M, 0));
+    for (let x = -l / 2; x <= l / 2 + 1e-6; x += Math.max(0.15 * M, l / Math.max(1, Math.round(lm / 0.9)))) add('wood_dark', box(0.05 * M, hm * M, 0.05 * M, x, 0, 0));
   },
 
   // ── Workshop ──────────────────────────────────────────────────────────
@@ -745,10 +756,10 @@ export const Furniture = {
   /** Single bed (0.95 × 2 m) with a quilt. */
   single(add: Add, quilt: KitMaterialId = 'quilt_blue'): void { Furniture.bed(add, false, quilt); },
 
-  /** Bunk bed: two singles stacked on corner posts with a ladder. */
-  bunk(add: Add, q1: KitMaterialId = 'quilt_red', q2: KitMaterialId = 'quilt_blue'): void {
+  /** Bunk bed: two singles stacked on corner posts (`postM` tall; the top pillow is at 1.46 m) with a ladder. */
+  bunk(add: Add, q1: KitMaterialId = 'quilt_red', q2: KitMaterialId = 'quilt_blue', postM = 1.7): void {
     const w = 0.95 * M, l = 2.0 * M;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood_dark', box(0.07 * M, 1.7 * M, 0.07 * M, sx * w / 2, 0, sz * l / 2));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood_dark', box(0.07 * M, postM * M, 0.07 * M, sx * w / 2, 0, sz * l / 2));
     for (const [y, q] of [[0.2, q1], [1.1, q2]] as const) {
       add('wood_mid', box(w, 0.1 * M, l, 0, y * M, 0));
       add('linen', box(w - 0.05 * M, 0.16 * M, l - 0.06 * M, 0, (y + 0.1) * M, 0));

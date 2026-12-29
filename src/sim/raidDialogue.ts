@@ -197,6 +197,9 @@ const PROFILE_KEYS = ['vet', 'civ', 'kid', 'elder'];
 /** Words that only make sense in the dark: a day scene never uses a line with one of them. */
 export const NIGHT_ONLY_RE = /headlight|flashlight|lantern|torch|lights? off|lights? out|\bmoon|\bmuzzle flash|in the dark|\btonight\b/i;
 
+/** What nobody says while a truck with its headlights on comes up the drive (every ramming truck is drawn with them lit: game/battle/InvasionFx.ts). */
+export const LIGHTS_OUT_RE = /lights? (off|out)\b|no lights|kill the (engine|lights)/i;
+
 export const rolePool = (role: Role, ctx: Ctx): Variants | undefined => LINES[role][ctx];
 
 export class LineDirector {
@@ -210,6 +213,8 @@ export class LineDirector {
   note(text: string, speaker?: string): void { this.used.add(text); RECENT.current.add(text); if (speaker) this.last.set(speaker, text); }
   /** Count the lines already in a battle as said (so the planners that add lines later never repeat them). */
   noteAll(b: Battle): void { for (const e of b.events) if (e.kind === 'say') this.note(e.text, e.who); }
+  /** This scene has a truck with its headlights on: the lines about dark, silent vehicles are left out. */
+  headlights = false;
   private readonly units = new Map<string, BattleUnit>();
   /** Tell the director who is who (a battle's units), so a defender's line is chosen for the person: a child, an untrained adult, a veteran. */
   noteUnits(us: readonly BattleUnit[]): void { for (const u of us) this.units.set(u.id, u); }
@@ -238,7 +243,7 @@ export class LineDirector {
     const sub = (t: string) => t.replace(/\{(\w+)\}/g, (_m, k: string) => vars[k] ?? (k === 'n' ? 'them' : k === 'item' ? 'supplies' : k));
     const need = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].every(m => !!vars[m[1]]);
     // by day nobody talks about headlights, flashlights or lanterns (the pools are shared; the hour of the scene decides)
-    const cand = all.filter(need).filter(t => o.night !== false || !NIGHT_ONLY_RE.test(t)).filter(t => t !== (o.speaker ? this.last.get(o.speaker) : undefined));
+    const cand = all.filter(need).filter(t => o.night !== false || !NIGHT_ONLY_RE.test(t)).filter(t => !this.headlights || !LIGHTS_OUT_RE.test(t)).filter(t => t !== (o.speaker ? this.last.get(o.speaker) : undefined));
     // never a line this scene used; then not one the previous raid used; only when the pool is spent does it start over
     let fresh = cand.filter(t => !this.used.has(sub(t)));
     const unseen = fresh.filter(t => !RECENT.previous.has(sub(t)));
@@ -323,6 +328,7 @@ export function voiceCutscene(battles: readonly Battle[], o: VoiceOpts): Battle[
   const out: Battle[] = [];
   battles.forEach((b, i) => {
     dir.noteUnits(b.units);
+    dir.headlights = b.events.some(e => e.kind === 'ram');
     if (i < from) {
       for (const e of b.events) if (e.kind === 'say') dir.note(e.text, e.who);
       out.push(b); return;
@@ -360,7 +366,7 @@ function voiceScene(b: Battle, ph: Phases, sc: VoiceScene, temper: RaiderTemper,
     const ctx = ctxAt(ph, e.t);
     const role: Role = side === 'home' ? 'defender' : 'raider';
     const repeat = dir.isUsed(e.text) || dir.lastOf(e.who!) === e.text;
-    if (!repeat && fits(e.text, ctx, side, style, b.night !== false)) { dir.note(e.text, e.who); spoke.push(e.t); events.push({ ...e, ctx }); continue; }
+    if (!repeat && fits(e.text, ctx, side, style, b.night !== false) && !(dir.headlights && LIGHTS_OUT_RE.test(e.text))) { dir.note(e.text, e.who); spoke.push(e.t); events.push({ ...e, ctx }); continue; }
     // a replacement for the moment (an event-bound line that merely repeats is swapped for the same kind of moment's line)
     const useCtx: Ctx = ctx === 'fight' && side === 'home' && /\b(hit|arm|leg|head)\b/i.test(e.text) ? 'defender_hit' : ctx === 'fight' && side === 'raider' && /hit|down/i.test(e.text) ? 'raider_down' : ctx;
     const line = dir.pick(role, useCtx, { speaker: e.who, variants: side === 'raider' ? variants : [], night: b.night }) ?? dir.pick(role, 'fight', { speaker: e.who });

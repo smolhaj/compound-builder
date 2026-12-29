@@ -108,6 +108,8 @@ export function elevateOnProps(b: Battle, steps: readonly StepSeg[], solid: (x: 
         // (the ladder leans on the wall's face: from the sim's point, out until the ground is open with a hand to spare, and its foot another 30 cm on)
         const free = (d: number) => !solid(base.x + dir.x * d, base.z + dir.z * d) && !solid(base.x + dir.x * (d + 0.06), base.z + dir.z * (d + 0.06));
         let d0 = raider ? 0.12 : STEP_FAR - on!.d + 0.03;   // (3 cm proud of the planks' edge: the rails stand in front of the platform, not up through it)
+        // (the sim's line is a circle round the house, so its point can lie a step INSIDE a straight wall: his ladder still leans on the far face, not in the yard behind it)
+        if (raider) for (let d = 0; d <= 0.8; d += 0.03) if (solid(base.x + dir.x * d, base.z + dir.z * d)) d0 = Math.max(d0, d);
         while (d0 < 1.3 && !free(d0)) d0 += 0.03;
         let d1 = d0 + 0.3;
         while (d1 < d0 + 0.9 && !free(d1)) d1 += 0.03;

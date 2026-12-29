@@ -3,6 +3,7 @@
  * yard, low, looking out at the wall as the truck comes at it (or from the side at the charge), then, at the break, from outside looking in
  * through the new gap. The eye is nudged to the first of a few places clear of every obstacle. Pure.
  */
+import { alongPath } from '../../sim/laneWalk';
 import type { InvasionMeta } from '../../sim/battleTypes';
 import { bestEye, type Box, type Shot, type V3 } from './director';
 
@@ -22,7 +23,11 @@ export function breachShot(meta: InvasionMeta | undefined, t: number, ground: (x
   const run = b.run;
   if (!after && meta!.method === 'ram' && run && t < b.at - RAM_CLOSE) {
     const len = Math.hypot(run.fromX - b.x, run.fromZ - b.z) || 1;
-    const lane = (d: number, o: number, up: number): V3 => { const x = b.x + (run.fromX - b.x) / len * d + sx * o, z = b.z + (run.fromZ - b.z) / len * d + sz * o; return { x, y: ground(x, z) + up, z }; };
+    const lane = (d: number, o: number, up: number): V3 => {
+      // (a truck that comes by the drive: beside the drive, wherever it bends)
+      if (run.way) { const q = alongPath(run.way, 1 - d / len), x = q.x - q.dz * o, z = q.z + q.dx * o; return { x, y: ground(x, z) + up, z }; }
+      const x = b.x + (run.fromX - b.x) / len * d + sx * o, z = b.z + (run.fromZ - b.z) / len * d + sz * o; return { x, y: ground(x, z) + up, z };
+    };
     const u = Math.max(0, Math.min(1, (t - run.t0) / run.secs));
     // (the truck accelerates: slow to start, fast at the wall, its place is u squared of the way: InvasionFx)
     const truck = lane(len * (1 - u * u), 0, 0.14);

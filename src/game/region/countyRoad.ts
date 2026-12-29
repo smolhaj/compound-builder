@@ -104,7 +104,7 @@ export function roadAt(c: Pick<CountyRoad, 'x' | 'end' | 'side'>, z: number): [n
   if (t <= 0) return [c.x(z), z];
   const xE = c.x(e.z), arc = TURN_R * Math.PI / 2;
   // (the road reaches the corner a little off `xE` where it winds: the arc starts there and closes on the cross road)
-  if (t < arc) { const f = t / TURN_R, off = c.x(e.z - e.dir * TURN_R) - xE; return [xE + off * (1 - Math.sin(f)) + TURN_R * (1 - Math.cos(f)), e.z - e.dir * TURN_R * (1 - Math.sin(f))]; }
+  if (t < arc) { const f = t / TURN_R, off = c.x(e.z - e.dir * TURN_R) - xE; const x = xE + off * (1 - Math.sin(f)) + TURN_R * (1 - Math.cos(f)); return [x, e.z - e.dir * TURN_R * (1 - Math.sin(f)) + (c.side.z(x) - e.z) * sst(0, 1, t / arc)]; }   // (and onto the cross road where it really runs: a corner lot's front road winds)
   const x = xE + TURN_R + t - arc;
   return [x, c.side.z(x)];
 }
