@@ -934,7 +934,7 @@ export function buildDesertTree(species: DesertTreeSpecies, detail: VegDetail, s
   }
   // trunk(s): lean out toward the crown, branch once into it
   const bottom = crown.y - crownR * 0.7 * squashY;
-  const stemR = species === 'juniper' ? 0.075 : species === 'mesquite' ? 0.07 : 0.045;
+  const stemR = species === 'juniper' ? 0.075 : species === 'mesquite' ? 0.052 : 0.045;
   for (let i = 0; i < stems; i++) {
     const a = (i / stems) * Math.PI * 2 + rng() * 0.8;
     const lean = stems === 1 ? 0.04 : 0.2 + rng() * 0.12;
@@ -1682,7 +1682,7 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
       // r10: a bare crown keeps a denser twig haze (gray-brown mass, not a sieve)
       // trees165: the holes open early in the drop (a half-bare mid-distance crown was a solid ball beside see-through near ones);
       // the near shell and cards cut their own leaves and twigs above, and a green stem is no leaf
-      float vegFill = uLeafFill * (1.0 - 0.3 * smoothstep(0.0, 0.7, vSeaBare));
+      float vegFill = uLeafFill * (1.0 - 0.36 * smoothstep(0.0, 0.6, vSeaBare));
 #ifdef SEA_DECID
       if (vCard.x > 5.0 || abs(vCard.z) > 0.25) vegFill = max(vegFill, step(0.999, uLeafFill));
 #endif

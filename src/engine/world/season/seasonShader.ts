@@ -178,7 +178,7 @@ vec3 seaLeafPart(vec3 base, vec4 h, float pure) {
   c = mix(c, vec3(0.15, 0.08, 0.03) * k, smoothstep(0.1, 0.6, b) * 0.55 * (1.0 - spring));
   // (a bare crown is gray-brown twigs against the snow and sky, lit through its gaps: the old near-black read as a charred stand)
   vec3 twig = vec3(0.185, 0.145, 0.112) * (0.8 + 0.4 * h.y);
-  c = mix(c, twig, smoothstep(mix(0.5, 0.05, spring), 0.95, b) * (1.0 - pure));
+  c = mix(c, twig, smoothstep(mix(0.2, 0.05, spring), 0.95, b) * (1.0 - pure));
   return seaRuinLeaf(c, h);
 }
 vec3 seaLeaf(vec3 base, vec4 h) { return seaLeafPart(base, h, 0.0); }
