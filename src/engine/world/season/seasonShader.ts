@@ -588,8 +588,8 @@ float farNoise( vec3 x ) {
         float farC = 1.0 - smoothstep( 0.6, 1.5, length( fwidth( vFarBare.xyz ) ) );
         if ( farC > 0.01 && dot( vFarBare.xyz, vFarBare.xyz ) > 0.0 ) {
           float farN = farNoise( vFarBare.xyz * 0.5 + 4.0 ) * 0.65 + farNoise( vFarBare.xyz * 1.3 ) * 0.35;
-          farClump = mix( 1.0, mix( 0.62, 1.16, smoothstep( 0.34, 0.62, farN ) ), farC );
-          if ( farN > 0.4 + abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) * 0.7 + ( 1.0 - farC ) ) discard;
+          farClump = mix( 1.0, mix( 0.7, 1.14, smoothstep( 0.34, 0.62, farN ) ), farC );
+          if ( farN > 0.32 + abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) * 0.6 + ( 1.0 - farC ) ) discard;
         } }`).replace('#include <color_fragment>', `#include <color_fragment>
       diffuseColor.rgb *= farClump;`);
 }

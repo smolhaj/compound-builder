@@ -1486,6 +1486,23 @@ float vegLeafMask(vec2 uv, float sd, float fw) {
   float m = best - smoothstep(0.62, 1.0, r) * 1.1;
   return mix(m, disc, smoothstep(0.12, 0.3, fw));
 }
+// trees171: the leaves of the cards laid over the near crown shell (p in leaf cells): > 0 a leaf, its tone in 'shade'; below, the dark gap between leaves
+float vegLeafSkin(vec2 p, out float shade) {
+  vec2 ip = floor(p);
+  float best = -1.0;
+  shade = 1.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 c = ip + vec2(float(i), float(j));
+    vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453);
+    vec2 d = p - (c + 0.5 + (h.xy - 0.5) * 0.8);
+    float a = h.z * 6.2832;
+    vec2 q = vec2(cos(a) * d.x + sin(a) * d.y, -sin(a) * d.x + cos(a) * d.y);
+    float wdt = 0.46 * (1.0 - 0.55 * clamp(q.x / 0.95 + 0.5, 0.0, 1.0));
+    float m = 1.0 - length(vec2(q.x / 0.95, q.y / max(0.05, wdt)));
+    if (m > best) { best = m; shade = 0.74 + 0.46 * h.y; }
+  }
+  return best;
+}
 // trees165: a card of a crown that is short of leaves (late fall, winter, early spring): a spray of fine twigs with small single leaves
 // scattered evenly over it. As the crown goes bare the big summer clusters shrink away and the small leaves thin out; the twigs stay.
 // bare 0 = the summer card, 1 = twigs only. Line widths never fall below about a pixel, so the spray holds together out to the mid LOD.
@@ -1649,9 +1666,17 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
       if (vLeaf > 0.5 && vCard.x < 5.0 && vCard.z > -0.25 && vCard.z < 0.75) {
         float clN = vegNoise(vLeafP * 1.9 + 21.0) * 0.6 + vegNoise(vLeafP * 4.6 + 13.0) * 0.4;
         float clK = 1.0 - smoothstep(0.5, 1.3, length(fwidth(vLeafP)));
-        vegClump = mix(1.0, mix(0.5, 1.2, smoothstep(0.34, 0.62, clN)), clK);
+        vegClump = mix(1.0, mix(0.68, 1.14, smoothstep(0.34, 0.62, clN)), clK);
         float clF = abs(dot(normalize(vNormal), normalize(vViewPosition)));
-        if (clN > 0.36 + clF * 0.75 + (1.0 - clK)) discard;
+        if (clN > 0.3 + clF * 0.62 + (1.0 - clK)) discard;
+        if (vCard.z > 0.25) {
+          // up close the shell wears the same leaves as the cards in front of it (it was a smooth lump between them)
+          vec3 clX = cross(dFdx(vLeafP), dFdy(vLeafP)), clA = abs(clX);
+          vec2 clP = (clA.y > clA.x && clA.y > clA.z ? vLeafP.xz : clA.x > clA.z ? vLeafP.zy : vLeafP.xy) * 4.1;
+          float clS, clL = vegLeafSkin(clP, clS), clW = 1.0 - smoothstep(0.25, 0.6, length(fwidth(clP)));
+          if (clL < 0.0 && clF < 0.4 * clW) discard;
+          vegClump *= mix(1.0, clL > 0.0 ? clS : 0.45, clW);
+        }
       }
 #endif
       // r15 near foliage: shell gaps, leaf-cluster / frond / moss cut-outs
