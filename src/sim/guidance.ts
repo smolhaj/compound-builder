@@ -6,14 +6,15 @@
  */
 import { tierOfKind } from './dome/tiers';
 import { wealthGate } from './dome/siting';
-import { gapLine, homeAdvice, homeAdviceText } from './homeAdvice';
+import { gapLine, homeAdvice, homeAdviceText, logsNeverCome } from './homeAdvice';
+import { isDock, waterBody } from './waterfront';
 import { partsOutlook, partsYears } from './parts';
 import { serviceRate } from './vehicles';
 import { sanitationLine, worstWell } from './sanitation';
 import { wasteReadout } from './wastePlan';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { KIT } from '../game/buildkit/kit';
-import { BLUEPRINTS, homeBeds, isHome, totalBill } from './blueprints';
+import { homeBeds, isHome } from './blueprints';
 import { foodNudge, foodUrgency } from './spendGuard';
 import { daysOfFood } from './needs';
 import { enclosure } from './enclosure';
@@ -394,7 +395,7 @@ function everySuggestion(s: GameState): Suggestion[] {
           ...(ic.crew ? [{ label: `${ic.crew.lines.length ? 'Order and hire' : 'Hire'} a crew for the ${ic.crew.name} (~${usd(ic.crew.totalUsd)})`, act: { type: 'crew' as const, id: ic.crew.id, ...(ic.crew.lines.length ? { lines: ic.crew.lines } : {}) } }] : []),
           ...(ic.stake ? [{ label: `Stake a ${ic.stake.name} (~${usd(ic.stake.usd)})`, act: { type: 'stake' as const, kind: ic.stake.kind } }] : []),
           ...ic.sinks.map(k => ({ label: `${k.name} (~${usd(k.usd)})`, act: k.act })),
-          ...(ic.guards ? [{ label: ic.guards.n > 3 ? 'A hired watch: contract guards, two to a shift (Defense tab)' : 'Contract guards (Defense tab)', act: { type: 'open' as const, right: 'defense' as const } }] : []),
+          ...(ic.guards ? [{ label: ic.guards.n > 3 ? 'A hired watch: contract guards, two to a shift (Defense tab)' : 'Contract guards (Defense tab)', act: { type: 'open' as const, right: 'defense' as const, page: 'staff' } }] : []),
           ...(ic.metals > 0 ? [{ label: 'Gold and silver shelf', act: { type: 'shop' as const, tab: 'metals' } }] : []),
         ] }); } }
   // a home that lost its roof (chimney fire, storm, looters): re-roof it before anything else, the family should not winter in tents
@@ -709,9 +710,10 @@ export function buildOff(s: GameState, kind: string): string | null {
   const site = planProblem(s, kind);
   if (site) return site;
   { const dt = tierOfKind(kind); if (dt) { const g = wealthGate(dt, s.money); if (g) return g; } }
-  // logs are only ever felled from the land's own pines and aspens: on open ground a log build can never finish
-  { const bp = BLUEPRINTS[kind], need = bp ? totalBill(bp).logs ?? 0 : 0;
-    if (need > 0 && s.site.timber < 0.5 && s.stock.logs < need && s.forestry.jobs.length === 0) return 'this lot is open ground with no pines or aspens to fell: the logs would never come (stake a cottage or a modular home)'; }
+  if (logsNeverCome(s, kind)) return 'this lot is open ground with no pines or aspens to fell: the logs would never come (stake a cottage or a modular home)';
+  // (regress160: a dry Plains lot offered a marina and a hydro plant as if a click could place them)
+  if (isDock(kind) && !waterBody(s)) return 'no lake or wide river on this land to put a dock in';
+  if (kind === 'micro_hydro' && !s.site.creek) return 'no creek runs through this land: a turbine needs falling water';
   if (kind === 'sugar_shack' && !hasMaples(s)) return 'no sugar maples in the woods here: the sap will not run';
   if (kind.startsWith('bunker_') && !BUNKER_ENTRANCES.includes(kind) && !bunkerKinds(s).some(st => BUNKER_ENTRANCES.includes(st.kind))) return 'needs a hatch or stairwell first: the way down';
   if (needsPermit(kind) && s.paper.permits && countyWorks(s) && s.money < permitFee(s, kind)) return `needs a ${usd(permitFee(s, kind))} county permit: you have ${usd(s.money)}`;

@@ -123,7 +123,7 @@ export function roadWarnStep(s: GameState): string | null {
   if (w < 15 || s.clock.t < inc.at - w / 1440 - 1e-9) return null;
   inc.seen = s.clock.t;
   const best = sightParts(s).sort((a, b) => b.units - a.units)[0];
-  const by = best ? ({ eyes: 'Somebody in the yard sees', watch: 'The watch sees', tower: 'From the tower: ', cameras: 'On the camera:', net: 'The neighbors\' chat says there is' } as const)[best.id] : 'Somebody sees';
+  const by = best ? ({ eyes: 'Somebody in the yard sees', watch: 'The watch sees', tower: 'From the tower:', cameras: 'On the camera:', net: 'The neighbors\' chat says there is' } as const)[best.id] : 'Somebody sees';
   const mins = Math.max(15, Math.round((inc.at - s.clock.t) * 1440 / 15) * 15);
   const line = `${by} ${describeParty(s, inc.e)} on the county road, headed this way. About ${mins >= 60 ? `${Math.round(mins / 6) / 10} hours` : `${mins} minutes`} out.`;
   log(s, line);
