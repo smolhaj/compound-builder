@@ -348,8 +348,15 @@ export class WaterEdgeRenderer {
         ${shade === 'stone' ? 'vec3 eFixed = eInst;' : ''}
         ${shade === 'willow' ? 'vec3 eFixed = vec3(0.30, 0.25, 0.19);   // bark' : ''}
         float eTint = ${shade === 'willow' ? 'vEdge.g' : 'vEdge.b'};
-        ${shade === 'willow' ? `// winter: most of the hanging fronds are bare (cells of the crown dropped by a hash; crownfix80: 56 per unit, the old 9 left whole slabs of frond as blocky brown and gray camouflage), the bark stays
-        if (eTint > 0.5 && uBare > 0.0) { vec3 bc = floor(vOP * 56.0); if (fract(sin(dot(bc, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uBare) discard; }` : ''}
+        ${shade === 'willow' ? `// the foliage hangs in strands, cut by the angle round the trunk (trees165: the plain ribbons read as crossed green slabs, and the old winter
+        // drop by cells left a cloud of floating squares): leafy strands with small gaps below the crown's cap, a tone each; in winter a third of them, thin and bare
+        if (eTint > 0.5) {
+          float sR = length(vOP.xz), sA = atan(vOP.z, vOP.x) * 11.1408 + sR * 9.0 + sin(vOP.y * 17.0 + sR * 5.0) * 0.12;
+          float sH = fract(sin(floor(sA) * 12.9898 + floor(sR * 7.0) * 4.1) * 43758.5453);
+          float sW = mix(mix(0.36, 0.5, smoothstep(0.78, 0.9, vOP.y)) + 0.1 * sH, 0.13, step(0.01, uBare));
+          if (abs(fract(sA) - 0.5) > sW || sH < uBare * 0.4) discard;
+          eShade *= 0.8 + 0.34 * sH;
+        }` : ''}
         diffuseColor.rgb *= mix(eFixed, eInst, eTint) * eShade;`);
       if (shade === 'willow') {
         // the curtain is thin: seen from underneath it is lit by the sky through the leaves, not black (back faces keep the outward normal, so they take the same light, plus a soft translucent fill)
