@@ -37,7 +37,7 @@ const STANCE_GROUP: Record<Stance, Group> = {
   neg_toll: 'talk', neg_aid: 'talk', neg_redirect: 'talk',
   move_sell: 'weekend', move_keep: 'weekend', move_lease: 'weekend', hold_on: 'weekend', drive_now: 'weekend', back_roads: 'weekend', resupply: 'weekend',
   dismiss: 'insider',
-  opt_a: 'seasonal', opt_b: 'seasonal', opt_c: 'seasonal',
+  opt_a: 'seasonal', opt_b: 'seasonal', opt_c: 'seasonal', opt_d: 'seasonal',
 };
 export const stanceGroups = (): Record<Group, Stance[]> => {
   const out = Object.fromEntries(GROUPS.map(([g]) => [g, [] as Stance[]])) as Record<Group, Stance[]>;
