@@ -1945,7 +1945,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
     if (!evergreen) {
       // a bare twig on a leaf card is bark, whatever color the leaves are (this include runs first: the leaf speckle comes after)
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.135, 0.104, 0.079), vegTwig) * vegClump;`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.135, 0.104, 0.079), uRuinT.xyz * 1.3, 0.85 * uRuinT.w), vegTwig) * vegClump;   // (in a ruined world the twigs are charred, ashen or frosted like the rest of the crown: sunlit bark-brown sprays stood as pale blossom over burnt ground)`);
     }
     // Foliage scatters light through the crown: lift the sky / ambient fill
     // so an overcast day doesn't crush crowns to near-black blobs.

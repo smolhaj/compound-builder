@@ -343,8 +343,8 @@ export function fitProblem(s: GameState, p: Plant, st: Structure, kind: Fitting[
   // old, unsafe wiring or plumbing that came with the land: redo it first (Projects: the repair)
   if (!sound(st, kind === 'wire' ? 'wiring' : 'plumbing')) return kind === 'wire' ? 'the old wiring is unsafe: rewire the house first' : 'the old plumbing is shot: replumb it first';
   const sv = serviceOf(s, p, st.id);
-  if (kind === 'plumb' && !sv.water) return 'no pressurized water reaches it (run a pipe from a drilled well or water tower)';
-  if (kind === 'wire' && !sv.power) return 'no power reaches it (get on the county grid, or run a cable from the solar / battery / generator)';
+  if (kind === 'plumb' && !sv.water) return 'no pressurized water reaches it (a drilled well or water tower within about 230 ft joins by itself; from farther off, draw a pipe)';
+  if (kind === 'wire' && !sv.power) return 'no power reaches it (the county grid, or a solar array, battery or generator within about 230 ft, joins by itself; from farther off, draw a cable)';
   return null;
 }
 

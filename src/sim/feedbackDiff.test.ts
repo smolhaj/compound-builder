@@ -18,7 +18,7 @@ describe('purchases answer back', () => {
     expect(evs).toHaveLength(1);
     expect(evs[0].kind).toBe('order');
     const text = messageText(evs[0], Math.round(b.money));
-    expect(text).toMatch(/^Ordered 30 lumber/);
+    expect(text).toMatch(/^Ordered 30 bundles of lumber/);
     expect(text).toContain('Cash left: $');
     expect(text).toMatch(/Arrives in about \d+ days?\./);
     expect(evs[0].flash).toContain('tab:supplies');
@@ -153,7 +153,7 @@ describe('toasts say what was bought', () => {
     const a = base(), b = clone(a);
     placeOrder(b, [{ material: 'lumber', qty: 30 }, { material: 'hardware', qty: 1 }, { material: 'snares', qty: 1 }, { material: 'pipe', qty: 1 }, { material: 'cable', qty: 2 }]);
     const t = messageText(diffAction(a, b)[0], Math.round(b.money));
-    expect(t).toMatch(/^Ordered 30 lumber, 1 door and window kit, 1 dozen snares and 2 more kinds of supplies for \$[\d,]+\. Cash left: \$[\d,]+\./);
+    expect(t).toMatch(/^Ordered 30 bundles of lumber, 1 door and window kit, 1 dozen snares and 2 more kinds of supplies for \$[\d,]+\. Cash left: \$[\d,]+\./);
   });
   it('a course sign-up says who and which course', () => {
     const a = base(), b = clone(a);

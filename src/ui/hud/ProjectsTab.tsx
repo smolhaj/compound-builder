@@ -21,6 +21,7 @@ import { FIT, FUEL_UNIT_L, fitProblem, plant, serviceOf, UTILITY, SPARE_FOR } fr
 import { HARDEN, HARDEN_IDS, type TierDef, hardenCost, hardenProblem, isBunkerRoom, protectionOf, tierOf } from '../../sim/hardening';
 import { runFinished, runGrowth } from '../../sim/perimeter';
 import { crewWeeksFor, eta, paceOf, slowHint, totalHoursLeft, weeksFor, weeksUntil } from '../../sim/pace';
+import { hookupFix } from '../../sim/guidance';
 import { hookupsFor, fitRows, needsHookup, drawLabel } from '../../sim/hookups';
 import { lineRows, projectRows } from '../../sim/priority';
 import { litersText } from '../../sim/format';
@@ -122,8 +123,10 @@ export function ProjectsTab() {
             <span><b>{KIT[t.name]?.name ?? t.name}</b>: <span style={{ color: TONE.warn }}>{t.text}</span></span>
             <button style={btn()} onClick={() => g.select(t.id)}>Open</button>
           </div>
-          {!(t.tool && /pump has no power/i.test(t.text)) && <div style={{ fontSize: 12, color: DIM }}>{t.todo.charAt(0).toUpperCase() + t.todo.slice(1)}</div>}
-          {t.tool && <button style={{ ...btn(), marginTop: 2 }} onClick={() => g.setTool(t.tool)}>{drawLabel(t.tool)}</button>}
+          <div style={{ fontSize: 12, color: DIM }}>{t.todo}</div>
+          {(() => { const f = hookupFix(game, t); if (!f) return null; const a = f.act, off = a.type === 'order' ? orderProblem(game, a.lines) : null;
+            return <button style={{ ...btn(!off), marginTop: 2 }} disabled={!!off} title={off ? (off === 'cannot_afford' ? 'Not enough cash' : 'Cannot order that now') : undefined}
+              onClick={() => { if (a.type === 'order') g.order(a.lines); else g.setTool(a.type === 'tool' ? a.tool : a.type === 'stake' ? a.kind : null); }}>{f.label}</button>; })()}
         </div>)}
         {todo.length > 6 && <Note>…and {todo.length - 6} more.</Note>}
       </Section>}

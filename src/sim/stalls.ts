@@ -32,7 +32,7 @@ export const ESCALATE_DAYS = 7;
 
 type Miss = Partial<Record<MaterialId, number>>;
 /** "the Timber cabin" for a building, "the wall" for a wall run (its label already starts with "the"): never "the the wall". */
-export const theLabel = (label: string, capital = false): string => { const t = /^the\s/i.test(label) ? label : `the ${label}`; return capital ? t.charAt(0).toUpperCase() + t.slice(1) : t.charAt(0).toLowerCase() + t.slice(1); };
+export const theLabel = (label: string, capital = false): string => { const t = /^the\s/i.test(label) ? label : `the ${/^Mom/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1)}`;   /* (a building's name in a sentence: "the root cellar") */ return capital ? t.charAt(0).toUpperCase() + t.slice(1) : t.charAt(0).toLowerCase() + t.slice(1); };
 export interface Waiter { key: string; label: string; home: boolean; miss: Miss; /** The building to select (null: a wall run). */ at: string | null }
 
 const nameOf = (kind: string) => (KIT[kind]?.name ?? sentenceName(kind));

@@ -29,7 +29,7 @@ import { barterOf, barterPrices, have, move, valueOf, type Good, type Lot } from
 import { nobodyHome } from './orphans';
 import { canGo } from './rescue';
 import { makeThreat, type Encounter, type EncounterKind } from './encounters';
-import { pluralize } from './words';
+import { pluralize, countOf } from './words';
 import { blockManned, postNeed } from './roadPost';
 import { SIDE_PASSERS, secondGate } from './secondGate';
 
@@ -521,8 +521,8 @@ export function blockProblem(s: GameState, kind: BlockKind): string | null {
   if (road.block) return 'there is a block already';
   if (nobodyHome(s)) return 'nobody home to man it';
   if (homeAdults(s).length < (kind === 'checkpoint' ? 2 : 1)) return kind === 'checkpoint' ? 'a checkpoint needs two adults on their feet' : 'nobody free';
-  if (s.stock.lumber < (kind === 'barrier' ? PASS.BARRIER_LUMBER : PASS.CHECKPOINT_LUMBER)) return `needs ${kind === 'barrier' ? PASS.BARRIER_LUMBER : PASS.CHECKPOINT_LUMBER} lumber`;
-  if (kind === 'checkpoint' && s.stock.hardware < PASS.CHECKPOINT_HARDWARE) return `needs ${PASS.CHECKPOINT_HARDWARE} hardware (hinges, chain, a sign)`;
+  if (s.stock.lumber < (kind === 'barrier' ? PASS.BARRIER_LUMBER : PASS.CHECKPOINT_LUMBER)) return `needs ${countOf(kind === 'barrier' ? PASS.BARRIER_LUMBER : PASS.CHECKPOINT_LUMBER, 'bundles of lumber')}`;
+  if (kind === 'checkpoint' && s.stock.hardware < PASS.CHECKPOINT_HARDWARE) return `needs ${countOf(PASS.CHECKPOINT_HARDWARE, 'hardware kits')} (hinges, chain, a sign)`;
   return null;
 }
 
@@ -571,6 +571,20 @@ export interface PasserRumor { text: string; tone: 0 | 1 | 2 | 3; kind: 'raiders
  * (`truth`); otherwise the passing is taken for something else. `r` is a stream of its own: nothing else's rolls move.
  */
 export function passerRumor(s: GameState, src: string, truth: number): PasserRumor | null {
+  const x = passerTalk(s, src, truth);
+  // one story, once: what was told in the last weeks is not told again by another voice (a warning of raiders always is)
+  return x && !x.warn && toldLately(s, x.text.slice(src.length)) ? null : x;
+}
+/** How long a story counts as told already, days. */
+export const RETOLD_DAYS = 45;
+/** Was this heard in the last `RETOLD_DAYS`, whoever said it? (`told`: the words without the voice in front of them.) */
+export const toldLately = (s: GameState, told: string): boolean => s.disaster.news.some(n => n.t > s.clock.t - RETOLD_DAYS && n.text.endsWith(told));
+/** What people make of a car or two getting through: the wishful version, a different one each time. */
+const OPEN_ROAD = [
+  'the highway is open again and fuel is coming through on Thursday.', 'the bridge is fixed and the trucks run to the city again by the weekend.',
+  'a fuel tanker was seen turning in at the feed store.', 'the county is clearing one lane all the way to the interstate.',
+];
+function passerTalk(s: GameState, src: string, truth: number): PasserRumor | null {
   const road = s.road;
   if (!road) return null;
   const day = dayIndex(s.clock.t), r = mulberry32(s.seed * 7177 + day * 19 + 3);
@@ -594,7 +608,7 @@ export function passerRumor(s: GameState, src: string, truth: number): PasserRum
         : { text: `${src} a column of two hundred refugees is walking out of the city up this valley.`, tone: 2, kind: 'travelers', truth: false };
     default:
       return real ? { text: `${src} a few vehicles still get through on the county road, mostly in daylight.`, tone: 0, kind: 'travelers', truth: true }
-        : { text: `${src} the highway is open again and fuel is coming through on Thursday.`, tone: 1, kind: 'checkpoint', truth: false };
+        : { text: `${src} ${OPEN_ROAD.find(t => !toldLately(s, t)) ?? OPEN_ROAD[0]}`, tone: 1, kind: 'checkpoint', truth: false };
   }
 }
 

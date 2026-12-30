@@ -594,7 +594,7 @@ Grown children and other adults of the household (18 to 45) may start seeing som
 
 **A say in it.** In a quiet stretch of peace, when a grown son or daughter of the house (18 or older, like the one they are seeing) begins a courtship, the family is asked once what it thinks. The card says who it is, what they are good at, how the two suit and the chances:
 
-- **Have them to supper** ($40 of groceries, or 3 canned where the shops are shut). If it goes well, which depends on how the two suit and how cheerful they are, they marry in half the time left, bring 2 hardware and 6 canned, and start out on good terms with the parents. If not, nothing changes.
+- **Have them to supper** ($40 of groceries, or 3 cases of canned food where the shops are shut). If it goes well, which depends on how the two suit and how cheerful they are, they marry in half the time left, bring 2 hardware kits and 6 cases of canned food, and start out on good terms with the parents. If not, nothing changes.
 - **Give it time.** The wait is about three quarters longer. Some couples part (4 to 40 in 100, fewer the better they suit). Those who last are sure of each other: spirits up for a couple of months, and $500 (or 8 canned) put by.
 - **Warn them off.** The less they suit, the likelier it ends there (10 to 85 in 100); your grown child is then low for weeks and sees nobody for a year. If they will not be told, they marry on the same day at odds with the parents, or move to town together, alive and well, and may ask to come home like any other relative.
 - **Leave it to them.** Exactly how it goes when nobody asks.
@@ -656,7 +656,7 @@ Some pieces want a trained hand: a log house or palisade wants a log builder (Ca
 
 ### The wood-gas unit
 
-A finished generator shed can be fitted with a wood-gas unit ($1,400, 6 hardware, 4 pipe) by someone with Mechanics 4. While a Mechanics 4 hand is on the place the generator burns firewood first (a face cord gives about 120 kWh) and only then touches the fuel cans, so power is not tied to the fuel track. It draws the same woodpile as the stove: on a cold night the wood is for heat first, and the generator shed's panel in Projects says when the unit is idle for want of a mechanic.
+A finished generator shed can be fitted with a wood-gas unit ($1,400, 6 hardware kits, 4 coils of pipe) by someone with Mechanics 4. While a Mechanics 4 hand is on the place the generator burns firewood first (a face cord gives about 120 kWh) and only then touches the fuel cans, so power is not tied to the fuel track. It draws the same woodpile as the stove: on a cold night the wood is for heat first, and the generator shed's panel in Projects says when the unit is idle for want of a mechanic.
 
 ### Hands to run a building
 

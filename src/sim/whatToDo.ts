@@ -11,12 +11,12 @@ import { compoundBoard, fitSig, hurtSig, type BoardItem, type CompoundBoard } fr
 import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firstHour';
 import { fireKey } from './fireResponse';
 import { feltChain } from './felt/goalLib';
-import { suggestions, type Suggestion } from './guidance';
+import { hookupFix, suggestions, type Suggestion } from './guidance';
 import { issueOf } from './issueIds';
 import { gateSig, ungatedCrossings } from './roadGate';
 import { orderProblem, orderShortfall, orderPrice } from './economy';
 import { committedCrewWages, foodNudge, livingReserve, monthOfStaples, spendCheck, spendCheckCommitted, staplesToDays, usdShort } from './spendGuard';
-import { drawLabel, needsHookup } from './hookups';
+import { needsHookup } from './hookups';
 import { KIT } from '../game/buildkit/kit';
 import { dayIndex, type GameState, type OrderLine } from './state';
 import { pluralize } from './words';
@@ -38,6 +38,7 @@ import { FOOD_YEARS } from './peaceProjects';
 import { courses } from './medical';
 import { OP_COVERED, operational, operationalCount } from './operational';
 import { reading } from './readOnce';
+import { canOrder } from './disaster';
 
 export type TodoTone = 'bad' | 'warn' | 'info';
 export type TodoKind = 'alarm' | 'goal' | 'next';
@@ -138,7 +139,7 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
       sub: `${s.people.length} to feed. Nobody is hungry and no trouble is on the way, but a full shelf is the cheapest insurance.${nudge ? ` One tap orders a month of staples (${usdShort(nudge.cost)}); you have ${usdShort(s.money)}.` : ''}`,
       act: nudge ? fix({ type: 'order', lines: nudge.lines }, s, `Stock a month of staples (${usdShort(nudge.cost)})`) : { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
     else out.push({ id: 'alarm:food', kind: 'alarm', tone: 'bad', title: hungry && n < 1 ? 'Out of food: the family is going hungry' : n < 1 ? 'Out of food today' : `Out of food in ${pluralize(n, 'day')}`,
-      sub: `${s.people.length} to feed. Stock the shelf now, while the trucks run.`, act: { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
+      sub: `${s.people.length} to feed. ${canOrder(s.disaster, s.clock.t) ? 'Stock the shelf now, while the trucks run.' : 'No trucks come now: trade, hunt, forage, and stretch what is left.'}`, act: { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
   }
   const water = v('water');
   if (water?.tone === 'bad') out.push({ id: 'alarm:water', kind: 'alarm', tone: 'bad', title: 'Water ran short yesterday', sub: 'Check the well, the pump and what is stored.', act: { label: 'Open Utilities', act: { type: 'open', right: 'utilities' } } });
@@ -168,7 +169,8 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
 /** The loose-wiring row's one click: the line to draw (or the piece to stake) the Projects page offers, else the board's own button (Utilities). */
 function hookupAct(s: GameState): TodoRow['act'] | undefined {
   const first = needsHookup(s)[0];
-  if (first?.tool) return { label: drawLabel(first.tool), act: { type: 'tool', tool: first.tool } };
+  const f = first ? hookupFix(s, first) : null;
+  if (f) return fix(f.act, s, f.label);
   // power or water already reaches it and only the player's word is missing ("Workshop: Click Wire it" sat for 8 years beside a button that opened Utilities)
   if (first && !first.stake && (first.kind === 'wire' || first.kind === 'plumb') && /^Click /.test(first.todo)) return { label: first.kind === 'wire' ? 'Wire it' : 'Plumb it', act: { type: 'fit', id: first.id, fit: first.kind } };
   return undefined;
@@ -184,7 +186,7 @@ const waiting = (x: BoardItem, s: GameState): TodoRow | null => {
 
 function suggestionRow(x: Suggestion, s: GameState): TodoRow | null {
   // a "Show me" button beside a line to draw (the loose-wiring card, the drainage channel above the worst cut slope): the line is the real fix, one click (the Projects page has both)
-  const a = x.acts?.find(y => y.act.type === 'tool' || y.act.type === 'drain') ?? x.acts?.[0];
+  const a = x.acts?.find(y => y.act.type === 'tool' || y.act.type === 'drain') ?? (x.id === 'hookup' ? x.acts?.at(-1) : x.acts?.[0]);
   const why = x.why.charAt(0).toUpperCase() + x.why.slice(1);   // (a kit suggestion's reason is written to follow a colon; here it is its own line)
   const title = x.title ?? (x.kind && KIT[x.kind] ? `Stake ${/^[aeiou]/i.test(KIT[x.kind].name) ? 'an' : 'a'} ${KIT[x.kind].name.toLowerCase()}` : x.kind);
   if (!a && !x.kind) return { id: `next:${x.id}`, kind: 'next', tone: x.tone === 'alarm' ? 'bad' : 'info', title, sub: why };
@@ -227,7 +229,7 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   if (!alarms.some(a => a.id === 'alarm:food')) {
     const low = pantryLow(s);
     if (low) alarms.push({ id: 'alarm:pantry', kind: 'alarm', tone: 'warn', title: `The pantry runs short in about ${pluralize(low.runOutDays, 'day')}`,
-      sub: 'The shelf and the harvest you can count on will not last. Top it up while the trucks run.',
+      sub: 'The shelf and the harvest you can count on will not last. ' + (canOrder(s.disaster, s.clock.t) ? 'Top it up while the trucks run.' : 'No trucks come now: plant more, trade and put up what the land gives.'),
       act: low.lines.length ? fix({ type: 'order', lines: low.lines }, s, `Top up the pantry (${usdShort(low.usd)})`) : { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
   }
 

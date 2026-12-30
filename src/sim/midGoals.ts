@@ -11,7 +11,7 @@ import { enclosure } from './enclosure';
 import { guardCount } from './guards';
 import { ringCount } from './rings';
 import { closeRingProblem, ringUnderway } from './closeRing';
-import { daysOfFood } from './needs';
+import { wholeFoodDays } from './needs';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 import { once } from './readOnce';
@@ -38,7 +38,7 @@ export const goingUp = (s: GameState, list: Spec[]): Spec[] => list.map(x => {
 });
 
 function specs(s: GameState): Spec[] {
-  const food = Math.round(Math.min(daysOfFood(s), 9999));
+  const food = wholeFoodDays(s, 9999);
   const sources = fin(s, k => WATER_KINDS.includes(k)), waterStaked = staked(s, k => WATER_KINDS.includes(k));
   const line = enclosure(s, s.clock.t);
   // the property line closed, or a closed ring of wall round the homes (a compound ring, or any inner ring): either is a ring the gate hangs on

@@ -16,7 +16,7 @@ import type { Pt } from './perimeter';
 import { gateSig } from './roadGate';
 import { isFinished, holdReason } from './construction';
 import { defenseReport, type Check } from './defenseReport';
-import { daysOfFood } from './needs';
+import { wholeFoodDays } from './needs';
 import { waterDaysStored } from './water';
 import { NO_LEAD } from './roadLead';
 import { RUNWAY, runway, type RunwayRow } from './runway';
@@ -107,7 +107,8 @@ function living(s: GameState) {
 /** "2 projects are waiting on the county permit (2 days)": a permit wait is a wait, not "stuck"; any other hold keeps "stuck". */
 export function heldText(n: number, reason: string): string {
   const are = n === 1 ? 'project is' : 'projects are';
-  return /^Waiting on /.test(reason) ? `${n} ${are} ${reason[0].toLowerCase()}${reason.slice(1)}` : `${n} ${are} stuck: ${reason}`;
+  // (goods at the road are on their way in, a load at a time: that is a wait too)
+  return /^Waiting on |^Waiting for .*at the road/.test(reason) ? `${n} ${are} ${reason[0].toLowerCase()}${reason.slice(1)}` : `${n} ${are} stuck: ${reason}`;
 }
 
 /** The board for this state. `drive` as for the defense report (the road gate). Cheap, but see `boardCache` for the HUD. */
@@ -134,8 +135,8 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     vitals.push({ id: 'water', label: 'Water', value, tone, open: open('utilities', undefined, 'water'), fix: fixOf(o) }); }
 
   // food
-  { const d = daysOfFood(s), o = op('food'), hungry = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
-    const n = Math.round(Math.min(d, 999));
+  { const o = op('food'), hungry = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
+    const n = wholeFoodDays(s);
     const growing = o?.done && o.line === 'Growing';
     const value = `${growing ? 'growing, ' : ''}${days(n)} of food on hand${s.food.fromStores && n < 1 ? ', eating from the store' : ''}`;
     const first = openingFood(s, hungry, n);
