@@ -469,7 +469,7 @@ export function auditPose(eye: V3, look: V3, fov: number, boxes: readonly Box[],
 }
 
 /** The fewest pixels tall (720-line picture) a figure is before the picture shows it at all. */
-const SEEN_PX = 8;
+const SEEN_PX = 12;
 /** What a frame shows of what a caption can name (sim/captionShows.ts): people large enough and not hidden, the crew's trucks, the fires they lit. Pure. */
 export function seenIn(pose: { eye: V3; look: V3; fov: number }, actors: readonly Actor[], marks: { trucks: readonly { x: number; z: number }[]; fires: readonly { x: number; z: number }[]; near?: { gate: (x: number, z: number) => boolean; wall: (x: number, z: number) => boolean } }, boxes: readonly Box[], ground: Ground): Seen {
   const { eye, look, fov } = pose, solid = boxes.filter(b => b.kind !== 'brush');
@@ -667,7 +667,7 @@ export class Director {
     let best: Shot | null = null, bestN = Infinity;
     // a passing shot with a tree trunk in the foreground is kept only as the last resort (`treed`)
     let treed: Shot | null = null;
-    const mk = (eye: V3, look: V3, fov: number): Shot => ({ kind, since: time, hold, fov, eye, look, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee, ...(subjects?.length ? { subjects, need: 0.6, minPx: minSubjectPx('wide', this.night) } : {}) });
+    const mk = (eye: V3, look: V3, fov: number): Shot => ({ kind, since: time, hold, fov, eye, look, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee, ...(subjects?.length ? { subjects, need: 0.6, minPx: Math.max(14, minSubjectPx('wide', this.night)) } : {}) });
     const tryShot = (s: Shot): Shot | null => {
       const n = shotProblems(s, ctx).length;
       if (n === 0 && !this._repeats(s)) {

@@ -28,7 +28,7 @@ export const shownIn = (n: Named, s: Seen): boolean => (!n.crew || s.crew > 0) &
 
 const PLAIN = {
   crewLead: ['They are out there, watching the house.', 'They have stopped, and they are looking this way.', 'Nobody out there is saying anything.'],
-  crewFight: ['They are still out there.', 'They have not given up on it.', 'None of them has turned back yet.'],
+  crewFight: ['They are still out there.', 'They are still in sight.', 'They are not gone yet.'],
   crewTail: ['They go back the way they came.'],
   crewIn: ['They are still on the place, and nobody is stopping them.'],
   familyLead: ['The family is at its posts, watching.', 'The family waits and does not talk.'],

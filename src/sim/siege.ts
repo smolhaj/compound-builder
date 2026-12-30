@@ -31,6 +31,8 @@ import { isExtraRaid } from './disasterFx';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
 import { onWay, raidRoad, sideAngle, startRd, wayIn } from './roadSide';
+import { crossings } from './roadGate';
+import { solidRun } from './breachMeans';
 import { mulberry32 } from './rng';
 import { landSeen, trueToLand, type LandSeen } from './captionLand';
 import { crewStyle, sceneStyle, sceneTactic, styleCaption, type CrewStyle, type Tactic } from './raiderKinds';
@@ -454,7 +456,8 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
           ? ['The envoy stops at the gate, the white cloth raised in the lamplight, and waits for an answer.', 'A man comes up to the gate under a white flag and asks to talk, the rest of his crew coming up the road behind him.']
           : ['The envoy stops at the gate, the white cloth still raised, and waits for an answer.', 'A man comes up to the gate under a white flag and asks to talk, the rest of his crew coming up the road behind him.']);
   }
-  if (plan.crew !== 'break_in' && scene.style) {
+  // (talk at the gate, nobody has fired: a crew's lines for a fight, one pair moving while the other shoots, are not for it)
+  if (plan.crew !== 'break_in' && scene.style && !(part === 'fight' && scene.kind === 'gate' && scene.style !== 'families')) {
     const sl = styleCaption(scene.style, scene.tactic ?? 'rushing', part, night, seed * 53 + scene.index, scene.index, seed * 53);
     // (a crew that broke the line is on the place: its style's lines about going home are for the one that did not)
     if (sl && !(part === 'tail' && (scene.ending === 'breached' || scene.ending === 'overrun'))) return sl;
@@ -517,9 +520,12 @@ function stage(s: GameState, seed: number, raid: string) {
   const C = { x: home.x, z: home.z }, w = wayIn(raidRoad(s, raid), C, s.perimeter), ang = w.ang + (w.cross ? 0 : sideAngle(w, r()));
   const ax = Math.cos(ang), az = Math.sin(ang), lx = -az, lz = ax, out = w.cross ? Math.max(0, w.cross.dist - GATE_LINE) : 0;
   const raw = (d: number, lat: number) => ({ x: home.x + ax * d + lx * lat, z: home.z + az * d + lz * lat });
+  const walls = s.perimeter.filter(solidRun), beyond = (p: { x: number; z: number }): boolean => { const l = Math.hypot(p.x - C.x, p.z - C.z) || 1, q: Array<[number, number]> = [[C.x, C.z], [p.x - (p.x - C.x) / l * 0.5, p.z - (p.z - C.z) / l * 0.5]]; return walls.some(r => crossings(r.pts, q).length > 0); };
   const at = (d: number, lat: number): { x: number; z: number } => {
     const inYard = d < 4 ? 0 : out;   // (the crew that goes through the place goes to the house itself)
-    const dd = d + inYard;
+    let dd = d + inYard;
+    // (the wall can run slantwise to the way in: a man to the side of the gate stood inside it)
+    if (d >= 6 && w.cross) for (let k = 0; k < 25 && !beyond(raw(dd, lat)); k++) dd += 0.4;
     if (d > 9 && !w.far) { const rd = w.cross ? w.cross.rd + dd - w.cross.dist : startRd(w, C, d, d); if (rd > w.leaveRd) return onWay(w, rd, Math.max(-2.5, Math.min(2.5, lat))); }
     return raw(dd, lat);
   };

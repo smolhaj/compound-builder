@@ -450,11 +450,13 @@ export class BattleRenderer {
     for (const q of [...(b.vehicle ? [b.vehicle] : []), ...(b.waiting?.trucks ?? [])]) {
       // (the opportunists' pickup, or the trucks at the mailbox: small groups of merged parts, only while this scene plays)
       const v = buildVehicle(q.kind);
-      const c = this._clearOfCover(q.x, q.z);
-      v.position.set(c.x, this._ground(c.x, c.z), c.z); v.rotation.y = q.rot;
-      // (nose and tail on the ground of the drive, not level across a grade)
-      const fx = Math.sin(q.rot) * 0.3, fz = Math.cos(q.rot) * 0.3, ya = this._ground(c.x + fx, c.z + fz), yb = this._ground(c.x - fx, c.z - fz);
-      v.rotation.order = 'YXZ'; v.rotation.x = -Math.atan2(ya - yb, 0.6); v.position.y = (ya + yb) / 2;
+      const c0 = this._clearOfCover(q.x, q.z), sx = Math.sin(q.rot), sz = Math.cos(q.rot);
+      // nose and tail on the ground of the drive; never stood on its nose over the lip of a road bank: it moves along to where the ground is a grade a truck stands on
+      const ends = (k: number): { x: number; z: number; ya: number; yb: number } => { const x = c0.x + sx * k, z = c0.z + sz * k; return { x, z, ya: this._ground(x + sx * 0.4, z + sz * 0.4), yb: this._ground(x - sx * 0.4, z - sz * 0.4) }; };
+      let c = ends(0);
+      for (const k of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3]) { if (Math.abs(c.ya - c.yb) < 0.14) break; const n = ends(k); if (Math.abs(n.ya - n.yb) < Math.abs(c.ya - c.yb)) c = n; }
+      v.position.set(c.x, (c.ya + c.yb) / 2, c.z);
+      v.rotation.order = 'YXZ'; v.rotation.y = q.rot; v.rotation.x = Math.max(-0.22, Math.min(0.22, -Math.atan2(c.ya - c.yb, 0.8)));
       this._group.add(v); this._vehicles.push(v);
     }
     this.invasion.begin(b); this.shellFx.begin();
@@ -544,11 +546,12 @@ export class BattleRenderer {
     for (const u of this._units.values()) {
       if (u.def.side !== 'raider' || u.def.machine || u.def.bystander || u.gone || u.dead || u.hands || u.bound || u.crawl || u.layAt != null || u.carriedBy || u.speed === FLEE || Math.hypot(u.tx - u.x, u.tz - u.z) > 0.3) continue;
       const dx = u.x - this._center.x, dz = u.z - this._center.z, d = Math.hypot(dx, dz) || 1, cab = !!t && Math.hypot(t.x - u.x, t.z - u.z) < 14;
-      const x = cab ? t.x + (k % 2 ? 0.26 : -0.26) : u.x + dx / d * 40, z = cab ? t.z + 0.1 * (k % 3) : u.z + dz / d * 40, L = Math.hypot(x - u.x, z - u.z);
-      let open = true;
-      for (let s = 0.2; s < Math.min(L - 0.3, 12) && open; s += 0.2) open = !solid(u.x + (x - u.x) / L * s, u.z + (z - u.z) / L * s);
+      const clear = (x: number, z: number): boolean => { const L = Math.hypot(x - u.x, z - u.z) || 1; for (let s = 0.2; s < Math.min(L - 0.3, 14); s += 0.2) if (solid(u.x + (x - u.x) / L * s, u.z + (z - u.z) / L * s)) return false; return true; };
+      let x = cab ? t.x + (k % 2 ? 0.26 : -0.26) : 0, z = cab ? t.z + 0.1 * (k % 3) : 0, open = cab && clear(x, z);
+      // (straight out, or as near to it as the way is open)
+      for (const a of open ? [] : [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const c = Math.cos(a), s = Math.sin(a); x = u.x + (dx * c - dz * s) / d * 40; z = u.z + (dx * s + dz * c) / d * 40; if (clear(x, z)) { open = true; break; } }
       if (!open) continue;
-      u.tx = x; u.tz = z; u.ty = 0; u.crouch = false; u.lean = 0; u.proneUntil = undefined; u.speed = WALK * (0.8 + 0.08 * (k++ % 4)); u.boards = cab;
+      u.tx = x; u.tz = z; u.ty = 0; u.crouch = false; u.lean = 0; u.proneUntil = undefined; u.speed = WALK * (0.8 + 0.08 * (k++ % 4)); u.boards = cab && Math.hypot(x - t.x, z - t.z) < 1;
     }
   }
 
