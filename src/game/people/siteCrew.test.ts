@@ -5,6 +5,7 @@ import { FIG_POSE, FIG_SCALE, FIG_TOOL, HEADWEAR, SEAT_Y, seatLift } from '../..
 import { buildSiteDress, siteDressPlan, sitesIn, type SiteSpec } from '../buildkit/siteDress';
 import { crewFigures, workerAt, CARRY_PACE } from './siteCrew';
 import { roadFigure } from './roadFolk';
+import { RoadsideProps } from '../felt/RoadsideProps';
 import { withPullers } from '../RoadTraffic';
 import type { RoadParty } from '../../sim/roadTraffic';
 
@@ -85,5 +86,19 @@ describe('a handcart', () => {
     expect(l[1].gap).toBeCloseTo(-0.31, 6);
     expect(l[2]).toEqual(s.members[2]);
     expect(withPullers(s)).toBe(l);
+  });
+});
+
+describe('people at the roadside in a disaster', () => {
+  it('are figures at true size however far the camera is; the soldiers are dressed as soldiers; the props mesh holds none of them', () => {
+    const scene = new THREE.Scene(), P = new RoadsideProps(scene);
+    const who = (x: number, color: number) => ({ type: 'figure' as const, x, y: 0.1, z: 4, rot: 1, scale: 0.85, color, markId: 'm.0' });
+    P.set([who(1, 0x4c5640), who(2, 0x6a5f52)], 3);
+    expect(P.folk).toHaveLength(2);
+    expect(P.triangles).toBe(0);
+    for (const f of P.folk) { expect(f.pose.scale).toBeCloseTo(1, 9); expect(f.pose.y).toBe(0.1); }
+    expect(P.folk[0].wear).toEqual(roadFigure('m.0:0', 'militia', 'stand', true, 1, 0, 4, 1).wear);
+    P.set([]);
+    expect(P.folk).toHaveLength(0);
   });
 });
