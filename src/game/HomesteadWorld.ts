@@ -145,7 +145,7 @@ import { PERIMETER, hasSkirt, runGrowth, runProgress, underground, wallLength, t
 import { bankedGround, closestOnLine, earthworkReach, padMean, type Earthwork } from './parcel/parcelTerrain';
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
-import { cliffFaces, longRuns } from './terrain/cliffFaces';
+import { cliffFaces, standingFaces } from './terrain/cliffFaces';
 import { CUT, CUT_FACE_DEPTH, cutFaces, cutOffsets, portalBoxes, portalCuttings, type PortalCut } from './terrain/portalCuts';
 import { cuttingBox } from './parcel/parcelTerrain';
 import { CliffWalls } from './terrain/CliffWalls';
@@ -1747,7 +1747,7 @@ export class HomesteadWorld {
   private _lotFeatures(rocks: RockSpec[], q: Quality, blocked: (x: number, z: number) => boolean, rockColor: number): void {
     const lot = this.parcel.lot!, h = this.home, pad = 4;
     const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
-    this._faces ??= longRuns(cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock));
+    this._faces ??= standingFaces(cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock));
     const faces = this._faces;
     this._cliffLook = { color: rockColor, q };
     this._buildCliffs();
