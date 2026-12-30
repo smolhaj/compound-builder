@@ -30,7 +30,7 @@ import { ORGANIZED, type Encounter, type EncounterKind, type Stance } from './en
 import { isExtraRaid } from './disasterFx';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
-import { onWay, raidRoad, sideAngle, startRd, wayIn } from './roadSide';
+import { WAY, onWay, raidRoad, sideAngle, startRd, wayIn } from './roadSide';
 import { crossings } from './roadGate';
 import { solidRun } from './breachMeans';
 import { mulberry32 } from './rng';
@@ -415,7 +415,7 @@ export function promptView(s: GameState, e: Pick<Encounter, 'kind' | 'size' | 'i
     few ? see('One truck, lights off, rolls up the gravel with the window down.', 'drive', 1) : many ? see('Headlights at the end of the road. More than one truck.', 'mailbox', 2) : see('Two vehicles at the end of the drive. Doors shut, men talking low.', 'mailbox', 2),
     see(dog ? 'The dog barks at the end of the drive, then a man shouts from the road: "Hey! Anybody home?"' : 'A man shouts from the road: "Hey! We know somebody\'s in there!"', 'mailbox', 1),
   ] : [
-    few ? see('A pickup turns in at the mailbox and rolls up the drive. The men in it are watching the house.', 'mailbox', 1) : see('Trucks at the mailbox. Men get out and spread along the fence.', 'mailbox', 2),
+    few ? see('A pickup turns in at the mailbox and rolls up the drive. The men in it are watching the house.', 'mailbox', 1) : see('Trucks at the mailbox. Men get out and spread to both sides of the drive.', 'mailbox', 2),
     see(dog ? 'The dog is barking at the gate. A truck is coming up the drive, trailing dust.' : 'A vehicle turns into the drive, trailing dust.', 'drive', 1),
     see('A man at the gate shouts for whoever lives here to come out where he can see them.', 'gate', 1),
   ];
@@ -524,10 +524,11 @@ function stage(s: GameState, seed: number, raid: string) {
   const at = (d: number, lat: number): { x: number; z: number } => {
     const inYard = d < 4 ? 0 : out;   // (the crew that goes through the place goes to the house itself)
     let dd = d + inYard;
-    // (the wall can run slantwise to the way in: a man to the side of the gate stood inside it)
-    if (d >= 6 && w.cross) for (let k = 0; k < 25 && !beyond(raw(dd, lat)); k++) dd += 0.4;
-    if (d > 9 && !w.far) { const rd = w.cross ? w.cross.rd + dd - w.cross.dist : startRd(w, C, d, d); if (rd > w.leaveRd) return onWay(w, rd, Math.max(-2.5, Math.min(2.5, lat))); }
-    return raw(dd, lat);
+    let p = raw(dd, lat);
+    if (d > 9 && !w.far) { const rd = w.cross ? w.cross.rd + dd - w.cross.dist : startRd(w, C, d, d); if (rd > w.leaveRd) p = onWay(w, rd, Math.max(-2.5, Math.min(2.5, lat))); }
+    // (outside is outside: a wall that runs slantwise to the way in, or one the drive never crosses, had men who wait at the gate standing in the yard)
+    if (d >= 6 && !beyond(p) && beyond(raw(WAY.WALL_MAX, lat))) { do { dd += 0.4; p = raw(dd, lat); } while (dd < WAY.WALL_MAX && !beyond(p)); }
+    return p;
   };
   return { C, at, raw, out };
 }

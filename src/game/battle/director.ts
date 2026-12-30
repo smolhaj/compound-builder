@@ -20,7 +20,7 @@ export interface Shot { /** The crew walking off after the fight: held and follo
 
 const MIN_HOLD = 3.2;
 /** How long a spoken line stays worth a cut to the one who says it (battle seconds). */
-const SAID = 2.6;
+const SAID = 3.4;
 /** The vigil's subject while a grave is open: the pit itself (see `Director._grave`). */
 export const GRAVE_SUBJECT = '@grave';
 /** The questioning's lens must lie within this cosine of the line from the prisoner to his questioner (0.5 = within 60 degrees: a 3/4 front shot). */
@@ -782,7 +782,7 @@ export class Director {
         if (u && !u.dead && !u.gone && this.shot?.subject !== e.who && (time - lastSaid > 9 || (u.side === 'raider' && !inPic(u)))) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
       }
     }
-    const cur = this.shot, leaving = this._over && !this._quiet && !this.sealed && !this.envoy && this._away.length > 0 && !(this.tail && this.about?.family && home.length > 0);
+    const cur = this.shot, leaving = this._over && !this._quiet && !this.sealed && !this.envoy && this._away.length > 0 && !(this.tail && (this.about?.family || this.about?.empty) && home.length > 0);
     // the fight is over and they are walking off: that is the picture, and the lens goes with them (it stood on the field they had left)
     if (leaving && !want?.force && !(cur?.retreat && this._away.some(a => a.id === cur.track))) want = { kind: 'raiders', hold: 6 };
     if (want) this._said = !want.force && want.kind === 'close' && want.subject && cur && time - cur.since < MIN_HOLD && fresh.some(e => e.kind === 'say' && e.who === want!.subject) ? { who: want.subject, until: time + SAID } : null;
@@ -877,6 +877,7 @@ export class Director {
     if (!this.tail || !this.about || this.envoy || this.sealed) return null;
     if (this.about.family && home.length) return ['wall', 'house'];
     if (this.about.crew && raiders.length) return ['raiders', 'wide'];
+    if (this.about.empty && home.length) return ['house', 'wall'];
     return null;
   }
   /** Does a shot have somebody of the side the caption names for its subject? */

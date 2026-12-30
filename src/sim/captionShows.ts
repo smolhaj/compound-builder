@@ -3,7 +3,7 @@
  * plan (sim/siege.ts) and the shot by the camera operator (game/battle/director.ts); here the first tells the second what to show, and where no clean angle shows it
  * the caption says what is there instead. Pure (tested over every line).
  */
-export interface Named { /** The people at the gate, whoever they are. */ crew: boolean; family: boolean; truck: boolean; fire: boolean; /** The line puts them at the gate, or along the fence or wall. */ gate?: boolean; wall?: boolean }
+export interface Named { /** The people at the gate, whoever they are. */ crew: boolean; family: boolean; truck: boolean; fire: boolean; /** The line puts them at the gate, or along the fence or wall. */ gate?: boolean; wall?: boolean; /** The line says that nobody is there. */ empty?: boolean }
 /** What a frame shows: raiders and residents large enough to make out and not hidden, a truck of theirs, a fire they lit. */
 export interface Seen { crew: number; family: number; truck: boolean; fire: boolean; /** Of the crew in the picture, somebody by a gate, somebody by the line (absent: not known, taken as told). */ gate?: boolean; wall?: boolean }
 
@@ -20,11 +20,11 @@ const WALL = /\b(along|at|touch|test|reaches|walks|leave|leaves) the (fence|wall
 export function namedIn(line: string): Named {
   const family = FAMILY.test(line), place = PLACE.test(line);
   const crew = !!line && !family && !place && !(FIRE.test(line) && !/\b(somebody|men)\b/i.test(line));
-  return { crew, family, truck: TRUCK.test(line), fire: FIRE.test(line), ...(crew && GATE.test(line) ? { gate: true } : {}), ...(crew && WALL.test(line) ? { wall: true } : {}) };
+  return { crew, family, truck: TRUCK.test(line), fire: FIRE.test(line), ...(place ? { empty: true } : {}), ...(crew && GATE.test(line) ? { gate: true } : {}), ...(crew && WALL.test(line) ? { wall: true } : {}) };
 }
 
 /** Is everything the line names in the frame? */
-export const shownIn = (n: Named, s: Seen): boolean => (!n.crew || s.crew > 0) && (!n.family || s.family > 0) && (!n.truck || s.truck) && (!n.fire || s.fire) && (!n.gate || s.gate !== false) && (!n.wall || s.wall !== false);
+export const shownIn = (n: Named, s: Seen): boolean => (!n.crew || s.crew > 0) && (!n.empty || s.crew === 0) && (!n.family || s.family > 0) && (!n.truck || s.truck) && (!n.fire || s.fire) && (!n.gate || s.gate !== false) && (!n.wall || s.wall !== false);
 
 const PLAIN = {
   crewLead: ['They are out there, watching the house.', 'They have stopped, and they are looking this way.', 'Nobody out there is saying anything.'],

@@ -81,7 +81,8 @@ import { useBattleStore } from '../store/battleStore';
 import { BattleRenderer } from './battle/BattleRenderer';
 import { demoBattle } from './battle/demoBattle';
 import { promptOrbit, type Orbit } from './battle/promptView';
-import { nearLine } from './battle/nearLine';
+import { nearLine, ranchGateBoxes } from './battle/nearLine';
+import { DRIVE_W } from './region/access';
 import { promptScene } from '../sim/promptScene';
 import { setViewPeel } from '../engine/world/trees/viewPeel';
 import { CutscenePlayer } from './battle/CutscenePlayer';
@@ -569,7 +570,7 @@ export function GameCanvas() {
       if (!navSolidCache || navSolidCache.sig !== sig || now - navSolidCache.at > 60000) navSolidCache = { sig, at: now, fn: (x: number, z: number) => world.walkBlocked(x, z, 0.04) };
       return navSolidCache.fn;
     };
-    const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...carBoxes(world.parkedCars()), ...world.roadBridgeBoxes(), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
+    const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...carBoxes(world.parkedCars()), ...ranchGateBoxes(useGameStore.getState().game, DRIVE_W), ...world.roadBridgeBoxes(), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
     const player = new CutscenePlayer({ battle, ground: world.roadTopAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles, leaves: () => plankLeafBoxes(useGameStore.getState().game), near: nearLine(() => useGameStore.getState().game),
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
@@ -718,6 +719,7 @@ export function GameCanvas() {
       if (cs?.phase === 'playing' && !player.active) {
         cineSaved = { fov: ws.camera.fov, near: ws.camera.near };
         cam.enabled = false;
+        if (battle.battle?.waiting) { useBattleStore.getState().endBattle(); battle.stop(); }   // (the crew at the road goes before the first shot is picked: it was framed where the scene's own men are not)
         player.start(cs);
       } else if (cs?.phase !== 'playing' && player.active) {
         player.stop();
