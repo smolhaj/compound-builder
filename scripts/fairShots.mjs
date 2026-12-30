@@ -74,6 +74,20 @@ try {
     await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /County fair/i.test(x.textContent ?? '')); b?.scrollIntoView({ block: 'center' }); });
     await page.waitForTimeout(300); await page.screenshot({ path: `${outDir}/section-${VP}.png` });
   }
+  if (set === 'truck') {
+    // the truck in the yard the evening before, and gone on the day
+    const page = await browser.newPage({ viewport: { width: VP, height: VP === 1280 ? 800 : 860 } });
+    page.setDefaultTimeout(600000);
+    page.on('pageerror', e => { bad++; console.error('pageerror:', e.message); });
+    await page.goto(`http://localhost:${port}/?clean&lowrender=0.75&seed=5`);
+    await page.waitForFunction(() => window.__cb?.qa?.renderFull);
+    const draw = async n => { for (let i = 0; i < n; i++) await page.evaluate(() => window.__cb.qa.renderNow()); };
+    await stage(page, 'section'); await draw(40);
+    const car = await page.evaluate(() => { const c = window.__cb.world.parkedCars()[0]; return c ? { ...c } : null; });
+    console.log('car', JSON.stringify(car));
+    const look = () => page.evaluate(car => { const { world, cam, store } = window.__cb, c = world.camp, x = car?.x ?? car?.cx ?? c.x, z = car?.z ?? car?.cz ?? c.z; store.getState().setTimeOfDay(11); cam.target.set(x, world.groundAt(x, z), z); cam.radius = 5; cam.pitch = 0.5; cam.yaw = 0.6; }, car);
+    for (const [name, what] of [['truck-before', 'section'], ['truck-gone', 'stop']]) { await stage(page, what); await look(); await draw(200); await page.evaluate(() => window.__cb.qa.renderFull('medium')); await page.screenshot({ path: `${outDir}/${name}.png` }); console.log('shot', name); }
+  }
   if (set === 'home') {
     const page = await browser.newPage({ viewport: { width: VP, height: VP === 1280 ? 800 : 860 } });
     page.setDefaultTimeout(600000);
@@ -104,7 +118,7 @@ try {
           if (window.__fig) { window.__fig.removeFromParent(); window.__fig = null; }
           if (person) { W.qaFigure(at.x + nx * px[0] + tx * px[1], at.z + nz * px[0] + tz * px[1]); const f = W._root.children[W._root.children.length - 1]; f.position.y += (at.y - 1.72 / 6) - W.groundAt(f.position.x || at.x, f.position.z || at.z); window.__fig = f; }
           cb.qa.pose = { x: at.x + nx * fwd + tx * side, y: at.y - 0.02, z: at.z + nz * fwd + tz * side, lx: at.x - (person ? tx * 0.06 : 0), ly: at.y - (person ? 0.07 : 0.03), lz: at.z - (person ? tz * 0.06 : 0), fov: person ? 65 : 55 };
-        }, [at, hour, fwd, side, person, opt('--person', '0.3,0.3').split(',').map(Number)]);
+        }, [at, hour, fwd, side, person, opt('--person', '0.2,0.34').split(',').map(Number)]);
         for (let i = 0; i < 3; i++) await page.evaluate(() => window.__cb.qa.renderNow());
         await page.evaluate(() => { const cb = window.__cb, p = cb.qa.pose; cb.ws.camera.position.set(p.x, p.y, p.z); cb.world._updateLights(0.3); cb.qa.renderNow(); cb.qa.renderFull('high'); });
         await page.screenshot({ path: `${outDir}/home-${kind}-${name}.png` }); console.log('shot', kind, name);
