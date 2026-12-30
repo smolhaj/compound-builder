@@ -102,6 +102,12 @@ describe('a well with nothing to run it is said once on the opening card', () =>
     expect(says[0].kind).toBe('goal');
     expect(says[0].act?.act).toMatchObject({ type: 'stake', kind: 'solar_array' });   // (the row's button is not lost with it)
   });
+  it('a new player on a place that came with a house keeps "Lay out a starter compound": its plan has the power in it', () => {
+    const g = start(); for (const st of g.structures) st.pre = true;
+    const rows = whatToDo(g).rows, goal = rows.find(r => r.kind === 'goal')!;
+    expect(goal.sub).toMatch(/pump has no power/i); expect(goal.act?.act.type).toBe('starter');
+    expect(rows.some(r => /^(Well drilled|The well pump)/.test(r.title))).toBe(false);
+  });
 });
 
 describe('the disaster cards and the food plan say what is there (words175)', () => {
