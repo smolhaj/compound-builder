@@ -126,8 +126,8 @@ export function goalFor(i: number, kid: boolean, task: TaskKind, target: string 
     case 'build': {
       const st = target ? ctx.site(target) : null;
       if (st) {
-        // spots around the walls, just outside them, spread by person index
-        const spots: Array<[number, number]> = [[0.35, 1], [-1, 0.2], [1, -0.3], [-0.3, -1], [1, 0.45], [-1, -0.5]];
+        // spots around the walls, just outside them, spread by person index: near the corners, clear of the ladder, the lumber and the places of a hired crew (buildkit/siteDress.ts)
+        const spots: Array<[number, number]> = [[0.85, 1], [-1, -0.6], [-0.85, 1], [-0.85, -1], [0.85, -1], [-1, -0.2]];
         const [u, v] = spots[i % spots.length];
         const lx = u * (st.w / 2 + 0.12), lz = v * (st.d / 2 + 0.12) + (v === 1 ? st.porch ?? 0 : 0);   // (clear of a porch, not inside its deck)
         const c = Math.cos(st.rot), s = Math.sin(st.rot);

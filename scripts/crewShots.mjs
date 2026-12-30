@@ -1,6 +1,6 @@
 // Hired crews, road folk and the family drawn with one figure kit: a yard with six sites and a crew of four on each, by day and at dusk, close and from the usual height, one of
-// the family building beside them; walkers, riders and a truck bed on the road; roadside people of the felt layer; the picnic table with a small child. Prints the census of the big-crew scene.
-//   node scripts/crewShots.mjs --out <dir> [--port 5790] [--only crew,road,felt,table,census]
+// the family building beside them; walkers, riders and a truck bed on the road; the picnic table with a small child. Prints the census of the big-crew scene. (Roadside people of the felt layer: feltWorldShots.mjs --kinds mass_exodus,invasion --views road.)
+//   node scripts/crewShots.mjs --out <dir> [--port 5790] [--only crew,road,table,census]
 import { pinSeasonToClock } from './seasonQa.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -91,18 +91,6 @@ try {
     console.log(JSON.stringify(t));
     const k = t.a.filter(p => p.age < 12).sort((a, b) => a.age - b.age)[0] ?? t.a[0];
     for (const [i, [dx, dz]] of [[1.1, 0.5], [-1.1, 0.5], [0.4, 1.2], [0.4, -1.2]].entries()) { await eye(k.x + dx, k.z + dz, k.x, k.z, 0.26); await shot(`table-${i + 1}`); }
-  }
-  if (want('felt')) {
-    for (const [kind, day] of [['invasion', 20], ['mass_exodus', 10], ['zombies', 10]]) {
-      await page.goto(`http://localhost:${port}/?lowrender&clean&seed=7&region=plains&feltkind=${kind}&feltday=${day}`);
-      await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 400000 });
-      await page.waitForFunction(() => window.__showcase, null, { polling: 200 });
-      await page.evaluate(() => { window.__cb.store.getState().setQuality('medium'); const g = window.__cb.game; console.log(g.getState().game.disaster.kind); });
-      await hour(11); for (let i = 0; i < 6; i++) { await page.evaluate(() => { window.__cb.feltSync?.(true); window.__cb.qa.renderNow(); }); await page.waitForTimeout(500); }
-      const f = await page.evaluate(() => { const w = window.__cb.world; const l = w.feltFolk?.() ?? []; return { n: l.length, at: l.slice(0, 1).map(p => [p.pose.x, p.pose.z]) }; });
-      console.log(kind, JSON.stringify(f));
-      if (f.n) { const [x, z] = f.at[0]; await above(x, z, 18, 0.55); await shot(`felt-${kind}-above`); await eye(x - 1.7, z + 1.4, x, z); await shot(`felt-${kind}-eye`); }
-    }
   }
 } catch (e) { console.error('ERR', e.stack); }
 await browser.close(); vite.kill(); process.exit(0);
