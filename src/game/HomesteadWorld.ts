@@ -1686,6 +1686,13 @@ export class HomesteadWorld {
       },
       blocked: (x, z) => this.onBuilding(x, z, 0.4, false, true) || this.onAccess(x, z, 0.5) || this.onCamp(x, z, 1.2) || onFarmstead(this.farms, x, z, 0.5),
       water: (x, z) => (x >= 0 && x <= PARCEL_SIZE && z >= 0 && z <= PARCEL_SIZE && this.parcel.isCreek(x, z)) || this.parcel.region.height(x, z) < wy + 0.05 || (this.parcel.lakeY !== null && this.parcel.lakeY !== undefined && this.terrain.surfaceAt(x, z) < this.parcel.lakeY + 0.1),
+      stands: (x, z, r) => {
+        // a conifer's boughs hang low; under a broadleaf a tent stands well enough beside the trunk
+        for (const t of this.treeSpecs) { const k = r + (t.kind === 'conifer' ? 0.6 : 0.24) * t.scale * t.sx + 0.03, dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz < k * k) return true; }
+        for (const o of this._lowObstacles) { const k = r + o.r * 0.85, dx = o.x - x, dz = o.z - z; if (dx * dx + dz * dz < k * k) return true; }
+        for (const w of [...this.stream.willowSpots(), ...this.lakes.willowSpots()]) if (Math.hypot(w.x - x, w.z - z) < w.r * 0.9 + r) return true;
+        return this.onPerimeterLine(x, z, r + 0.05) || this.onFrontage(x, z, r);
+      },
     };
   }
 
