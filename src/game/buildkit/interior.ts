@@ -87,6 +87,13 @@ export function sickSlot(add: (m: KitMaterialId, g: THREE.BufferGeometry) => voi
   add('sick_slot', g);
 }
 
+/** Mark where a pet curls up (its own bed, a cushion): not geometry; Parts keeps it as a pet slot (shell.ts `PetSlot`) and the pet renderers draw the family's own dog or cat there. */
+export function petSlot(add: (m: KitMaterialId, g: THREE.BufferGeometry) => void, who: 'dog' | 'cat', y: number): void {
+  const e = 0.004, g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, y, 0, 0, y, e, 0, y + (who === 'cat' ? 2 * e : e), 0], 3));
+  add('pet_slot', g);
+}
+
 /**
  * Build a piece in its own frame with `fn(add)`, move it to `p`, send it to
  * the sink, and return its footprint (null if `solid` is false).
@@ -103,7 +110,7 @@ export function piece(sink: Sink, layer: string, p: Place, fn: (add: (m: KitMate
   const item = CLIP.item;
   const cs = Math.cos(rot), sn = Math.sin(rot);
   fn((m, g) => {
-    if (cur && m !== 'food_slot' && m !== 'sick_slot') {
+    if (cur && m !== 'food_slot' && m !== 'sick_slot' && m !== 'pet_slot') {
       g.computeBoundingBox();
       const b = g.boundingBox!, lx = (b.min.x + b.max.x) / 2, lz = (b.min.z + b.max.z) / 2;
       if (b.max.y - b.min.y > 0.004 || b.max.x - b.min.x > 0.004) {

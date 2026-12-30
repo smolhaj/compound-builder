@@ -883,9 +883,7 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (words175, by reading) A stray fed on the porch always moves into "the barn" (`resolveStray`, option 2, `home: 'barn'`), barn or no barn; taking it in asks first whether one stands.
 - [S] (words175, frame `play1/90-y3-projects`) A project that waits for one good is a red alarm on What to do now for 180 days beside $450k in the bank, once its first order went by: the row could take the order itself when the steward is on.
 - [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).
-- [S] (herd180, OWNER QUESTION) The dog asleep on its bed and the cat on the chair are part of the house and lie there whether the family has a dog or a cat or not. Show them only with a pet in the household, and hide one while the real pet is out?
-- [S] (herd180) At the two far levels of detail the dogs, the cougar and the cat show a crease where the thigh and the shoulder meet the barrel (`animalRoster.mjs`, columns lod1 and lod2).
 - [S] (herd180) A raid sends the walking herd in, but the flock drawn in the sheep barn's paddock stays out in it.
-- [S] (herd180) A barnyard with no barn beside it takes the whole walking herd at night (30-odd head in 40 by 30 ft): they stand pressed into each other in and before the shed (`herdShots.mjs`, `barnyard-near-night`). `restSlots` needs a limit per building or a second row into the yard.
 - [S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.
 - [S] (firstlook174, coordinator, `new_england.0-open` frame) Pale lines cross the meadows of the New England start like chalk on the grass: say what they are (a lane, a wall line?) and draw it, or drop them.
+- [S] (pets186) At the plainest level of detail a dog, a wolf and a cougar still show a step where the neck tube enters the chest (`animalRoster.mjs`, column lod2).

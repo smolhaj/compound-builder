@@ -22,7 +22,12 @@ export interface DogGoal {
   frisky: boolean;
   /** Follows a moving person: run to keep up. */
   follow: boolean;
+  /** On its own bed (or the cat on its cushion): curled up, at this height. */
+  bedY?: number;
 }
+
+/** A pet's own place in the family's house, in world units, and whose it is. */
+export interface PetBed { id: string; x: number; y: number; z: number; rot: number }
 
 export interface DogCtx {
   /** The house the family lives in (center, rot, size), or null (camp). */
@@ -43,6 +48,8 @@ export interface DogCtx {
   raided?: boolean;
   /** The household's calm (0 alarm to 1 peace; sim/rituals.ts): in the evening and at night a calm house's dog curls up by the stove. */
   calm?: number;
+  /** The house dog's bed and the house cat's cushion, if the house has them. */
+  beds?: { dog?: PetBed; cat?: PetBed };
   /** Real seconds a keyholder's dog waits at a corridor door point (0: it stands open). */
   doorWait?: (tag: number, x: number, z: number) => number;
 }
@@ -85,6 +92,8 @@ export function dogGoal(d: Dog, index: number, hour: number, day: number, ctx: D
     if (lazy && !night) return { x: p.x, z: p.z, stance: 'lie', face: p.face, frisky: false, follow: false };
     return { x: p.x, z: p.z, stance: night ? 'alert' : 'stand', face: p.face, frisky: false, follow: false };
   }
+  // its own bed, when the house has one
+  { const bed = ctx.beds?.dog; if (bed?.id === d.id && (night || hour >= 19) && !ctx.raided) return { x: bed.x, z: bed.z, stance: 'lie', face: bed.rot, frisky: false, follow: false, bedY: bed.y }; }
   // the evening by the fire: after supper (and through the night) the house dog curls up on the floor by the stove, not on a chair
   if ((night || (hour >= 19 && hour < 21)) && ctx.home?.seats?.length && !d.guard && (ctx.calm ?? 1) >= 0.5) {
     const sp = stovePlace(ctx.home, Math.floor(hash(d.id, 8) * 4));
