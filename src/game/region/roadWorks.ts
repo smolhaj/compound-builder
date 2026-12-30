@@ -569,14 +569,22 @@ function slab(parts: Parts, fr: readonly Frame[], plan: RoadPlan, a: number, b: 
 
 // ── a one-lane bridge: plank deck on two steel girders, stone abutments, a rail each side ──
 
+/** A box along the road that rises `dy` over its length (`Parts.box` where it is level). */
+function beam(parts: Parts, key: KitMaterialId | 'rust', cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rot: number, dy: number): void {
+  if (Math.abs(dy) < 0.004) { parts.box(key, cx, cy, cz, sx, sy, sz, rot); return; }
+  const hx = Math.sin(rot) * sz / 2, hz = Math.cos(rot) * sz / 2;
+  parts.seg(key, [cx - hx, cy - dy / 2, cz - hz], [cx + hx, cy + dy / 2, cz + hz], sx, sy);
+}
+
 function bridge(parts: Parts, stone: Parts, fr: readonly Frame[], plan: RoadPlan, a: number, b: number, ground: Ground, big: boolean, down: boolean, deckW?: number): void {
   const W = deckW ?? (big ? 0.78 : 0.62);
   for (let i = a; !down && i < b; i++) {
     const p = fr[i], q = fr[i + 1], len = Math.hypot(q.x - p.x, q.z - p.z), y = (plan.pts[i].y + plan.pts[i + 1].y) / 2, rot = Math.atan2(q.x - p.x, q.z - p.z);
     const mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, nx = Math.cos(rot), nz = -Math.sin(rot);
-    parts.box('deck', mx, y - 0.0175, mz, W, 0.035, len + 0.02, rot);
+    // (planks and girders lie along the slope of the deck: level ones stood up through the pavement as a stair on a bridge that falls)
+    beam(parts, 'deck', mx, y - 0.0175, mz, W, 0.035, len + 0.02, rot, plan.pts[i + 1].y - plan.pts[i].y);
     for (const s of [-1, 1]) {
-      parts.box('rust', mx + nx * s * W * 0.34, y - 0.085, mz + nz * s * W * 0.34, 0.032, 0.07, len + 0.02, rot);
+      beam(parts, 'rust', mx + nx * s * W * 0.34, y - 0.085, mz + nz * s * W * 0.34, 0.032, 0.07, len + 0.02, rot, plan.pts[i + 1].y - plan.pts[i].y);
     }
     // cross-bracing every few stations
     if ((i - a) % 3 === 0) parts.box('rust', mx, y - 0.075, mz, W * 0.7, 0.012, 0.014, rot);
@@ -667,7 +675,7 @@ export function buildCountyBridges(gaps: readonly CountyBridgeIn[], ground: Grou
     const len = (g.z1 - g.z0), gd = Math.min(0.5, Math.max(0.1, len * 0.012));
     if (gd > 0.12) for (const sd of [-1, 1]) for (let i = 0; i < b; i++) {
       const p = fr[i], q = fr[i + 1], y = (pts[i].y + pts[i + 1].y) / 2, rot = Math.atan2(q.x - p.x, q.z - p.z);
-      parts.box('concrete', (p.x + q.x) / 2 + Math.cos(rot) * sd * W * 0.34, y - 0.07 - gd / 2, (p.z + q.z) / 2 - Math.sin(rot) * sd * W * 0.34, 0.03, gd, Math.hypot(q.x - p.x, q.z - p.z) + 0.02, rot);
+      beam(parts, 'concrete', (p.x + q.x) / 2 + Math.cos(rot) * sd * W * 0.34, y - 0.07 - gd / 2, (p.z + q.z) / 2 - Math.sin(rot) * sd * W * 0.34, 0.03, gd, Math.hypot(q.x - p.x, q.z - p.z) + 0.02, rot, pts[i + 1].y - pts[i].y);
     }
     const piers = Math.max(0, Math.round(len / 8) - 1);
     for (let k = 1; k <= piers; k++) {
