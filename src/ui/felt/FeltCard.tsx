@@ -9,6 +9,7 @@ import { useFeltStore } from '../../store/feltStore';
 import { costChips, inTen, optionProblem, pendingCard } from '../../sim/felt/cards';
 import { SurvivalCard } from './SurvivalCard';
 import { NeighborSaleCard } from './NeighborSaleCard';
+import { FairCard } from './FairCard';
 import { DilemmaCard } from './DilemmaCard';
 import { dilemmaPending } from '../../sim/dilemmas';
 import { survivalCardPending } from '../../sim/survivalCards';
@@ -29,6 +30,7 @@ export function FeltCard() {
   const answer = useFeltStore(s => s.answer);
   const card = pendingCard(game);
   if (survivalCardPending(game)) return <SurvivalCard />;
+  if (game.fair?.card) return <FairCard />;
   if (game.neighborSale?.card) return <NeighborSaleCard />;
   if (dilemmaPending(game)) return <DilemmaCard />;
   if (!card) return null;

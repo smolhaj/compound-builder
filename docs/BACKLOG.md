@@ -766,6 +766,9 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 
 ## Quiet 157 (2026-12-25): long spells with nothing to decide (`docs/depth/quiet_spells.md`)
 - [M] (quiet157, OWNER QUESTION, new mechanic) A county fair each fall in peace: enter a jar, a ram or a quilt from what the place really makes? Adds one planned day a year with something to win and a reason to breed and preserve well.
+- ~~[M] (quiet157, OWNER QUESTION, new mechanic) A say in courtship: today a son or daughter starts courting and marries by themselves. Should the family be asked once (ask them to supper, give it time, warn them off)? Adds a personal choice every few years, exactly in the calm ones.~~ Done: owner-approved 2026-12-29, courtship167 (`docs/depth/family_choices.md`).
+- ~~[M] (quiet157, OWNER QUESTION, new mechanic) An apprentice year: a child who turns 14 asks what to learn, and from whom (a parent, a neighbor, a season away)? Adds a choice per child that shapes the next generation.~~ Done: owner-approved 2026-12-29, courtship167 (`docs/depth/family_choices.md`).
+- [done, fair168, owner approved 2026-12-29] A county fair each fall in peace (`docs/depth/county_fair.md`).
 - [M] (quiet157, OWNER QUESTION, new mechanic) A say in courtship: today a son or daughter starts courting and marries by themselves. Should the family be asked once (ask them to supper, give it time, warn them off)? Adds a personal choice every few years, exactly in the calm ones.
 - [M] (quiet157, OWNER QUESTION, new mechanic) An apprentice year: a child who turns 14 asks what to learn, and from whom (a parent, a neighbor, a season away)? Adds a choice per child that shapes the next generation.
 - [S] (quiet157, OWNER QUESTION, new mechanic) A New Year's resolution: pick one of three aims for the year from the open projects, with a small reward if it is kept? Adds a yearly choice of direction and gives the quiet months a deadline.
@@ -793,6 +796,10 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (regress160, `MW/02` against `MW/11`) Mountain West, seed 2, lot 2: the ground on the paused start day, April 12, is bare gray-tan, and five days later it is bright green. By the calendar April 12 is hardly dormant (0.04), so one of the two frames is wrong; the calendar itself is right from the first frame (`qa.season()` says day 102 on a paused Plains start), so look at the hour of the light and the mountain meadow's green-up.
 - [S] (regress160) A pantry of 1.5 days reads "1 day of food on hand" on the goal and "2 days" on the Food pill of the same card (`firstHour` floors, `operational` rounds).
 
+## Courtship 167 (2026-12-29): a say in courtship and an apprentice year (`docs/depth/family_choices.md`)
+- [S] (courtship167, `c1-card-1280` frame) *What to do now* tells the player to "Run a power cable from the solar array, battery or generator to it (Build: Pipes & cables), then wire it", though utilities wire themselves within reach (`AUTO_REACH`) and no cable is drawn. Say what is really missing (no power source on the place yet) and drop the cable button when auto-wiring will do it.
+- [S] (courtship167, `c5-married-people-1280` frame) A person's page does not say who they are married to, nor whose child they are; the pair is only under Close to each other and in the tooltip of the Years page.
+- [S] (courtship167) Someone who moves to town with their partner (or joins the relatives any other way) can only ask to come home while the relatives' own caps last (2 requests before a hit, 3 after, `kin.ts`): a son or daughter might be let past them.
 ## Ring 166 (2026-12-29): a wildfire, a raid and a guard watched by hand (`scripts/playQa.regress160.mjs`, legs `drive`, `ember`, `whole`)
 - [M] (ring166, for scenery162, frames `ember/18-ember-6-eye`, `ember/31-ember-last-eye`, `ember/30-ember-last`) By day under a wildfire's smoke (3:36 PM on day 1, noon on day 6) the shaded side of the tent, the sheds and the woodpile is nearly black, the clothes on the line have lost their colors, and the burned ground is one flat brown from the yard to the horizon; the sky behind them is a bright salmon. Smoke should dim and redden the light, not remove it. The light is worked out in `WorldScene.ts` (`setCollapseLook`: `dim`, `tint` and `cast` on the sun and sky fill; `FIRE_FILL * burn` is what should lift the shade by day) from the wildfire row of `sim/collapseLook.ts` (`dim: 0.55`, `tintAmt: 0.9`).
 - [S] (ring166, for scenery162) Flames still stand on the hills seven days after the front passed (`ember/30-ember-last`): the last ember has no day.
@@ -802,6 +809,13 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (ring166, frames `whole/14-after-0`, `whole/15-after-1`) The clock goes back a minute between the raid's report (12:07 PM) and the HUD behind the next card (12:06).
 
 - [S] (trees165) The woodland oak and maple crown shell is a 9 x 6 sphere: from right under a full summer crown its flat facets show as a green bowl between the leaf cards. A finer underside (or fewer shell faces below and more cards) would hide it; watch the triangle budget.
+- [M] (courtship167, `c/w3-apprentice-build-13h-0` frame, Low) Helpers on a building site are still the old block figures with yellow hats, a head broader than the family beside them; one carries a board straight through Rowan's back, and one stands inside arm's reach of Elena. Use the family's figure kit and keep them off the family's work spots.
+
+## County fair 168 (2026-12-29)
+- [S] (fair168) A good cook in a long Cozy game takes about two blues at every fair: let the judge tire of the same maker and class (a small cut after three blues in a row), or let the best neighbors catch up. Not done: a new rule for the owner.
+- [S] (fair168, by reading) No quilt exists in the game: the entry is a woven wool blanket. A quilt from worn clothes would give a family with no sheep a craft entry.
+- [S] (fair168) Homes not built by `buildGabled` (yurt, container, dome) hang no ribbons; the Farm Season page still lists them.
+- [S] (fair168, `home-log_house-day` frame) By day the log house's inside walls are nearly black with bright chinking between the logs: the daytime interior light is low in the walls-up view.
 - [M] (legacy169, owner question) A fourth legacy work for a place with a creek: a covered stone bridge or a mill dam. Left out on purpose (a covered bridge, a grain mill and a hydro plant are already drawn); it would reuse `sim/legacyDefs.ts` as it is.
 - [S] (legacy169) When raiders fire a stone building the report says "It burned to the ground", but a stone house and the legacy works keep their walls (`encounters.ts`, `raidFire.ts`; `housingStyles.keepsWalls` knows).
 - [S] (legacy169) The library's faster lessons count only on Standard, like everything in `lessonQuality`; on Cozy and Hardcore the library gives its seed, its night and its pride.

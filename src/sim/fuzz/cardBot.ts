@@ -89,7 +89,7 @@ export function pickChainOption(s: GameState, v: AskView, style: CardStyle): str
 export function seasonalStance(style: CardStyle | null, e: { kind: string; stances: readonly Stance[]; seasonal?: { opts: Array<[string, string]> } }, picked: () => void): Stance | null {
   if (!style || e.kind !== 'seasonal' || !e.seasonal) return null;
   const n = e.seasonal.opts.length;
-  const pick = (i: number): Stance => { picked(); return i >= n - 1 || i < 0 ? 'turn_away' : (['opt_a', 'opt_b', 'opt_c'] as const)[i]; };
+  const pick = (i: number): Stance => { picked(); return i >= n - 1 || i < 0 ? 'turn_away' : (['opt_a', 'opt_b', 'opt_c', 'opt_d'] as const)[i]; };
   if (style === 'careful') return pick(0);
   if (style === 'competent') return pick(n >= 3 ? 1 : 0);
   return 'turn_away';

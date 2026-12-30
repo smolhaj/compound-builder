@@ -1870,6 +1870,24 @@ Lasting harm is listed on the same page: a crooked arm, a stiff hip, a limp, los
 
 Grown children and other adults of the household (18 to 45) may start seeing someone, from the next farm or from town: a line in the log and the chronicle says so, and a month or two later they are a couple. In a year an unpartnered adult has roughly a 10 percent chance (18 percent with the law about), and a couple who can have a child roughly 10 to 13 percent, with at least a year and a half between babies. Nothing is forced. The **Courtship and children** card lists who is single, courting or expecting with these odds, and one switch, **Leave it to them** or **Not now**, holds new courtships and pregnancies off for the hungry or dangerous years. A medic and a birthing kit make a birth much safer.
 
+**A say in it.** In a quiet stretch of peace, when a grown son or daughter of the house (18 or older, like the one they are seeing) begins a courtship, the family is asked once what it thinks. The card says who it is, what they are good at, how the two suit and the chances:
+
+- **Have them to supper** ($40 of groceries, or 3 canned where the shops are shut). If it goes well, which depends on how the two suit and how cheerful they are, they marry in half the time left, bring 2 hardware and 6 canned, and start out on good terms with the parents. If not, nothing changes.
+- **Give it time.** The wait is about three quarters longer. Some couples part (4 to 40 in 100, fewer the better they suit). Those who last are sure of each other: spirits up for a couple of months, and $500 (or 8 canned) put by.
+- **Warn them off.** The less they suit, the likelier it ends there (10 to 85 in 100); your grown child is then low for weeks and sees nobody for a year. If they will not be told, they marry on the same day at odds with the parents, or move to town together, alive and well, and may ask to come home like any other relative.
+- **Leave it to them.** Exactly how it goes when nobody asks.
+
+### An apprentice year
+
+A child who turns 14 asks what to learn, and from whom. Every child hopes for one trade in particular, and what they hope for comes about a quarter faster. The card gives the level to expect from each answer:
+
+- **A grown hand of the place** who is level 3 or better and at least two levels ahead: a year beside them. The teacher works about 5 percent slower for the year. On Standard this is also an ordinary apprenticeship (see School and learning), so it can go on to journeyman.
+- **A neighbor** on good terms: two afternoons a week for a year, in what that household knows. It uses $120 of favors with them, so you may end up owing them. Lessons stop while there is trouble.
+- **A season away** (peace only, while the towns work): $900 for board and 90 days gone, for the biggest step in the trade they hoped for. They cannot come to harm there. The day a warning sounds or the collapse comes, they are driven home.
+- **Let it come as it comes.** The child picks up a little of what the house does best, as before.
+
+Until 18 the yearly step a child takes in the household's best trade goes to the chosen one instead, so the choice shapes the adult. The person's page keeps the record. These two cards never come in a warning, a disaster, a raid or the weeks after a death, and never within two months of each other. If nobody is at the desk, a steward answers after three days (supper, or a teacher at home); without one the card is left alone after a week.
+
 ### A camp on trial
 
 A camp outside the wall shows two things you can watch: hours worked per grown person a day (a fair hand puts in five or six) and what they have eaten from your stores. After a week the card adds a plain word about it. It never says whether they are honest.
@@ -2415,6 +2433,8 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes around), or let her wander. A neighbor remembers it later. |
 | A thin cat in the barn | Any season, Standard only, while the place keeps fewer than four cats. | Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off. |
 | A pet that is suffering | Standard only, after five days of a dog or a cat (not old) badly sick or hurt. | Let it go (a vet's bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier). |
+| A son or daughter is seeing someone | Any quiet stretch of peace, once for each courtship; both of them grown. | Have them to supper, give it time, warn them off, or leave it to them. The card states each chance. See Courtship and children. |
+| A child wants to learn a trade | Once, from the 14th birthday, in a quiet stretch of peace. | A year beside a grown hand of the place, two afternoons a week with a neighbor ($120 of favors), a season away ($900), or let it come as it comes. See An apprentice year. |
 | A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck. |
 | Woodcutters with a splitter | Fall, most often in timber country. | Buy a cord, work the splitter for a share, trade 2 hardware for two cords, or wave them on. |
 | Frost tonight | Fall, before the first hard freeze. | Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come. |
@@ -2425,7 +2445,7 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | Three people asking for work | Spring to fall, Standard only. | A week on trial, one night in the barn, food at the gate, or send them on. If the week goes well the man asks to stay the season, and then the winter; sent away, they may come back for the tool shed. |
 | A car at the end of the lane | Spring to fall, Standard only. | Let them park by the pond (3 canned, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them. |
 | A sick traveler on the road | Fall and winter, Standard only. | The barn with soup and meds (small risk of the flu in the house), the house itself (real risk), food at the fence, or send her on. She returns on her feet, or word comes that she did not make it. |
-| The county fair | Late summer, Standard only. | A table of goods (cash, morale, a rumor), the jar contest (a chance at a ribbon), the trade lot, or stay home. Later: a standing order, and what got said about your cellar. |
+| After the county fair | Some weeks after a blue ribbon for food or a table sold out, on Cozy, Standard and Hardcore. | A standing order for six cases, a boy who wants winter work, or what got said about your cellar. The fair itself is a day of its own: see The county fair. |
 | The church supper | Winter, Standard only, with a neighbor home. | The whole family with a pot (canned, morale, the neighbors), one adult with a dish, regrets and ten dollars, or stay home. Then the minister asks each house for a cord of firewood for the widows. |
 | A neighbor's barn fire | Summer and fall, Standard only, with a neighbor home. | Every bucket and the truck, the water tank, call the fire department, or stay on the ridge. A neighbor remembers who came, helps you at the raising, and brings a steer in thanks. |
 | A line and water dispute | Summer, Standard only, with a neighbor home. | Walk the line and talk (your best talker decides it), pay a surveyor, move the fence and clear the ditch, or hold the line. A written easement or a county letter follows. |
@@ -2440,6 +2460,7 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | First answer | The top button on a seasonal card. Its name and cost are written on the card itself. |
 | Second answer | The second button on a seasonal card, with its cost. |
 | Third answer | The third button on a seasonal card, with its cost. |
+| Fourth answer | The fourth button on a card with five answers, with its cost. |
 
 ### A man you suspect
 
@@ -2666,6 +2687,44 @@ What each kind of household will buy:
 - **ranch** (cattle and hay on the bench): sacks of flour, loaves of bread, bundles of lumber, pairs of boots resoled
 - **loner** (keeps to himself up the gully): dozen candles, loaves of bread, sacks of flour, pairs of knit mittens
 <!-- /gen:trade-chains -->
+
+### The county fair
+
+Once each fall, while the peace holds, the county puts up its tents. Enter what the place makes, leave somebody at home, and see how your hands stand against the neighbors'.
+
+<!-- gen:county-fair -->
+- **When:** one Saturday in the third week of September, in peace only. The notice comes 24 days ahead as a card, and the sheet can be changed until the day (Farm, Season page).
+- **What it costs:** $8 a head at the gate, $5 an entry ($10 for an animal) and the gas. The card shows the total before you say yes. Staying home costs nothing.
+- **Who keeps the place:** you choose how many stay. Whoever goes is off the watch and off the work from 6 to 6. With nobody grown at home there is a small chance somebody goes through the house (3 in 100 on Standard, 6 on Hardcore, none on Cozy; a dog or an alarm service halves it).
+- **What to enter:** up to 3 things the place really has or makes. The card names the maker, says how good the entry looks and who it has to beat.
+- **How it is judged:** 30 points to start, 4.5 for each level of the maker's skill, up to 25 for the thing itself (fresh jars, a good garden year, a healthy, well-fed, well-bred animal), and up to 5 either way for the judge's day. The best three with 48 or more get blue, red and white.
+- The neighbors enter too, and families from across the county. Each has a hand of its own that gets better and worse over the years.
+- **Prizes:** $25, $15 and $8 for food and handwork, $60, $35 and $20 for animals, $75 more for best of show (a blue with 90 points or more). A blue for food or handwork also brings a sack of heirloom seed; a blue for an animal brings a breeding service that improves your own stock. A day at the fair costs about what it pays: it is for the ribbon, the mood and the good name.
+- **The afternoon:** one choice. Sell a table of food (6 baskets of fresh food and 2 cases of canned food for $70), hear the county's news, let the young ones meet others, or walk around together.
+- **What calls it off:** a collapse or the warning before one, an epidemic, a storm over the grounds, a raid in the last 14 days, fever in the house, or a death in the family in the last 30 days. The log says which. The first fair after a collapse lifts everybody, those who stayed home too.
+- **The ribbons** belong to the person who made the thing. The Farm Season page keeps the list, and the best of them hang on a wall of the biggest house.
+- **Nobody answers the card:** the family stays home. A household on the Steward policy sends its best entries and keeps one grown person at home.
+
+| Entry | Judged on the hand at | What you need | What it uses |
+| --- | --- | --- | --- |
+| A jar of preserves | Cooking | Home-canned jars (a canner, lids and a garden) | One quart from the shelf |
+| A loaf of bread | Cooking | A wood oven and flour | A little flour |
+| A wheel of cheese | Cooking | Milk goats or a cow, and cheese on the shelf | A pound of cheese |
+| A jar of honey | Animal husbandry | Beehives, and this year's honey taken | A pint of honey |
+| A jug of maple syrup | Cooking | A sugar bush, tapped in spring | A pint of syrup |
+| A pumpkin | Gardening | A finished garden | One pumpkin |
+| A plate of apples | Gardening | An apple tree old enough to bear | Five apples |
+| A wool blanket | Cooking | A blanket woven since the last one shown (sheep, yarn, Trade panel) | Nothing: it comes home |
+| A pair of mittens | Cooking | Mittens knit since the last pair shown (yarn, Trade panel) | Nothing: it comes home |
+| A dozen candles | Cooking | Candles dipped since the last dozen shown (lard, Trade panel) | Nothing: it comes home |
+| A forged knife | Mechanics | A forge | A little hardware and firewood |
+| A milk doe | Animal husbandry | A goat in good health | Nothing: it comes home |
+| The family cow | Animal husbandry | A cow in good health | Nothing: it comes home |
+| A ram | Animal husbandry | Sheep in good health | Nothing: it comes home |
+| A hog | Animal husbandry | Pigs in good health | Nothing: it comes home |
+| A meat rabbit | Animal husbandry | Rabbits in good health | Nothing: it comes home |
+| A laying hen | Animal husbandry | A coop with hens in it | Nothing: it comes home |
+<!-- /gen:county-fair -->
 
 ### Word of mouth
 

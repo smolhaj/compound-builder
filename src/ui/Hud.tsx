@@ -7,7 +7,7 @@ import { PlansOrderButton } from './hud/SpendConfirm';
 import { DomeSizeCard } from './hud/DomeSizeCard';
 import { FinishCard } from './hud/FinishPicker';
 import { BunkerDomeCard } from './hud/BunkerDomeCard';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react';
 import { EDGE, hudLayout, useBox } from './hudLayout';
 import { clock, dateLabel } from './hud/dateText';
 import { TopBar } from './hud/TopBar';
@@ -18,7 +18,6 @@ import { WhatToDoCard } from './hud/WhatToDoCard';
 import { DrawerHeader } from './hud/DrawerHost';
 import { QUALITY_TITLE } from '../engine/perf/qualityHelp';
 import { BoardDrawer } from './hud/BoardDrawer';
-import { FieldGuide } from './hud/FieldGuide';
 import { KeysSheet } from './hud/KeysSheet';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
@@ -36,6 +35,7 @@ import { PALETTE_IDS, PALETTE_LABEL, PALETTE_TIP, type PaletteId } from './palet
 import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/terrain/TerrainOverlay';
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
+import { awayForSeason, callingLine } from '../sim/familyChoices';
 import { PersonInsight, PersonRow, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
 import { foldedLine } from './foldedLine';
 import { DailySection } from './SchedulePanel';
@@ -162,6 +162,9 @@ import { useFeelStore, saveRevealed, worldId } from '../store/feelStore';
 import { DomePanel } from './hud/DomePanel';
 import { RIGHT_TABS, visibleTabs, type RightTab } from '../sim/tabReveal';
 import { caloriesText, feetText, gallonsText, kmText, lengthText, remRateText, remText } from '../sim/units';
+
+/** The Field Guide is a quarter of a megabyte of words and generators nobody needs until they open it: it loads on the first press of I (heap budget, Low). */
+const FieldGuide = lazy(() => import('./hud/FieldGuide').then(m => ({ default: m.FieldGuide })));
 
 const QUALITIES: Quality[] = ['high', 'medium', 'low'];
 /** Layout A: the View settings box wears the tokens (surface, border, radius, shadow, type); its buttons and selects follow in index.css. */
@@ -504,6 +507,7 @@ export function Hud() {
                 })()}
               </PersonRow>;
             })}</Page>
+            {awayForSeason(game).length > 0 && <Page id="people"><Note>{awayForSeason(game).map(p => `${fullName(p)}, ${p.age}: ${callingLine(game, p)}`).join(' ')}</Note></Page>}
             <Page id="people"><CommsPlanCard /></Page>
             <Page id="kin"><WeekenderPanel /></Page>
             <Page id="dogs"><DogsPanel game={game} /><CatsPanel game={game} /></Page>
@@ -895,7 +899,7 @@ export function Hud() {
       </div>}
       {A && dOpen === 'guide' && <div data-drawer="guide" style={frame('guide')}>
         <DrawerHeader id="guide" />
-        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><FieldGuide /></div>
+        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><Suspense fallback={<div style={{ opacity: 0.7, padding: 8 }}>Opening the Field Guide…</div>}><FieldGuide /></Suspense></div>
       </div>}
 
       {/* the tool hint stays up while the panels are hidden */}
@@ -1124,7 +1128,7 @@ function Chronicle() {
     <Section title="Generations">
       {generations(game).map(g => <div key={g.gen} style={{ padding: '2px 0' }} title={g.people.map(p => `${p.name}${p.parents.length ? ` (child of ${p.parents.join(' and ')})` : ''}`).join('\n')}>
         <span style={{ color: DIM }}>{roman(g.gen)}</span>{' '}
-        {g.people.map((p, i) => <span key={p.id} style={{ color: p.alive ? (p.role === 'heir' ? '#d8c08a' : undefined) : '#8a807a' }}>{i ? ', ' : ''}{p.alive ? '' : '✝ '}{p.name} {p.age}</span>)}
+        {g.people.map((p, i) => <span key={p.id} style={{ color: p.alive ? (p.role === 'heir' ? '#d8c08a' : undefined) : '#8a807a' }}>{i ? ', ' : ''}{p.alive ? '' : '✝ '}{p.name} {p.age}{p.role === 'away' ? ' (away)' : ''}</span>)}
       </div>)}
       {(L.wards ?? []).length > 0 && <div style={{ padding: '2px 0', color: '#d8c08a' }} title="With no grown person left, a neighbor household took the children in. The place is held for them and comes to the eldest at 18.">Away with {game.neighbors.find(n => n.id === L.wards[0].by)?.name ?? 'a neighbor'}: {L.wards.map(w => `${w.person.first} ${w.person.age}`).join(', ')}</div>}
       <Hint more="Gold are the place's own grown children: the heirs. Skills pass to the children when a parent dies; the house, land and supplies stay one household's.">Gold names are the heirs.</Hint>

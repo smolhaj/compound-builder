@@ -31,6 +31,7 @@
  * A child who comes home rejoins the family's day (eats, ages, works, shows
  * on the Family tab), shaken. Pure and seeded.
  */
+import { atFair } from './fairState';
 import { ARMS, FISTS, hitRoll, applyCasualties, applyBattle, planBattle, type Arm, type ArmorSet, type RaiderTemper } from './battle';
 import type { Battle, BattleEvent, BattleUnit } from './battleTypes';
 import { GUN, skillOf, type Caliber } from './armory';
@@ -141,6 +142,7 @@ export const openCaptives = (s: GameState) => (s.rescue?.captives ?? []).filter(
 export const isAway = (s: GameState, pid: string) => {
   const r = s.rescue?.raid;
   if (r && r.team.includes(pid)) return true;
+  if (atFair(s, pid)) return true;   // at the county fair (sim/countyFair.ts)
   const day = dayIndex(s.clock.t);
   if (s.digs?.party && s.digs.party.day === day && s.digs.party.ids.includes(pid)) return true;   // out at a dig site (sim/tunnelers.ts)
   if (s.radio?.scout?.pid === pid) return true;   // out checking a rumor (sim/rumors.ts)

@@ -51,14 +51,15 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   // 97 → 98: the per-kind disaster hook seam (sim/disasterFx.ts): `disaster.fx` is optional, made on first use; no old-save work
   // 160 → 161: how a place is laid out (sim/layout.ts): optional `Site.layout`, `LotSpec.turn` and `LotSpec.mirror`; absent is the old map, the road on the east. Nothing to back-fill
   160: s => ({ ...s, version: 161 }),
+  // 163 → 164: the family's choices (sim/familyChoices.ts): optional `Person.calling`, `Lineage.courtRest`, the answer on a courtship, `GateState.quiet` and `Needs.awayUntil`. Nothing to back-fill
+  163: s => ({ ...s, version: 164 }),
   // 161 → 162: the farm pond's fish (sim/farmPond.ts): optional `Wild.pond`, absent is a full pond. Nothing to back-fill
   161: s => ({ ...s, version: 162 }),
   // 162 → 163: a corner lot's second gate (sim/secondGate.ts): optional `Site.entrance2` and `Pass.side`; absent is no second gate. Nothing to back-fill
   162: s => ({ ...s, version: 163 }),
-  // 163 → 166: the legacy works (sim/legacyWorks.ts): optional `GameState.legacy`, absent is none begun. Nothing to back-fill (164 and 165 belong to branches
-  // open on 2026-12-29: whichever merges first keeps its own step in place of the pass-through here)
-  163: s => ({ ...s, version: 164 }),
+  // 164 → 165: the optional GameState.fair (sim/countyFair.ts): absent means no fair yet
   164: s => ({ ...s, version: 165 }),
+  // 165 → 166: the legacy works (sim/legacyWorks.ts): optional `GameState.legacy`, absent is none begun. Nothing to back-fill
   165: s => ({ ...s, version: 166 }),
   98: s => ({ ...s, version: 99 }),
   99: s => ({ ...s, version: 100 }),

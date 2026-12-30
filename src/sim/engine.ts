@@ -118,6 +118,7 @@ import { fxApplyServiceMods, fxOnHit, fxOnWarning } from './disasterFx';
 import { tallyDay, reportCard } from './report';
 import { establishedDay, foundedDay } from './founded';
 import { legacyDay } from './legacyDepth';
+import { familyDay } from './familyChoices';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
 import { generationsDay } from './generations';
@@ -140,6 +141,7 @@ import { heatWorkRate } from './heatWork';
 import { weatherWorkRate } from './dailyWeather';
 import { weatherDepthDay } from './weatherDepth';
 import { choresDay, choresStep, dailyTick, DUTY, DUTY_TASK, restFactor, tire, dutyWork, choreRate } from './daily';
+import { fairDay, fairStep } from './countyFair';
 import { gatheringStep, gatheringsDay } from './gatherings';
 import { awayRates, caretakerWork, heatShare, presenceStep, weekenderDay, workDay, livingShare } from './weekender';
 import './felt/goalLib';
@@ -192,6 +194,7 @@ function subStep(s: GameState): void {
   // (fatigue and chores are counted once a game hour; building work every sub-step)
   const tk = dailyTick(s, { build: canBuild, fell: job !== null }), rates = tk.rates, hrs = SUBSTEP * 24, hourly = s.clock.ticks % 4 === 0;
   const party = gatheringStep(s);
+  if (s.fair?.out) for (const line of fairStep(s)) log(s, line);
   // fires a raid set grow, spread and are fought by the hour (sim/raidFire.ts)
   if (hourly && s.raidFires?.length) for (const l of tickRaidFires(s)) log(s, l);
   // family rituals (sim/rituals.ts): the calm, and credit for the hour that just ended (the tasks are still last hour's)
@@ -269,6 +272,7 @@ function subStep(s: GameState): void {
     for (const line of updateDisaster(s.disaster, s.clock.t, s.seed, { region: s.site.region, doy: calendarOf(s.clock).doy })) log(s, line);
     fxApplyServiceMods(s);   // the kind's multipliers on the eight tracks (sim/disasters/<kind>.ts)
     if (before !== 'warning' && s.disaster.phase === 'warning') for (const line of fxOnWarning(s)) log(s, line);
+    for (const line of familyDay(s)) log(s, line);   // an apprentice year: the day's lesson, and home from a season away the day the world turns (sim/familyChoices.ts)
     // two homes: the town house's bills, the caretaker, an empty place's troubles, the move-in card, the hit while away
     for (const line of weekenderDay(s, before)) log(s, line);
     // the start of a season: a line of "years in review" in the log
@@ -382,6 +386,7 @@ function subStep(s: GameState): void {
     for (const line of choresDay(s, mulberry32(s.seed * 6151 + dayIndex(s.clock.t) * 3))) log(s, line);
     for (const line of autopilotDay(s)) log(s, line);   // standing orders: restock, seed, repairs, a hired hand (sim/autopilot.ts)
     for (const line of gatheringsDay(s)) log(s, line);
+    for (const line of fairDay(s)) log(s, line);   // the county fair: the notice in late August, the day itself (sim/countyFair.ts)
     if (before !== 'impact' && s.disaster.phase === 'impact') {
       for (const ps of s.personState) if (ps.employed) {
         ps.employed = false; ps.laidOff = true;

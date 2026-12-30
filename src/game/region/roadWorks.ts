@@ -330,8 +330,8 @@ export interface RoadWorksOpts {
   endTaper?: number;
   /** This drive ends in another one (a corner lot's second drive): its surface lies a hair under the other's where they meet. */
   joins?: boolean;
-  /** Another drive joins this one here (units along it): no wall, rail or post stands across its mouth. */
-  mouthAt?: number;
+  /** Another drive joins this one over this stretch (units along it): no wall, rail or post stands across its mouth. */
+  mouthAt?: readonly [number, number];
   /** The gravel of the turnaround laid over that end (`RoadRibbon.buildTurnaround`). */
   yard?: THREE.Material;
   /** Texture repeats along the built surface per repeat of its own length: the drive is about half a county road wide, so its grain drew out along it. */
@@ -375,7 +375,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     if (j - i >= 1) runs.push([i, j]);
     i = j + 1;
   }
-  const shut = (i: number): boolean => o.mouthAt !== undefined && Math.abs(plan.pts[Math.min(n - 1, Math.max(0, i))].s - o.mouthAt) < MOUTH;
+  const shut = (i: number): boolean => o.mouthAt !== undefined && (s => s > o.mouthAt![0] - MOUTH && s < o.mouthAt![1] + MOUTH)(plan.pts[Math.min(n - 1, Math.max(0, i))].s);
   const w = o.built ? o.driveW : o.driveW * 0.55;
   for (const [a, b] of runs) {
     let line = fr.slice(a, b + 1).map(f => [f.x, f.z] as [number, number]);

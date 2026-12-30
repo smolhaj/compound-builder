@@ -18,6 +18,7 @@ import { isFinished, holdReason } from './construction';
 import { defenseReport, type Check } from './defenseReport';
 import { daysOfFood } from './needs';
 import { waterDaysStored } from './water';
+import { NO_LEAD } from './roadLead';
 import { RUNWAY, runway, type RunwayRow } from './runway';
 import { moodSummary } from './mind';
 import { OP_COVERED, operational, operationalCount, type OpItem } from './operational';
@@ -191,7 +192,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   const shelter = op('shelter');
   if (shelter && !shelter.done) decisions.push({ id: 'op:shelter', text: `Shelter: ${shelter.line}`, tone: 'warn', act: shelter.act && asAct(shelter.act.act) ? { label: shelter.act.label, act: asAct(shelter.act.act)! } : undefined });
   { const ask = askOf(s); if (ask) decisions.push({ id: 'chain', text: `${ask.title}: a decision waits (${ask.daysLeft} days)`, tone: 'warn', act: { label: 'Land', act: open('land') } }); }
-  if (s.gate.pending) decisions.push({ id: 'gate', text: `Someone is at the gate: ${s.gate.pending.title}`, tone: 'warn' });
+  if (s.gate.pending) decisions.push({ id: 'gate', text: `${NO_LEAD.has(s.gate.pending.seasonal?.id ?? '') ? 'At home' : 'Someone is at the gate'}: ${s.gate.pending.title}`, tone: 'warn' });
   if (s.gate.aftermath) decisions.push({ id: 'aftermath', text: 'Raiders lie wounded on the drive: say what happens to them', tone: 'warn' });
   { const stuck = stuckProject(s);   // days of waiting with the cash in hand: first on the list, one click to fix
     if (stuck?.gentle) decisions.unshift({ id: 'stalled', text: gentleText(stuck.gentleCount ?? 1), tone: 'warn', act: { label: `Order materials, $${Math.round(stuck.cost).toLocaleString('en-US')}`, act: { type: 'order', lines: stuck.lines } } });

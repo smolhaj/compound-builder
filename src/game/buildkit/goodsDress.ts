@@ -14,6 +14,7 @@ type AddFn = Parameters<Parameters<FurnishCtx['I']>[1]>[0];
 const big = (a: AddFn, k: number): AddFn => (m, g) => a(m, g.scale(k, k, k));
 
 export function dressEvenings(c: FurnishCtx, table: { x: number; z: number; rot?: number }, h = 0.76): void {
+  c.parts.tableAt = { x: table.x, z: table.z };
   const g: NonNullable<BuildOpts['goods']> | undefined = c.parts.opts.goods;
   if (!g) return;
   const rot = table.rot ?? 0, cs = Math.cos(rot), sn = Math.sin(rot);
