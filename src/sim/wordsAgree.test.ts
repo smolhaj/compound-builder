@@ -6,10 +6,18 @@ import { compoundBoard, heldText } from './compoundBoard';
 import { planRun } from './perimeter';
 import { toastText } from './feedbackDiff';
 import { foldChronicle } from './chronicleFold';
-import { KCAL, needOf, wholeFoodDays } from './needs';
+import { runway } from './runway';
+import { hasFarmPond } from './farmPond';
+import { KCAL, needOf, peopleHere, wholeFoodDays } from './needs';
 import { familyTies } from './kin';
 import { labelOf, lookVsStrength } from './reputation';
+import { whatToDo } from './whatToDo';
 import { hasBarn, ownBarn } from './barnWords';
+import { answerCard, cardsFor, pendingCard } from './felt/cards';
+import { FELT_KINDS, feltSpec } from './felt/registry';
+import { ensureFelt } from './felt/state';
+import { foodPlan } from './farmPlan';
+import { kitchenOf } from './kitchen';
 import { buildFolk, folkOpts, FOLK_IDS } from './folkChains';
 import { planStructure } from './construction';
 import { passerRumor, roadOf, RETOLD_DAYS } from './roadPassers';
@@ -33,8 +41,7 @@ describe('the HUD does not contradict itself', () => {
   });
   it('the raid report and the HUD clock show the same minute', () => {
     for (const h of [12 + 6.7 / 60, 0, 23.999, 2.25, 12 + 7 / 60]) {
-      const [hh, mm] = clock(h).split(':').map(Number);
-      expect(clockLabel(h)).toBe(`${hh % 12 === 0 ? 12 : hh % 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`);
+      expect(clock(h)).toBe(clockLabel(h));
     }
   });
   it('the look from the road is named as a look, and set beside the strength when the two part', () => {
@@ -78,6 +85,83 @@ describe('the barn is offered only where one stands', () => {
     const st = planStructure(g, 'barn', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
     expect(cards(g).length).toBeGreaterThan(3);
     expect(ownBarn(g, 'A supper and a night in the barn')).toBe('A supper and a night in the barn');
+  });
+});
+
+describe('a well with nothing to run it is said once on the opening card', () => {
+  const start = (): GameState => {
+    const g = newGame(11); g.structures = []; g.perimeter = []; g.utilities.grid = false; g.utilities.lit = [];
+    for (const [k, x] of [['farmhouse', 0], ['well_drilled', 6]] as const) { const st = planStructure(g, k, x, 0, 0); st.stage = 99; st.finishedAt = 0; }
+    g.utilities.fittings = (['wire', 'plumb'] as const).map(kind => ({ building: g.structures[0].id, kind, done: 1, hours: 1, supplied: true, finishedAt: 0 }));
+    return g;
+  };
+  it('no row for the well under a goal that says the pump has no power; else a row that says so itself', () => {
+    const g = start(), rows = whatToDo(g).rows, says = rows.filter(r => /pump has no power/i.test(`${r.title} ${r.sub ?? ''}`));
+    expect(rows.some(r => /^Well drilled/.test(r.title))).toBe(false);
+    expect(says).toHaveLength(1);
+    expect(says[0].kind).toBe('goal');
+    expect(says[0].act?.act).toMatchObject({ type: 'stake', kind: 'solar_array' });   // (the row's button is not lost with it)
+  });
+  it('a new player on a place that came with a house keeps "Lay out a starter compound": its plan has the power in it', () => {
+    const g = start(); for (const st of g.structures) st.pre = true;
+    const rows = whatToDo(g).rows, goal = rows.find(r => r.kind === 'goal')!;
+    expect(goal.sub).toMatch(/pump has no power/i); expect(goal.act?.act.type).toBe('starter');
+    expect(rows.some(r => /^(Well drilled|The well pump)/.test(r.title))).toBe(false);
+  });
+});
+
+describe('the disaster cards and the food plan say what is there (words175)', () => {
+  it('no decision card names a barn on a place with none; with one they do', () => {
+    const g = newGame(11); g.structures = [];
+    const words = (): string[] => FELT_KINDS.flatMap(k => {
+      g.disaster.kind = k;
+      return cardsFor(k, feltSpec(k)).flatMap(c => {
+        ensureFelt(g).cards.pending = { id: c.id, since: 0 };
+        const p = pendingCard(g)!;
+        const own = [p.title(g), p.text(g), ...p.options.flatMap(o => [o.label, o.hint(g), o.odds?.(g).good ?? '', o.odds?.(g).bad ?? ''])];
+        return own.filter(t => /\bbarn\b|hay loft|[Ww]arm hay|the hay\b/.test(t)).map(t => `${c.id}: ${t}`);
+      });
+    });
+    expect(words().filter(t => !/A barn full of boys/.test(t))).toEqual([]);
+    const st = planStructure(g, 'barn', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
+    expect(words().length).toBeGreaterThan(12);
+  });
+  it('the answer is told in the same words as the card', () => {
+    const g = newGame(11); g.structures = []; g.disaster.kind = 'mass_exodus'; g.stock.firewood = 9;
+    ensureFelt(g).cards.pending = { id: 'mass_exodus:host', since: 0 };
+    const r = answerCard(g, 'mass_exodus:host', 'barn');
+    expect('lines' in r && r.lines[0]).toBe('You put them up in the yard.');
+  });
+  it('the food plan does not say there is nothing to preserve with while the screens dry the harvest', () => {
+    const g = newGame(11), h = planStructure(g, 'farmhouse', 0, 0, 0); h.stage = 99; h.finishedAt = 0;
+    const f = planStructure(g, 'garden', 6, 0, 0); f.stage = 99; f.finishedAt = 0;
+    g.stock.lids = 0; g.stock.crocks = 0; g.stock.dehydrator = 0;
+    const line = () => foodPlan(g).find(a => /harvest (by|in)/.test(a.text))?.text ?? '';
+    expect(line()).toMatch(/^Only the sun to put the harvest by: about 2 baskets on a dry summer day/);
+    kitchenOf(g).off = ['drying'];
+    expect(line()).toMatch(/^Nothing to preserve the harvest in/);
+  });
+});
+
+describe('year 3 of a played game (words178)', () => {
+  it('the dead and those who moved away need no bed', () => {
+    const g = newGame(11); g.structures = [];
+    const st = planStructure(g, 'cottage', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
+    const n = g.people.length; expect(peopleHere(g)).toBe(n);
+    g.personState[n - 1].needs.died = 5; g.personState[n - 2].needs.left = 6 as never;
+    expect(peopleHere(g)).toBe(n - 2);
+    expect(operational(g).find(o => o.id === 'shelter')!.line).toMatch(new RegExp(`for ${n - 2}$`));
+  });
+  it('a woodpile of nothing is never read as months of heat', () => {
+    const g = newGame(11, 120); g.stock.firewood = 0;
+    expect(runway(g).find(r => r.id === 'heat')!.value).toMatch(/^no wood|day/);
+    expect(runway(g).find(r => r.id === 'heat')!.value).not.toMatch(/^[1-9]\d+ days/);
+  });
+  it('nobody is told to park by a pond that is not there', () => {
+    const g = newGame(11); g.structures = [];
+    if (!hasFarmPond(g)) expect(ownBarn(g, 'Let them park by the pond')).toBe('Let them park on the back corner');
+    const p = planStructure(g, 'pond', 0, 0, 0); p.stage = 99; p.finishedAt = 0;
+    expect(ownBarn(g, 'Let them park by the pond')).toBe('Let them park by the pond');
   });
 });
 

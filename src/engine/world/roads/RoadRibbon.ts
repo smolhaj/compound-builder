@@ -52,6 +52,11 @@ export function buildRibbon(line: readonly Pt[], width: number, ground: (x: numb
 /** Across-road stations of a crowned road, in road widths from the centre line: the shoulder starts at the surface edge and runs out under the ground. */
 const CROWN_O = [-0.66, -0.57, -0.5, -0.25, 0, 0.25, 0.5, 0.57, 0.66];
 /** Shoulder verge tint at its outer edge (multiplies the road texture's edge column). */
+/** Height of the crowned surface over the ground it is laid on, `lat` units from the middle of a road `width` wide (0 on the verge): what drives and walks on it stands this much higher. */
+export function crownLift(lat: number, width: number, crown = 0.014): number {
+  const t = Math.abs(lat) / (width / 2);
+  return t <= 1 ? 0.014 + crown * (1 - t * t) : Math.max(0, 0.014 * (1 - (t - 1) / 0.2));
+}
 const VERGE_TINT: [number, number, number] = [0.5, 0.6, 0.36];
 
 /**

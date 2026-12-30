@@ -15,6 +15,7 @@
  * so once the last guard has left the family is exactly where it would be had it never hired anyone (less the wages paid). Pure.
  */
 import { log } from './economy';
+import { hourLabel } from './clockText';
 import { isHome } from './blueprints';
 import { isFinished } from './construction';
 import { mulberry32 } from './rng';
@@ -153,7 +154,7 @@ export function hireGuard(s: GameState, merc?: { days: number }): string | null 
   if (g.vetNew && !merc) startVet(s, id);
   const where = bunk(s) === 'gate_house' ? 'He will have the gate house.' : 'He will park at the drive.';
   if (merc) return null;   // (the caller writes the line: the price and the term)
-  log(s, `Hired ${name} as a contract guard (${String(shift).padStart(2, '0')}:00 to ${String((shift + 8) % 24).padStart(2, '0')}:00): $${GUARD_MONTH.toLocaleString('en-US')} a month. ${where}`);
+  log(s, `Hired ${name} as a contract guard (${hourLabel(shift)} to ${hourLabel(shift + 8)}): $${GUARD_MONTH.toLocaleString('en-US')} a month. ${where}`);
   return null;
 }
 

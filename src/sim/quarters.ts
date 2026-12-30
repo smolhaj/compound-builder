@@ -19,6 +19,7 @@
  */
 import type { GameState } from './state';
 import type { Person } from './family';
+import { pluralSurname } from './words';
 
 export type QuartersRole = 'sickbay' | 'guards';
 export const ROLE_NAME: Record<QuartersRole, string> = { sickbay: 'Sick bay', guards: 'Guards\' quarters' };
@@ -95,7 +96,7 @@ export function householdsOf(people: readonly Person[]): Household[] {
   if (founder) for (const p of people) if (p.kid && !p.rel && !p.origin && !(p.parents ?? []).some(q => byId.has(q)) && !p.partner) union(founder.id, p.id);
   const groups = new Map<string, Person[]>();
   for (const p of people) { const r = find(p.id); (groups.get(r) ?? groups.set(r, []).get(r)!).push(p); }
-  return [...groups.values()].map(m => ({ id: m[0].id, members: m, name: `The ${m.find(x => !x.kid)?.last ?? m[0].last}s` }));
+  return [...groups.values()].map(m => ({ id: m[0].id, members: m, name: `The ${pluralSurname(m.find(x => !x.kid)?.last ?? m[0].last)}` }));
 }
 
 // ── Auto-assign ────────────────────────────────────────────────────────────

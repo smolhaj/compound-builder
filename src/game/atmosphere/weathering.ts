@@ -104,9 +104,10 @@ const FRAG = /* glsl */`
       float wFade = wPeel * ( 1.0 - wFresh );
       wC = mix( wC, mix( vec3( wLum ), wC, 0.5 ) * 1.05 + 0.012, wFade * 0.65 );
 #ifdef WEAR_PAINT
-      // a fully weathered wall still keeps most of its paint: peeling tops out near a fifth of the surface
-      float wPeelM = smoothstep( 0.8 - wPeel * 0.22, 0.86 - wPeel * 0.22, wPn ) * smoothstep( 0.2, 0.4, wPeel ) * ( 1.0 - wFresh ) * 0.85;
-      wC = mix( wC, vec3( 0.2, 0.19, 0.17 ) * ( 0.8 + 0.4 * wPn ), wPeelM );
+      // a fully weathered wall still keeps most of its paint: peeling tops out near a fifth of the surface (firstlook174: it was over a quarter, near-black on
+      // white lap, and the farmhouse a new game opens on read as camouflage; the bare board under the paint is a lighter weathered gray now)
+      float wPeelM = smoothstep( 0.84 - wPeel * 0.22, 0.9 - wPeel * 0.22, wPn ) * smoothstep( 0.2, 0.4, wPeel ) * ( 1.0 - wFresh ) * 0.85;
+      wC = mix( wC, vec3( 0.27, 0.25, 0.22 ) * ( 0.8 + 0.4 * wPn ), wPeelM );
 #endif
       wC = mix( wC, wC * vec3( 1.08, 1.08, 1.12 ), wFresh * 0.5 );
       roughnessFactor = mix( roughnessFactor, 0.93, wFade * 0.5 );
@@ -209,10 +210,14 @@ if ( uBd.x > 0.5 ) {
   // rain: the runs darken and shine
   bC *= 1.0 - 0.12 * uBd.y * bRun;
   roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.62, uBd.y * bRun * 0.8 );
-  // a cold dawn: rime speckle, most on what faces up
+  // a cold dawn: a dusting of rime, most on what faces up. Both how much of a surface it takes and how white it is follow the frost (firstlook174: the
+  // whiteness did not, so the lightest April frost printed full-white dots over a fifth of every wall and roof), and each grain fades out before it is under
+  // about three pixels, so from the air a frosted roof pales evenly instead of glittering
   if ( uBd.w > 0.01 ) {
-    float bR = wearNoise( bP.xz * 55.0 + bP.y * 31.0 ) * 0.6 + wearNoise( bP.xz * 140.0 - bP.y * 70.0 ) * 0.4;
-    float bRm = smoothstep( 0.62 - uBd.w * 0.35, 0.78 - uBd.w * 0.3, bR ) * ( 0.45 + 0.55 * max( bUp, 0.5 * bWall ) );
+    float bFw = length( fwidth( bP ) );
+    float bR = mix( 0.5, wearNoise( bP.xz * 55.0 + bP.y * 31.0 ), 1.0 - smoothstep( 0.2, 0.7, bFw * 55.0 ) ) * 0.6
+      + mix( 0.5, wearNoise( bP.xz * 140.0 - bP.y * 70.0 ), 1.0 - smoothstep( 0.2, 0.7, bFw * 140.0 ) ) * 0.4;
+    float bRm = smoothstep( 0.62 - uBd.w * 0.35, 0.78 - uBd.w * 0.3, bR ) * ( 0.45 + 0.55 * max( bUp, 0.5 * bWall ) ) * smoothstep( 0.0, 0.5, uBd.w );
     bC = mix( bC, vec3( 0.86, 0.91, 0.97 ), bRm * 0.8 );
     roughnessFactor = mix( roughnessFactor, 0.55, bRm * 0.5 );
   }

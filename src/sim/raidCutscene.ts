@@ -21,7 +21,8 @@ import { resolve, type Outcome, type Stance } from './encounters';
 import { newDamage } from './raidDamage';
 import { decorateDefenders } from './defenderMoments';
 import { lockFacts, planLockdown } from './lockdown';
-import { ASSAULT_EXTRA, houseAssaultWanted } from './houseAssault';
+import { ASSAULT_EXTRA, houseAssaultWanted, houseEntered } from './houseAssault';
+import { enteredText } from './raidFacts';
 import { raidClass, withPace } from './raidLength';
 import { decorateRaiders } from './raiderKinds';
 import { LineDirector, voiceCutscene, rotateRaidMemory } from './raidDialogue';
@@ -71,6 +72,8 @@ export interface RaidReport {
   raidersDead: number;
   /** The explicit data of the fight (sim/battleTypes.ts `RaidFacts`): how the wall fell, the stage reached, fates, loot, fires, hostages, the leader. Absent when there was no fight or on a report from before save v87. */
   facts?: RaidFacts;
+  /** The line was broken and the crew got into the house (sim/houseAssault.ts `houseEntered`). */
+  entered?: boolean;
   /** Why it went the way it did: what stopped the crew and what failed (sim/raidBreakdown.ts). Absent when there was no fight. */
   breakdown?: RaidBreakdown;
   /** Raiders who gave up and are held at the gate (sim/surrender.ts). Absent in a report from before save v86. */
@@ -127,7 +130,11 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
   const finalScene = fresh.scenes[fresh.scenes.length - 1];
   // a fight that ends with the line broken gets the invasion's last act (the crew in the house, sim/houseAssault.ts): the scene runs ASSAULT_EXTRA seconds longer,
   // cinematic only (the sim's result, wounds and deaths are what they were)
-  if (battle && houseAssaultWanted(battle)) finalScene.fight += ASSAULT_EXTRA;
+  const finished = g.structures.filter(isFinished), homeAt = finished.find(st => isHome(st.kind)) ?? finished[0] ?? { x: 0, z: 0 };
+  // did the sim's crew get into the house? The picture and the words both follow this one answer (sim/houseAssault.ts `houseEntered`)
+  const entered = !!battle && houseEntered(battle, homeAt, new Set(game.people.filter(p => p.kid).map(p => p.id)));
+  if (entered) finalScene.fight += ASSAULT_EXTRA;
+  else if (battle && houseAssaultWanted(battle)) finalScene.tail += ASSAULT_EXTRA;   // (they came to the door and it held: the same minutes on the clock, in the quiet after)
   const deco = (b: Battle, sc: Scene): Battle => {
     const style = sc.style ?? fresh.style;
     if (e.kind === 'break_in') return b;
@@ -191,7 +198,8 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
       const nameOf = (id: string) => { const pid = battles.flatMap(x => x.units).find(u => u.id === id)?.personId; return game.people.find(p => p.id === pid)?.first; };
       battles = battles.map(b => carryOffMercy(b, { x: home.x, z: home.z }, { nameOf, say: (by, name) => dir.pick('defender', 'heroic_drag', { speaker: by, vars: { n: name } }) }));
     }
-    scenes = scenes.map((sc, i) => (i === last && ep.ending ? { ...sc, ending: ep.ending, ...(ep.wake > 0 ? { wake: ep.wake } : {}) } : sc));
+    if (battle) battles = battles.map((b, i) => (i === last ? { ...b, inHouse: entered } : b));
+    scenes = scenes.map((sc, i) => (i === last && ep.ending ? { ...sc, ending: ep.ending, ...(crewWon ? { entered } : {}), ...(ep.wake > 0 ? { wake: ep.wake } : {}) } : sc));
     if (drama) scenes = scenes.map((sc, i) => (i === drama!.scene ? { ...sc, wake: drama!.wake } : sc));
   }
   const broke = !!battle && battle.events.some(ev => ev.kind === 'breach') && battle.events.some(ev => ev.kind === 'end' && (ev.result === 'breached' || ev.result === 'overrun'));
@@ -221,7 +229,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
   }
   if (strained && (plan.scenes.length > 1 || strain.morale >= 3)) outcome.lines.push(plan.scenes.length > 1 ? `Nobody slept: about ${pluralize(strain.sleep, 'hour')} owed, and the family is shaken (morale -${strain.morale}).` : `Nobody will sleep after that (morale -${strain.morale}).`);
   g.gate.card = outcome;
-  return { staged: g, plan, battles, spent, outcome, played, report: raidReport(game, g, outcome, rounds), drama, t0 };
+  return { staged: g, plan, battles, spent, outcome, played, report: raidReport(game, g, outcome, rounds, entered), drama, t0 };
 }
 
 /**
@@ -255,7 +263,7 @@ function softenBreakdown(bd: RaidBreakdown, killedNow: number, softened: number,
 }
 
 /** What changed for the family and the stores between `before` and `after`, in the card's words. */
-export function raidReport(before: GameState, after: GameState, outcome: Outcome, extraRounds = 0): RaidReport {
+export function raidReport(before: GameState, after: GameState, outcome: Outcome, extraRounds = 0, entered = false): RaidReport {
   const killed: string[] = [], wounded: string[] = [], taken: string[] = [];
   after.people.forEach((p, i) => {
     const b = before.personState.find(x => x.id === p.id)?.needs, a = after.personState[i]?.needs;
@@ -272,11 +280,13 @@ export function raidReport(before: GameState, after: GameState, outcome: Outcome
   // and "2 people in the family died" beside "Killed: no one" and "Hurt: Ruth, Hank, Ada"). The words follow what happened to the people.
   const softened = Math.max(0, (b?.raid?.loss.people.killed ?? 0) - killed.length);
   const bd = bd0 && softened > 0 ? softenBreakdown(bd0, killed.length, softened, (b?.raid?.loss.people.wounded ?? 0) + softened, !!b?.raid?.linePassed) : bd0;
-  const said = softened > 0 ? outcome.text.replace(/\b\d+ killed\b/, `${killed.length > 0 ? `${killed.length} killed, ` : ''}${softened} badly wounded`) : outcome.text;
+  if (bd && bd.result === 'breached' && entered) bd.headline = raidHeadline({ result: 'breached', linePassed: true, wallHeld: false, familyKilled: 0, guardsKilled: 0, wounded: 0, entered });
+  const card = b?.raid ? enteredText(outcome.text, b.raid, entered) : outcome.text;
+  const said = softened > 0 ? card.replace(/\b\d+ killed\b/, `${killed.length > 0 ? `${killed.length} killed, ` : ''}${softened} badly wounded`) : card;
   const held = (b?.surrendered?.defenders ?? []).map(id => after.people.find(p => p.id === b!.units.find(u => u.id === id)?.personId)?.first).filter((n): n is string => !!n && !killed.includes(n) && !taken.includes(n));
   const rounds = (b ? b.events.filter(e => e.kind === 'shot' && e.from.startsWith('h_')).length : 0) + extraRounds;
   return {
     title: retitle(outcome.title, bd), text: said, tone: outcome.tone, killed, wounded, taken, lost,
-    ...(b?.raid ? { facts: b.raid } : {}), ...(bd ? { breakdown: bd } : {}), damage: newDamage(before, after), raidersWounded: am?.wounded ?? 0, raidersDead: am?.dead ?? 0, raidersSurrendered: am?.surrendered ?? 0, held, rounds, lines: outcome.lines, aftermath: !!am,
+    ...(b?.raid ? { facts: b.raid } : {}), ...(entered ? { entered } : {}), ...(bd ? { breakdown: bd } : {}), damage: newDamage(before, after), raidersWounded: am?.wounded ?? 0, raidersDead: am?.dead ?? 0, raidersSurrendered: am?.surrendered ?? 0, held, rounds, lines: outcome.lines, aftermath: !!am,
   };
 }
