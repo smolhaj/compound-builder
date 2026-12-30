@@ -16,6 +16,8 @@ export interface CountyGap {
   /** Water runs under it (the creek, a lake): the deck is kept above the surface. */
   wet: boolean;
   lengthM: number;
+  /** A bridge drawn in to the water (`keepAtGrade`): its deck's height at each end, up to which the road's bench is cut (absent: a bridge from rim to rim). */
+  ends?: [number, number];
 }
 
 export interface GapOptions {
@@ -89,7 +91,7 @@ export interface GradeInput {
 /** What a road is allowed on its way down to a bridge: its steepest (rise over run, station to station), and the tallest cut or fill on its line (units; 1 is 20 ft, what a county grades through: `GapOptions.minDepth`). */
 export interface Approach { grade: number; dig: number }
 /** The ordinary road grade with a little for a rounded sag; then, only where that leaves a whole front line under a bridge (a small lot in the mouth of a gorge), a road cut down into the gorge. */
-export const APPROACH: readonly Approach[] = [{ grade: 0.115, dig: 1 }, { grade: 0.16, dig: 1.6 }, { grade: 0.22, dig: 2.4 }];
+export const APPROACH: readonly Approach[] = [{ grade: 0.115, dig: 1 }, { grade: 0.16, dig: 1.6 }, { grade: 0.22, dig: 2.4 }, { grade: 0.28, dig: 3.6 }];
 /** A short bridge's deck ends this far past the water's edge (units; 9 ft: an abutment on the bank). */
 const BANK_PAD = 1.5;
 /** How far past a gap the approaches are looked at (units). */
@@ -122,7 +124,9 @@ export function keepAtGrade(g: CountyGap, o: GradeInput, lim: Approach = APPROAC
   if (!wetZ.length && strain(null, 0, 0, lim) <= most) return null;
   let deep = zs[0]; for (const z of zs) if (o.h(z) < o.h(deep)) deep = z;
   const a0 = Math.max(g.z0, wetZ.length ? wetZ[0] - BANK_PAD : deep - BANK_PAD), b0 = Math.min(g.z1, wetZ.length ? wetZ[wetZ.length - 1] + BANK_PAD : deep + BANK_PAD), mid = (a0 + b0) / 2;
-  const span = (z0: number, z1: number): CountyGap => ({ ...g, z0, z1, y0: o.h(z0), y1: o.h(z1), lengthM: (z1 - z0) * U });
+  // (the deck lies on the crown of the bank, which may stand a little inside its end: no turf comes up through it)
+  const crown = (z: number, d: number): number => Math.max(o.h(z), o.h(z + d / 2), o.h(z + d));
+  const span = (z0: number, z1: number): CountyGap => ({ ...g, z0, z1, y0: crown(z0, 1), y1: crown(z1, -1), lengthM: (z1 - z0) * U });
   let a = a0, b = b0;
   while (a > g.z0 && strain(span(a, b), -1, mid, lim) > most) a = Math.max(g.z0, a - 1);
   while (b < g.z1 && strain(span(a, b), 1, mid, lim) > most) b = Math.min(g.z1, b + 1);

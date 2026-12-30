@@ -60,9 +60,10 @@ export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
 
 /**
  * Coming in at the mouth of the drive: every step from the road's crown onto the drive, as each mover sees the ground (the traffic and whoever turns in from it on foot, a
- * raid's crew, the delivery truck). `step` is the most any of them drops or climbs over `d` units (a car's wheelbase), `apart` the most two of them stand at different heights on one spot.
+ * raid's crew, the delivery truck). `step` is the most any of them drops or climbs over `d` units (a car's wheelbase), `apart` the most two of them stand at different heights on one spot,
+ * `bump` the most the pavement of either lane kinks over a car's length anywhere along the front line (a bank standing over the road at the end of a bridge).
  */
-export function mouthSteps(w: HomesteadWorld, d = 0.5): { step: number; apart: number } {
+export function mouthSteps(w: HomesteadWorld, d = 0.5): { step: number; apart: number; bump: number; bumpAt: number } {
   const c = w.county, line = w.access.drive, [gx, gz] = line[0], way: Array<[number, number]> = [];
   for (let x = c.x(gz) + LANE; x > gx + 0.1; x -= 0.1) way.push([x, gz]);
   for (let i = 1; i < line.length && Math.hypot(line[i][0] - gx, line[i][1] - gz) < 5; i++) { const a = line[i - 1], b = line[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1)); for (let k = 0; k < n; k++) way.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
@@ -74,7 +75,12 @@ export function mouthSteps(w: HomesteadWorld, d = 0.5): { step: number; apart: n
     apart = Math.max(apart, Math.max(...y) - Math.min(...y));
     if (i >= lag) { const [px, pz] = way[i - lag]; eyes.forEach((f, k) => { step = Math.max(step, Math.abs(y[k] - f(px, pz))); }); }
   });
-  return { step, apart };
+  let bump = 0, bumpAt = 0;
+  for (let z = w.home.z0; z <= w.home.z1; z += 0.125) for (const o of [-LANE, LANE]) {
+    const f = (q: number): number => w.countyY(c.x(q) + o, q), k = Math.abs(f(z + 0.5) - 2 * f(z) + f(z - 0.5));
+    if (k > bump) { bump = k; bumpAt = z; }
+  }
+  return { step, apart, bump, bumpAt };
 }
 
 /**

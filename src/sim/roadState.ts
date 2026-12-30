@@ -88,15 +88,17 @@ const HABIT_HALF = 8, CHOSEN_HALF = 1.6;
  */
 function openMouth(p: ParcelTerrain, gaps: readonly CountyGap[], z: number): boolean {
   if (gaps.some(g => z > g.z0 - MOUTH_CLEAR && z < g.z1 + MOUTH_CLEAR)) return false;
-  return !p.wash || ![0, 1.5, 3].some(d => Math.abs(z - p.wash!(PARCEL_SIZE + d)) < 1.1 + MOUTH_CLEAR);
+  return !p.wash || ![0, 1.5, 3].some(d => Math.abs(z - p.wash!(PARCEL_SIZE + d)) < 1.4);
 }
 
-/** The nearest whole step along the line to `z` that is open (`z` itself where nothing is). */
-function nearestOpen(z: number, zLo: number, zHi: number, open: (z: number) => boolean): number {
-  const c = Math.round(z);
-  for (let d = 0; d < zHi - zLo; d++) for (const v of [c - d, c + d]) if (v >= Math.ceil(zLo) && v <= Math.floor(zHi) && open(v)) return v;
-  return z;
+/** The whole steps along the line that are open, nearest to `z` first (`z` itself where none is). */
+function openSteps(z: number, zLo: number, zHi: number, open: (z: number) => boolean): number[] {
+  const out: number[] = [];
+  for (let v = Math.ceil(zLo); v <= Math.floor(zHi); v++) if (open(v)) out.push(v);
+  return out.length ? out.sort((a, b) => Math.abs(a - z) - Math.abs(b - z) || a - b) : [z];
 }
+/** How many places for the gate are tried where the nearest has no way through to the yard. */
+const GATE_TRIES = 6;
 
 /**
  * Plan the road of a place: from the county road, through a gate on the east line, to the yard beside the camp. The gate is where
@@ -124,8 +126,14 @@ export function roadPlanFor(site: SiteKey, gameSeed: number, parcel?: ParcelTerr
   const { long, now } = gapsOf(p, county);
   plan = lay(roadGroundOf(p, long === now ? p.county : countyBedWith(p, county, long).bed), open);
   if (!causeway && (long !== now || !openMouth(p, now, plan.gate.z))) {
-    const at = nearestOpen(plan.gate.z, zLo, zHi, z => openMouth(p, now, z));
-    plan = lay(roadGroundOf(p), { x: fx, zMin: at - 0.5, zMax: at + 0.5, band: [at - 0.5, at + 0.5], guideZ: zc });
+    const steps = openSteps(plan.gate.z, zLo, zHi, z => openMouth(p, now, z)), ground = roadGroundOf(p), was = plan.phase;
+    // (a gate the ground lets no road through behind is no gate: the next ones, a little farther apart each time)
+    let best: RoadPlan | null = null;
+    for (let i = 0, k = 0; i < steps.length && k < GATE_TRIES && !(best && best.phase <= was); k++, i += k) {
+      const at = steps[i], q = lay(ground, { x: fx, zMin: at - 0.5, zMax: at + 0.5, band: [at - 0.5, at + 0.5], guideZ: zc });
+      if (!best || q.phase < best.phase) best = q;
+    }
+    plan = best!;
   }
   if (plans.size > 24) plans.clear();
   plans.set(k, plan);
@@ -160,7 +168,7 @@ function findGaps(p: ParcelTerrain, county: CountyLine): { long: CountyGap[]; no
   const profile = (d: CountyGap | null, z0: number, z1: number): Float64Array => countyProfile(h, z => (d && onGap([d], z) ? countyDeckY(p, county, d, z) : null), z0, z1).y;
   let now = long;
   for (const lim of APPROACH) {
-    now = long.flatMap(g => { if (!past(g)) return [g]; const k = keepAtGrade(g, { h, wet, profile }, lim); return !k ? [] : k.z0 === g.z0 && k.z1 === g.z1 ? [g] : [k]; });
+    now = long.flatMap(g => { if (!past(g)) return [g]; const k = keepAtGrade(g, { h, wet, profile }, lim); return !k ? [] : k.z0 === g.z0 && k.z1 === g.z1 ? [g] : [{ ...k, ends: [countyDeckY(p, county, k, k.z0), countyDeckY(p, county, k, k.z1)] }]; });
     let free = false; for (let z = Math.ceil(range[0]); z <= range[1] && !free; z++) free = openMouth(p, now, z);
     if (free) break;
   }

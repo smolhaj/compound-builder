@@ -1272,10 +1272,10 @@ export class HomesteadWorld {
   private _deckY(g: CountyGap, z: number): number {
     return countyDeckY(this.parcel, this.county, g, z);
   }
-  /** Height of the county road's surface at (x, z): the deck over a gap, else the ground. */
+  /** Height of the county road's surface at (x, z): the deck over a gap (or the bank where it stands higher, as `roadTopAt`), else the ground. */
   countyY(x: number, z: number): number {
     const g = this.countyGaps.length ? onGap(this.countyGaps, z) : null;
-    return g ? this._deckY(g, z) : this.groundAt(x, z);
+    return g ? Math.max(this._deckY(g, z), this.groundAt(x, z)) : this.groundAt(x, z);   // (at the abutments the bank comes up to the deck and a little over it)
   }
 
   /** Road + driveway ribbons draped on the rendered terrain, and the gate. */
@@ -1290,7 +1290,10 @@ export class HomesteadWorld {
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
     const line = roadLine(this.county, 1), te = this.county.end?.kind === 'tee' ? this.county.end : null;
     if (te) for (let z = te.z - te.dir * 0.6; te.dir * (te.z - z) < 14; z -= te.dir * 0.1) line.push([this.county.x(z), z]);
-    if (te) { line.sort((a, b) => a[1] - b[1]); for (let i = line.length - 1; i > 0; i--) if (line[i][1] - line[i - 1][1] < 0.04) line.splice(i, 1); }
+    // (close rows where the graded bed gives way to a deck, and where the drive's bank meets the road: between two rows a unit apart the ground stood through the pavement as patches of grass)
+    const close = [...this.countyGaps.filter(g => g.z1 > -40 && g.z0 < PARCEL_SIZE + 40).flatMap(g => [g.z0, g.z1]), this.access.drive[0][1]];
+    for (const at of close) for (let z = at - 2; z <= at + 2; z += 0.125) if (!pastRoadEnd(this.county, z)) line.push([this.county.x(z), z]);
+    line.sort((a, b) => a[1] - b[1]); for (let i = line.length - 1; i > 0; i--) if (line[i][1] - line[i - 1][1] < 0.04) line.splice(i, 1);
     const road = new THREE.Mesh(buildCrownedRibbon(line, ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
     const track = this._drive ? mat : trackMaterial(this.regionWorld.road === 'caliche' || this.regionWorld.drive === 'caliche');
     road.receiveShadow = true; this._roads.add(road);

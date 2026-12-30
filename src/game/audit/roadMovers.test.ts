@@ -42,6 +42,7 @@ describe('what drives the county road', () => {
       const w = buildAuditWorld(site, seed, 'bare').world, m = mouthSteps(w), [gx, gz] = w.access.drive[0];
       expect(m.apart, 'they all stand on one surface').toBeLessThan(0.03);
       expect(m.step, 'no step over a wheelbase').toBeLessThan(0.15);
+      expect(m.bump, `no bank standing over the road (z ${m.bumpAt.toFixed(1)})`).toBeLessThan(0.15);
       expect(w.countyGaps.every(g => gz < g.z0 - 1 || gz > g.z1 + 1), 'no bridge at the mouth').toBe(true);
       expect(Math.abs(w.countyY(w.county.x(gz), gz) - w.groundAt(gx, gz)), 'the road and the drive are level').toBeLessThan(0.08);
       expect(roadMoverHits(w).map(h => `${h.what} at (${h.x.toFixed(1)}, ${h.z.toFixed(1)}) ${h.detail}`).slice(0, 4)).toEqual([]);
