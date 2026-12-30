@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { SEASON_UNIFORMS } from '../season/seasonShader';
-import { inDomeSeason, SEA_DECL, GRASS_TONE } from './GroundCover';
+import { inDomeSeason, SEA_DECL, GRASS_TONE } from './coverGlsl';
 import { NEAR, NEAR_CHUNK, NEAR_STRIDE, planNear, type CoverSampler, type GroundProfile } from './groundCoverPlan';
 
 /** The lens is a walker's below this height over the ground (units); above `off` the grass is not drawn at all. */

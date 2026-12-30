@@ -14,8 +14,7 @@
 import * as THREE from 'three';
 import { VEG_WIND } from '../trees/treeGeometry';
 import { SEASON_UNIFORMS } from '../season/seasonShader';
-import { FIRE_DECL } from '../season/fireMask';
-import { DOME_DECL, seaLocalGlsl, seaLocalize } from '../season/domeMask';
+import { GRASS_TONE, inDomeSeason, SEA_DECL } from './coverGlsl';
 import { seasonState } from '../season/seasonState';
 import type { Quality } from '../WorldScene';
 import { cardAtlas, litterAtlas, ATLAS_GRID } from './groundAtlas';
@@ -40,16 +39,6 @@ export interface GroundCoverConfig {
   /** How far the region's open ground is dulled toward olive (0..1, the forest floor's `meadow`). */
   terrainDull?: number;
 }
-
-export const SEA_DECL = /* glsl */`
-uniform vec4 uSeaA;
-uniform vec4 uSeaB;
-uniform vec4 uSeaC;
-uniform vec4 uSeaD;
-uniform vec4 uRuinG;
-${DOME_DECL}
-${FIRE_DECL}
-`;
 
 const COMMON_PARS = /* glsl */`
 attribute float aTile;
@@ -80,18 +69,6 @@ float gcThin(float d, float r) {
   float keep = 1.0 - 0.78 * t * t * (3.0 - 2.0 * t);
   return clamp((keep + 0.08 - fract(r * 91.7 + 0.37)) / 0.1, 0.0, 1.0);
 }
-`;
-
-/** `gcG`: the color of a blade of grass, from the terrain's own live grass colors through the season (needs `aRand`, `gcDor`, and `seDk` from the dome mask). */
-export const GRASS_TONE = /* glsl */`// color: the terrain's own grass colors through the season
-float gcKk = clamp(dot(uGcGrass, vec3(0.2126, 0.7152, 0.0722)) / 0.09, 0.6, 1.5);
-vec3 gcG = uGcGrass * (0.82 + 0.4 * aRand);
-gcG = mix(gcG, uGcDry * (0.85 + 0.25 * aRand), clamp(uGcTerrDry * 0.55 * (0.3 + aRand), 0.0, 0.9));
-gcG = mix(gcG, gcG * vec3(0.92, 1.16, 0.6), uSeaA.z * 0.6);
-gcG = mix(gcG, vec3(0.30, 0.22, 0.095) * gcKk * (0.85 + 0.3 * aRand), uSeaB.z * (0.4 + 0.6 * aRand) * 0.9);
-gcG = mix(gcG, uGcFlush.rgb * (0.85 + 0.3 * aRand), uGcFlush.w * ( 1.0 - seDk ));
-gcG = mix(gcG, uGcStraw.rgb * (0.95 + 0.45 * aRand), uGcStraw.w * ( 1.0 - seDk ));   // (the blades cure with the meadow they stand on)
-gcG = mix(gcG, vec3(0.22, 0.19, 0.115) * gcKk * (0.93 + 0.14 * aRand), gcDor * 0.9);
 `;
 
 const CARD_RAW = /* glsl */`
@@ -178,11 +155,6 @@ vGcUv.y = 1.0 - vGcUv.y;
 vGcTint = gcT; vGcFlag = 0.0; vGcFlower = vec3(0.0);
 `;
 
-/** The cover inside a climate-controlled dome follows the dome's own season (domeMask.ts): local season copies after the instance's base point. */
-export function inDomeSeason(src: string): string {
-  const k = src.indexOf('\n', src.indexOf('vec4 gcBase')) + 1;
-  return src.slice(0, k) + seaLocalGlsl('gcBase.xyz') + seaLocalize(src.slice(k));
-}
 const CARD_VERT = inDomeSeason(CARD_RAW), LITTER_VERT = inDomeSeason(LITTER_RAW);
 
 const FRAG_PARS = /* glsl */`
