@@ -39,7 +39,7 @@ export function NewcomersPanel() {
         <Row label="Carries for six months" value={c.carries < 1 ? 'nobody yet' : `${pluralize(c.carries, 'person')}${c.headroom > 0 ? ` (${c.headroom} more)` : c.carries < c.people ? ` of the ${c.people} here` : ''}`} tone={c.headroom > 0 ? 'good' : 'warn'} />
         <Row label="Beds" value={housingSummary(game).replace('beds ', '')} />
         {c.level === 'over' && !c.fromStores && <Hint tone="bad" more="The whole table feels it: morale falls, loyalty falls, and people start to leave.">{lines[lines.length - 1]}</Hint>}
-        {c.fromStores && c.level !== 'ok' && <Hint tone="warn" more="The grocery stores are open, but the food you hold for the day they close would feed this table only that long.">Held for the day the stores close: {pluralize(Math.round(c.days), 'day')}.</Hint>}
+        {c.fromStores && c.level !== 'ok' && <Hint tone="warn" more="The grocery stores are open, but the food you hold for the day they close would feed this table only that long.">Held for the day the stores close: {pluralize(Math.floor(c.days), 'day')}.</Hint>}
       </div>
       {bonds.map(b => {
         const i = game.people.findIndex(p => p.id === b.id);

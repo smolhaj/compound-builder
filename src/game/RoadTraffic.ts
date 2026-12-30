@@ -2,15 +2,16 @@
  * Life on the county road: the cars, trucks, bus, tractors, cyclists, wanderers, convoys and roving crews that pass the place, the cars
  * that died on it, and the parties that stand for real encounters (sim/roadTraffic.ts decides all of it; this plays it).
  *
- * Cost: every vehicle and person is one instance of one BatchedMesh (a single draw call for the whole road, no shadows), headlights and
+ * Cost: every vehicle is one instance of one BatchedMesh (a single draw call for the whole road, no shadows); the people are figures of the household's own layer (`folk`), headlights and
  * taillights one additive InstancedMesh (a second); both are hidden while nothing is on the road. Movement is in world seconds
  * (real seconds x the speed factor, capped at 4, like the delivery truck); nothing is saved: the parties are a function of the seed.
  */
 import { raidRoad } from '../sim/roadSide';
-import { pastRoadEnd, roadAt, roadStretch, type CountyRoad } from './region/countyRoad';
+import { crownLift } from '../engine/world/roads/RoadRibbon';
+import { pastRoadEnd, ROAD_W, roadAt, roadStretch, type CountyRoad } from './region/countyRoad';
 import * as THREE from 'three';
 import { compactGeometry } from '../engine/world/geometry/compactGeometry';
-import { buildTrafficGeometries, CLOTHES, PAINT, RAIDER_PAINT, TINTED } from './props/trafficGeometry';
+import { buildTrafficGeometries, PAINT, RAIDER_PAINT, TINTED, type VehicleKind } from './props/trafficGeometry';
 import {
   APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SHOULDER, SLOT, VERGE, WINDOW, LANE, partyForEncounter, spawnFor, stalledCars, trafficLevel,
   type Member, type MemberKind, type RoadParty, type StalledCar, type TrafficCtx, type TrafficLevel, approachDistance,
@@ -19,10 +20,26 @@ import { hourOf, type GameState } from '../sim/state';
 import { REAL_CLASSES, simHandles, trafficCtx } from '../sim/roadPassers';
 import { hasCutscene } from '../sim/siege';
 import { fitVehiclePose, wheelBase, type VehiclePose } from './props/vehiclePose';
+import { roadFigure, type Going } from './people/roadFolk';
+import type { StaffFigure } from './people/DomeStaff';
 import { yieldSpeed } from './wildlife/roadCrossing';
 
 type Quality = 'high' | 'medium' | 'low';
-type Kind = MemberKind | 'walkerPack';
+type Kind = VehicleKind;
+const pulled = new WeakMap<RoadParty, Member[]>();
+/** The party as drawn: a handcart has one of its walkers at the pull bar instead of rolling along by itself. */
+export function withPullers(s: RoadParty): Member[] {
+  let l = pulled.get(s);
+  if (!l) {
+    l = [...s.members];
+    const free = l.map((m, i) => (m.kind === 'walker' ? i : -1)).filter(i => i >= 0);
+    for (const c of s.members) if (c.kind === 'cart' && free.length) { const i = free.shift()!; l[i] = { ...l[i], gap: c.gap - 0.31, lat: c.lat, loaded: false }; }
+    pulled.set(s, l);
+  }
+  return l;
+}
+/** Somebody on foot or on two wheels, as drawn this frame. */
+type Afoot = { kind: 'walker' | 'walkerPack'; x: number; y: number; z: number; yaw: number };
 
 /** Parties on the road at once, people and vehicles drawn at the most, and how far from the camera anything is drawn. */
 const CAPS: Record<Quality, { parties: number; shown: number; range: number }> = {
@@ -33,7 +50,7 @@ const CAPS: Record<Quality, { parties: number; shown: number; range: number }> =
 /** Instances reserved per kind in the batch (the most of that kind ever drawn at once). */
 const POOL: Record<Kind, number> = {
   sedan: 14, pickup: 12, suv: 10, van: 6, bus: 2, semi: 3, flatbed: 3, tractor: 3, motorcycle: 4, bicycle: 5, military: 10, raider: 8, rv: 3,
-  walker: 56, walkerPack: 40, cart: 8,
+  cart: 8,
 };
 const MAX_LIGHTS = 80;
 /** Farthest a stalled car is drawn from the camera uses the same range. Taken-in groups do not leave. */
@@ -109,6 +126,9 @@ export class RoadTraffic {
   setVisitors(on: boolean): void { this._visitors = on; }
   /** QA / tests: draw this much darkness (0-1) instead of the world's. */
   qaDark: number | null = null;
+  /** The people on the road this frame, as figures for the household's layer (people/roadFolk.ts). */
+  folk: StaffFigure[] = [];
+  private _afoot: Afoot[] = [];
   /** Counts for tests and the census (parties on the road, instances drawn this frame). */
   stats = { parties: 0, drawn: 0, lit: 0, stalled: 0 };
 
@@ -356,7 +376,7 @@ export class RoadTraffic {
 
   /** QA and tests: every vehicle, walker and rider drawn this frame, where it stands and which way it points (0 = +z, clockwise as `rotation.y`). */
   drawnNow(): Array<{ kind: MemberKind | 'walkerPack'; x: number; y: number; z: number; yaw: number }> {
-    const out: Array<{ kind: Kind; x: number; y: number; z: number; yaw: number }> = [];
+    const out: Array<{ kind: Kind | 'walker' | 'walkerPack'; x: number; y: number; z: number; yaw: number }> = [...this._afoot];
     for (const [kind, n] of this._lastUsed) for (let i = 0; i < n; i++) {
       const e = this._batch.getMatrixAt(this._ids.get(kind)![i], tmpM).elements;
       out.push({ kind, x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]) });
@@ -431,6 +451,13 @@ export class RoadTraffic {
     let shown = 0, nLights = 0;
     const lit = night > 0.25;
     const pools = this._ids;
+    this.folk = []; this._afoot = [];
+    const person = (id: string, s: RoadParty, how: Going, pack: boolean, x: number, y: number, z: number, yaw: number, along: number, scale = 1): boolean => {
+      if (shown >= cap.shown) return false;
+      shown++;
+      this.folk.push(roadFigure(id, s.cls === 'raiders' ? 'scavenger' : s.cls === 'convoy' ? 'militia' : 'neighbor', how, pack, x, y, z, yaw, along, scale));
+      return true;
+    };
     const put = (kind: Kind, x: number, y: number, z: number, yaw: number, pitch: number, col: number, roll = 0, scale = 1): boolean => {
       const n = used.get(kind) ?? 0;
       const ids = pools.get(kind)!;
@@ -459,7 +486,7 @@ export class RoadTraffic {
     const drawParty = (l: Live, parked: boolean, shy: boolean): void => {
       const s = l.spec, dir = s.dir;
       const lightsOn = s.lights && lit && (lightsOk || !!s.encounter);
-      s.members.forEach((m: Member, i) => {
+      withPullers(s).forEach((m: Member, i) => {
         const gap = parked ? 1.5 + m.gap : m.gap;
         const z = l.z - dir * gap / roadStretch(this._county, l.z);
         if (pastRoadEnd(this._deadEnd, z)) return;   // (each by itself: the tail of a convoy starting out from a dead end is not yet on the road)
@@ -467,28 +494,32 @@ export class RoadTraffic {
         let lat = m.lat;
         if (parked) lat = kind === 'walker' || kind === 'cart' ? -VERGE + (m.lat > 0 ? 0 : 0.02) * 0 + ((i % 3) - 1) * 0.07 : -SHOULDER;   // (a car pulls right off the lane: nearer in the passing traffic went through its side)
         else lat += this._swerve(z, lat, kind);
-        const a = this._at(z, lat);
+        const a = this._at(z, lat), lift = crownLift(lat, ROAD_W);
+        a.y += lift;
         if (!near(a.x, a.z)) return;
         const walking = kind === 'walker' || kind === 'cart';
         const yaw = a.yaw + (dir < 0 ? Math.PI : 0) + (parked && walking ? (i % 2 ? 1.2 : -1.3) : 0);
         const pitch = dir < 0 ? -a.pitch : a.pitch;
-        const phase = (l.t * (walking ? 7 : 0) + i * 1.7);
-        const bob = walking && !parked ? Math.abs(Math.sin(phase)) * 0.012 : 0;
-        const roll = walking && !parked ? Math.sin(phase) * 0.05 : 0;
         const fade = shy ? l.fade : 1;
         if (fade <= 0.01) return;
+                const who = `${s.id}:${i}`, went = z * dir + 500;
+        if (kind === 'walker') {
+          if (person(who, s, parked ? 'stand' : 'walk', !!m.loaded, a.x, a.y, a.z, yaw, went, fade < 1 ? fade : 1)) this._afoot.push({ kind: m.loaded ? 'walkerPack' : 'walker', x: a.x, y: a.y, z: a.z, yaw });
+          return;
+        }
         const col = this._color(kind, s, m);
-        const real: Kind = kind === 'walker' && m.loaded ? 'walkerPack' : kind;
         // (four wheels on the road as it is drawn: a rig 60 ft long pitched by the slope at its middle stood with its tail in the air)
         const four = !walking && kind !== 'bicycle' && kind !== 'motorcycle' ? this._pose(kind, a.x, a.z, yaw) : null;
-        if (four) a.y = four.y;
-        if (!put(real, a.x, a.y + bob, a.z, yaw, four ? four.pitch : pitch, col, four ? four.roll : roll, fade < 1 ? fade : 1)) return;
+        if (four) a.y = four.y + lift;
+        if (!put(kind, a.x, a.y, a.z, yaw, four ? four.pitch : pitch, col, four ? four.roll : 0, fade < 1 ? fade : 1)) return;
+        if (kind === 'bicycle' || kind === 'motorcycle') person(who, s, 'ride', !!m.loaded, a.x, a.y, a.z, yaw, kind === 'motorcycle' ? 0 : went, fade < 1 ? fade : 1);
         // people riding in the bed
         if (m.riders > 0 && kind !== 'military' && kind !== 'bus') {
           for (let r = 0; r < m.riders; r++) {
-            const bz = -0.26 + (r % 2) * 0.12 - (r > 1 ? 0.14 : 0), bx = r % 2 ? 0.08 : -0.08;
-            const cy = Math.cos(yaw), sy = Math.sin(yaw);
-            put('walkerPack', a.x + bx * cy + bz * sy, a.y + 0.1, a.z - bx * sy + bz * cy, yaw + 0.3 * (r - 1), 0, CLOTHES[(Math.floor(m.tint * 97) + r * 3) % CLOTHES.length]);
+// (the first two with their backs to the cab, the rest between them against the tailgate)
+            const back = r < 2, bz = back ? -0.17 : -0.35, bx = back ? (r ? 0.085 : -0.085) : 0, cy = Math.cos(yaw), sy = Math.sin(yaw), bed = kind === 'flatbed' ? 0.2 : 0.17;
+            const px = a.x + bx * cy + bz * sy, pz = a.z - bx * sy + bz * cy, py = a.y + bed, face = back ? yaw + Math.PI : yaw;
+            if (r < 3 && person(`${who}:${r}`, s, 'sit', false, px, py, pz, face, 0)) this._afoot.push({ kind: 'walkerPack', x: px, y: py, z: pz, yaw: face });
           }
         }
         if (lightsOn && !walking && kind !== 'bicycle' && kind !== 'tractor' || (lightsOn && kind === 'tractor')) {
@@ -510,12 +541,12 @@ export class RoadTraffic {
     // the dead cars
     for (const c of this._stalled) {
       const a = this._at(c.z, c.lat);
-      if (!near(a.x, a.z)) continue;
-      const f = this._pose(c.kind, a.x, a.z, a.yaw + c.yaw);
-      put(c.kind, a.x, f.y, a.z, a.yaw + c.yaw, f.pitch, TINTED.has(c.kind) ? (c.kind === 'semi' ? 0xffffff : PAINT[Math.floor(c.tint * PAINT.length) % PAINT.length]) : 0xffffff, f.roll);
+      if (c.kind === 'walker' || !near(a.x, a.z)) continue;
+      const kind = c.kind, f = this._pose(kind, a.x, a.z, a.yaw + c.yaw);
+      put(kind, a.x, f.y + crownLift(c.lat, ROAD_W), a.z, a.yaw + c.yaw, f.pitch, TINTED.has(c.kind) ? (c.kind === 'semi' ? 0xffffff : PAINT[Math.floor(c.tint * PAINT.length) % PAINT.length]) : 0xffffff, f.roll);
     }
     this._lastUsed = used;
-    this._batch.visible = shown > 0;
+    this._batch.visible = used.size > 0;
     this._lights.count = nLights;
     this._lights.visible = nLights > 0;
     if (nLights) { this._lights.instanceMatrix.needsUpdate = true; if (this._lights.instanceColor) this._lights.instanceColor.needsUpdate = true; (this._lights.material as THREE.MeshBasicMaterial).opacity = Math.min(0.95, 0.35 + night); }
@@ -537,7 +568,6 @@ export class RoadTraffic {
 
   private _color(kind: MemberKind, s: RoadParty, m: Member): number {
     if (kind === 'raider') return RAIDER_PAINT[Math.floor(m.tint * RAIDER_PAINT.length) % RAIDER_PAINT.length];
-    if (kind === 'walker') return CLOTHES[Math.floor(m.tint * CLOTHES.length) % CLOTHES.length];
     if (s.cls === 'hazmat' && TINTED.has(kind)) return 0xe8e6dc;
     if (TINTED.has(kind)) return PAINT[Math.floor(m.tint * PAINT.length) % PAINT.length];
     return 0xffffff;

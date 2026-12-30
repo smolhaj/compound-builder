@@ -108,7 +108,7 @@ import { LineDirector } from '../sim/raidDialogue';
 import { fireBoxesOf } from './battle/lineOfFire';
 import { useCutsceneView } from '../store/cutsceneStore';
 import { blueprintOf, isFinished } from '../sim/construction';
-import { siteHands as siteHandsOf } from '../sim/siteHands';
+import { hiredHands as siteHandsOf } from '../sim/siteHands';
 import { isHome } from '../sim/blueprints';
 import { calendarOf, hourOf, SECONDS_PER_DAY } from '../sim/state';
 import { setWindowGlow } from './buildkit/materials';
@@ -391,6 +391,7 @@ export function GameCanvas() {
     // FL2: persistent world state (flood, cracks, roadside set, dark and boarded farms, fires): rebuilt only when the marks change
     const felt = new FeltWorld(ws.scene);
     felt.onFarms = looks => world.setFarmLooks(looks);
+    world.feltFolk = () => felt.props.folk;
     const feltTier = (): 'low' | 'medium' | 'high' => (renderReq.quality ?? useWorldStore.getState().quality) as 'low' | 'medium' | 'high';
     const feltSync = (now: boolean): void => {
       { const c = ws.camera.position, k = world.camp; felt.setViewDistance(Math.hypot(c.x - k.x, c.y - world.groundAt(k.x, k.z), c.z - k.z)); }
