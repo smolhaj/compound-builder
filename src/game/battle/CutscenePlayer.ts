@@ -302,7 +302,7 @@ export class CutscenePlayer {
     const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], { ...this._dir.marks, near: this.d.near }, (this.lastLock?.closed ?? 1) > 0.9 && !battle.battle?.invasion?.breach ? this._shut : this._boxes, this.d.ground);
     if (shownIn(namedIn(line), seen)) { this._trueFor = { shot, line }; return line; }
     const end = plan.scenes[sg.scene].ending;
-    return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun', sg.kind === 'fight' ? Math.floor(shot.since) : sg.scene);
+    return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun', sg.kind === 'fight' ? Math.floor(shot.since) : sg.scene + Math.floor(shot.since / 7));   // (a long approach has its words turn over every second shot or so)
   }
 
   /** QA: the gate's pose the last frame (sim/lockdown.ts lockPose). */

@@ -205,8 +205,8 @@ export function unfenced(line: string): string {
     .replace(/rushes the fence/gi, 'rushes the house').replace(/the fence/gi, 'the property line').replace(/\bfence\b/gi, 'property line');
 }
 
-/** The longest a lead-in plays (real seconds): two or three shots of a crew that stands and watches; talk at the gate opens sooner. It ran 40 s of near still pictures on a big crew. */
-export const LEAD_MAX = 13, GATE_LEAD_MAX = 9;
+/** The longest the approach before talk at the gate plays (real seconds): two or three shots of a crew that stands and watches (it ran 40 s of near still pictures). */
+export const GATE_LEAD_MAX = 9;
 /** The longest the walk-up of an envoy under a white flag plays (real seconds). */
 export const ENVOY_LEAD_MAX = 9;
 
@@ -215,7 +215,7 @@ export function playbackLengths(sc: Scene): { lead: number; fight: number; tail:
   const k = sc.pace ?? 1;
   return {
     // (the envoy scene: the lead-in is one man walking up the road, so it is held to a few seconds however slow the raid's pace; it ran 25 to 33 s on a gang)
-    lead: (sc.lead > 0 ? Math.min(sc.envoy ? ENVOY_LEAD_MAX : Math.min(sc.kind === 'gate' ? GATE_LEAD_MAX : LEAD_MAX, 9 * k), Math.max(3, sc.lead / 22 * k)) : 0) + beatReal(sc.lock),
+    lead: (sc.lead > 0 ? Math.min(sc.envoy ? ENVOY_LEAD_MAX : sc.kind === 'gate' ? Math.min(GATE_LEAD_MAX, 9 * k) : 9 * k, Math.max(3, sc.lead / 22 * k)) : 0) + beatReal(sc.lock),
     fight: sc.fight,
     tail: Math.max(sc.tail > 0 ? Math.min(6 * k, Math.max(2, sc.tail / 18 * k)) : 0, sc.wake ? sc.wake + 3 : 0),
   };
