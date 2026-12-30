@@ -180,7 +180,7 @@ export function trialDay(s: GameState): string[] {
       } else if (c.character === 'scout') {
         c.learned.push(`${name(a)} walks the fence line at dusk "for the air", and asks who stands the night watch.`);
       } else if (a) {
-        c.learned.push(`They pull their weight. ${name(a)}'s ${top(a)} is the real thing.`);
+        c.learned.push(`They pull their weight. ${name(a)} is as good as they said (${top(a)}).`);
       }
     }
     // the month is up: a card at the gate (it waits for the gate to be free)

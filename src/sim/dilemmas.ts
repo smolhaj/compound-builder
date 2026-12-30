@@ -7,7 +7,7 @@
  */
 import { mulberry32, pick } from './rng';
 import { log } from './economy';
-import { familyLabel, pluralize } from './words';
+import { familyLabel, pluralize, possessive } from './words';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { daysOfFood } from './needs';
 import { courses, takeCourse, startCase } from './medical';
@@ -421,8 +421,8 @@ const DEFS: Def[] = [
   {
     id: 'hungry_boy',
     title: () => 'The boy in the pantry',
-    text: (s, c) => `${c.boy}, ${c.age}, ${fam(s, c.nid)}'s boy, is crouched in your pantry with a can of peaches and a spoon, shaking. He came in through the window. He says his little sister has not eaten since Tuesday.`,
-    ripe: (s, r) => { const h = homes(s).filter(n => n.members >= 3 && n.disposition >= -20); return h.length && daysOfFood(s) > 14 ? { nid: pick(r, h).id, boy: pick(r, ['Danny', 'Eli', 'Ray', 'Sam']), age: 9 + Math.floor(r() * 4) } : null; },
+    text: (s, c) => `${c.boy}, ${c.age}, ${possessive(fam(s, c.nid))} boy, is crouched in your pantry with a can of peaches and a spoon, shaking. He came in through the window. He says his little sister has not eaten since Tuesday.`,
+    ripe: (s, r) => { const h = homes(s).filter(n => n.members >= 3 && n.disposition >= -20 && n.kind !== 'old_farmer' && n.kind !== 'widow'); return h.length && daysOfFood(s) > 14 ? { nid: pick(r, h).id, boy: pick(r, ['Danny', 'Eli', 'Ray', 'Sam']), age: 9 + Math.floor(r() * 4) } : null; },
     options: [
       {
         id: 'feed', label: 'Feed him and say nothing', lean: 'mercy', costly: true,

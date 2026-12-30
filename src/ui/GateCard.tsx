@@ -6,7 +6,7 @@ import { linksOf } from '../sim/dome/linkGraph';
 import { doorHoldLine } from '../sim/terrainFx';
 import { hidePreview } from '../sim/bunkerHide';
 import { optIndex, seasonalShort } from '../sim/seasonalEncounters';
-import { fightOdds, hideFoundChance, postureOf, type Stance } from '../sim/encounters';
+import { fightOdds, hideFoundChance, holdWords, postureOf, type Stance } from '../sim/encounters';
 import { deterLine, deterrence } from '../sim/deterrence';
 import { askQuestion, carryLines, carryOf, MAX_QUESTIONS, QUESTIONS } from '../sim/newcomers';
 import { AFTERMATH_TEXT, SURRENDER_TEXT, aftermathHeads } from '../sim/aftermath';
@@ -228,9 +228,9 @@ export function GateCard() {
           <input type="checkbox" checked={!(g.game.weekend?.keepJobs ?? true)} onChange={ev => g.daily(d => setKeepJobs(d, !ev.target.checked))} /> Quit the jobs that could be kept, too (everyone builds all week)
         </label>}
         {e.strength > 0 && e.kind !== 'break_in' && <div style={{ margin: '8px 0', fontSize: 12, opacity: 0.75 }}>
-          <div>{e.kind === 'refugees' && e.armed ? `${e.size}, a few with guns` : `${e.size} ${e.armed ? 'armed' : 'unarmed'}`} · our walls {Math.round(p.barrier)}% · {Math.round(p.detection)}% chance we see them coming{p.bunker ? ' · bunker to hide in' : p.safeRoom ? ' · safe room' : ''}{cut && odds ? ` · you hold ${inTen(odds.win)}` : ''}</div>
+          <div>{e.kind === 'refugees' && e.armed ? `${e.size}, a few with guns` : `${e.size} ${e.armed ? 'armed' : 'unarmed'}`} · our walls {Math.round(p.barrier)}% · {Math.round(p.detection)}% chance we see them coming{p.bunker ? ' · bunker to hide in' : p.safeRoom ? ' · safe room' : ''}{cut && odds ? ` · ${holdWords(odds, inTen)}` : ''}</div>
           <Fold on={!!cut} id="odds-fold" label="The odds, choice by choice">
-          {odds && <div>If you fight: you hold {inTen(odds.win)} · someone of yours killed or taken {inTen(odds.loseSomeone)}</div>}
+          {odds && <div>If you fight: {holdWords(odds, inTen)} · someone of yours killed or taken {inTen(odds.loseSomeone)}</div>}
           {odds && (() => { const d = doorHoldLine(g.game); return d ? <div style={{ opacity: 0.85 }}>{d}</div> : null; })()}
           {odds && (() => { const dl = deterLine(deterrence(g.game, p), odds.turnBack ?? 0); return dl ? <div data-testid="deter-line" style={{ opacity: 0.85 }}>{dl}</div> : null; })()}
           {e.stances.includes('hide') && <div>If you hide: they find the place lived in {inTen(hideFoundChance(g.game, e, p))}, and strip it</div>}
@@ -332,7 +332,7 @@ export function RaidOrders() {
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {ORDERS.map(o => <button key={o} data-testid={`order-${o}`} title={ORDER_HINT[o]} onClick={() => set(o)} style={{ flex: '1 1 30%', padding: '6px 8px', borderRadius: 4, cursor: 'pointer', font: '12.5px system-ui, sans-serif', border: '1px solid rgba(239,230,212,0.3)', background: o === now ? '#4a4a3c' : '#2e302a', color: '#eee', outline: o === now ? '2px solid #d8c9a0' : undefined }}>{ORDER_NAME[o]}{odds && <span data-testid={`order-odds-${o}`} style={{ display: 'block', fontSize: 12, opacity: 0.75 }}>Odds: {oddsWord(odds.find((x: { order: string }) => x.order === o)?.win ?? 0)}</span>}</button>)}
     </div>
-    <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>{ORDER_HINT[now]}{odds && ' Odds are a rehearsal of this fight, not a promise.'}</div>
+    <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>{ORDER_HINT[now]}{odds && ' Odds are a rehearsal of the fight if they come on, not a promise.'}</div>
   </div>;
 }
 

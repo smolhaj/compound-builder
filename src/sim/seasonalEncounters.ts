@@ -24,7 +24,7 @@ import { MATERIALS, type MaterialId, type Stock } from './materials';
 import type { Heard, RadioState, RumorKind } from './radio';
 import { domeImmune } from './domeShelter';
 import { recordFavor } from './neighborLedger';
-import { familyLabel, materialCount, countOf } from './words';
+import { familyLabel, materialCount, countOf, pluralize } from './words';
 import { diffOf } from './difficulty';
 import { readKit } from './tools';
 import { CATS, resolveLetGo, resolveStray, strayWelcome } from './catCare';
@@ -171,7 +171,7 @@ const barter = (s: GameState): boolean => s.disaster.tracks.law < 0.5;
 const rngFor = (s: GameState, day: number, tag: number) => mulberry32(s.seed * 7109 + day * 31 + tag * 977 + 11);
 const hashId = (id: string): number => { let h = 7; for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0; return h; };
 
-const goods = (what: Partial<Stock>): string => (Object.entries(what) as Array<[MaterialId, number]>).filter(([, n]) => n > 0).map(([k, n]) => materialCount(k, n, MATERIALS[k].name)).join(', ');
+const goods = (what: Partial<Stock>): string => (Object.entries(what) as Array<[MaterialId, number]>).filter(([, n]) => n > 0).map(([k, n]) => (k === 'hardware' ? pluralize(n, 'hardware kit') : materialCount(k, n, MATERIALS[k].name))).join(', ');   // (these cards' own words say "hardware kits")
 const has = (s: GameState, what: Partial<Stock>): boolean => { const ok = (Object.entries(what) as Array<[keyof Stock, number]>).every(([k, n]) => s.stock[k] >= n); if (!ok) lacked ??= what; return ok; };
 /** What the last trial answer asked for and did not find (`seasonalShort`). */
 let lacked: Partial<Stock> | null = null;
@@ -857,7 +857,7 @@ export function seasonalShort(s: GameState, e: Encounter, stance: Stance): strin
   const want = lacked as Partial<Stock> | null; lacked = null;
   if (!want) return null;
   const short = (Object.entries(want) as Array<[MaterialId, number]>).filter(([k, n]) => s.stock[k] < n);
-  return `Takes ${goods(want)}. You have ${short.map(([k]) => (s.stock[k] < 0.05 ? `no ${MATERIALS[k].name.toLowerCase()}` : `only ${goods({ [k]: Math.floor(s.stock[k] * 10) / 10 })}`)).join(' and ')}.`;
+  return `Takes ${goods(want)}. You have ${short.map(([k]) => (s.stock[k] < 0.05 ? `no ${k === 'hardware' ? 'hardware kits' : MATERIALS[k].name.toLowerCase()}` : `only ${goods({ [k]: Math.floor(s.stock[k] * 10) / 10 })}`)).join(' and ')}.`;
 }
 
 // ── rolling the day ─────────────────────────────────────────────────────

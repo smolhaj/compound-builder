@@ -896,3 +896,8 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (play189, `a/06-ordered`) One permit makes two rows on What to do now: "The solar array permit has 10 days left: pay to rush it" over "2 projects are waiting on the county permit (10 days)".
 - [S] (play189) Five weekly asks of the first two months ended unanswered: only the Log says they wait on Supplies, Season; What to do now never names one.
 - [S] (play189, `a/12-board`) On a farmhouse start What is wearing out says "Well Pump: tired, 97% fails this year" and the same of the roof in the first month, and no other screen mentions either.
+- [S] (play189, with claude/raidblank194, `c/32-fight8`, `c/77-r2h4`) One gate shot came up flat gray and the drive glowed white at midnight in the next raid: the save and the steps are in `/tmp/claude-0/play189/blank/`.
+- [S] (play189, `c/33-fight10`) A raider steps over the lane's stone wall with a leg in it, and at 1 AM in an oil shock the sky is salmon to the zenith, as at sunset.
+- [S] (play189, `c/79-r2h10`) "A voice from the treeline calls names" and "A shot into the air from the road" play over men standing in the open field; the trees are behind the camera.
+- [S] (play189) The shared disaster cards do not look at the place: "Buy a small solar array for the pump" ($3,700) beside 24.8 kW of panels, "Planting season" on February 13 in New England.
+- [S] (play189) A friendly neighbor who comes by with news gets the raiders' answers: "Offer something for peace", "A good negotiator can send them off with little" (`ui/stanceText.ts`).

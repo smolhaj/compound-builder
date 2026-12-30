@@ -12,6 +12,7 @@ import { seasonalDay, seasonalOf, seasonalShort } from './seasonalEncounters';
 import { diffLines, snapNow } from './felt/feed';
 import { sharedCards } from './felt/cardLibrary';
 import { kitItems } from './joinerHome';
+import { holdWords, resolve } from './encounters';
 import { calOf, castFor, castWords } from './dailyWeather';
 
 const place = (): GameState => {
@@ -86,5 +87,16 @@ describe('play 189', () => {
     g.stock.staples = 8; planStructure(g, 'garden', 10, 10, 0);
     const act = firstHour(g).goals.find(x => x.id === 'food')!.act!;
     expect(act.act.type).toBe('order'); expect(act.note).toMatch(/repairs/);
+  });
+  it('a crew that will likely turn round is said apart from the fight', () => {
+    const inTen = (p: number) => `${Math.round(p * 10)} in 10`;
+    expect(holdWords({ win: 0.7, turnBack: 0.6 }, inTen)).toBe('they turn back 6 in 10; if they come on, you hold 3 in 10');
+    expect(holdWords({ win: 0.7, turnBack: 0 }, inTen)).toBe('you hold 7 in 10');
+  });
+  it('a trade at the gate counts goods in words', () => {
+    const g = place(); g.stock.firewood = 9;
+    g.gate.pending = { id: 'e1', kind: 'trader', day: 0, title: 'A trader', dossier: [], size: 1, armed: false, strength: 0, wants: { firewood: 3 }, brings: { meds: 2 }, stances: ['trade', 'turn_away'] } as never;
+    const o = resolve(g, 'trade');
+    expect(o.lines[0]).toBe('Gave: 3 face cords of firewood'); expect(o.lines[1]).not.toBe('Got: 2 meds');
   });
 });

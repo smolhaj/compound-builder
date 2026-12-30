@@ -4,17 +4,17 @@
  */
 import type { GameState } from './state';
 import { planBattle } from './battle';
-import { battleOpts } from './encounters';
+import { battleOpts, fightParty } from './encounters';
 import { orderOdds, type OrderOdds } from './raidFairness';
 import type { RaidOrder } from './raidOrders';
 
 export function previewOrderOdds(s: GameState, n = 6): OrderOdds[] | null {
   const e = s.gate.pending;
   if (!e || !e.armed || !['looters', 'gang', 'militia', 'patrol', 'requisition', 'horde'].includes(e.kind)) return null;
-  const copy = structuredClone(s) as GameState;
+  const copy = structuredClone(s) as GameState, { size, opts } = fightParty(copy, e);   // (the crew the headline odds fight, less the friends who come, and as easily scared: play 189)
   return orderOdds((order, i) => {
     const orders: RaidOrder[] = order === 'hold' ? [] : [{ t: 0, order }];
-    const b = planBattle(copy, e.size, copy.seed * 17 + e.day * 5 + 900 + i, battleOpts(e, orders.length ? { orders } : {}));
+    const b = planBattle(copy, size, copy.seed * 17 + e.day * 5 + 900 + i, battleOpts(e, { ...opts, ...(orders.length ? { orders } : {}) }));
     return b.result === 'repelled' || b.result === 'fled';
   }, n);
 }
