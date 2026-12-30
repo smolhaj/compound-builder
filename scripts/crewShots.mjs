@@ -96,7 +96,9 @@ try {
     for (const [kind, day] of [['invasion', 20], ['mass_exodus', 10], ['zombies', 10]]) {
       await page.goto(`http://localhost:${port}/?lowrender&clean&seed=7&region=plains&feltkind=${kind}&feltday=${day}`);
       await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 400000 });
-      await page.waitForTimeout(4000); await hour(11);
+      await page.waitForFunction(() => window.__showcase, null, { polling: 200 });
+      await page.evaluate(() => { window.__cb.store.getState().setQuality('medium'); const g = window.__cb.game; console.log(g.getState().game.disaster.kind); });
+      await hour(11); for (let i = 0; i < 6; i++) { await page.evaluate(() => { window.__cb.feltSync?.(true); window.__cb.qa.renderNow(); }); await page.waitForTimeout(500); }
       const f = await page.evaluate(() => { const w = window.__cb.world; const l = w.feltFolk?.() ?? []; return { n: l.length, at: l.slice(0, 1).map(p => [p.pose.x, p.pose.z]) }; });
       console.log(kind, JSON.stringify(f));
       if (f.n) { const [x, z] = f.at[0]; await above(x, z, 18, 0.55); await shot(`felt-${kind}-above`); await eye(x - 1.7, z + 1.4, x, z); await shot(`felt-${kind}-eye`); }

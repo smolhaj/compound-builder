@@ -340,7 +340,6 @@ let _dimLens: THREE.MeshStandardMaterial | null = null;
 function dimLensMaterial(night: number): THREE.Material {
   _dimLens ??= new THREE.MeshStandardMaterial({ color: 0x8a7c66, roughness: 0.3, emissive: new THREE.Color(1.0, 0.78, 0.5), emissiveIntensity: 0.6 });
   _dimLens.emissiveIntensity = 0.35 + 0.65 * Math.min(1, night);
-  setSiteLamps(night);
   return _dimLens;
 }
 
@@ -4184,6 +4183,7 @@ export class HomesteadWorld {
   updatePeople(dt: number, game: GameState, hour: number, speedK: number): void {
     this._syncPatrol(game);
     this._hired = hiredHands(game);
+    setSiteLamps(hour < 12 ? (7.5 - hour) / 1.5 : (hour - 18) / 1.5);
     this._syncSpringBox(game);
     const site = (id: string): Site | null => {
       const b = this._built.get(id);
