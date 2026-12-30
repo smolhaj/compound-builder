@@ -93,7 +93,7 @@ describe('people at the roadside in a disaster', () => {
   it('are figures at true size however far the camera is; the soldiers are dressed as soldiers; the props mesh holds none of them', () => {
     const scene = new THREE.Scene(), P = new RoadsideProps(scene);
     const who = (x: number, color: number) => ({ type: 'figure' as const, x, y: 0.1, z: 4, rot: 1, scale: 0.85, color, markId: 'm.0' });
-    P.set([who(1, 0x4c5640), who(2, 0x6a5f52)], 3);
+    P.set([who(1, 0x4c5640), who(2, 0x6a5f52)]);
     expect(P.folk).toHaveLength(2);
     expect(P.triangles).toBe(0);
     for (const f of P.folk) { expect(f.pose.scale).toBeCloseTo(1, 9); expect(f.pose.y).toBe(0.1); }

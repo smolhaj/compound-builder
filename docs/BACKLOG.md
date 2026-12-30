@@ -854,7 +854,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (firefront177, `wildfire-day` aerial frame) By day from above the smoke at the foot of the front still falls apart into dark blotches over the ground behind it: the puffs of a column do not join near the ground (`fx/FireFront.ts` SMOKE_VERT, sizes and colors at life under 0.2).
 - [S] (firefront177) The perf budget has no wildfire scene: the front's three draws (about 300 flame cards, 440 smoke puffs, 160 embers) are only counted by hand.
 - [S] (firefront177, `wildfire-night` eye frame at Medium, first seen after trees171 was merged) A willow by the barn stands pale green at night while every other crown beside it is near black.
-
 ## Coordinator notes (2026-12-30)
 - [S] (trees171, coordinator) A few winter willow strands hang loose at the rim of the crown, and creek-bank thickets show dark holes in winter.
 - [S] (legacy169, coordinator) The scorched ground round a burned legacy work is a narrow rim; a building that size would blacken the yard well past its walls.
@@ -869,3 +868,5 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 ## raidwake184 (2026-12-30)
 - [M] (raidwake184, `a1-ram-app`, Appalachia, road on a bridge) The drive meets the county road under a bridge two stories up: the crew "on the road" stands half on the deck and half on the grass below it, and a man who walks off the edge changes height in one step. Give a bridge approach a real junction, or keep the crew's posts off the span.
 - [S] (raidwake184, owner question) `breached` with `raid.reached === 'house'` covers two outcomes in the sim: the crew found people in the rooms (nine in ten of them), or the door held. Both take the house's goods at the full share. Should a crew whose way was barred still carry off the pantry?
+- [M] (camp183, OWNER QUESTION) The disaster's roadside set (checkpoint, camp, queue) stands on a copy of the county road 13 units (260 ft) from the camp, in the open meadow with no road under it (`markRoadX`), so that it is seen from the yard. Up close a roadblock across a meadow reads oddly now that it is drawn properly. Move it out to the real road, or keep it near?
+- [S] (camp183) The roadside set casts no shadow (the felt layer's budget has none): the pieces are only darkened toward the foot.
