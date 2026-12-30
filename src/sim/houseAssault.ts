@@ -51,7 +51,7 @@ const N4: ReadonlyArray<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
  */
 export const FILL_RAIDER: Ctx[] = ['clear_room', 'search', 'pie_corner', 'rally'];
 /** What they say before the door gives (nobody calls a room empty from the yard). */
-const AT_DOOR: Ctx[] = ['stack_door', 'rally'];
+const AT_DOOR: Ctx[] = ['stack_door'], IN_YARD: Ctx[] = ['breach'];
 export const FILL_DEFENDER: Ctx[] = ['hold_room', 'rally', 'pie_corner'];
 
 export function buildGrid(ctx: AssaultCtx): Grid | null {
@@ -153,6 +153,8 @@ function positionsAt(b: Battle, t: number): Pos {
   return pos;
 }
 
+/** Seconds after somebody ran indoors in which a round that lands on them was fired while they were still in the yard (the sim lands a shot up to a second after it is fired, a burst a little later). Nobody is shot at in the rooms before the door is down, six seconds at the least. */
+const IN_THE_AIR = 2.5;
 /**
  * Did the sim's crew get INTO the house? `overrun` says so itself. A `breached` fight with `raid.reached === 'house'` only says that they came to the door (`reachedStage`: a man
  * within 1.8 of the house); whether it gave is in what became of the people hiding in the rooms: `hidingFate` leaves every one of them `hid` while the door holds, and only a crew that
@@ -171,7 +173,7 @@ export function houseEntered(b: Battle, home: { x: number; z: number }, childIds
   const side = new Map(b.units.map(u => [u.id, u.side]));
   const inRooms = new Set(b.units.filter(u => u.side === 'home' && !u.machine && ((u.personId !== undefined && childIds.has(u.personId)) || (Math.abs((last.get(u.id)?.x ?? Infinity) - home.x) < 0.02 && Math.abs((last.get(u.id)?.z ?? Infinity) - home.z) < 0.02))).map(u => u.id));
   return (b.fates ?? []).some(f => inRooms.has(f.unit) && f.fate !== 'hid' && f.fate !== 'fled')
-    || b.events.some(e => e.kind === 'shot' && e.t > br.t && side.get(e.from) === 'raider' && !!e.to && inRooms.has(e.to) && !ran.has(e.to) && (last.get(e.to)?.t ?? Infinity) < e.t);
+    || b.events.some(e => e.kind === 'shot' && e.t > br.t && side.get(e.from) === 'raider' && !!e.to && inRooms.has(e.to) && !ran.has(e.to) && (last.get(e.to)?.t ?? Infinity) + IN_THE_AIR < e.t);
 }
 
 /**
@@ -452,11 +454,11 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
       while (t - prev > 4.5) {
         prev += 3.2;
         const pick = k++ % 3;
-        const RC: Ctx[] = prev < planned.inAt ? AT_DOOR : FILL_RAIDER, DC: Ctx[] = FILL_DEFENDER;
+        const RC: Ctx[] = prev < planned.inAt - 6 ? IN_YARD : prev < planned.inAt ? AT_DOOR : FILL_RAIDER, DC: Ctx[] = FILL_DEFENDER;
         const liveAdults = adults.filter(u => liveAt(u.id, prev));
         if (prev > outroAt + 3) { if (pick === 1 && liveAdults.length) say(prev, 'defender', 'aftermath', liveAdults[k % liveAdults.length]); else say(prev, 'raider', 'leaving', crewNow[k % crewNow.length]); }
         else if (pick === 1 && liveAdults.length) say(prev, 'defender', DC[Math.floor(k / 3) % DC.length], liveAdults[k % liveAdults.length]);
-        else say(prev, 'raider', RC[Math.floor(k / 3 + pick) % RC.length], crewNow[(k + pick) % crewNow.length]);
+        else { const who = crewNow[(k + pick) % crewNow.length]; say(prev, 'raider', prev >= planned.inAt && planned.watch.includes(who.id) ? 'porch' : RC[Math.floor(k / 3 + pick) % RC.length], who); }
       }
       prev = Math.max(prev, t);
     }

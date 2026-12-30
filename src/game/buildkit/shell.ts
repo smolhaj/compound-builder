@@ -173,6 +173,13 @@ function readSickSlot(g: THREE.BufferGeometry, ox: number, oz: number): SickSlot
   return { o: [o.x, o.y, o.z], foot: [f.x, f.y, f.z], side: [s.x, s.y, s.z] };
 }
 
+/** Where a pet of the house curls up, as the building holds it (building frame): the top of the cushion and the way it is turned. */
+export interface PetSlot { who: 'dog' | 'cat'; x: number; y: number; z: number; rot: number }
+function readPetSlot(g: THREE.BufferGeometry, ox: number, oz: number): PetSlot {
+  const p = g.getAttribute('position');
+  return { who: p.getY(2) - p.getY(0) > 0.006 ? 'cat' : 'dog', x: p.getX(0) + ox, y: p.getY(0), z: p.getZ(0) + oz, rot: Math.atan2(p.getX(1) - p.getX(0), p.getZ(1) - p.getZ(0)) };
+}
+
 /**
  * Clip audit: a box added straight to the parts (not through `piece()`: shelves, rails, vigas, floor patches, a builder's own furniture) is recorded
  * as a solid too. Consecutive raw boxes between two pieces are one group (a rail's posts and its top board overlap by design).
@@ -188,7 +195,7 @@ const SHELL_R = 0.03;
 function recordRaw(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer): void {
   const structure = STRUCT_LAYERS.has(layer), roof = CLIP.audit && ROOF_LAYERS.has(layer);
   if (layer !== 'interior' && layer !== 'loft' && !structure && !roof) return;
-  if (m === 'food_slot' || m === 'sick_slot' || m === 'glass' || m === 'glow' || m.endsWith('_glow')) return;
+  if (m === 'food_slot' || m === 'sick_slot' || m === 'pet_slot' || m === 'glass' || m === 'glow' || m.endsWith('_glow')) return;
   g.computeBoundingBox();
   const b = g.boundingBox!;
   if (!(b.max.y - b.min.y > 0.004 || b.max.x - b.min.x > 0.004)) return;
@@ -244,8 +251,11 @@ export class Parts {
   ribbonAt?: { x: number; y: number; z: number; rot: number };
   /** Beds the sick are put in (game/people/sickbayPlan), in the building's frame. */
   readonly sickSlots: SickSlot[] = [];
+  /** Where the house dog and the cat curl up, in the building's frame. */
+  readonly petSlots: PetSlot[] = [];
   add(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer = this.layer): void {
     if (m === 'food_slot') { this.foodSlots.push(readFoodSlot(g, this.ox, this.oz)); g.dispose(); return; }
+    if (m === 'pet_slot') { this.petSlots.push(readPetSlot(g, this.ox, this.oz)); g.dispose(); return; }
     if (m === 'sick_slot') { this.sickSlots.push(readSickSlot(g, this.ox, this.oz)); g.dispose(); return; }
     if (CLIP.on && !CLIP.cur && !CLIP.skip) recordRaw(m, g, layer);
     if (this.swapMat) m = this.swapMat(layer, m);
@@ -323,6 +333,7 @@ export class Parts {
     if (this.feet.length) group.userData.feet = this.feet;
     group.userData.foodSlots = this.foodSlots;
     group.userData.sickSlots = this.sickSlots;
+    group.userData.petSlots = this.petSlots;
     return group;
   }
 }

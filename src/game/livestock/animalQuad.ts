@@ -55,8 +55,9 @@ export function buildQuad(q: Quad, lod: Lod) {
   out.push(place(head, q.headPitch, q.headAt));
   out.push(q.tail(lod));
   q.extras(out, lod);
+  // (and the open top of a limb is drawn in, so it ends inside the coarser barrel instead of standing out of it as a crease)
   // the far levels keep every other row of a limb (the joints stay: their rows carry the skin blend)
-  const thin = (rows: LimbRow[]): LimbRow[] => (lod.detail >= 1 ? rows.filter((r, i) => i === 0 || i === rows.length - 1 || r[4].w > 0 || i % 2 === 0) : rows);
+  const thin = (rows: LimbRow[]): LimbRow[] => (lod.detail >= 1 ? rows.filter((r, i) => i === 0 || i === rows.length - 1 || r[4].w > 0 || i % 2 === 0).map((r, i): LimbRow => (i === 0 ? [r[0], r[1], r[2] * 0.4, r[3] * 0.55, r[4]] : r)) : rows);
   for (const [sx, bF, bH] of [[1, BONE.FL, BONE.HL], [-1, BONE.FR, BONE.HR]] as const) {
     out.push(limb(sx, q.foreX, thin(q.fore(bF)), lod, { coatFrom: q.coatFrom ?? 5 }));
     out.push(limb(sx, q.hindX, thin(q.hind(bH)), lod, { coatFrom: q.coatFrom ?? 5 }));

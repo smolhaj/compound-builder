@@ -4,6 +4,7 @@ import { GOOSE_MODEL, DUCK_MODEL, GROUSE_MODEL, TURKEY_MODEL } from './models/bi
 import { RABBIT_WILD_MODEL, SQUIRREL_MODEL } from './models/small';
 import { DOG_BREEDS, DOG_MODEL } from './models/dogs';
 import { CAT_MODEL } from './models/cats';
+import { curledModel } from './models/curled';
 import { BEAR_MODEL, COUGAR_MODEL, COYOTE_MODEL, WOLF_MODEL } from './models/predators';
 import { DEER_MODEL, ELK_MODEL, JAVELINA_MODEL, MOOSE_MODEL, PRONGHORN_MODEL } from './models/hoofed';
 
@@ -17,6 +18,7 @@ const FACTORY: Record<WildModelId, () => AnimalModel> = {
 const cache = new Map<string, AnimalModel>();
 export function wildModelOf(id: string): AnimalModel {
   let m = cache.get(id);
+  if (!m && id.startsWith('curl_')) { m = curledModel(wildModelOf(id.slice(5))); cache.set(id, m); }
   if (!m) { const f = (FACTORY as Record<string, () => AnimalModel>)[id]; if (!f) throw new Error('no animal model ' + id); m = f(); cache.set(id, m); }
   return m;
 }
