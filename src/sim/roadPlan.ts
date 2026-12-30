@@ -59,8 +59,6 @@ export interface RoadGround {
   /** Bare rock 0-1 (blasting) and timber 0-1 (clearing); optional. */
   rock?: (x: number, z: number) => number;
   cover?: (x: number, z: number) => number;
-  /** No gate here: a bridge of the county road stands at this z, and a drive cannot come off its deck. */
-  noGate?: (z: number) => boolean;
 }
 
 export interface RoadInput {
@@ -70,7 +68,7 @@ export interface RoadInput {
   /** The land the road must stay on. */
   rect: Rect;
   /** The gate is on the property line x = `x`, anywhere in [zMin, zMax]; `band` is where the entrance is by habit (a field gate, the easement), tried first. */
-  frontage: { x: number; zMin: number; zMax: number; band?: [number, number] };
+  frontage: { x: number; zMin: number; zMax: number; band?: [number, number]; /** Where the meander of the drive is reckoned from (z; absent: the middle of the band). */ guideZ?: number };
   /** County road centre x at z, and half its width. */
   county: (z: number) => number;
   roadHalf: number;
@@ -315,17 +313,6 @@ function buildGrid(inp: RoadInput, style: RoadStyle): GridData {
     for (let j = 0; j < nz; j++) if (near(j)) { gateOk[j] = 0; gateBand[j] = 0; }
   }
   if (!gateBand.some(v => v)) gateBand.set(gateOk);
-  const mid = (Math.max(...[...gateBand].map((v, j) => (v ? j : -1))) + Math.min(...[...gateBand].map((v, j) => (v ? j : 1e9)))) / 2;
-  if (ground.noGate) {
-    const open = Array.from(gateOk, (v, j) => (v && !ground.noGate!(gz0 + j) ? 1 : 0));
-    // (a frontage that is one long bridge keeps the gates it had: there is nowhere better)
-    if (open.some(v => v)) {
-      let shut = true;
-      for (let j = 0; j < nz; j++) { gateOk[j] = open[j]; if (gateBand[j] && !open[j]) gateBand[j] = 0; if (gateBand[j]) shut = false; }
-      // (the whole band is under it: the open gate nearest to it on each side)
-      if (shut) { let l = Math.floor(mid), r = Math.ceil(mid); while (l >= 0 && !open[l]) l--; while (r < nz && !open[r]) r++; if (l >= 0) gateBand[l] = 1; if (r < nz) gateBand[r] = 1; }
-    }
-  }
   const hw = creek ? creek.halfWidth + 0.35 : 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = gx0 + i, z = gz0 + j, k = j * nx + i;
@@ -355,7 +342,7 @@ function buildGrid(inp: RoadInput, style: RoadStyle): GridData {
   const widthM = creek ? creek.halfWidth * 2 * UNIT_M : 0;
   const crossKind = crossingFor(style, widthM);
   const crossUnits = creek ? structurePrice(crossKind, widthM).usd / USD_PER_UNIT : 0;
-  const gm = mid + gz0;
+  const gm = frontage.guideZ ?? (Math.max(...[...gateBand].map((v, j) => (v ? j : -1))) + Math.min(...[...gateBand].map((v, j) => (v ? j : 1e9)))) / 2 + gz0;
   const r2 = mulberry32(inp.seed * 7177 + 5);
   const len = Math.hypot(yard[0] - gx1, yard[1] - gm);
   const guide = style.curviness > 0 && !style.grid && len > 8

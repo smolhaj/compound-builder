@@ -86,8 +86,10 @@ export interface GradeInput {
   /** The road's height station by station from z0 to z1 (one a unit) with this deck in it. */
   profile(deck: CountyGap | null, z0: number, z1: number): ArrayLike<number>;
 }
-/** Steepest a county road runs down to a bridge (rise over run, station to station): the road grade with a little for a rounded sag. */
-export const APPROACH_GRADE = 0.115;
+/** What a road is allowed on its way down to a bridge: its steepest (rise over run, station to station), and the tallest cut or fill on its line (units; 1 is 20 ft, what a county grades through: `GapOptions.minDepth`). */
+export interface Approach { grade: number; dig: number }
+/** The ordinary road grade with a little for a rounded sag; then, only where that leaves a whole front line under a bridge (a small lot in the mouth of a gorge), a road cut down into the gorge. */
+export const APPROACH: readonly Approach[] = [{ grade: 0.115, dig: 1 }, { grade: 0.16, dig: 1.6 }, { grade: 0.22, dig: 2.4 }];
 /** A short bridge's deck ends this far past the water's edge (units; 9 ft: an abutment on the bank). */
 const BANK_PAD = 1.5;
 /** How far past a gap the approaches are looked at (units). */
@@ -99,26 +101,32 @@ const APPROACH_RUN = 24;
  * was left under it. So the deck is drawn in to the water (each end by itself), as far as the road can come down to it and climb out at a road grade;
  * where the walls are steeper than that the bridge keeps the length it needs. A dry cut the road can run through needs no bridge at all (null).
  */
-export function keepAtGrade(g: CountyGap, o: GradeInput): CountyGap | null {
+export function keepAtGrade(g: CountyGap, o: GradeInput, lim: Approach = APPROACH[0]): CountyGap | null {
   const step = 0.5, zs: number[] = [];
   for (let z = g.z0; z <= g.z1 + 1e-6; z += step) zs.push(z);
   const lo = Math.floor(g.z0 - APPROACH_RUN), hi = Math.ceil(g.z1 + APPROACH_RUN);
-  const steep = (d: CountyGap | null, side: -1 | 0 | 1, mid: number): number => {
+  /** How much of the limit the road uses on one side of `mid` (0: both): 1 is all of it. */
+  const strain = (d: CountyGap | null, side: -1 | 0 | 1, mid: number, l: Approach): number => {
     const y = o.profile(d, lo, hi); let m = 0;
-    for (let i = 0; i + 1 < y.length; i++) { const z = lo + i + 0.5; if (side === 0 || side * (z - mid) > -0.51) m = Math.max(m, Math.abs(y[i + 1] - y[i])); }
+    for (let i = 0; i < y.length; i++) {
+      const z = lo + i;
+      if (side !== 0 && side * (z - mid) < 0) continue;
+      if (i + 1 < y.length) m = Math.max(m, Math.abs(y[i + 1] - y[i]) / l.grade);
+      if (!d || z < d.z0 || z > d.z1) m = Math.max(m, Math.abs(y[i] - o.h(z)) / l.dig);
+    }
     return m;
   };
   const wetZ = g.wet ? zs.filter(z => o.wet(z)) : [];
   // (never held to more than the long bridge had: beyond it the hill may be steeper than any road grade)
-  const most = Math.max(APPROACH_GRADE, steep(g, 0, 0) + 0.002);
-  if (!wetZ.length && steep(null, 0, 0) <= most) return null;
+  const most = Math.max(1, strain(g, 0, 0, lim) + 0.02);
+  if (!wetZ.length && strain(null, 0, 0, lim) <= most) return null;
   let deep = zs[0]; for (const z of zs) if (o.h(z) < o.h(deep)) deep = z;
   const a0 = Math.max(g.z0, wetZ.length ? wetZ[0] - BANK_PAD : deep - BANK_PAD), b0 = Math.min(g.z1, wetZ.length ? wetZ[wetZ.length - 1] + BANK_PAD : deep + BANK_PAD), mid = (a0 + b0) / 2;
   const span = (z0: number, z1: number): CountyGap => ({ ...g, z0, z1, y0: o.h(z0), y1: o.h(z1), lengthM: (z1 - z0) * U });
   let a = a0, b = b0;
-  while (a > g.z0 && steep(span(a, b), -1, mid) > most) a = Math.max(g.z0, a - 1);
-  while (b < g.z1 && steep(span(a, b), 1, mid) > most) b = Math.min(g.z1, b + 1);
+  while (a > g.z0 && strain(span(a, b), -1, mid, lim) > most) a = Math.max(g.z0, a - 1);
+  while (b < g.z1 && strain(span(a, b), 1, mid, lim) > most) b = Math.min(g.z1, b + 1);
   // (the deck's own slope moved with its far end)
-  while (a > g.z0 && steep(span(a, b), -1, mid) > most) a = Math.max(g.z0, a - 1);
+  while (a > g.z0 && strain(span(a, b), -1, mid, lim) > most) a = Math.max(g.z0, a - 1);
   return span(a, b);
 }

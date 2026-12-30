@@ -20,12 +20,12 @@ export interface MouthReport {
   deckOff: number;
   /** The steepest the drive runs in its first `run` units, over a truck's length (rise over run). */
   grade: number;
-  /** The most it may be here: what the region builds for trucks (up to 14%; on ground with no gentler way, its hard limit), or the drive's own steepest hundred yards where a hillside makes that worse; with a little for a station. */
+  /** The most it may be here: the region's hard limit for a drive (10% on the Plains to 20% in the hills; most leave at its ordinary one, up to 14%), or the drive's own steepest hundred yards where a hillside makes that worse; with a little for a station. */
   gradeMost: number;
 }
 /** The road and the drive are at one level when they are this near (units: a foot). */
 export const MOUTH_STEP = 0.05;
-const gradeMost = (p: RoadPlan): number => Math.max(p.phase >= 3 ? ROAD_STYLE[p.region].gradeHard : ROAD_STYLE[p.region].gradeMax, p.maxGradePct / 100) + 0.01;
+const gradeMost = (p: RoadPlan): number => Math.max(ROAD_STYLE[p.region].gradeHard, p.maxGradePct / 100) + 0.01;
 
 /** The steepest grade of the first `run` units, over spans of about a truck (1.2 units). */
 export function mouthGrade(pts: readonly RoadPt[], run = 4, span = 1.2): number {

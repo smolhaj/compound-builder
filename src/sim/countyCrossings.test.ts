@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APPROACH_GRADE, closing, deckY, findCountyGaps, keepAtGrade, onGap, type CountyGap } from './countyCrossings';
+import { APPROACH, closing, deckY, findCountyGaps, keepAtGrade, onGap, type CountyGap } from './countyCrossings';
 import { countyProfile } from './countyBed';
 
 const flat = () => 1;
@@ -51,7 +51,7 @@ describe('a bridge past somebody\'s front keeps to the water', () => {
     expect(long.z1 - long.z0).toBeGreaterThan(22);
     expect(short!.z1 - short!.z0).toBeLessThan(9);
     expect(short!.z0).toBeLessThanOrEqual(43.5); expect(short!.z1).toBeGreaterThanOrEqual(46.5);
-    expect(steepest(profile(short))).toBeLessThanOrEqual(APPROACH_GRADE + 0.01);
+    expect(steepest(profile(short))).toBeLessThanOrEqual(APPROACH[0].grade + 0.01);
   });
   it('over a steep gorge it keeps the length it needs', () => {
     const { long, short } = run(z => -4 * Math.max(0, 1 - Math.abs(z - 50) / 6), z => Math.abs(z - 50) < 1, -4);
