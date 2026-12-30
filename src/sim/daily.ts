@@ -20,6 +20,7 @@
  *             the atmosphere layer's flashlights.
  */
 import { vetAttention } from './gateVetting';
+import { hourLabel } from './clockText';
 import { flowFactor } from './flow';
 import { dogCount } from './pets';
 import { calendarOf, dayIndex, hourOf, type GameState, type PersonState, type TaskKind } from './state';
@@ -240,7 +241,7 @@ export interface DayPlan {
   focus?: Record<string, Duty>;
   /** Consecutive night watches per person (the planner rotates so nobody goes more than two nights running). */
   nights?: Record<string, number>;
-  /** Why the planner gave someone an odd day ("Night watch 02:00 to 06:00", "Resting: too unwell"). */
+  /** Why the planner gave someone an odd day ("Night watch 2 AM to 6 AM", "Resting: too unwell"). */
   notes?: Record<string, string>;
 }
 
@@ -582,7 +583,7 @@ export function autoPlan(s: GameState, ctx: { build: boolean; fell: boolean }, r
         const hours = [15, 16, 14, 13].filter(h => soft.has(mrow[h]) || mrow[h] === 'repairs').slice(0, 2).sort((a, b) => a - b);
         for (const h of hours) mrow[h] = 'mentor';
         for (const y of pupils) { const yr = rows.get(y.p.id)!; for (const h of hours) if (soft.has(yr[h])) yr[h] = 'mentor'; }
-        if (hours.length) notes[mentor.p.id] = `${notes[mentor.p.id] ? notes[mentor.p.id] + '; ' : ''}Mentoring ${pupils.map(y => y.p.first).join(', ')} at 15:00`;
+        if (hours.length) notes[mentor.p.id] = `${notes[mentor.p.id] ? notes[mentor.p.id] + '; ' : ''}Mentoring ${pupils.map(y => y.p.first).join(', ')} at 3 PM`;
       }
     }
   }
@@ -594,8 +595,8 @@ export function autoPlan(s: GameState, ctx: { build: boolean; fell: boolean }, r
     const hrs = [19, 20, 21, 17, 16, 15].filter(h => soft(srow, h) && (!trow || soft(trow, h))).slice(0, 2).sort((a, b) => a - b);
     for (const h of hrs) { srow[h] = 'study'; if (trow) trow[h] = 'study'; }
     if (hrs.length) {
-      notes[e.pid] = `${notes[e.pid] ? notes[e.pid] + '; ' : ''}Class: ${COURSES[e.course].name.toLowerCase()} at ${hrs[0]}:00`;
-      if (teacher) notes[teacher] = `${notes[teacher] ? notes[teacher] + '; ' : ''}Teaching ${s.people.find(x => x.id === e.pid)?.first} at ${hrs[0]}:00`;
+      notes[e.pid] = `${notes[e.pid] ? notes[e.pid] + '; ' : ''}Class: ${COURSES[e.course].name.toLowerCase()} at ${hourLabel(hrs[0])}`;
+      if (teacher) notes[teacher] = `${notes[teacher] ? notes[teacher] + '; ' : ''}Teaching ${s.people.find(x => x.id === e.pid)?.first} at ${hourLabel(hrs[0])}`;
     }
   }
   // ── the drill (sim/courses.ts): one hour at three on the days the household set, for everyone who can shoot and is well ──
@@ -605,7 +606,7 @@ export function autoPlan(s: GameState, ctx: { build: boolean; fell: boolean }, r
       const row = rows.get(p.id)!;
       if (!drillable(s, p) || fitness(s, i, 'drill') <= 0 || ['sleep', 'watch', 'school', 'meal', 'study', 'medic', 'livestock', 'pets', 'kitchen', 'mentor'].includes(row[DRILL_HOUR])) continue;
       row[DRILL_HOUR] = 'drill'; n++;
-      notes[p.id] = `${notes[p.id] ? notes[p.id] + '; ' : ''}Drill at ${DRILL_HOUR}:00`;
+      notes[p.id] = `${notes[p.id] ? notes[p.id] + '; ' : ''}Drill at ${hourLabel(DRILL_HOUR)}`;
     }
     void n;
   }
@@ -635,7 +636,7 @@ export function autoPlan(s: GameState, ctx: { build: boolean; fell: boolean }, r
       for (const h of [22, 23, 0, 1]) row[h] = 'watch';
       for (let h = 2; h < 9; h++) row[h] = 'sleep';
       if (!second) for (const h of [2, 3]) row[h] = 'sleep';
-      notes[first.p.id] = 'Night watch 22:00 to 02:00, sleeps after';
+      notes[first.p.id] = 'Night watch 10 PM to 2 AM, sleeps after';
       onNight.add(first.p.id);
     }
     if (second) {
@@ -644,7 +645,7 @@ export function autoPlan(s: GameState, ctx: { build: boolean; fell: boolean }, r
       for (const h of [20, 21, 22, 23, 0, 1]) row[h] = 'sleep';
       for (let h = 2; h < 6; h++) row[h] = 'watch';
       for (const h of [6, 7]) row[h] = 'sleep';
-      notes[second.p.id] = 'Night watch 02:00 to 06:00, sleeps before and after';
+      notes[second.p.id] = 'Night watch 2 AM to 6 AM, sleeps before and after';
       onNight.add(second.p.id);
     }
     if (c.threat >= 2 && g.length >= 3) {

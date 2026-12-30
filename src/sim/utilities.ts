@@ -26,7 +26,8 @@ import { log } from './economy';
 import { calendarOf, dayIndex, type GameState, type Structure } from './state';
 import { isFinished } from './construction';
 import { runFinished, type PerimeterRun } from './perimeter';
-import { hasAll, type MaterialId, type Stock } from './materials';
+import type { MaterialId, Stock } from './materials';
+import { canTake, takeBill } from './setAside';
 import { wellYield } from './effects';
 import { springK } from './landGives';
 import { stockWater } from './farmPond';
@@ -355,7 +356,7 @@ export function orderFit(s: GameState, building: string, kind: Fitting['kind']):
 }
 
 export function nextFit(s: GameState): Fitting | null {
-  for (const f of s.utilities.fittings) if (f.finishedAt === null && (f.supplied || hasAll(s.stock, FIT[f.kind].materials))) return f;
+  for (const f of s.utilities.fittings) if (f.finishedAt === null && (f.supplied || canTake(s, `u:${f.building}:${f.kind}`, FIT[f.kind].materials))) return f;
   return null;
 }
 
@@ -363,8 +364,7 @@ export function nextFit(s: GameState): Fitting | null {
 export function addFitWork(s: GameState, f: Fitting, hours: number, mechanic: number): void {
   if (f.finishedAt !== null) return;
   if (!f.supplied) {
-    if (!hasAll(s.stock, FIT[f.kind].materials)) return;
-    for (const [k, n] of Object.entries(FIT[f.kind].materials) as Array<[keyof Stock, number]>) s.stock[k] -= n;
+    if (!takeBill(s, `u:${f.building}:${f.kind}`, FIT[f.kind].materials)) return;
     f.supplied = true;
   }
   f.done += hours * (0.5 + 0.1 * mechanic);

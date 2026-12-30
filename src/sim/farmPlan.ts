@@ -12,7 +12,7 @@ import { bestGardener, FIELD_KCAL, KCAL, needOf } from './needs';
 import { SOIL_YIELD } from './site';
 import { foodMany, pantryRows, FOOD } from './pantry';
 import { cellarCapacity, cellarKcal, cellarTempC, binShrink, freshSpoilRate, overflow, hasCellar, pantryRoom, pantryLoad } from './storage';
-import { capacities, freezerOn, hasCanner, hasKitchen, hasOven, kitchenOf, METHOD_NAME, type Capacity } from './kitchen';
+import { SUN_BASKETS, capacities, freezerOn, hasCanner, hasKitchen, hasOven, kitchenOf, METHOD_NAME, type Capacity } from './kitchen';
 import { cookRatio } from './daily';
 import { isFinished } from './construction';
 import { apiaries, apiaryOf, colonyCount, flightDays, winterNeed } from './bees';
@@ -175,7 +175,11 @@ export function foodPlan(s: GameState): Risk[] {
     if ((cropKcal.potatoes ?? 0) > 0 && !hasCellar(s)) out.push({ text: 'Potatoes with no root cellar rot in the kitchen within weeks. Build a cellar before the harvest.', tone: 'bad' });
   }
   if (hasKitchen(s) && (s.stock.lids ?? 0) >= 1 && !hasCanner(s)) out.push({ text: 'No pressure canner: only tomatoes, fruit and pickles (about a third of a glut) can be put in jars. Vegetables and meat need a pressure canner.', tone: 'warn' });
-  if (hasKitchen(s) && (fields.length || gardensOf(s).length) && (s.stock.lids ?? 0) < 12 && !(s.stock.crocks >= 1) && !(s.stock.dehydrator >= 1)) out.push({ text: 'Nothing to preserve the harvest in: lids for jars (canner), a dehydrator, or crocks and salt for ferments.', tone: 'warn' });
+  if (hasKitchen(s) && (fields.length || gardensOf(s).length) && (s.stock.lids ?? 0) < 12 && !(s.stock.crocks >= 1) && !(s.stock.dehydrator >= 1)) {
+    // (words175: "Nothing to preserve the harvest in" stood here while the Kitchen page dried two baskets a day on the screens)
+    const sun = !kitchenOf(s).off.includes('drying');
+    out.push({ text: sun ? `Only the sun to put the harvest by: about ${SUN_BASKETS} baskets on a dry summer day, and nothing in the wet. Lids for jars (canner), a dehydrator, or crocks and salt keep far more.` : 'Nothing to preserve the harvest in: lids for jars (canner), a dehydrator, or crocks and salt for ferments.', tone: 'warn' });
+  }
   const ratio = cookRatio(s);
   if (ratio < 0.6 && hasKitchen(s)) out.push({ text: 'Nobody has been cooking: no canning or drying happens until the Cooking duty is staffed.', tone: 'warn' });
   if (o.coverage < 0.9 && o.yearNeed > 0) out.push({ text: `The food in storage plus a normal year's harvest covers ${Math.round(o.coverage * 100)}% of a year's eating.`, tone: o.coverage < 0.6 ? 'bad' : 'warn' });
