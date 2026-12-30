@@ -25,8 +25,9 @@ interface Cache { x: number; z: number; r: number; w: number; y: number }
 
 export class GroundRings {
   readonly mesh: THREE.Mesh;
-  private readonly _pos: THREE.BufferAttribute;
-  private readonly _col: THREE.BufferAttribute;
+  private _pos!: THREE.BufferAttribute;
+  private _col!: THREE.BufferAttribute;
+  private _room = 0;
   private readonly _cache: Cache[] = [];
   private readonly _c = new THREE.Color();
   private _n = 0;
@@ -39,7 +40,16 @@ export class GroundRings {
   constructor(capacity: number, ground: (x: number, z: number) => number) {
     this.capacity = capacity; this._ground = ground;
     // four circles of points per ring (dark edge, band, band, dark edge); a dash's ends are cut by zero alpha
-    const per = RING_SEG * 4, g = new THREE.BufferGeometry(), idx = new Uint16Array(capacity * RING_SEG * 18);
+    const g = new THREE.BufferGeometry();
+    this._make(g, 1);   // (one ring's worth, so the boot warm-up links the program; the rest, 0.35 MB, is made when a fight first draws)
+    g.setDrawRange(0, 0);
+    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.name = 'battle-rings'; this.mesh.userData = { noSSAO: true };
+  }
+
+  private _make(g: THREE.BufferGeometry, capacity: number): void {
+    const per = RING_SEG * 4, idx = new Uint16Array(capacity * RING_SEG * 18);
+    this._room = capacity;
     this._pos = new THREE.BufferAttribute(new Float32Array(capacity * per * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this._col = new THREE.BufferAttribute(new Float32Array(capacity * per * 4), 4).setUsage(THREE.DynamicDrawUsage);
     let k = 0;
@@ -47,9 +57,7 @@ export class GroundRings {
       const a = u * per + i * 4 + j, b = u * per + ((i + 1) % RING_SEG) * 4 + j;
       idx[k++] = a; idx[k++] = b; idx[k++] = a + 1; idx[k++] = a + 1; idx[k++] = b; idx[k++] = b + 1;
     }
-    g.setAttribute('position', this._pos); g.setAttribute('color', this._col); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.setDrawRange(0, 0);
-    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-    this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.name = 'battle-rings'; this.mesh.userData = { noSSAO: true };
+    g.setAttribute('position', this._pos); g.setAttribute('color', this._col); g.setIndex(new THREE.BufferAttribute(idx, 1));
   }
 
   get count(): number { return this._n; }
@@ -58,6 +66,7 @@ export class GroundRings {
   /** One person's ring at (x, z), `lift` above the ground (a wall walk, a roof: level there), `k` its size, `d` the distance to the camera. */
   add(x: number, z: number, lift: number, k: number, d: number, hex: number, alpha: number, broken: boolean): void {
     if (this._n >= this.capacity) return;
+    if (this._room < this.capacity) { this.mesh.geometry.dispose(); this._make(this.mesh.geometry, this.capacity); }
     const u = this._n++, r = RING_R * k, w = ringWidth(d), c = (this._cache[u] ??= { x: Infinity, z: 0, r: 0, w: 0, y: 0 }), base = u * RING_SEG * 4;
     const C = this._c.setHex(hex);
     for (let i = 0; i < RING_SEG; i++) {

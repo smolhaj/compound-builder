@@ -15,7 +15,7 @@ import { SOUTH, SOUTH_PARS } from '../sky/southUniform';
 import { regionLookFor, type RegionKind, type RegionLook } from './regionalLandscape';
 import { CROP_SLOTS, cropSlotsFor, cropTexture } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
-import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate, type AdaptiveMesh } from './terrainLod';
+import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate, vertexAt, type AdaptiveMesh } from './terrainLod';
 import { HEIGHT_FOG_GLSL, RUIN_FOG_POST, RUIN_FOG_PRE } from '../fog/heightFog';
 import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
@@ -863,7 +863,6 @@ export class TerrainRenderer {
   private _cropEase = 0;
   private _gx: number[] = [];
   private _gz: number[] = [];
-  private _gh: Float32Array | null = null;
   private _am: AdaptiveMesh | null = null;
 
   constructor(scene: THREE.Scene) {
@@ -974,7 +973,6 @@ export class TerrainRenderer {
       }
     }
     this._gx = xs; this._gz = zs;
-    this._gh = nodeH;
     // the fine core keeps every cell; outside it the grid is tiled in leaves about tau x their distance wide
     const focus = { x0: o.cx - core.x, x1: o.cx + core.x, z0: o.cz - core.z, z1: o.cz + core.z };
     const hOut: { out: Float32Array | null } = { out: null };
@@ -987,7 +985,6 @@ export class TerrainRenderer {
       pos[v * 3] = xs[i]; pos[v * 3 + 1] = hOut.out![v]; pos[v * 3 + 2] = zs[j];
       aF[v] = Math.round(Math.min(1, Math.max(0, nodeF[k])) * 255); aD[v] = Math.round(Math.min(1, Math.max(0, nodeD[k])) * 255);
     }
-    this._am = am;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aForest', new THREE.BufferAttribute(aF, 1, true));
@@ -997,7 +994,13 @@ export class TerrainRenderer {
     // their old diagonals while `surfaceAt` read the new ones, and paths, patches and props draped on the ground sank under it or hung over it in places.)
     if (nv < 65535) am.index = new Uint16Array(am.index);
     geo.setIndex(new THREE.BufferAttribute(am.index, 1));
+    // (only what the height function and `refresh` read: the build's own node tables go)
+    this._am = { leaf: am.leaf, cellLeaf: am.cellLeaf, snaps: am.snaps, index: am.index };
     geo.computeVertexNormals();
+    // 16-bit normals, half the bytes: a step is a 600th of a degree
+    const nf = (geo.getAttribute('normal') as THREE.BufferAttribute).array as Float32Array, nq = new Int16Array(nf.length);
+    for (let i = 0; i < nf.length; i++) nq[i] = Math.round(nf[i] * 32767);
+    geo.setAttribute('normal', new THREE.BufferAttribute(nq, 3, true));
     geo.computeBoundingSphere();
     const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null);
     const [fox, foz] = o.fieldOrigin ?? [o.cx, o.cz];
@@ -1028,8 +1031,8 @@ export class TerrainRenderer {
    * a new building): positions, cover attributes, normals and surfaceAt.
    */
   refresh(source: TerrainSource, x0: number, z0: number, x1: number, z1: number): void {
-    const mesh = this._mesh, H = this._gh, am = this._am;
-    if (!mesh || !H || !am) return;
+    const mesh = this._mesh, am = this._am;
+    if (!mesh || !am) return;
     const geo = mesh.geometry;
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     const aF = geo.getAttribute('aForest') as THREE.BufferAttribute;
@@ -1040,11 +1043,9 @@ export class TerrainRenderer {
     const j0 = Math.max(0, zs.findIndex(v => v >= z0) - 1), j1 = zs.findIndex(v => v > z1);
     for (let j = j0; j <= (j1 < 0 ? zs.length - 1 : j1); j++) {
       for (let i = i0; i <= (i1 < 0 ? NX - 1 : i1); i++) {
-        const k = j * NX + i;
-        const sm = source.sample(xs[i], zs[j]);
-        H[k] = sm.h;
-        const v = am.vertexOf[k];
+        const v = vertexAt(am, i, j, NX, zs.length);
         if (v < 0) continue;
+        const sm = source.sample(xs[i], zs[j]);
         const was = ys[v * 3 + 1];
         pos.setY(v, sm.h);
         if (ys[v * 3 + 1] !== was) moved[v] = 1;
@@ -1061,7 +1062,9 @@ export class TerrainRenderer {
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;
     // (only the normals the change can reach: the whole mesh's took longer than the grading itself)
     const nor = geo.getAttribute('normal') as THREE.BufferAttribute;
-    refreshNormals(geo.getIndex()!.array, ys, nor.array as Float32Array, moved, dirty);
+    const nf = new Float32Array(nor.array.length), nq = nor.array as Int16Array;
+    refreshNormals(geo.getIndex()!.array, ys, nf, moved, dirty);
+    for (let v = 0; v < dirty.length; v++) if (dirty[v]) for (let q = v * 3; q < v * 3 + 3; q++) nq[q] = Math.round(nf[q] * 32767);
     nor.needsUpdate = true;
     this.version++;
   }
@@ -1144,7 +1147,6 @@ export class TerrainRenderer {
       this._mesh = null;
     }
     this._u = null;
-    this._gh = null;
     this._am = null;
   }
 }

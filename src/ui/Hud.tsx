@@ -4,10 +4,9 @@ import { interrogationScene, raiderFace, type Exchange, type Face } from '../sim
 import { MAX_QUESTIONS, QUESTIONS, QUESTION_NAME, type Question } from '../sim/interrogation';
 import { flowLine } from '../sim/flow';
 import { PlansOrderButton } from './hud/SpendConfirm';
-import { DomeSizeCard } from './hud/DomeSizeCard';
 import { FinishCard } from './hud/FinishPicker';
-import { BunkerDomeCard } from './hud/BunkerDomeCard';
-import { useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as pieces from './hud/drawers/pieces';
 import { EDGE, hudLayout, useBox } from './hudLayout';
 import { clock, dateLabel } from './hud/dateText';
 import { TopBar } from './hud/TopBar';
@@ -17,12 +16,10 @@ import { Compass } from './hud/Compass';
 import { WhatToDoCard } from './hud/WhatToDoCard';
 import { DrawerHeader } from './hud/DrawerHost';
 import { QUALITY_TITLE } from '../engine/perf/qualityHelp';
-import { BoardDrawer } from './hud/BoardDrawer';
 import { KeysSheet } from './hud/KeysSheet';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
 import { MaybePages, OpenPage, Page } from './hud/SubPages';
-import { LegacyPanel } from './LegacyPanel';
 import { FARM_VIEWS, type FarmView } from './hud/farmViews';
 import { drawerFrame, useDrawerKeys, useHintBottom, useWindowSize } from './hud/drawerHooks';
 import { cameraHint, goalChipOnly } from './hud/cameraHud';
@@ -36,9 +33,7 @@ import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/ter
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
 import { awayForSeason, callingLine } from '../sim/familyChoices';
-import { PersonInsight, PersonRow, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
 import { foldedLine } from './foldedLine';
-import { DailySection } from './SchedulePanel';
 import { DAILY_TASK_TEXT } from './dailyText';
 import { HomeLine } from './HomeLine';
 import { useFeltStore } from '../store/feltStore';
@@ -47,22 +42,12 @@ import { useGameStore } from '../store/gameStore';
 import type { Quality } from '../engine/world/WorldScene';
 import { SEASON_MODES, type SeasonMode } from '../engine/world/season/seasonState';
 import { WEATHER_MODES, type WeatherMode } from '../engine/world/weather/weatherState';
-import { DogsPanel } from './DogsPanel';
-import { CatsPanel } from './CatsPanel';
-import { CompoundBoardPanel } from './CompoundBoard';
 import { WaveChip } from './WaveClock';
 import { CollapseChip } from './CollapseChip';
-import { KinPanel } from './KinPanel';
 import { TrialReadRows } from './PeopleDepthCards';
 import { RoadSection } from './RoadPanel';
-import { NewcomersPanel } from './NewcomersPanel';
-import { HouseRulesPanel } from './HouseRulesPanel';
-import { GovernancePanel } from './GovernancePanel';
-import { ChainAsk, SeasonWork, LastResort } from './MoneyPanel';
 import { COMFORT, comfortMonthly, comfortTier, hasEstate } from '../sim/estate';
 import { originLabel } from '../sim/newcomers';
-import { WeekenderPanel } from './WeekenderPanel';
-import { CommsPlanCard } from './CommsPlanCard';
 import { isAbsent, whereIs, WHERE_TEXT } from '../sim/weekender';
 import { familyTies, kinTitle } from '../sim/kin';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../sim/state';
@@ -82,12 +67,10 @@ import { pondFish, pondFishNeeds, pondLine, pondRest } from '../sim/farmPond';
 import { HAND_PUMP_MAX_M, JUG_L, orderTanker } from '../sim/water';
 import { waterPlanLines, waterReadout } from '../sim/purify';
 import { METHOD_LABEL, WATER_METHODS, waterCareOf } from '../sim/waterTreat';
-import { FleetPanel } from './FleetPanel';
 import { sentenceName } from '../sim/kindName';
 import { buyLicense, hasLicense, inSeason, lawful, TAG_USD, type License } from '../sim/wildfood';
 import { chimneyState, greenRicks, SEASON_DAYS, SWEEP_USD } from '../sim/upkeep';
 import { countyWorks, premium, yearlyTax } from '../sim/paperwork';
-import { PhysicalPanel } from './PhysicalPanel';
 import { altitudeClimate } from '../sim/climate';
 import { LOT_NAME } from '../sim/lots';
 import { roadClosedFor, winterRoadLine } from '../sim/slope';
@@ -95,17 +78,13 @@ import { roadLine } from '../sim/roadFx';
 import { crossingLine } from '../sim/roadWildlife';
 import { roadPlanOf } from '../sim/roadState';
 import { SaveMenu } from './SaveMenu';
-import { Album, PhotoShutter, Thumb } from './PhotoAlbum';
-import { EntranceCard } from './hud/EntranceCard';
-import { SecondGateCard } from './hud/SecondGateCard';
+import { PhotoShutter } from './PhotoAlbum';
 import { PlowNote } from './hud/PlowNote';
 import { DRIVE_PER_FT, driveQuote, hookupProblem, POLE_PER_FT, powerQuote } from '../sim/improvements';
 import { KIT } from '../game/buildkit/kit';
 import { FUEL_UNIT_L, irrigationStore, storageCapacity } from '../sim/utilities';
 import { litersText } from '../sim/format';
 import { needsHookup } from '../sim/hookups';
-import { HousingPanel } from './HousingPanel';
-import { QuartersPanel } from './QuartersPanel';
 import { bestShelter, doseRate, isNuclear, SHELTER_DAYS } from '../sim/nuclear';
 import { triggerChoices } from '../sim/felt/triggerMenu';
 import { TRACKS, TRACK_NAME, type DisasterKind } from '../sim/disaster';
@@ -122,9 +101,6 @@ import { starveWarning } from '../sim/starvation';
 import { effectiveDose } from '../sim/radiation';
 import { drinkShare } from '../sim/thirst';
 import { barterPrices, moneyWorks, type Good } from '../sim/barter';
-import { MarketSection, NeighborsSection, RumorsSection, ScavengeSection } from './WorldPanels';
-import { TradeSection } from './TradePanel';
-import { TradeLedger } from './TradeLedger';
 import { openRumors } from '../sim/rumors';
 import { alliesFor, canGo, FAR_COLD, isAway, latestFarLead, latestLead, LEAD_COLD, LEAD_WARM, leadAge, openCaptives, raidProblem, rescueOdds, tripFuel, tripProblem } from '../sim/rescue';
 import { EXPOSURE_NAME, exposure, raidPressure, topExposure } from '../sim/opsec';
@@ -134,37 +110,39 @@ import { yearlyCostOf } from '../sim/landDeals';
 import { runFinished } from '../sim/perimeter';
 import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { populations, predatorLine } from '../sim/wildlife';
-import { PantryPanel } from './PantryPanel';
-import { LandGivesPanel } from './LandGivesPanel';
-import { FarmTab } from './FarmTab';
 import { farmAlert, suppliesAlert, suppliesAlertWhy } from '../sim/farmPlan';
 import { weekAskAlert } from '../sim/weekAsk';
 import { fmtKw, powerSummary } from '../sim/powerReport';
 import { energyLedger } from '../sim/energyLedger';
 import { careNote } from '../sim/powerCare';
-import { ToolsPanel } from './ToolsPanel';
 import { pluralize } from '../sim/words';
 import { Clamp, Group, Hint, Note, Row, Section, Tabs } from './hud/common';
 import { wasteReadout } from '../sim/wastePlan';
 import { DIM, FS, LINE, TONE, btn, panel, usd, type Tone } from './hud/style';
 import { planningHold } from '../sim/clockResume';
 import { runOver } from '../sim/wipe';
-import { BuildMenu } from './hud/BuildMenu';
-import { BuildDrawer } from './hud/BuildDrawer';
-import { ProjectsTab } from './hud/ProjectsTab';
-import { DefenseTab } from './hud/DefenseTab';
 import { calmStart } from '../sim/vitals';
 import { defenseTabAlert } from './hud/defenseAlert';
 import { CursorHint, LineToolBar, ToastLine, WelcomeCard } from './hud/Feedback';
 import { getViolence, setViolence, type Violence } from '../game/battle/bloodFx';
 import { getNames, setNames, getPips, setPips } from '../game/battle/nameLabels';
 import { useFeelStore, saveRevealed, worldId } from '../store/feelStore';
-import { DomePanel } from './hud/DomePanel';
 import { RIGHT_TABS, visibleTabs, type RightTab } from '../sim/tabReveal';
 import { caloriesText, feetText, gallonsText, kmText, lengthText, remRateText, remText } from '../sim/units';
 
-/** The Field Guide is a quarter of a megabyte of words and generators nobody needs until they open it: it loads on the first press of I (heap budget, Low). */
-const FieldGuide = lazy(() => import('./hud/FieldGuide').then(m => ({ default: m.FieldGuide })));
+// each drawer's panels load when it is first opened (ui/hud/drawers/pieces.ts)
+const PersonInsight = pieces.family.show('PersonInsight'), PersonRow = pieces.family.show('PersonRow'), PeopleSection = pieces.family.show('PeopleSection'), MedicalSection = pieces.family.show('MedicalSection'), ClassesSection = pieces.family.show('ClassesSection'), DailySection = pieces.family.show('DailySection'), DogsPanel = pieces.family.show('DogsPanel'), CatsPanel = pieces.family.show('CatsPanel'), KinPanel = pieces.family.show('KinPanel'), NewcomersPanel = pieces.family.show('NewcomersPanel'), HouseRulesPanel = pieces.family.show('HouseRulesPanel'), GovernancePanel = pieces.family.show('GovernancePanel'), WeekenderPanel = pieces.family.show('WeekenderPanel'), CommsPlanCard = pieces.family.show('CommsPlanCard'), HousingPanel = pieces.family.show('HousingPanel'), QuartersPanel = pieces.family.show('QuartersPanel');
+const FarmTab = pieces.supplies.show('FarmTab'), PantryPanel = pieces.supplies.show('PantryPanel'), ToolsPanel = pieces.supplies.show('ToolsPanel');
+const FleetPanel = pieces.utilities.show('FleetPanel'), DomePanel = pieces.utilities.show('DomePanel');
+const PhysicalPanel = pieces.land.show('PhysicalPanel'), LandGivesPanel = pieces.land.show('LandGivesPanel'), ChainAsk = pieces.land.show('ChainAsk'), LastResort = pieces.land.show('LastResort'), SeasonWork = pieces.land.show('SeasonWork'), EntranceCard = pieces.land.show('EntranceCard'), SecondGateCard = pieces.land.show('SecondGateCard');
+const MarketSection = pieces.outside.show('MarketSection'), NeighborsSection = pieces.outside.show('NeighborsSection'), RumorsSection = pieces.outside.show('RumorsSection'), ScavengeSection = pieces.outside.show('ScavengeSection'), TradeSection = pieces.outside.show('TradeSection'), TradeLedger = pieces.outside.show('TradeLedger');
+const LegacyPanel = pieces.years.show('LegacyPanel'), Album = pieces.years.show('Album'), Thumb = pieces.years.show('Thumb');
+const BoardDrawer = pieces.board.show('BoardDrawer'), CompoundBoardPanel = pieces.board.show('CompoundBoardPanel');
+const BuildDrawer = pieces.build.show('BuildDrawer'), BuildMenu = pieces.build.show('BuildMenu');
+const ProjectsTab = pieces.projects.show('ProjectsTab');
+const DefenseTab = pieces.defense.show('DefenseTab');
+const DomeSizeCard = pieces.toolCards.show('DomeSizeCard'), BunkerDomeCard = pieces.toolCards.show('BunkerDomeCard');
+const FieldGuide = pieces.guide.show('FieldGuide', <div style={{ opacity: 0.7, padding: 8 }}>Opening the Field Guide…</div>);
 
 const QUALITIES: Quality[] = ['high', 'medium', 'low'];
 /** Layout A: the View settings box wears the tokens (surface, border, radius, shadow, type); its buttons and selects follow in index.css. */
@@ -375,6 +353,11 @@ export function Hud() {
   const tickerOn = !A && game.disaster.news.length > 0;
   const drawerShown = A && !!dOpen && !w.hudHidden && !parked;
   const frame = (host: 'left' | 'right' | 'board' | 'guide') => drawerFrame(winW, winH, w.uiScale, tickerOn, drawerShown && !!dOpen && hostOf(dOpen) === host);
+  // a drawer's body is drawn from the first time it opens (its panels load then) and stays, so its folds and scroll keep
+  const [been, setBeen] = useState<ReadonlySet<string>>(() => new Set());
+  const hostUp = drawerShown && dOpen ? hostOf(dOpen) : null;
+  if (hostUp && !been.has(hostUp)) setBeen(new Set([...been, hostUp]));
+  const drawn = (host: 'left' | 'right' | 'board'): boolean => !A || been.has(host);
   const rawAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: suppliesAlert(game, foodAlert) ?? weekAskAlert(game)?.tone, utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
   // before anything is built every need is open: that is the start, not an emergency (sim/vitals.ts calmStart)
   const barAlerts: Partial<Record<DrawerId, Tone>> = calmStart(game) ? {} : rawAlerts;
@@ -413,9 +396,9 @@ export function Hud() {
     <>
       {!A && <ToastLine />}
       <CursorHint />
-      <DomeSizeCard />
+      {g.tool?.startsWith('dome_') && <DomeSizeCard />}
       <FinishCard />
-      <BunkerDomeCard />
+      {g.tool?.startsWith('bunker_') && <BunkerDomeCard />}
       <SightHint />
       <WeakHint />
       <SightLegendChip />
@@ -467,9 +450,9 @@ export function Hud() {
       <div data-drawer={A ? 'left' : undefined} style={A ? frame('left') : { ...panel, position: 'fixed', left: EDGE, top: lay.panelTop, width: lay.leftW, boxSizing: 'border-box', maxHeight: `calc(100vh - ${lay.panelTop + lay.bottomReserve}px)`, display: w.hudHidden || (lay.narrow && side !== 'left') ? 'none' : 'flex', flexDirection: 'column' }}>
         {A ? <DrawerHeader id={leftTab} /> : <Tabs tabs={[['build', 'Build'], ['projects', 'Projects', projectsAlert], ['log', 'Log']]} value={leftTab} set={setLeftTab} />}
         <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}>
-          {leftTab === 'build' && (A ? <BuildDrawer /> : <BuildMenu showProjects={() => setLeftTab('projects')} />)}
+          {drawn('left') && leftTab === 'build' && (A ? <BuildDrawer /> : <BuildMenu showProjects={() => setLeftTab('projects')} />)}
 
-          {leftTab === 'projects' && <ProjectsTab />}
+          {drawn('left') && leftTab === 'projects' && <ProjectsTab />}
 
           {leftTab === 'log' && game.log.slice(-14).reverse().map((e, i) => <div key={i} style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, opacity: 1 - i * 0.04 }}><Clamp text={e.text}><span style={{ color: i === 0 ? '#eee' : undefined }}>{e.text}</span></Clamp></div>)}
         </div>
@@ -482,7 +465,7 @@ export function Hud() {
           .filter(([id]) => shownTabs.has(id) || id === rightTab).map(([id, label, alert]): [RightTab, string, Tone?, boolean?] => [id, label, alert, feel.fresh.includes(id) && id !== rightTab])} value={rightTab} set={setRightTab} />}
         {!A && feel.firstHourHud && <button data-testid="show-all-tabs" onClick={() => feel.setShowAll(!feel.showAll)} title={feel.showAll ? 'Hide the tabs that have nothing to show yet' : 'Tabs appear as they become useful. Show every tab now.'} style={{ alignSelf: 'flex-end', background: 'transparent', border: 0, color: DIM, cursor: 'pointer', fontSize: FS.fine, padding: '0 2px 4px', marginTop: -4, textDecoration: 'underline' }}>{feel.showAll ? 'Hide unused tabs' : 'Show all tabs'}</button>}
         <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}>
-          <MaybePages on={A} drawer={rightTab} always={rightTab === 'supplies'} alerts={rightTab === 'supplies' ? supAlerts : undefined} key={rightTab}>
+          {drawn('right') && <MaybePages on={A} drawer={rightTab} always={rightTab === 'supplies'} alerts={rightTab === 'supplies' ? supAlerts : undefined} key={rightTab}>
           {rightTab === 'family' && <>
             <Page id="people">{game.people.map((p, i) => {
               const st = game.personState[i], n = st?.needs;
@@ -889,17 +872,17 @@ export function Hud() {
             })()}
             </Page>
           </>}
-          </MaybePages>
+          </MaybePages>}
         </div>
       </div>
 
       {A && <div data-drawer="board" style={frame('board')}>
         <DrawerHeader id="board" />
-        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><BoardDrawer /></div>
+        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}>{drawn('board') && <BoardDrawer />}</div>
       </div>}
       {A && dOpen === 'guide' && <div data-drawer="guide" style={frame('guide')}>
         <DrawerHeader id="guide" />
-        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><Suspense fallback={<div style={{ opacity: 0.7, padding: 8 }}>Opening the Field Guide…</div>}><FieldGuide /></Suspense></div>
+        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><FieldGuide /></div>
       </div>}
 
       {/* the tool hint stays up while the panels are hidden */}

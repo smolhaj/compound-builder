@@ -13,6 +13,7 @@ import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/te
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
 import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
 import { trunkIndex, crownIndex } from './parcel/shrubClear';
+import { TreeIndex } from './parcel/treeIndex';
 import { CROWN_OVER, crownRadius, newKept, planParcelTrees, planUnderstory, type KeptGround, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
@@ -488,7 +489,7 @@ export class HomesteadWorld {
   /** Planted parcel trees (QA: clear eye-level spots). */
   treeSpecs: readonly ParcelTree[] = [];
   /** Every planned parcel tree by id (standing or not), for marks, stumps and goals. */
-  private _treeById = new Map<number, ParcelTree>();
+  private _treeById: TreeIndex = new TreeIndex([]);
   /** Trees no longer standing (felled, bucked or hauled). */
   private _down = new Set<number>();
   private _woods: THREE.Group | null = null;
@@ -1511,9 +1512,8 @@ export class HomesteadWorld {
     const specs = plantAll(this.parcel.lot ? (q === 'low' ? 0.35 : q === 'medium' ? 0.85 : 1) : q === 'low' ? 0.5 : 1, blocked).filter(crownClear);
     for (const t of specs) t.y = this.terrain.surfaceAt(t.x, t.z) - 0.03;
     this._planted = specs;
-    // lookups cover every tree a full-density plan has (marks made on High survive a switch to Low)
-    const all = q === 'low' ? plantAll(1, (x, z) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5)).filter(crownClear) : specs;
-    this._treeById = new Map(all.map(t => [t.id, t]));
+    // lookups cover every tree a full-density plan has (marks made on High survive a switch to Low): Low plans the rest only when a tree it does not draw is asked for
+    this._treeById = new TreeIndex(specs, q === 'low' ? () => plantAll(1, (x, z) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5)).filter(crownClear) : undefined);
     this._plantForest();
     this._shrubCtx = { q, inHome, blocked };
     this._shrubLineKey = this._linesKey();
