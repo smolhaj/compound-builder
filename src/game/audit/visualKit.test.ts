@@ -19,7 +19,7 @@ import { auditMeshes, components, triangleStats } from '../buildkit/geometryAudi
 import { integrityLog } from '../integrity/integrity';
 
 /** Tallest a finished piece of each category may stand (u; 1 u is 20 ft, so 4 u is 80 ft). A water tower or a tower is the tall one. */
-export const MAX_HEIGHT: Record<KitPieceDef['category'], number> = { home: 2.6, work: 3.0, food: 2.4, comfort: 1.6, sanitation: 1.4, water: 5.5, power: 5.0, bunker: 1.6, defense: 5.0, enclosure: 1.6 };
+export const MAX_HEIGHT: Record<KitPieceDef['category'], number> = { home: 2.6, work: 3.0, food: 2.4, comfort: 1.6, sanitation: 1.4, water: 5.5, power: 5.0, bunker: 1.6, defense: 5.0, enclosure: 1.6, legacy: 2.2 };
 /** Parts may stand this far outside the footprint rectangle in any direction: eaves, porch steps, yard dressing, a chimney, the cord of wood (u). */
 const SPILL = 1.1;
 /** A finished surface piece's lowest point is within these of the pad (u): not floating, not sunk to the neck. */

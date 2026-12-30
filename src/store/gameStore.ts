@@ -5,6 +5,7 @@ import { setWastePlan } from '../sim/wastePlan';
 import { putPhoto, removePhotos, syncVault } from '../sim/save/photoVault';
 import { wipeEnded } from '../sim/wipe';
 import { planProblem } from '../sim/construction';
+import { answerWork, payStage, type LegacyAnswer } from '../sim/legacyWorks';
 import { unscripted } from '../sim/godMode';
 import { dropBridge, routeProblem } from '../sim/terrainFx';
 import { routeThroughDomes } from '../sim/dome/crossing';
@@ -176,6 +177,9 @@ export interface GameStore {
   setFinishPick: (f: Finish) => void;
   /** Change the look of a staked or finished building (free: paint and siding), put a furnishing set in or take it out, or furnish what fits. Return why not, or null. */
   setFinish: (id: string, f: Finish) => void;
+  /** The legacy works (sim/legacyWorks.ts): pay for the stage it is on, or answer its question. Returns why not, or null. */
+  payLegacy: (id: string) => string | null;
+  answerLegacy: (id: string, x: LegacyAnswer) => string | null;
   furnishSet: (id: string, set: FurnishSet, on: boolean) => string | null;
   furnishAll: (id: string) => number;
   /** What the circle ghost says about the spot under the cursor (the placing card shows it). Not saved. */
@@ -463,6 +467,20 @@ const gameStoreBase = create<GameStore>()(subscribeWithSelector((set, get) => ({
   setDomeCells: (tier, cells) => set(st => ({ domeCells: { ...st.domeCells, [tier]: clampCells(tier, cells) } })),
   finishPick: {},
   setFinishPick: f => set({ finishPick: f }),
+  payLegacy: id => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game), why = payStage(g, id);
+    if (why) return why;
+    set({ game: g }); void saveGame(AUTOSAVE, g);
+    return null;
+  },
+  answerLegacy: (id, x) => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game), why = answerWork(g, id, x);
+    if (why) return why;
+    set({ game: g }); void saveGame(AUTOSAVE, g);
+    return null;
+  },
   setFinish: (id, f) => {
     const g = structuredClone(get().game), st = g.structures.find(x => x.id === id);
     if (!st) return;

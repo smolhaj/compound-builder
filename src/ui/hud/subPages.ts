@@ -57,6 +57,7 @@ export const PAGES: Partial<Record<DrawerId, readonly PageDef[]>> = {
   ],
   chronicle: [
     { id: 'family', label: 'Family', blurb: 'The family over the years, the generations' },
+    { id: 'works', label: 'Works', blurb: 'The great works: a chapel, a library, an observatory' },
     { id: 'eras', label: 'Eras & milestones', blurb: 'Eras lived through and milestones reached' },
     { id: 'album', label: 'Album', blurb: 'Photos' },
     { id: 'chronicle', label: 'Chronicle', blurb: 'Births, deaths, weddings, the eras' },

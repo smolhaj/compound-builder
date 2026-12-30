@@ -23,6 +23,7 @@ import { queuedLogs } from './forestry';
 import { damageNoun, openDamage } from './raidDamage';
 import { NEED_KEYS, activeNeeds, needDays, type NeedKey } from './needsStuck';
 import { sentenceName } from './kindName';
+import { legacyIdle } from './legacyDefs';
 
 /** Days a project waits for materials, with the cash to buy them, before the game makes noise about it. */
 export const STALL_DAYS = 3;
@@ -44,7 +45,7 @@ export function waiters(s: GameState): Waiter[] {
     if (Object.keys(miss).length) out.push({ key, label, home, miss, at });
   };
   for (const st of s.structures) {
-    if (!isFinished(st) && !st.supplied) {
+    if (!isFinished(st) && !st.supplied && !legacyIdle(s, st)) {   // (a legacy work whose next stage is unpaid wants nothing yet)
       const stage = blueprintOf(st).stages[st.stage];
       if (stage) push(`s:${st.id}`, nameOf(st.kind), isHome(st.kind), stage.materials, st.id);
     }
