@@ -156,7 +156,7 @@ import type { Structure } from '../sim/state';
 import { calendarOf } from '../sim/state';
 import { seasons } from '../sim/regions';
 import { blueprintOf } from '../sim/construction';
-import { buildSiteDress, disposeSiteDress, siteDressPlan, sitesIn } from './buildkit/siteDress';
+import { buildSiteDress, disposeSiteDress, setSiteLamps, siteDressPlan, sitesIn } from './buildkit/siteDress';
 import { crewFigures } from './people/siteCrew';
 import { outdoors } from './people/roadFolk';
 import { hiredHands } from '../sim/siteHands';
@@ -340,6 +340,7 @@ let _dimLens: THREE.MeshStandardMaterial | null = null;
 function dimLensMaterial(night: number): THREE.Material {
   _dimLens ??= new THREE.MeshStandardMaterial({ color: 0x8a7c66, roughness: 0.3, emissive: new THREE.Color(1.0, 0.78, 0.5), emissiveIntensity: 0.6 });
   _dimLens.emissiveIntensity = 0.35 + 0.65 * Math.min(1, night);
+  setSiteLamps(night);
   return _dimLens;
 }
 
@@ -4188,7 +4189,7 @@ export class HomesteadWorld {
       const b = this._built.get(id);
       if (!b) return null;
       const def = KIT[b.placed.kind];
-      return { x: b.placed.x, z: b.placed.z, rot: b.placed.rot * Math.PI / 2, w: def.cellsX * CELL, d: def.cellsZ * CELL, seats: b.group.userData.seats as Seat[], seatRoles: b.group.userData.seatRoles as Array<'fire' | 'table'> | undefined };
+      return { x: b.placed.x, z: b.placed.z, rot: b.placed.rot * Math.PI / 2, w: def.cellsX * CELL, d: def.cellsZ * CELL, porch: Math.max(0, def.porch), seats: b.group.userData.seats as Seat[], seatRoles: b.group.userData.seatRoles as Array<'fire' | 'table'> | undefined };
     };
     // home: the finished house that sleeps the most
     const homeB = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0];

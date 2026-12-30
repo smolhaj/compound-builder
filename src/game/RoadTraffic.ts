@@ -26,6 +26,18 @@ import { yieldSpeed } from './wildlife/roadCrossing';
 
 type Quality = 'high' | 'medium' | 'low';
 type Kind = VehicleKind;
+const pulled = new WeakMap<RoadParty, Member[]>();
+/** The party as drawn: a handcart has one of its walkers at the pull bar instead of rolling along by itself. */
+export function withPullers(s: RoadParty): Member[] {
+  let l = pulled.get(s);
+  if (!l) {
+    l = [...s.members];
+    const free = l.map((m, i) => (m.kind === 'walker' ? i : -1)).filter(i => i >= 0);
+    for (const c of s.members) if (c.kind === 'cart' && free.length) { const i = free.shift()!; l[i] = { ...l[i], gap: c.gap - 0.31, lat: c.lat, loaded: false }; }
+    pulled.set(s, l);
+  }
+  return l;
+}
 /** Somebody on foot or on two wheels, as drawn this frame. */
 type Afoot = { kind: 'walker' | 'walkerPack'; x: number; y: number; z: number; yaw: number };
 
@@ -474,7 +486,7 @@ export class RoadTraffic {
     const drawParty = (l: Live, parked: boolean, shy: boolean): void => {
       const s = l.spec, dir = s.dir;
       const lightsOn = s.lights && lit && (lightsOk || !!s.encounter);
-      s.members.forEach((m: Member, i) => {
+      withPullers(s).forEach((m: Member, i) => {
         const gap = parked ? 1.5 + m.gap : m.gap;
         const z = l.z - dir * gap / roadStretch(this._county, l.z);
         if (pastRoadEnd(this._deadEnd, z)) return;   // (each by itself: the tail of a convoy starting out from a dead end is not yet on the road)

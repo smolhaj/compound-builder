@@ -5,6 +5,8 @@ import { FIG_POSE, FIG_SCALE, FIG_TOOL, HEADWEAR, SEAT_Y, seatLift } from '../..
 import { buildSiteDress, siteDressPlan, sitesIn, type SiteSpec } from '../buildkit/siteDress';
 import { crewFigures, workerAt, CARRY_PACE } from './siteCrew';
 import { roadFigure } from './roadFolk';
+import { withPullers } from '../RoadTraffic';
+import type { RoadParty } from '../../sim/roadTraffic';
 
 const spec: SiteSpec = { hx: 0.5, hz: 0.75, eave: 0.4, stage: 2, f: 0.5, supplied: true, left: 0.6, hands: 4, seed: 7 };
 const site = () => {
@@ -70,5 +72,18 @@ describe('a small child on a bench', () => {
 describe('the crew by a porch', () => {
   it('works in front of the deck, not inside it', () => {
     for (let seed = 1; seed < 30; seed++) for (const w of siteDressPlan({ ...spec, porch: 0.42, seed })) if (w.kind === 'worker' && w.z > spec.hz) expect(w.z).toBeGreaterThan(spec.hz + 0.42 + 0.1);
+  });
+});
+
+describe('a handcart', () => {
+  it('has one of its party at the pull bar, and nobody is added', () => {
+    const m = (kind: 'cart' | 'walker', gap: number, lat: number) => ({ kind, gap, lat, tint: 0.5, riders: 0, loaded: true });
+    const s = { id: 'x', cls: 'wanderers', dir: 1, speed: 0.4, members: [m('cart', 0, 0.4), m('walker', 0.3, 0.5), m('walker', 0.6, 0.35)], lights: false, heads: 2 } as RoadParty;
+    const l = withPullers(s);
+    expect(l).toHaveLength(3);
+    expect(l[1]).toMatchObject({ kind: 'walker', lat: 0.4 });
+    expect(l[1].gap).toBeCloseTo(-0.31, 6);
+    expect(l[2]).toEqual(s.members[2]);
+    expect(withPullers(s)).toBe(l);
   });
 });

@@ -147,11 +147,13 @@ function stonesGeo(it: Extract<SiteItem, { kind: 'stones' }>): THREE.BufferGeome
 /** A work lamp: three tripod legs and a lamp box (the box is the glowing mesh). Returns [legs, lamp]. */
 function lampGeo(it: Extract<SiteItem, { kind: 'lamp' }>): [THREE.BufferGeometry[], THREE.BufferGeometry] {
   const legs: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 3; k++) { const a = k * 2.094; legs.push(box(0.008, it.h, 0.008, 0, it.h / 2, 0).rotateZ(0.22).rotateY(a).translate(it.x, 0, it.z)); }
+  for (let k = 0; k < 3; k++) { const a = k * 2.094; legs.push(box(0.008, it.h, 0.008, 0, -it.h / 2, 0).rotateZ(0.22).rotateY(a).translate(it.x, it.h * Math.cos(0.22), it.z)); }
   return [legs, box(0.05, 0.035, 0.03, it.x, it.h + 0.012, it.z)];
 }
 
 let _lampMat: THREE.MeshStandardMaterial | null = null;
+/** The lamp is a pale box by day and glows when the light goes (0 day, 1 night). */
+export function setSiteLamps(night: number): void { lampMaterial().emissiveIntensity = 0.12 + 1.48 * Math.min(1, Math.max(0, night)); }
 const lampMaterial = (): THREE.MeshStandardMaterial => (_lampMat ??= new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: new THREE.Color(1, 0.86, 0.5), emissiveIntensity: 1.6, roughness: 0.5, name: 'kit_site_lamp' }));
 
 let _stoneMat: THREE.MeshStandardMaterial | null = null;

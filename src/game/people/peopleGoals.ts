@@ -22,7 +22,7 @@ import type { Wp } from '../paths/linkRoute';
 import { ritualGoal } from './ritualGoals';
 import type { RitualKind } from '../../sim/rituals';
 
-export interface Site { x: number; z: number; rot: number; w: number; d: number; /** Evening seats (local x, z, face x, z). */ seats?: ReadonlyArray<readonly [number, number, number, number]>; /** A role per seat where the facing does not say it (game/people/ritualGoals). */ seatRoles?: ReadonlyArray<'fire' | 'table'> }
+export interface Site { x: number; z: number; rot: number; w: number; d: number; /** How far a porch deck stands out from the front wall. */ porch?: number; /** Evening seats (local x, z, face x, z). */ seats?: ReadonlyArray<readonly [number, number, number, number]>; /** A role per seat where the facing does not say it (game/people/ritualGoals). */ seatRoles?: ReadonlyArray<'fire' | 'table'> }
 
 export interface GoalCtx {
   /** Camp center (world) and its rotation. */
@@ -129,7 +129,7 @@ export function goalFor(i: number, kid: boolean, task: TaskKind, target: string 
         // spots around the walls, just outside them, spread by person index
         const spots: Array<[number, number]> = [[0.35, 1], [-1, 0.2], [1, -0.3], [-0.3, -1], [1, 0.45], [-1, -0.5]];
         const [u, v] = spots[i % spots.length];
-        const lx = u * (st.w / 2 + 0.12), lz = v * (st.d / 2 + 0.12);
+        const lx = u * (st.w / 2 + 0.12), lz = v * (st.d / 2 + 0.12) + (v === 1 ? st.porch ?? 0 : 0);   // (clear of a porch, not inside its deck)
         const c = Math.cos(st.rot), s = Math.sin(st.rot);
         const x = st.x + lx * c + lz * s, z = st.z - lx * s + lz * c;
         return { x, z, pose: FIG_POSE.REACH, face: faceTo(x, z, st.x, st.z), hidden: false, work: true, tool: FIG_TOOL.HAMMER };
