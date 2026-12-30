@@ -145,3 +145,37 @@ export function buildTurnaround(end: Pt, dir: Pt, half: number, ground: (x: numb
   if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); }
   return g;
 }
+
+/** The worn corners where one drive runs into another: how wide they are at the join, and from how far out (center to center) they begin. */
+export const FLARE = { WIDE: 0.45, FROM: 1.2 } as const;
+/**
+ * The corner a lane makes with the one it joins, worn round by wheels: a strip of gravel along each edge of `line` over its last stretch, widening as it nears `into`, whole at the
+ * lane and gone at a ragged outer line. Only toward the other lane, or along it where the two meet square; never on the side that runs away from it. Draped on the ground.
+ */
+export function buildJoinFlare(line: readonly Pt[], into: readonly Pt[], half: number, ground: (x: number, z: number) => number, lift = 0.026): THREE.BufferGeometry {
+  const off = (x: number, z: number): number => { let b = Infinity; for (let i = 1; i < into.length; i++) { const [ax, az] = into[i - 1], dx = into[i][0] - ax, dz = into[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; };
+  // (close stations over the last stretch: the lane's own are too far apart for a round corner)
+  const st: Pt[] = [];
+  for (let i = Math.max(1, line.length - 24); i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.12)); for (let j = 0; j < k; j++) st.push([ax + (bx - ax) * j / k, az + (bz - az) * j / k]); }
+  st.push(line[line.length - 1]);
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [], K = [-0.18, 0, 0.45, 0.75, 1], A = [0, 1, 1, 0.6, 0];
+  for (const sg of [1, -1]) {
+    let prev = -1;
+    for (let i = 0; i < st.length; i++) {
+      const [x, z] = st[i], d = off(x, z), p = st[Math.max(0, i - 1)], q = st[Math.min(st.length - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / l * sg, nz = -(q[0] - p[0]) / l * sg;
+      const u = Math.max(0, Math.min(1, 1 - (d - half) / (FLARE.FROM - half)));
+      // (how much nearer the other lane a step to this side gets: along it is 0, away from it is -1)
+      const toward = d > 1e-3 ? (d - off(x + nx * 0.2, z + nz * 0.2)) / 0.2 : 0, side = Math.max(0, Math.min(1, 1 + 2 * toward)), wide = FLARE.WIDE * u * u * side;
+      if (wide < 0.02) { prev = -1; continue; }
+      const r0 = Math.sin(i * 12.9898 + sg * 78.233 + line[0][0]) * 43758.5453, rag = r0 - Math.floor(r0) - 0.5, base = pos.length / 3;
+      K.forEach((k, n) => { const o = half + wide * k * (1 + (n > 2 ? 0.16 * rag : 0)), px = x + nx * o, pz = z + nz * o; pos.push(px, ground(px, pz) + lift * (n === K.length - 1 ? 0.45 : 1), pz); uv.push(px, pz); col.push(0.94, 0.93, 0.91, A[n] * Math.min(1, u * 1.6)); });
+      if (prev >= 0) for (let n = 0; n < K.length - 1; n++) { const a = prev + n, b = a + 1, c = base + n, e = c + 1; if (sg > 0) idx.push(a, c, b, b, c, e); else idx.push(a, b, c, b, e, c); }
+      prev = base;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (g.attributes.normal && g.attributes.normal.count && g.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); }
+  return g;
+}

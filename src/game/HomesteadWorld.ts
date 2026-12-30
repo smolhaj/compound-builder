@@ -169,7 +169,7 @@ import { CLASSIC, type Site as LandSite } from '../sim/site';
 import { pickCamp } from './parcel/campSpot';
 import { DRIVE_W, accessFromPlan, distToLine, type Access } from './region/access';
 import { ROAD_W, countyRoad, onCountyRoad, pastRoadEnd, roadAt, roadLine, sideRoadDist, type CountyRoad } from './region/countyRoad';
-import { buildCorners, buildRoadEnd, stopSigns, turnaroundGeometry } from './region/roadEnd';
+import { buildCorners, buildRoadEnd, stopSigns } from './region/roadEnd';
 import { nearFarmland, surveyGrid, type FarmCtx } from './region/nearFarmland';
 import { PondRenderer } from '../engine/world/water/PondRenderer';
 import { buildRoadWorks, buildCountyBridges } from './region/roadWorks';
@@ -184,7 +184,7 @@ import { plowRig } from '../sim/plowing';
 import { roadClosedFor } from '../sim/slope';
 import { roadBedOf, type RoadPlan } from '../sim/roadPlan';
 import { bedMoves, type RoadBed } from '../sim/roadBed';
-import { TURN, buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
+import { buildJoinFlare, buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
 import { gravelMaterial, roadMaterial, trackMaterial, vergeMaterial, yardGravelMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
@@ -1290,7 +1290,7 @@ export class HomesteadWorld {
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // (the end is rounded with a second drive joining near it too: the round of gravel at the join covers a drive's width, not the last steps past it, and they ended in a square cut)
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : DRIVE_W * 0.8, mouthAt: this._sideOn ? this._side!.joinS : undefined, yard: yardGravelMaterial(pale), grain: pale ? 2 : 1.5 }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.naturalH(x, z), endTaper: this._drawn ? 0 : DRIVE_W * 0.8, mouthAt: this._sideOn ? [this._side!.mouthS, this._side!.joinS] : undefined, yard: yardGravelMaterial(pale), grain: pale ? 2 : 1.5 }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -1305,13 +1305,9 @@ export class HomesteadWorld {
     if (this._sideOn) {
       const sp = this._side!.plan, line = sp.pts.map(p => [p.x, p.z] as [number, number]), g2 = buildGate(DRIVE_W), h2 = headingAt(line, arcNear(line, [sp.gate.x, sp.gate.z]));
       this._roads.add(buildRoadWorks(sp, this.groundAt, { built: true, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: 0, joins: true, grain: pale ? 2 : 1.5 }));
-      // (where the two drives meet, a round of gravel a truck turns on: the ends of two straight ribbons met corner to corner there. In the worn turnaround at the end of
-      // the first drive there is gravel enough: a second, hard-edged round would show in it)
-      const je = sp.pts[sp.pts.length - 1], fe = this.plan.pts[this.plan.pts.length - 1];
-      if (this._drawn || Math.hypot(je.x - fe.x, je.z - fe.z) > TURN.R) {
-        const round = new THREE.Mesh(turnaroundGeometry(je.x, je.z, 0.34, (x, z) => this.groundAt(x, z) - 0.006), mat);
-        round.name = 'drive_junction'; round.receiveShadow = true; this._roads.add(round);
-      }
+      // (where the two run together the corner between them is worn to gravel by the trucks that cut it)
+      const flare = new THREE.Mesh(buildJoinFlare(line, this.plan.pts.map(p => [p.x, p.z] as [number, number]), DRIVE_W / 2, this.groundAt), yardGravelMaterial(pale));
+      flare.name = 'drive_junction'; flare.receiveShadow = true; flare.renderOrder = 2; this._roads.add(flare);
       g2.position.set(sp.gate.x, this.groundAt(sp.gate.x, sp.gate.z), sp.gate.z);
       g2.rotation.y = Math.atan2(-h2[1], h2[0]);
       g2.visible = !this._wallGateAt2;

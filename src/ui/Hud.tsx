@@ -7,7 +7,7 @@ import { PlansOrderButton } from './hud/SpendConfirm';
 import { DomeSizeCard } from './hud/DomeSizeCard';
 import { FinishCard } from './hud/FinishPicker';
 import { BunkerDomeCard } from './hud/BunkerDomeCard';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react';
 import { EDGE, hudLayout, useBox } from './hudLayout';
 import { clock, dateLabel } from './hud/dateText';
 import { TopBar } from './hud/TopBar';
@@ -18,7 +18,6 @@ import { WhatToDoCard } from './hud/WhatToDoCard';
 import { DrawerHeader } from './hud/DrawerHost';
 import { QUALITY_TITLE } from '../engine/perf/qualityHelp';
 import { BoardDrawer } from './hud/BoardDrawer';
-import { FieldGuide } from './hud/FieldGuide';
 import { KeysSheet } from './hud/KeysSheet';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
@@ -162,6 +161,9 @@ import { useFeelStore, saveRevealed, worldId } from '../store/feelStore';
 import { DomePanel } from './hud/DomePanel';
 import { RIGHT_TABS, visibleTabs, type RightTab } from '../sim/tabReveal';
 import { caloriesText, feetText, gallonsText, kmText, lengthText, remRateText, remText } from '../sim/units';
+
+/** The Field Guide is a quarter of a megabyte of words and generators nobody needs until they open it: it loads on the first press of I (heap budget, Low). */
+const FieldGuide = lazy(() => import('./hud/FieldGuide').then(m => ({ default: m.FieldGuide })));
 
 const QUALITIES: Quality[] = ['high', 'medium', 'low'];
 /** Layout A: the View settings box wears the tokens (surface, border, radius, shadow, type); its buttons and selects follow in index.css. */
@@ -896,7 +898,7 @@ export function Hud() {
       </div>}
       {A && dOpen === 'guide' && <div data-drawer="guide" style={frame('guide')}>
         <DrawerHeader id="guide" />
-        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><FieldGuide /></div>
+        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><Suspense fallback={<div style={{ opacity: 0.7, padding: 8 }}>Opening the Field Guide…</div>}><FieldGuide /></Suspense></div>
       </div>}
 
       {/* the tool hint stays up while the panels are hidden */}
