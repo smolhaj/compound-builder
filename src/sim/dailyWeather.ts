@@ -140,6 +140,18 @@ export function castFor(s: GameState, fromDay: number, ahead: number, source = c
   };
 }
 
+/** How far outside the usual frost dates a wrong reading may still say frost, days. */
+const FROST_SLACK = 30;
+/**
+ * An outlook in a few words. The odds and the tally are the signs' own; what is said must still suit the season: a wrong reading of a June night is not
+ * frost, nor a hot day in January (play 189: "In three days: frost" on June 14 under 76 degrees).
+ */
+export function castWords(s: GameState, c: Cast): { text: string; frost: boolean } {
+  const { doy } = calOf(s, c.day), [last, first] = regionFor(s.site).frost;
+  const frost = c.frost && (doy < last + FROST_SLACK || doy > first - FROST_SLACK), hot = c.hot && dayPeakF(s, doy) >= 72;
+  return { text: [frost && 'frost', c.rain && 'rain', hot && 'hot'].filter(Boolean).join(', ') || 'fair', frost };
+}
+
 /** Tonight and the next three days, as the family reads them. */
 export function outlook(s: GameState): Cast[] {
   const day = dayIndex(s.clock.t);

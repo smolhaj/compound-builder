@@ -67,7 +67,7 @@ import { addBurnScar, applyRaidDamage, damagePenalty } from './raidDamage';
 import { contagion, infect } from './effects';
 import type { Person, SkillId } from './family';
 import { dayIndex, hourOf, type GameState } from './state';
-import type { Stock } from './materials';
+import { MATERIALS, type MaterialId, type Stock } from './materials';
 import type { Battle } from './battleTypes';
 import { ruleWatch } from './rules';
 import { gateLead, isAway, recordBattle, resolveRansom, type RansomTerms } from './rescue';
@@ -93,7 +93,7 @@ import { resolveTrialEnd, startTrial, trialDay, type Character, type TrialCamp }
 import { vetArrival } from './gateVetting';
 import { admitNewcomers, resolveShelter, strangerArrival, type Extras, type ShelterWhy } from './newcomers';
 import { gallonsText } from './units';
-import { pluralize, familyLabel, listText, pluralSurname } from './words';
+import { pluralize, familyLabel, listText, materialCount, pluralSurname } from './words';
 import { heldCost } from './raidFacts';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
@@ -733,11 +733,13 @@ export function demandLine(kind: string): string {
 // Resolution
 // ─────────────────────────────────────────────────────────────────────────
 
+/** "3 face cords of firewood", as every other screen counts it (the lines read "Gave: 3 firewood"). */
+const goodsWord = (k: keyof Stock, n: number): string => (MATERIALS[k as MaterialId] ? materialCount(k as MaterialId, n, MATERIALS[k as MaterialId].name) : `${n} ${k}`);
 const take = (s: GameState, what: Partial<Stock>, share = 1): string[] => {
   const out: string[] = [];
   for (const [k, n] of Object.entries(what) as Array<[keyof Stock, number]>) {
     const t = Math.min(s.stock[k], Math.ceil(n * share));
-    if (t > 0) { s.stock[k] -= t; out.push(`${t} ${k}`); }
+    if (t > 0) { s.stock[k] -= t; out.push(goodsWord(k, t)); }
   }
   return out;
 };
@@ -871,17 +873,26 @@ const ODDS_CACHE = new Map<string, FightOdds>();
  * A couple of dozen tries for a crew (about 60 ms); fewer for a herd of
  * fifty, whose fights are long and lopsided.
  */
+/** Who comes on if it is a fight, and how easily they are scared: what the headline odds and the order odds both rehearse. */
+export function fightParty(s: GameState, e: Encounter): { size: number; opts: { deter: number; insideBreach?: boolean }; turnBack: number } {
+  const help = alliesOf(s).reduce((a, n) => a + n.members * 6, 0), inside = !!(e.dig || e.insiderHelp), deter = deterrence(s, postureOf(s)).score;
+  return { size: raidersAfterHelp(e, help), opts: { deter, ...(inside ? { insideBreach: true } : {}) }, turnBack: inside ? 0 : turnBackChance(deter, e) };
+}
+/** The headline odds in words. A crew that may turn round at the sight of the place is said apart from the fight itself (play 189: "you hold about 7 in 10" stood over three orders that each read "Odds: grim"). */
+export function holdWords(o: Pick<FightOdds, 'win' | 'turnBack'>, inTen: (p: number) => string): string {
+  const tb = o.turnBack ?? 0;
+  return tb < 0.1 || tb > 0.95 ? `you hold ${inTen(o.win)}` : `they turn back ${inTen(tb)}; if they come on, you hold ${inTen(Math.max(0, (o.win - tb) / (1 - tb)))}`;
+}
 export function fightOdds(s: GameState, e: Encounter, tries = Math.max(10, Math.min(24, Math.round(240 / Math.max(10, e.size))))): FightOdds {
   if ((SHIELDED_KINDS[e.kind as string] || e.kind === 'refugees') && domeImmune(s, 'raid')) return { win: 1, loseSomeone: 0, lost: 0, tries: 0, turnBack: 1, deter: 0.9 };
   const living = s.personState.filter(ps => ps.needs.died == null).length;
   const key = `${s.seed}|${e.id}|${s.clock.ticks}|${living}|${s.armory.guns.length}|${s.structures.filter(isFinished).length}`;
   const hit = ODDS_CACHE.get(key);
   if (hit) return hit;
-  const help = alliesOf(s).reduce((a, n) => a + n.members * 6, 0);
   let win = 0, loseSomeone = 0, lost = 0;
-  const inside = !!(e.dig || e.insiderHelp), d = deterrence(s, postureOf(s)).score, tb = inside ? 0 : turnBackChance(d, e);
+  const { size, opts, turnBack: tb } = fightParty(s, e), d = opts.deter;
   for (let i = 0; i < tries; i++) {
-    const b = planBattle(s, raidersAfterHelp(e, help), 7_919 + i * 104_729 + e.day, battleOpts(e, { deter: d, ...(inside ? { insideBreach: true } : {}) }));
+    const b = planBattle(s, size, 7_919 + i * 104_729 + e.day, battleOpts(e, opts));
     if (b.result === 'repelled' || b.result === 'fled') win++;
     const n = b.events.filter(x => (x.kind === 'death' || x.kind === 'taken') && x.unit.startsWith('h_') && !isGuardUnit(x.unit)).length;
     if (n) loseSomeone++;
@@ -982,7 +993,7 @@ export function resolve(s: GameState, stance: Stance): Outcome {
     }
   } else if (e.kind === 'trader' || e.kind === 'neighbor_help') {
     if (stance === 'trade' && e.wants && hasAllOf(s, e.wants)) {
-      lines.push(`Gave: ${take(s, e.wants).join(', ')}`); give(s, e.brings ?? {}); lines.push(`Got: ${e.toolBrings ? `a used ${TOOLS[addTool(s, e.toolBrings, 0.45 + 0.4 * r(), 0.4 + 0.4 * r(), r() < 0.3 ? 'pro' : 'cheap').kind].name.toLowerCase()}` : Object.entries(e.brings ?? {}).map(([k, n]) => `${n} ${k}`).join(', ')}`);
+      lines.push(`Gave: ${take(s, e.wants).join(', ')}`); give(s, e.brings ?? {}); lines.push(`Got: ${e.toolBrings ? `a used ${TOOLS[addTool(s, e.toolBrings, 0.45 + 0.4 * r(), 0.4 + 0.4 * r(), r() < 0.3 ? 'pro' : 'cheap').kind].name.toLowerCase()}` : (Object.entries(e.brings ?? {}) as Array<[keyof Stock, number]>).map(([k, n]) => goodsWord(k, n)).join(', ')}`);
       title = 'A fair trade'; text = 'Handshakes at the gate.'; tone = 'good';
       { const l = gateLead(s, e.kind === 'trader' ? 'trader' : 'neighbor', e.kind === 'trader' ? 'The trader' : e.title.replace(/ come by$/, ''), r); if (l) lines.push(l); }
       if (e.neighbor) { const n = s.neighbors.find(x => x.id === e.neighbor); if (n) n.disposition = Math.min(100, n.disposition + 10); }

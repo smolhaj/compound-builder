@@ -28,7 +28,7 @@ import { Note, Row, Section, Tabs } from './hud/common';
 import { btn, DIM, TONE, type Tone } from './hud/style';
 import { regionFor } from '../sim/climate';
 import { pluralize } from '../sim/words';
-import { castFor, castSource, oddsWords, weatherOn, weatherDepthOn, muddyDay } from '../sim/dailyWeather';
+import { castFor, castWords, castSource, oddsWords, weatherOn, weatherDepthOn, muddyDay } from '../sim/dailyWeather';
 import { coverBeds, coverProblem } from '../sim/weatherDepth';
 import { caloriesShort, caloriesText, tempText } from '../sim/units';
 
@@ -99,12 +99,11 @@ function OutlookCard({ game }: { game: GameState }) {
   if (!weatherDepthOn(game)) return null;
   const day = dayIndex(game.clock.t), w = weatherOn(game, day), src = castSource(game), lore = game.weather?.lore;
   const names = ['Tonight', 'Tomorrow', 'In two days', 'In three days'];
-  const word = (c: ReturnType<typeof castFor>) => [c.frost && 'frost', c.rain && 'rain', c.hot && 'hot'].filter(Boolean).join(', ') || 'fair';
   const why = coverProblem(game);
   return <Section title="Weather">
     <Row label="Today" value={`${w.highF}°F high, ${w.lowF}°F low${w.rain > 0 ? (w.snow ? ', snow' : ', rain') : ''}${muddyDay(game) ? ', mud on the drive' : ''}`} />
-    {[0, 1, 2, 3].map(a => { const c = castFor(game, day, a); return <Row key={a} label={names[a]} value={`${word(c)} (${oddsWords(c.odds)})`} tone={c.frost ? 'warn' : undefined} />; })}
-    <Note>{src === 'radio' ? 'From the radio.' : 'From the folk signs: the sky, the wind, the birds.'}{lore && lore.n > 0 ? ` The signs have held ${lore.right} of ${lore.n} days, and they get better with practice.` : ''}{src === 'signs' ? ' An emergency radio gives a better forecast.' : ''}</Note>
+    {[0, 1, 2, 3].map(a => { const c = castFor(game, day, a), said = castWords(game, c); return <Row key={a} label={names[a]} value={`${said.text} (${oddsWords(c.odds)})`} tone={said.frost ? 'warn' : undefined} />; })}
+    <Note>{src === 'radio' ? 'From the radio.' : 'From the folk signs: the sky, the wind, the birds.'}{lore && lore.n > 0 ? ` They were right about both rain and frost on ${lore.right} of ${lore.n} days, and they get better with practice.` : ''}{src === 'signs' ? ' An emergency radio gives a better forecast.' : ''}</Note>
     {gardensOf(game).length > 0 && <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 1 }}>
       <button style={{ ...btn(!why), opacity: why ? 0.55 : 1 }} disabled={!!why} title={why ?? 'A bale of hay a bed keeps tonight\'s frost off the garden'} onClick={() => g.money(d => coverBeds(d))}>Cover the beds tonight</button>
       {why && <span style={{ fontSize: 12, color: DIM, maxWidth: 240, lineHeight: 1.25 }}>{why}</span>}

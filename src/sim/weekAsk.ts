@@ -29,6 +29,8 @@ import { daysOfFood } from './needs';
 import { domeImmune } from './domeShelter';
 import { logGate } from './nag';
 import { familyLabel, possessive } from './words';
+import { isFinished } from './construction';
+import { runFinished, UTILITY_LINES } from './perimeter';
 
 export type AskKind = 'ration' | 'repair' | 'preserve' | 'town_trip' | 'crew' | 'boundary' | 'dispute' | 'major_repair' | 'woodpile' | 'supper' | 'lessons';
 /** The first tier: asks any place gets. */
@@ -436,6 +438,13 @@ export const ASK_VARIANTS: Partial<Record<AskKind, ReadonlyArray<(who: string, o
   ],
 };
 
+/** A wording that names something needs the thing on the place (play 189: the gate that will not latch, on open ground): by title; every other one fits anywhere. */
+const VARIANT_NEEDS: Readonly<Record<string, (s: GameState) => boolean>> = {
+  'A gate that will not latch': s => s.perimeter.some(r => runFinished(r) && !UTILITY_LINES.includes(r.kind)),
+  'Stock on the wrong side of the fence': s => (['goat', 'cow', 'steer'] as const).some(k => (s.stock[k] ?? 0) >= 1),
+  'Too much from the orchard': s => s.structures.some(x => /^orchard/.test(x.kind) && isFinished(x)),
+};
+
 /** Build the ask for a kind (pure: prices read the state): the base card, in one of its wordings. */
 export function buildAsk(s: GameState, kind: AskKind, week: number): WeekAsk {
   const a = buildAskBase(s, kind, week), w = weeklyOf(s), vs = ASK_VARIANTS[kind];
@@ -444,6 +453,7 @@ export function buildAsk(s: GameState, kind: AskKind, week: number): WeekAsk {
   const i = ((w.answered + w.lapsed + Math.abs(h)) % (vs.length + 1)) - 1;   // -1: the original wording
   if (i < 0) return a;
   const [title, text] = vs[i](a.who ? nameOf(s, a.who) : 'The neighbors', w.owed);
+  if (VARIANT_NEEDS[title] && !VARIANT_NEEDS[title](s)) return a;
   return { ...a, title, text };
 }
 

@@ -15,6 +15,7 @@
  */
 import { calendarOf, dayIndex, type GameState } from './state';
 import { chronicle } from './lineage';
+import { isFinished } from './construction';
 import type { Person } from './family';
 import { closeness, mindOf, psyOf } from './mind';
 import { levelFor, practice, SKILL_NAME, type Practiced } from './skills';
@@ -192,11 +193,18 @@ const FEARS: Record<string, { what: string; line: (n: string) => string }> = {
   execution: { what: 'the lamp going out', line: n => `${n} asks for the lamp to be left burning and then watches it.` },
 };
 
+/** What the place has for a child to look after (play 189: a girl fed the hens of a place with no coop). */
+export interface ChoreGround { hens: boolean; animals: boolean; dogs: boolean }
+export const choreGround = (s: GameState): ChoreGround => ({
+  hens: s.structures.some(x => x.kind === 'chicken_coop' && isFinished(x)), dogs: allDogs(s).length > 0,
+  animals: (['goat', 'sheep', 'steer', 'pig', 'rabbit', 'cow'] as const).some(k => (s.stock[k] ?? 0) >= 1),
+});
+
 /** A child's chore for their age, and the skill it practices (null for the very young). */
-export function choreFor(p: Pick<Person, 'age'>): { text: string; skill: Practiced | null } {
-  if (p.age < 8) return { text: 'carries kindling and scatters feed for the hens', skill: null };
-  if (p.age < 12) return { text: 'waters the beds and checks the animals\' water', skill: p.age % 2 ? 'gardener' : 'husbandry' };
-  return { text: 'splits kindling, walks the dogs and helps at the pens', skill: p.age % 2 ? 'husbandry' : 'gardener' };
+export function choreFor(p: Pick<Person, 'age'>, has: ChoreGround = { hens: true, animals: true, dogs: true }): { text: string; skill: Practiced | null } {
+  if (p.age < 8) return { text: has.hens ? 'carries kindling and scatters feed for the hens' : 'carries kindling and sweeps the step', skill: null };
+  if (p.age < 12) return { text: has.animals ? 'waters the beds and checks the animals\' water' : 'waters the beds and pulls the small weeds', skill: p.age % 2 ? 'gardener' : 'husbandry' };
+  return { text: ['splits kindling', has.dogs && 'walks the dogs', has.animals ? 'helps at the pens' : 'carries the tools'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1'), skill: p.age % 2 ? 'husbandry' : 'gardener' };
 }
 
 /** What a child plays back from the last month, or a season's game. */
@@ -251,7 +259,7 @@ function kidsDay(s: GameState, G: Generations, day: number, r: () => number, out
     }
     // a chore and a game
     if (shaken) continue;
-    const c = choreFor(kid);
+    const c = choreFor(kid, choreGround(s));
     if (c.skill && kid.age >= GEN.choreFrom) practice(s, kid.id, c.skill, GEN.chorePractice);
     if (quiet(G, `chore:${kid.id}`, day, GEN.choreSay)) {
       say(s, G, out, r() < 0.5 ? `${kid.first} ${c.text}, mostly without being asked.` : gameFor(s, kid, day, r), null);

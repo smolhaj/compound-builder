@@ -5,8 +5,8 @@ import { counterEdge, counterInputs, counterOdds, edgeWord } from '../sim/dome/l
 import { linksOf } from '../sim/dome/linkGraph';
 import { doorHoldLine } from '../sim/terrainFx';
 import { hidePreview } from '../sim/bunkerHide';
-import { optIndex } from '../sim/seasonalEncounters';
-import { fightOdds, hideFoundChance, postureOf, type Stance } from '../sim/encounters';
+import { optIndex, seasonalShort } from '../sim/seasonalEncounters';
+import { fightOdds, hideFoundChance, holdWords, postureOf, type Stance } from '../sim/encounters';
 import { deterLine, deterrence } from '../sim/deterrence';
 import { askQuestion, carryLines, carryOf, MAX_QUESTIONS, QUESTIONS } from '../sim/newcomers';
 import { AFTERMATH_TEXT, SURRENDER_TEXT, aftermathHeads } from '../sim/aftermath';
@@ -154,6 +154,8 @@ export function GateCard() {
   const gate = g.game.gate;
   const e = gate.pending;
   const cut = g.cutscene;
+  // a visitor's offer the shelf cannot meet says so on its button, and is not the lit one
+  const short = useMemo(() => new Map((e?.seasonal ? e.stances : []).map(st => [st, seasonalShort(g.game, e!, st)] as const)), [e, g.game]);
   // a raid plays as a cutscene (ui/CutsceneOverlay): the card takes the stance, then Watch; nothing else shows till the report
   if (cut && cut.phase !== 'prompt') return null;
   if (e) {
@@ -226,9 +228,9 @@ export function GateCard() {
           <input type="checkbox" checked={!(g.game.weekend?.keepJobs ?? true)} onChange={ev => g.daily(d => setKeepJobs(d, !ev.target.checked))} /> Quit the jobs that could be kept, too (everyone builds all week)
         </label>}
         {e.strength > 0 && e.kind !== 'break_in' && <div style={{ margin: '8px 0', fontSize: 12, opacity: 0.75 }}>
-          <div>{e.kind === 'refugees' && e.armed ? `${e.size}, a few with guns` : `${e.size} ${e.armed ? 'armed' : 'unarmed'}`} · our walls {Math.round(p.barrier)}% · {Math.round(p.detection)}% chance we see them coming{p.bunker ? ' · bunker to hide in' : p.safeRoom ? ' · safe room' : ''}{cut && odds ? ` · you hold ${inTen(odds.win)}` : ''}</div>
+          <div>{e.kind === 'refugees' && e.armed ? `${e.size}, a few with guns` : `${e.size} ${e.armed ? 'armed' : 'unarmed'}`} · our walls {Math.round(p.barrier)}% · {Math.round(p.detection)}% chance we see them coming{p.bunker ? ' · bunker to hide in' : p.safeRoom ? ' · safe room' : ''}{cut && odds ? ` · ${holdWords(odds, inTen)}` : ''}</div>
           <Fold on={!!cut} id="odds-fold" label="The odds, choice by choice">
-          {odds && <div>If you fight: you hold {inTen(odds.win)} · someone of yours killed or taken {inTen(odds.loseSomeone)}</div>}
+          {odds && <div>If you fight: {holdWords(odds, inTen)} · someone of yours killed or taken {inTen(odds.loseSomeone)}</div>}
           {odds && (() => { const d = doorHoldLine(g.game); return d ? <div style={{ opacity: 0.85 }}>{d}</div> : null; })()}
           {odds && (() => { const dl = deterLine(deterrence(g.game, p), odds.turnBack ?? 0); return dl ? <div data-testid="deter-line" style={{ opacity: 0.85 }}>{dl}</div> : null; })()}
           {e.stances.includes('hide') && <div>If you hide: they find the place lived in {inTen(hideFoundChance(g.game, e, p))}, and strip it</div>}
@@ -259,10 +261,11 @@ export function GateCard() {
         </ScrollCue>
         {feed?.risky && <div data-testid="take-in-cost" style={{ marginTop: 10, padding: '7px 10px', borderRadius: 7, border: '1px solid #c0584a', background: 'rgba(192,88,74,0.16)', fontSize: 13, fontWeight: 600 }}>{feed.line}</div>}
         <div data-testid={cut ? 'stance-buttons' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, ...(cut ? { flex: '0 0 auto', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 5 } : {}) }}>
-          {e.stances.filter(st => !(e.kind === 'kin' && st === 'build_first')).map((st, i) => (
-            <button key={st} disabled={st === 'hide' && p.bunker && !hidePreview(g.game, e, 0).viable} data-testid={`stance-${st}`} style={cut ? { ...button(st === picked), outline: st === picked ? '2px solid #d8c9a0' : undefined, background: st === picked ? '#4a4a3c' : '#2e302a', color: '#eee' } : button(i === 0 && !feed?.risky)} title={cut ? label(st)[1] : undefined} onClick={() => (cut ? g.chooseStance(st) : g.answer(st))}>
+          {e.stances.filter(st => !(e.kind === 'kin' && st === 'build_first')).map(st => (
+            <button key={st} disabled={st === 'hide' && p.bunker && !hidePreview(g.game, e, 0).viable} data-testid={`stance-${st}`} style={cut ? { ...button(st === picked), outline: st === picked ? '2px solid #d8c9a0' : undefined, background: st === picked ? '#4a4a3c' : '#2e302a', color: '#eee' } : button(!feed?.risky && st === e.stances.find(x => !short.get(x)))} title={cut ? label(st)[1] : undefined} onClick={() => (cut ? g.chooseStance(st) : g.answer(st))}>
               <div style={{ fontWeight: 600 }}>{label(st)[0]}</div>
               {!cut && <div style={{ fontSize: 12, opacity: 0.75 }}>{label(st)[1]}</div>}
+              {!cut && short.get(st) && <div data-testid="opt-short" style={{ fontSize: 12, color: '#e6b45c', marginTop: 2 }}>▲ {short.get(st)}</div>}
             </button>
           ))}
         </div>
@@ -329,7 +332,7 @@ export function RaidOrders() {
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {ORDERS.map(o => <button key={o} data-testid={`order-${o}`} title={ORDER_HINT[o]} onClick={() => set(o)} style={{ flex: '1 1 30%', padding: '6px 8px', borderRadius: 4, cursor: 'pointer', font: '12.5px system-ui, sans-serif', border: '1px solid rgba(239,230,212,0.3)', background: o === now ? '#4a4a3c' : '#2e302a', color: '#eee', outline: o === now ? '2px solid #d8c9a0' : undefined }}>{ORDER_NAME[o]}{odds && <span data-testid={`order-odds-${o}`} style={{ display: 'block', fontSize: 12, opacity: 0.75 }}>Odds: {oddsWord(odds.find((x: { order: string }) => x.order === o)?.win ?? 0)}</span>}</button>)}
     </div>
-    <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>{ORDER_HINT[now]}{odds && ' Odds are a rehearsal of this fight, not a promise.'}</div>
+    <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>{ORDER_HINT[now]}{odds && ' Odds are a rehearsal of the fight if they come on, not a promise.'}</div>
   </div>;
 }
 

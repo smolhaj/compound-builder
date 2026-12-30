@@ -24,7 +24,7 @@ import { MATERIALS, type MaterialId, type Stock } from './materials';
 import type { Heard, RadioState, RumorKind } from './radio';
 import { domeImmune } from './domeShelter';
 import { recordFavor } from './neighborLedger';
-import { familyLabel, materialCount, countOf } from './words';
+import { familyLabel, materialCount, countOf, pluralize } from './words';
 import { diffOf } from './difficulty';
 import { readKit } from './tools';
 import { CATS, resolveLetGo, resolveStray, strayWelcome } from './catCare';
@@ -171,8 +171,10 @@ const barter = (s: GameState): boolean => s.disaster.tracks.law < 0.5;
 const rngFor = (s: GameState, day: number, tag: number) => mulberry32(s.seed * 7109 + day * 31 + tag * 977 + 11);
 const hashId = (id: string): number => { let h = 7; for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0; return h; };
 
-const goods = (what: Partial<Stock>): string => (Object.entries(what) as Array<[MaterialId, number]>).filter(([, n]) => n > 0).map(([k, n]) => materialCount(k, n, MATERIALS[k].name)).join(', ');
-const has = (s: GameState, what: Partial<Stock>): boolean => (Object.entries(what) as Array<[keyof Stock, number]>).every(([k, n]) => s.stock[k] >= n);
+const goods = (what: Partial<Stock>): string => (Object.entries(what) as Array<[MaterialId, number]>).filter(([, n]) => n > 0).map(([k, n]) => (k === 'hardware' ? pluralize(n, 'hardware kit') : materialCount(k, n, MATERIALS[k].name))).join(', ');   // (these cards' own words say "hardware kits")
+const has = (s: GameState, what: Partial<Stock>): boolean => { const ok = (Object.entries(what) as Array<[keyof Stock, number]>).every(([k, n]) => s.stock[k] >= n); if (!ok) lacked ??= what; return ok; };
+/** What the last trial answer asked for and did not find (`seasonalShort`). */
+let lacked: Partial<Stock> | null = null;
 const takeAll = (s: GameState, what: Partial<Stock>): void => { for (const [k, n] of Object.entries(what) as Array<[keyof Stock, number]>) s.stock[k] = Math.max(0, s.stock[k] - n); };
 const giveAll = (s: GameState, what: Partial<Stock>): void => { for (const [k, n] of Object.entries(what) as Array<[keyof Stock, number]>) s.stock[k] += n; };
 const out = (title: string, text: string, tone: Outcome['tone'], lines: string[] = []): Outcome => ({ title, text, tone, lines });
@@ -471,11 +473,11 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
       });
     }
     case 'peddler_returns': {
-      const d = enc.deal ?? { brings: { hardware: 3 }, wants: { canned: 3 } };
-      return base('The peddler is back', ['The same wagon, the same old man, a year older, with a better load than last time: he kept back the good things for the places that fed him.', `Offers ${goods(d.brings)} at a friend's rate: ${goods(Object.fromEntries(Object.entries(d.wants).map(([k, n]) => [k, Math.max(1, Math.ceil((n as number) / 2))])) as Partial<Stock>)}.`], 1, {
+      const d = enc.deal ?? { brings: { hardware: 3 }, wants: { canned: 3 } }, half = goods(Object.fromEntries(Object.entries(d.wants).map(([k, n]) => [k, Math.max(1, Math.ceil((n as number) / 2))])) as Partial<Stock>);
+      return base('The peddler is back', ['The same wagon, the same old man, a year older, with a better load than last time: he kept back the good things for the places that fed him.', `Offers ${goods(d.brings)} at a friend's rate: ${half}.`], 1, {
         kicker: 'He remembers you', deal: d,
         opts: [
-          ['Swap at the friend\'s rate', `Costs half what it did. Gets ${goods(d.brings)}, and a little extra.`],
+          ['Swap at the friend\'s rate', `Costs ${half}, half what it did. Gets ${goods(d.brings)}, and a little extra.`],
           ['Supper and what he has heard', 'Costs 2 cases of canned food. He has been over a lot of road, and he tells you straight.'],
           ['Wave him on', 'Costs nothing.'],
         ],
@@ -842,6 +844,20 @@ export function resolveSeasonal(s: GameState, e: Encounter, stance: Stance): Out
   const o0 = ans(s, e, c, r, i, day), o = { ...o0, title: ownBarn(s, o0.title), text: ownBarn(s, o0.text) };
   seasonalOf(s).seen[c.id] = (seasonalOf(s).seen[c.id] ?? 0) + 1;
   return o;
+}
+
+/**
+ * What an answer would ask for and not find on the shelf, in words, or null (play 189: "Swap at the friend's rate" was the lit button of a family with no fresh food;
+ * the press spent the visit on "You do not have it"). The answer is tried on a copy, so it reads the same rule the press does. Null for any other card.
+ */
+export function seasonalShort(s: GameState, e: Encounter, stance: Stance): string | null {
+  if (!e.seasonal) return null;
+  lacked = null;
+  resolveSeasonal(structuredClone(s), e, stance);
+  const want = lacked as Partial<Stock> | null; lacked = null;
+  if (!want) return null;
+  const short = (Object.entries(want) as Array<[MaterialId, number]>).filter(([k, n]) => s.stock[k] < n);
+  return `Takes ${goods(want)}. You have ${short.map(([k]) => (s.stock[k] < 0.05 ? `no ${k === 'hardware' ? 'hardware kits' : MATERIALS[k].name.toLowerCase()}` : `only ${goods({ [k]: Math.floor(s.stock[k] * 10) / 10 })}`)).join(' and ')}.`;
 }
 
 // ── rolling the day ─────────────────────────────────────────────────────

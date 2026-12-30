@@ -67,6 +67,8 @@ const peace = (s: GameState, day: number): FeedSnap => ({
   neighbors: Object.fromEntries(s.neighbors.map(n => [n.id, 'home' as NeighborStatus])), supply: {},
 });
 
+/** An empty reserve is not an empty line: these two are what is put by, and the well and the panels may be working (play 189: "Power has run out" under a ticked Power and 24.8 kW). */
+const OUT: Partial<Record<RunwayId, string>> = { power: 'The power put by would not last a day without sun or fuel.', water: 'The water put by would not last a day if the source failed.' };
 const daysText = (n: number): string => n >= 365 ? 'a year or more' : `about ${Math.floor(n)} ${Math.floor(n) === 1 ? 'day' : 'days'}`;
 const timesNormal = (p: number): string => `${p.toFixed(1)} times normal`;
 
@@ -99,7 +101,7 @@ export function diffLines(s: GameState, prev: FeedSnap, now: FeedSnap, outSince:
     const worse = TONE_RANK[b] > TONE_RANK[a];
     const row = runway(s).find(r => r.id === id);
     if (!row) continue;
-    out.push({ id: `supply.${id}.${b}`, text: worse && row.days !== null && row.days < 1 ? `${SUPPLY_NAME[id]} has run out.` : worse ? `${SUPPLY_NAME[id]} is down to ${row.days === null ? row.value : daysText(row.days)}.` : `${SUPPLY_NAME[id]} is back up to ${row.days === null ? row.value : daysText(row.days)}.`, tone: worse ? (b === 'bad' ? 3 : 1) : 0 });
+    out.push({ id: `supply.${id}.${b}`, text: worse && row.days !== null && row.days < 1 ? OUT[id] ?? `${SUPPLY_NAME[id]} has run out.` : worse ? `${SUPPLY_NAME[id]} is down to ${row.days === null ? row.value : daysText(row.days)}.` : `${SUPPLY_NAME[id]} is back up to ${row.days === null ? row.value : daysText(row.days)}.`, tone: worse ? (b === 'bad' ? 3 : 1) : 0 });
   }
   void outSince;
   return out;

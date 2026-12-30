@@ -4,7 +4,7 @@
  * dry spell (`dry`). Logs the outlook warnings the player learns from: frost tonight, a dry spell, the drive in mud.
  */
 import { calendarOf, dayIndex, type GameState } from './state';
-import { castFor, frostDates, muddyDay, oddsWords, weatherDepthOn, weatherOn } from './dailyWeather';
+import { castFor, castWords, frostDates, muddyDay, oddsWords, weatherDepthOn, weatherOn } from './dailyWeather';
 import { weatherOf } from './weatherThreats';
 import { gardensOf, plotFor, fieldsOf, sowWindow } from './crops';
 import { logGate } from './nag';
@@ -75,7 +75,7 @@ export function weatherDepthDay(s: GameState): string[] {
   // tonight and tomorrow, as the family reads them
   if (today.frost || castFor(s, day, 0).frost) {
     const c = castFor(s, day, 0);
-    if (c.frost && gardensOf(s).length && logGate(s, 'frost-warn', 1)) out.push(`Frost likely tonight (${c.source === 'radio' ? 'the radio' : 'the signs'}, ${oddsWords(c.odds)}). Cover the beds if they are up.`);
+    if (castWords(s, c).frost && gardensOf(s).length && logGate(s, 'frost-warn', 1)) out.push(`Frost likely tonight (${c.source === 'radio' ? 'the radio' : 'the signs'}, ${oddsWords(c.odds)}). Cover the beds if they are up.`);
   }
 
   // dry spell

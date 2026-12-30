@@ -4,6 +4,7 @@
  * says what it costs, what it does, and how likely the bad branch is, and both the display (cost chips, "about 7 in 10") and `apply`
  * read it. Money buys speed and safety; the poor pay in hours and risk; one option in most cards trades on neighbors or humanity.
  */
+import { firewoodOutlook } from '../heating';
 import type { GameState } from '../state';
 import { feltDay } from './state';
 import type { Cost, DecisionCard, DecisionOption, FeltKind, FeltPhase } from './types';
@@ -127,7 +128,14 @@ function shelfWords(s: GameState): { title: string; text: string } {
   if (!s.people) return { title: thin, text: '' };
   const n = Math.floor(daysOfFood(s));
   if (n < THIN_SHELF_DAYS) return { title: thin, text: `${n < 1 ? 'The shelf is bare' : `There ${n === 1 ? 'is about one day' : `are about ${n} days`} of food left, and you are eating from the back of the shelf`}. Nobody pretends it is temporary.` };
+  if (n >= 365 && Number.isFinite(n)) return { title: 'Making the food last', text: `There are about ${n} days of food on the shelf, and nobody can say when a truck will bring more. What comes in now is for the years after.` };
   return { title: 'Making the food last', text: `${Number.isFinite(n) ? `There are about ${n} days of food on the shelf` : 'The shelf is full'}, and nobody can say when it will be easy to fill it again. More now is less worry later.` };
+}
+
+/** The wood card's words, by the woodpile (play 189: it "looked smaller" with 900 days of wood stacked). */
+function woodWords(s: GameState): string {
+  const w = s.people ? firewoodOutlook(s) : null;
+  return w && w.short <= 0 && w.have >= w.need + 10 ? 'The woodpile will see the next cold months through. Nobody can say when the lights come back, or who will be selling wood when it is gone.' : 'The woodpile looks smaller than it did, and nobody can say when the lights come back.';
 }
 
 /** Cards every kind shares: the first night, a neighbor at the door, the watch, hunger, heat, illness, the pact, planting, a stranger, year two. */
@@ -171,7 +179,7 @@ function shared(): Array<Omit<DecisionCard, 'id'>> {
         opt({ id: 'rest', label: 'Rest and wait it out', hint: 'Nothing used. Some people do not recover alone.', now: [{ k: 'health', n: 6, who: 'one' }], risk: { p: 0.4, good: 'Rest was enough.', bad: 'It got worse.', lose: [{ k: 'health', n: -16, who: 'one' }] }, line: 'You waited it out.' }),
       ] },
     { phase: 'month', when: s => d(s) >= 16, title: () => 'Heat and light for the cold months', fallback: 'huddle',
-      text: () => 'The woodpile looks smaller than it did, and nobody can say when the lights come back.',
+      text: s => woodWords(s),
       options: [
         opt({ id: 'buy', label: 'Buy fuel and wood', hint: 'A delivered load, no sweat.', cost: s => ({ money: r25(200 + N(s) * 150) }), now: [{ k: 'stock', id: 'firewood', n: 6 }, { k: 'stock', id: 'fuel', n: 2 }], line: 'You bought fuel and wood.' }),
         opt({ id: 'cut', label: 'Cut and split your own', hint: 'A cord of wood is a week of work, and an axe is not forgiving.', cost: () => ({ hours: 16 }), now: [{ k: 'stock', id: 'firewood', n: 8 }], risk: { p: 0.3, good: 'The woodpile is up.', bad: 'The axe slipped.', lose: [hurtOne('a gashed leg', 20)] }, line: 'You cut and split wood.' }),
