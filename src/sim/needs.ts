@@ -103,6 +103,8 @@ export interface Needs {
   taken?: boolean;
   /** Moved away (a guest gone home, someone sent on or walked out): `died` is the day they left, but they did not die (sim/newcomers.ts moveOut). */
   left?: boolean;
+  /** Away for a season and due home (sim/familyChoices.ts): the day. `left` is set with it, and both are cleared when they come home. Save v164. */
+  awayUntil?: number;
   /** Hours of sleep owed after a night under siege (sim/siege.ts siegeStrain): slows work, wears off 3 a day. */
   tired?: number;
   /** Work rate from the state of mind (0.2–1; absent = 1): set each night by sim/mind.ts, read by `workFactor`. */
