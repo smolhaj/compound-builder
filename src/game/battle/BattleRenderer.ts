@@ -113,6 +113,8 @@ interface U {
   lieRot?: number;
   /** Heading to settle into once at the target (a digger turns to face the mound). */
   face?: number;
+  /** Walking to the truck after the fight: in it once there. */
+  boards?: boolean;
   /** Frozen with fear until this time (sim `panic`), and the one who stands over a fallen friend (sim `heroic`). */
   frozenUntil?: number;
   /** Behind cover: which way they lean out around it (-1, +1; 0 none), when cover was last chosen, and until when they are flat on the ground under fire. */
@@ -532,6 +534,24 @@ export class BattleRenderer {
     this.shake = Math.max(0, this.shake - dt * 1.5);
   }
 
+  /**
+   * The crew was let go or driven off: whoever of it still stands about goes back the way it came, to the truck where one is parked near (he gets in), else on
+   * outward, at a walk. Nobody walks through a wall: one with something solid in the way stays where he is.
+   */
+  private _walkOff(): void {
+    const solid = this._solidNow(), t = this._vehicles[0]?.position;
+    let k = 0;
+    for (const u of this._units.values()) {
+      if (u.def.side !== 'raider' || u.def.machine || u.def.bystander || u.gone || u.dead || u.hands || u.bound || u.crawl || u.layAt != null || u.carriedBy || u.speed === FLEE || Math.hypot(u.tx - u.x, u.tz - u.z) > 0.3) continue;
+      const dx = u.x - this._center.x, dz = u.z - this._center.z, d = Math.hypot(dx, dz) || 1, cab = !!t && Math.hypot(t.x - u.x, t.z - u.z) < 14;
+      const x = cab ? t.x + (k % 2 ? 0.26 : -0.26) : u.x + dx / d * 40, z = cab ? t.z + 0.1 * (k % 3) : u.z + dz / d * 40, L = Math.hypot(x - u.x, z - u.z);
+      let open = true;
+      for (let s = 0.2; s < Math.min(L - 0.3, 12) && open; s += 0.2) open = !solid(u.x + (x - u.x) / L * s, u.z + (z - u.z) / L * s);
+      if (!open) continue;
+      u.tx = x; u.tz = z; u.ty = 0; u.crouch = false; u.lean = 0; u.proneUntil = undefined; u.speed = WALK * (0.8 + 0.08 * (k++ % 4)); u.boards = cab;
+    }
+  }
+
   /** Where a unit's chest is. */
   private _chest(u: U, out: THREE.Vector3): THREE.Vector3 {
     return out.set(u.x, this._ground(u.x, u.z) + u.y + (u.crouch ? 0.12 : 0.2), u.z);
@@ -802,7 +822,7 @@ export class BattleRenderer {
         break;
       }
       case 'say': this.lines = [...this.lines, { who: e.who, text: e.text, t: this.time }].slice(-4); break;
-      case 'end': this._endAt = this.time; this._alarmOn = false; break;
+      case 'end': this._endAt = this.time; this._alarmOn = false; if (e.result === 'fled' || e.result === 'repelled') this._walkOff(); break;
     }
   }
 
@@ -967,6 +987,7 @@ export class BattleRenderer {
           u.y += (u.ty - u.y) * Math.min(1, dt * 4);
           if (u.face !== undefined) { let dr = u.face - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); u.rot += dr * Math.min(1, dt * 8); }
         }
+        if (u.boards && !moving) { u.gone = true; continue; }
         if (u.speed === FLEE && Math.hypot(u.x - this._center.x, u.z - this._center.z) > 50) { u.gone = true; continue; }
       }
       // (down: turned clear of the wall and of whoever lies there already; a hurt one who has stopped crawling the same, once per stop)

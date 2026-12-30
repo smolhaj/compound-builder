@@ -91,7 +91,7 @@ import { questioningBattle } from '../sim/questioningScene';
 import { useQuestionStore } from '../store/questionStore';
 import { useDrawerStore } from '../store/drawerStore';
 import { RaidDamageRenderer, type GlassHome } from './props/RaidDamageRenderer';
-import { carBoxes, coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './battle/cameraObstacles';
+import { carBoxes, coverBoxes, eyeOutOfTrees, obstaclesOf, plankLeafBoxes, treeBoxes, yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './battle/cameraObstacles';
 import { YARD, YARD_CORDS, YARD_LIGHT_H } from './props/yardGeometry';
 import { shellsOf } from './battle/domeStruts';
 import { detailTier } from './buildkit/buildingDetail';
@@ -569,7 +569,7 @@ export function GameCanvas() {
       return navSolidCache.fn;
     };
     const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...carBoxes(world.parkedCars()), ...world.roadBridgeBoxes(), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
-    const player = new CutscenePlayer({ battle, ground: world.roadTopAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles ,
+    const player = new CutscenePlayer({ battle, ground: world.roadTopAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles, leaves: () => plankLeafBoxes(useGameStore.getState().game),
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
         // 1. the invasion look (cinematic; the sim's result is kept); 2. the movement rule: every leg goes through a real opening (sim/cutNav.ts).

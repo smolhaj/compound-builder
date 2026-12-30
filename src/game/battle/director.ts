@@ -936,7 +936,7 @@ export class Director {
     // the words name the truck or the fire: that, and the people by it
     if (this.about && (this.leadIn || this.tail) && !this.envoy && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {
       const m = this.about.fire && this.marks.fires.length ? this.marks.fires : this.about.truck ? this.marks.trucks : [];
-      if (m.length) { const s = markShot(time, hold, raiders, m, house, ctx, { minPx: minSubjectPx('raiders', this.night) }); if (s && !this._repeats(s)) return this._set(s); }
+      if (m.length) { const s = markShot(time, hold, raiders, m, house, ctx, { minPx: minSubjectPx('raiders', this.night), reach: 9 }); if (s && !this._repeats(s)) return this._set(s); }
     }
     // the lead-in with a crew still far from a walled compound: every cut keeps the wall and gate in the picture (a close-up of the crew in the
     // branches shows nothing), from outside the wall on the approach side, cleared of the trees; each cut takes another distance and side
@@ -1114,7 +1114,8 @@ export class Director {
       const look = at(front.x - road.x * 0.8, front.z - road.z * 0.8, front.y + CHEST);
       return this._set(this._search((rot, k, hb) => {
         const o = rotate({ x: road.x * 1.6 + px * 1.5, z: road.z * 1.6 + pz * 1.5 }, rot, k);
-        return { ...base, kind: 'raiders', subject: front.id, track: front.id, subjects: crew.map(a => a.id), need: 0.6, ...(this.envoy ? { clearBrush: true } : {}), minPx: minSubjectPx('raiders', this.night), eye: at(front.x + o.x, front.z + o.z, 0.5 + hb), look, fov: 56, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
+        // (a crew that walks away from the lens is not left to become specks: it goes along, a little behind)
+        return { ...base, ...(this.envoy ? {} : { follow: { d: Math.hypot(o.x, o.z) * 1.3 + 0.5, h: 0.5 + hb } }), kind: 'raiders', subject: front.id, track: front.id, subjects: crew.map(a => a.id), need: 0.6, ...(this.envoy ? { clearBrush: true } : {}), minPx: minSubjectPx('raiders', this.night), eye: at(front.x + o.x, front.z + o.z, 0.5 + hb), look, fov: 56, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
       }, ctx));
     }
     if (kind === 'gate' && raiders.length) {

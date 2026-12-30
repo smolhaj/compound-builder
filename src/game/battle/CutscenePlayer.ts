@@ -34,6 +34,8 @@ export interface PlayerDeps {
   seed: number;
   /** Buildings and walls the camera must keep out of (read once per cutscene; the game stands still). */
   obstacles?: () => Box[];
+  /** The shut leaves of the plank gates: they hide who stands behind them (the captions ask). */
+  leaves?: () => Box[];
   /** Domes on the place: the shot camera stays above the embankment under their feet. */
   domes?: () => DomeFloor[];
   /** The frame ribs of the domes standing (cameraObstacles / domeStruts): the camera keeps off them. */
@@ -70,6 +72,9 @@ export class CutscenePlayer {
   private _done = false;
   private _lastKind = '';
   private _boxes: Box[] = [];
+  /** The same with the plank gates' leaves shut. */
+  private _shut: Box[] = [];
+  private _drawn: Shot | null = null;
   private _roofs: Array<{ x0: number; z0: number; x1: number; z1: number; top: number }> = [];
   private _prepared = new WeakMap<Battle, Battle>();
   private _inside = false;
@@ -100,7 +105,7 @@ export class CutscenePlayer {
     this.clockGame = 0; this._offered.clear();
     this._real = 0; this._startedScene = -1; this._done = false; this._time = 0; this._lastKind = '';
     this._dir = new Director(this.d.seed);
-    this._boxes = this.d.obstacles?.() ?? []; this._roofs = this.d.roofTops?.() ?? [];
+    this._boxes = this.d.obstacles?.() ?? []; this._roofs = this.d.roofTops?.() ?? []; this._shut = [...this._boxes, ...(this.d.leaves?.() ?? [])];
     this._dir.setObstacles(this._boxes, this.d.shells?.() ?? []);
     this.active = true;
     this._lockRunner = null; this._lockLine = '';
@@ -267,7 +272,8 @@ export class CutscenePlayer {
       shot = this._dir.shot!;
     }
     battle.quiet = this._dir.quiet;
-    this._publish(false);
+    this._publish(shot !== this._drawn);   // (the words change with the picture, on the same frame)
+    this._drawn = shot;
     return poseAt(shot, this._time);
   }
 
@@ -287,9 +293,11 @@ export class CutscenePlayer {
   private _trueFor: { shot: Shot; line: string } | null = null;
   private _caption(plan: SiegePlan, sg: { kind: 'lead' | 'fight' | 'tail'; scene: number }, line: string): string {
     const shot = this._dir.shot, { battle } = this.d;
-    if (!line || !shot || !this._checked(plan, sg) || this._inside || (sg.kind === 'lead' && (this.lastLock?.beatT ?? -1) >= 0)) return line;
+    if (sg.kind === 'lead' && (this.lastLock?.beatT ?? -1) >= 0) return '';   // (the gate is being shut: the family's own lines are the words)
+    if (!line || !this._checked(plan, sg) || this._inside) return line;
+    if (!shot) return '';
     if (this._trueFor?.shot === shot && this._trueFor.line === line) return line;
-    const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], this._dir.marks, this._boxes, this.d.ground);
+    const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], this._dir.marks, (this.lastLock?.closed ?? 1) > 0.9 && !battle.battle?.invasion?.breach ? this._shut : this._boxes, this.d.ground);
     if (shownIn(namedIn(line), seen)) { this._trueFor = { shot, line }; return line; }
     const end = plan.scenes[sg.scene].ending;
     return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun', Math.floor(shot.since));
