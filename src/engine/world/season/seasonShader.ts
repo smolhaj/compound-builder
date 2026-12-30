@@ -396,7 +396,25 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
   // the ruined world: living green ground (lawns, yards, fields outside the domes) dies to the world's dead colour (ash, char, frost, dust)
   if ( uRuinG.w > 0.002 ) {
     float seRk = clamp( uRuinG.w * 1.06, 0.0, 1.0 ) * ( 1.0 - seaDomeM );   // (all open ground, green or bare, goes to the dead colour: the old green-only mask left the bare-ground cells standing out as brick-red blocks from the air)
-    diffuseColor.rgb = mix( diffuseColor.rgb, uRuinG.xyz * ( 0.8 + 0.4 * seN1 ), seRk );
+#ifndef SEA_MUD
+    // (that is the ground's color, not the color of what stands on it: with no mask every tent, shed, wall and woodpile was painted the same charcoal and stood as a black cut-out.
+    // Things keep their own paint under a film of the fall: thick on flat tops, a trace on walls. Green flat things that are not the terrain, a turf roof or a plot, still die)
+    seRk *= max( seGreen, 0.1 + 0.32 * seUp );
+#endif
+    vec3 seRg = uRuinG.xyz * ( 0.8 + 0.4 * seN1 );
+#if defined( SEA_MUD ) && !defined( SEA_MUD_UV )
+    // burnt or ash-covered earth close up (it was one smooth brown): black burned patches, gray ash lying in the hollows between them, and char grit. Each scale fades out once its cell is under about three pixels; pale ground (frost) keeps its own look
+    float seRd = ( 1.0 - smoothstep( 0.2, 0.45, uRuinG.y ) ) * seUp;
+    if ( seRd > 0.01 ) {
+      float seF0 = 1.0 - smoothstep( 0.1, 0.35, seFw * 0.9 ), seF1 = 1.0 - smoothstep( 0.12, 0.4, seFw * 5.1 ), seF2 = 1.0 - smoothstep( 0.12, 0.4, seFw * 19.0 ), seF3 = 1.0 - smoothstep( 0.12, 0.4, seFw * 58.0 );
+      float seR1 = seaNoise( seP.xz * 0.62 + 3.3 ) * 0.62 + mix( 0.5, seaNoise( seP.xz * 2.3 + 8.1 ), seF1 ) * 0.38;
+      float seR2 = seaNoise( seP.xz * 0.9 + 21.7 ) * 0.62 + mix( 0.5, seaNoise( seP.xz * 5.1 + 1.9 ), seF1 ) * 0.38;
+      seRg *= mix( 1.0, 0.45, smoothstep( 0.46, 0.74, seR1 ) * seRd * seF0 );
+      seRg = mix( seRg, vec3( 0.17, 0.162, 0.152 ), smoothstep( 0.46, 0.84, seR2 ) * 0.6 * seRd * ( 0.35 + 0.65 * seF1 ) * seF0 );
+      seRg *= 1.0 + seRd * ( ( seaNoise( seP.xz * 19.0 + 4.7 ) - 0.5 ) * 0.7 * seF2 + ( seaNoise( seP.xz * 58.0 + 0.6 ) - 0.5 ) * 0.8 * seF3 );
+    }
+#endif
+    diffuseColor.rgb = mix( diffuseColor.rgb, seRg, seRk );
   }
   // Fallen leaves: drifts on lawns, along curbs and in road gutters
   if ( seLB.w > 0.003 ) {
