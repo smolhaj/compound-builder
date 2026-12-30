@@ -6,18 +6,25 @@ import { step } from './engine';
 import { resolve } from './encounters';
 import { carryOf, newcomersOf } from './newcomers';
 
-/** A family with a pantry and no fields, three weeks before the hit, and a policy at every gate. */
-function season(seed: number, policy: 'everyone' | 'careful', days = 200): GameState {
-  let g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
+type Policy = 'everyone' | 'careful';
+/** A family with a pantry and no fields, three weeks before the hit. */
+function start(seed: number): GameState {
+  const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
   g.clock.t = Math.floor(g.disaster.hitAt) - 2 + 0.3;
   g.stock.canned = 200; g.stock.staples = 12; g.stock.fuel = 10; g.stock.meds = 4; g.stock.firewood = 20;
-  for (let d = 0; d < days; d++) {
-    g = step(g, 1);
-    for (let k = 0; k < 4 && g.gate.pending; k++) {
+  return g;
+}
+/** Two hundred days with a policy at every gate, from day `d0` at its `k0`-th card. `split` (once) is called with the state before the first card the two policies answer differently: up to there the two seasons are one and the same. */
+function season(g: GameState, policy: Policy, d0 = 0, k0 = 0, split?: (g: GameState, d: number, k: number) => void, days = 200): GameState {
+  for (let d = d0; d < days; d++) {
+    const from = d === d0 && k0 >= 0 ? k0 : 0;
+    if (d > d0 || k0 < 0) g = step(g, 1);
+    for (let k = from; k < 4 && g.gate.pending; k++) {
       const e = g.gate.pending;
       const c = carryOf(g, e.people ?? []);
-      const take = policy === 'everyone' || (c.levelWith !== 'over' && c.daysWith > 60);
-      resolve(g, e.kind === 'arrival' || e.kind === 'shelter' ? (take ? 'take_in' : 'turn_away') : e.stances.includes('hide') ? 'hide' : e.stances[0]);
+      const fits = c.levelWith !== 'over' && c.daysWith > 60, joins = e.kind === 'arrival' || e.kind === 'shelter';
+      if (joins && !fits && split) { split(structuredClone(g), d, k); split = undefined; }
+      resolve(g, joins ? (policy === 'everyone' || fits ? 'take_in' : 'turn_away') : e.stances.includes('hide') ? 'hide' : e.stances[0]);
     }
     g.gate.card = null;
   }
@@ -34,7 +41,9 @@ const memo = new Map<number, Pair>();
 function ofSeed(seed: number): Pair {
   let r = memo.get(seed);
   if (r) return r;
-  const a = season(seed, 'everyone'), b = season(seed, 'careful');
+  let fork: { g: GameState; d: number; k: number } | null = null;
+  const a = season(start(seed), 'everyone', 0, -1, (g, d, k) => { fork = { g, d, k }; });
+  const f = fork as { g: GameState; d: number; k: number } | null, b = f ? season(f.g, 'careful', f.d, f.k) : a;   // (never a card they differ on: one season is both)
   // nobody who left is counted among the dead
   expect(a.personState.filter(p => p.needs.left && p.needs.taken).length).toBe(0);
   // everyone who came has a bond

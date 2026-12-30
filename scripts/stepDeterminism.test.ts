@@ -6,7 +6,7 @@
 import { describe, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { newGame } from '../src/sim/state';
-import type { Difficulty } from '../src/sim/state';
+import type { Difficulty } from '../src/sim/difficulty';
 import { step } from '../src/sim/engine';
 import { hashState } from '../src/sim/soak/invariants';
 import { fastClone, findCloneHazards } from '../src/sim/fastClone';

@@ -9,13 +9,14 @@ import type { RegionId } from '../../sim/regions';
 import { vnoise } from '../../engine/world/ground/groundCoverPlan';
 import type { ShrubSpec } from '../../engine/world/trees/ShrubField';
 import type { RockSpec } from '../../engine/world/terrain/RockField';
+import { buildDesertScrub, buildSagePatch } from '../../engine/world/trees/treeGeometry';
 import { PARCEL_SIZE, ParcelTerrain } from './parcelTerrain';
-import { placeShrubs, planShrubSites, type ShrubLive, type ShrubRect } from './shrubPlan';
+import { placeShrubs, planShrubSites, shrubLinePad, SAGE_CROWN, type ShrubLive, type ShrubRect } from './shrubPlan';
 import { sageDensity, sageSatellites, sageScale } from './shrubScatter';
 
 const smoothstepJs = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-/** The grid as `HomesteadWorld._plantShrubs` walked it before speed146 (kept word for word, with the world's questions in `v`). */
+/** The grid as `HomesteadWorld._plantShrubs` walked it before speed146 (kept word for word, with the world's questions in `v`; the pad off a fence line grew with the plant in tidy191). */
 function onePass(parcel: ParcelTerrain, rects: readonly ShrubRect[], inHome: (x: number, z: number) => boolean, keep: number, v: ShrubLive) {
   const sage: ShrubSpec[] = [], willow: ShrubSpec[] = [], rocks: RockSpec[] = [];
   const creek = parcel.creek, rw = parcel.world;
@@ -40,7 +41,7 @@ function onePass(parcel: ParcelTerrain, rects: readonly ShrubRect[], inHome: (x:
         rocks.push({ x: px, y: v.groundAt(px, pz), z: pz, s: r0 + (r1 - r0) * sR * sR, flat: (tone * 31.7) % 1 < rw.rocks.flat ? 1 : 0, rot, tone: (tone * 13.3) % 1 });
       }
       if (rw.understory && s.forest > 0.45 && dz > hw + 1.2 && roll / keep < 0.045 * rw.understory * Math.min(1, s.forest + 0.2) && !blocked(px, pz)) {
-        if (!trunkClear(px, pz, 0.9 + sR * 0.9) || underCrown(px, pz)) continue;
+        if (!trunkClear(px, pz, 0.9 + sR * 0.9) || underCrown(px, pz) || v.onPerimeterLine(px, pz, shrubLinePad(0.9 + sR * 0.9))) continue;
         sage.push({ x: px, y: v.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
         continue;
       }
@@ -53,12 +54,12 @@ function onePass(parcel: ParcelTerrain, rects: readonly ShrubRect[], inHome: (x:
       const site = { stand, slope, moist: Math.min(1, 0.65 * (1 - smoothstepJs(0, 18, dz - hw)) + 0.5 * swale) };
       if (roll / keep >= 0.3 * rw.sage * sageDensity(site) * forestFade) continue;
       const ss = sageScale(sR, site);
-      if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || v.onPerimeterLine(px, pz, 0.5) || v.sown(px, pz)) continue;
+      if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || v.onPerimeterLine(px, pz, shrubLinePad(ss)) || v.sown(px, pz)) continue;
       sage.push({ x: px, y: v.groundAt(px, pz) - 0.01, z: pz, s: ss, rot, tone });
       const sr = mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
       for (const t of sageSatellites(ss, sr)) {
         const qx = px + t.dx, qz = pz + t.dz, qh = parcel.natural(qx, qz);
-        if (qh.forest > 0.25 || qh.h < creekYNear(creek, qx, qz) + 0.05 || creekDist(creek, qx, qz) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || v.onPerimeterLine(qx, qz, 0.5) || v.sown(qx, qz)) continue;
+        if (qh.forest > 0.25 || qh.h < creekYNear(creek, qx, qz) + 0.05 || creekDist(creek, qx, qz) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || v.onPerimeterLine(qx, qz, shrubLinePad(t.s)) || v.sown(qx, qz)) continue;
         sage.push({ x: qx, y: v.groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
       }
     }
@@ -99,5 +100,18 @@ describe('shrub sites planned once, shrubs placed each time', () => {
     });
     expect(places.length).toBeGreaterThan(8);
     for (const n of [sage, willow, rocks]) expect(n).toBeGreaterThan(100);
+  });
+  it('no crown reaches a wall: the drawn plants are no wider than the pad says, and none stands nearer a line than its crown', () => {
+    for (const geo of [1, 2, 3].flatMap(k => [buildSagePatch(k), buildDesertScrub(k)])) {
+      const p = geo.getAttribute('position'); let r = 0;
+      for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i)));
+      expect(r).toBeLessThanOrEqual(SAGE_CROWN);
+      geo.dispose();
+    }
+    const [, t] = places[0], sites = planShrubSites(t, t.world, [HOME], inHome, 1);
+    const line = 30, live: ShrubLive = { ...liveOf(1, 0), onPerimeterLine: (x, _z, pad) => Math.abs(x - line) < pad };
+    const { sage } = placeShrubs(sites, live);
+    expect(sage.length).toBeGreaterThan(100);
+    for (const q of sage) expect(Math.abs(q.x - line)).toBeGreaterThanOrEqual(0.2 + SAGE_CROWN * q.s);
   });
 });

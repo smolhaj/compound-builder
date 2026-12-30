@@ -1,36 +1,21 @@
 /**
  * Lead time on the road for non-raid encounters (sim/roadLead.ts): the approach time is a pure function of (seed, encounter), nobody home
- * cancels it, one card at a time, old saves load with no approach, and the real engine turns every approach into exactly one card with
- * the same totals per kind as before.
+ * cancels it, one card at a time, and old saves load with no approach. The real engine: roadLeadCards.test.ts and roadLeadTotals.test.ts.
  */
-import { describe, expect, it, vi } from 'vitest';
-
-const off = vi.hoisted(() => ({ v: false }));
-vi.mock('./roadLead', async orig => {
-  const m = await orig<typeof import('./roadLead')>();
-  return { ...m, scheduleLead: (s: never, e: never) => (off.v ? false : m.scheduleLead(s, e)) };
-});
-
+import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
-import { gateDay, resolve, type Encounter, type EncounterKind } from './encounters';
+import { gateDay, type Encounter, type EncounterKind } from './encounters';
 import { step } from './engine';
-import { planRun } from './perimeter';
+import { world } from './roadLeadKit';
 import { arrivalCheck } from './siege';
 import { LEAD_DRIVE, LEAD_FOOT, LEAD_KINDS, comesOnFoot, leadMinutes, scheduleLead, wantsLead } from './roadLead';
-import { approachDistance, partyForEncounter } from './roadTraffic';
+import { approachDistance } from './roadTraffic';
 import { migrate } from './save/migrations';
 import { SAVE_VERSION } from './state';
 
 const card = (kind: EncounterKind, o: Partial<Encounter> = {}): Encounter =>
   ({ id: 'e9', kind, day: 4, title: `The ${kind}`, dossier: [], size: 4, armed: false, strength: 0, stances: ['take_in', 'turn_away'], ...o }) as Encounter;
 
-function world(seed = 3, kind: 'grid_down' | 'pandemic' = 'grid_down'): GameState {
-  const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind, difficulty: 'cozy' });
-  g.money = 1_200_000;
-  const r = planRun(g, 'container_wall', [[0, 0], [20, 0], [20, 20], [0, 20], [0, 0]]);
-  r.done = r.hours; r.supplied = true; r.finishedAt = 0;
-  return g;
-}
 function awayGame(): GameState {
   const g = newGame(7, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
   g.clock.t = g.disaster.hitAt + 40;
@@ -155,71 +140,3 @@ describe('saves', () => {
     expect(() => step(m, 0.3)).not.toThrow();
   });
 });
-
-// ── the real engine ────────────────────────────────────────────────────────────
-
-function pickStance(e: Encounter) { return e.stances[0]; }
-
-describe('real engine', () => {
-  it('every approach turns into exactly one card, one at a time, hour by hour', { timeout: 600000 }, () => {
-    off.v = false;
-    let total = 0;
-    for (const [seed, kind] of [[3, 'grid_down'], [11, 'pandemic']] as const) {
-      let g = world(seed, kind);
-      const started = new Map<string, number>(), cards = new Map<string, number>();
-      let prevPending: string | null = null;
-      for (let h = 0; h < 24 * 365 * 2; h++) {
-        g = step(g, 1 / 24);
-        const inc = g.gate.incoming, pe = g.gate.pending;
-        if (inc && !started.has(inc.e.id)) started.set(inc.e.id, g.clock.t);
-        if (inc && pe) expect(pe.id === inc.e.id).toBe(false);   // never the same card twice
-        if (pe && pe.id !== prevPending) cards.set(pe.id, (cards.get(pe.id) ?? 0) + 1);
-        prevPending = pe?.id ?? null;
-        if (pe) { resolve(g, pickStance(pe)); g.gate.card = null; }
-        if (g.people.every((_, i) => g.personState[i].needs.died != null)) break;
-      }
-      total += started.size;
-      for (const id of started.keys()) expect(cards.get(id)).toBe(1);
-      for (const n of cards.values()) expect(n).toBe(1);
-      expect(g.gate.incoming === null || started.has(g.gate.incoming!.e.id)).toBe(true);
-    }
-    expect(total).toBeGreaterThanOrEqual(5);
-  });
-
-  it('totals of each kind over the years match the generator without a lead (same seeds)', { timeout: 900000 }, () => {
-    const run = (lead: boolean, seed: number) => {
-      off.v = !lead;
-      let g = world(seed, 'grid_down');
-      const kinds: Record<string, number> = {}; let seen = '';
-      for (let d = 0; d < 365 * 4; d++) {
-        g = step(g, 1);
-        const pe = g.gate.pending;
-        if (pe && pe.id !== seen) { seen = pe.id; kinds[pe.kind] = (kinds[pe.kind] ?? 0) + 1; }
-        if (pe) { resolve(g, pickStance(pe)); g.gate.card = null; }
-        if (g.personState.every(ps => ps.needs.died != null)) break;
-      }
-      off.v = false;
-      return kinds;
-    };
-    // One seed's run is chaotic: an early arrival who joins, or a death an hour sooner, reshuffles every later roll, so a single seed can swap
-    // arrivals for traders without the lead changing any generator total. Pool the totals over the seeds, then check each kind.
-    const sumOld: Record<string, number> = {}, sumNow: Record<string, number> = {};
-    for (const seed of [3, 5, 7]) {
-      const old = run(false, seed), now = run(true, seed);
-      for (const k of new Set([...Object.keys(old), ...Object.keys(now)])) {
-        sumOld[k] = (sumOld[k] ?? 0) + (old[k] ?? 0);
-        sumNow[k] = (sumNow[k] ?? 0) + (now[k] ?? 0);
-      }
-    }
-    let a = 0, b = 0;
-    for (const k of new Set([...Object.keys(sumOld), ...Object.keys(sumNow)])) {
-      const o = sumOld[k] ?? 0, n = sumNow[k] ?? 0;
-      a += o; b += n;
-      expect(Math.abs(n - o), k).toBeLessThanOrEqual(Math.max(4, Math.ceil(o * 0.3)));   // (4, was 3: the six content-depth cards reshuffle every later roll; the totals are chaotic by design, see above)
-    }
-    expect(a).toBeGreaterThan(20);
-    expect(Math.abs(b - a) / a).toBeLessThan(0.15);
-  });
-});
-
-void partyForEncounter;

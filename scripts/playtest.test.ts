@@ -599,7 +599,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     // the prescriptions, three months ahead, once the news turns
     if (!LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 0) stockUpRx(s);
     // (SINKS=noop: a control that buys one $25 hygiene pack at the same moment, to show a purchase alone moves a run)
-    if (process.env.SINKS === 'noop' && !LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 15 && s.structures.some(x => isHome(x.kind) && isFinished(x)) && !s.stock.__noop) { (s.stock as Record<string, number>).__noop = 1; placeOrder(s, [{ material: 'hygiene', qty: 1 }]); }
+    if (process.env.SINKS === 'noop' && !LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 15 && s.structures.some(x => isHome(x.kind) && isFinished(x)) && !(s.stock as Record<string, number>).__noop) { (s.stock as Record<string, number>).__noop = 1; placeOrder(s, [{ material: 'hygiene', qty: 1 }]); }
     // (last resorts, optional: LASTRESORT=1, sim/lastResort.ts) once ordinary buying has failed: a convoy when food runs short, hired guns, a broker for anyone held
     if (process.env.LASTRESORT && !LAZY(strat) && s.clock.t >= s.disaster.hitAt) {
       if (daysOfFood(s) < 12) buyFreight(s);
@@ -697,7 +697,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
       const weekender = e.kind === 'move_in' ? (LAZY(strat) ? 'hold_on' : e.stances.includes('move_sell') ? 'move_sell' : 'move_keep') : e.kind === 'stranded' ? 'drive_now' : null;
       const welcome = process.env.WELCOME && e.stances.includes('take_in') && ['arrival', 'kin', 'shelter', 'trial_end'].includes(e.kind) ? 'take_in' : null;
       // (STAY / ADMIT) admit a fraction of arrivals and kin and pick where they sleep: the StayPicker's setStay, then the same take_in
-      let admit: string | null = null;
+      let admit: Stance | null = null;
       const mode = process.env.STAY ? STAY_MODES[process.env.STAY] : strat === 'expert' ? STAY_MODES.mixed : undefined;
       if (mode && e.people?.length && e.stances.includes('take_in') && ['arrival', 'kin', 'shelter'].includes(e.kind) && (strat === 'expert' ? (foodCovers(s, e.size, 1.05) || (PARTIES.has(e.arche ?? '') && roomFor(s, e.size) > 300)) && roomFor(s, e.size) > 90 && roofedFor(s, e.size) : roll(seed, day, jt.admitted + guard) < Number(process.env.ADMIT ?? 0.5))) {
         const want = mode[jt.admitted % mode.length], opts = stayOptions(s, e), o = opts.find(x => x.kind === want && !x.off);
@@ -788,7 +788,7 @@ describe.skipIf(!process.env.PLAYTEST || process.env.PLAYTEST === 'long')('playt
   it('plays the strategies against the disasters', () => {
     const kinds: DisasterKind[] = (process.env.KINDS ? process.env.KINDS.split(',') : ['grid_down', 'nuclear', 'drought', 'pandemic', 'wildfire', 'ash_winter', 'financial', 'solar_flare', 'zombies']) as DisasterKind[];
     const strats: Strategy[] = (process.env.STRATS ? process.env.STRATS.split(',') : ['idle', 'homestead', 'prepper', 'fortress']) as Strategy[];
-    const results: RunResult[] = [];
+    const results: Array<RunResult & { s: GameState }> = [];
     // (the seed is fixed by the disaster's and the strategy's place in the full table, so a filtered run replays the same game)
     const ALL_KINDS = ['grid_down', 'nuclear', 'drought', 'pandemic', 'wildfire', 'ash_winter', 'financial', 'solar_flare', 'zombies'], ALL_STRATS: Strategy[] = ['idle', 'homestead', 'prepper', 'fortress'];
     for (const kind of kinds) for (const strat of strats) { const seed = 11 + ALL_KINDS.indexOf(kind) * 4 + ALL_STRATS.indexOf(strat) + Number(process.env.SEEDOFF ?? 0), site = siteFor(seed); const t0 = Date.now(); const yrs = Number(process.env.YEARS ?? 0); const r = play(strat, kind, seed, 'medium', site, yrs); results.push(r); if (process.env.TIMING) appendFileSync(process.env.TIMING, `${kind} ${strat} seed ${seed} ${yrs}y ${((Date.now() - t0) / 1000).toFixed(1)}s ${r.days} days ${(((Date.now() - t0) / Math.max(1, r.days))).toFixed(1)} ms/day ending ${r.ending} alive ${r.alive}\n`); }

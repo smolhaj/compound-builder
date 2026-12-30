@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, SAVE_VERSION, type GameState } from './state';
 import { CLASSIC } from './site';
 import { variedFamily } from './family';
-import { step, SUBSTEP } from './engine';
+import { step } from './engine';
 import { resolve } from './encounters';
 import { migrate } from './save/migrations';
 import { placeOrder } from './economy';
@@ -21,16 +21,8 @@ import {
   onSiteAt, openMoveIn, residents, roadJam, saleBlock, saleQuote, SETTLE_DAYS, sellTown, setAwayLights, setKeepJobs, siteDaysPerWeek, townHouseFor, weekenderDay, whereIs,
 } from './weekender';
 
-const game = (seed = 3, o: { mode?: 'scenario' | 'sandbox'; peace?: 'short' | 'medium'; kind?: 'grid_down' | 'wildfire' | 'financial' | 'zombies' } = {}): GameState =>
-  newGame(seed, 105, 2027, { site: CLASSIC, lifestyle: 'weekend', dayJobs: true, family: variedFamily(seed, 0).people, mode: o.mode ?? 'scenario', kind: o.mode === 'sandbox' ? null : o.kind ?? 'grid_down', peace: o.peace ?? 'short' });
-/** Jump the clock to a day and hour (day 0 is a Monday), keeping the family where the calendar puts them. */
-const at = (s: GameState, d: number, h: number): GameState => {
-  const g = structuredClone(s);
-  g.clock.t = d + (h - 6) / 24; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24));
-  return step(g, SUBSTEP);
-};
-/** A Monday after the first week (day 14) at 10:00. */
-const MONDAY = 14, FRIDAY = 18, SATURDAY = 19, SUNDAY = 20;
+import { at, FRIDAY, game, MONDAY, SATURDAY, SUNDAY } from './weekenderKit';
+
 const finish = (s: GameState, kind: string) => {
   const st = { id: `t${s.nextId++}`, kind, x: 0, z: 0, rot: 0, stage: BLUEPRINTS[kind].stages.length, done: 0, supplied: true, finishedAt: 0 };
   s.structures.push(st as GameState['structures'][number]);
@@ -237,27 +229,6 @@ describe('the empty place', () => {
     setAwayLights(g, 'dark');
     expect(lightsOutNow(g)).toBe(true);
     expect(lightsOutNow(at(g, SATURDAY, 10))).toBe(false);
-  });
-  // 6 seeds x 8 years: one test per seed (about 5 s alone each, so none nears the 30 s default under load), the last sums them; `hitsOf` memoizes, so the sum also runs alone
-  const emptyNights = new Map<number, number>();
-  const hitsOf = (seed: number): number => {
-    let hits = emptyNights.get(seed);
-    if (hits !== undefined) return hits;
-    let g = at(game(seed, { mode: 'sandbox' }), MONDAY, 6);
-    g.disaster.tracks.law = 1;
-    // eight years of weeks (the family answers the gate in between: an unanswered neighbor at the door would hold the empty place's events back)
-    for (let m = 0; m < 96; m++) { g = step(g, 30.4); g.gate.pending = null; g.gate.card = null; }
-    const t = g.weekend!.tally;
-    expect(g.money).toBeDefined();
-    hits = t.breakIns + t.vandalism + t.squatters + t.pipes + t.theft;
-    emptyNights.set(seed, hits);
-    return hits;
-  };
-  for (let seed = 1; seed <= 6; seed++) it(`empty nights, seed ${seed}: eight years of weeks run through`, { timeout: 120000 }, () => { hitsOf(seed); });
-  it('a stretch of empty nights in peacetime finds a break-in, vandals or squatters sooner or later, and tells the family on arrival', { timeout: 300000 }, () => {
-    let hits = 0;
-    for (let seed = 1; seed <= 6; seed++) hits += hitsOf(seed);
-    expect(hits).toBeGreaterThan(2);
   });
   it('burns very little wood while away', () => {
     const g = game(3, { mode: 'sandbox' });

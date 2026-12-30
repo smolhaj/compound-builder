@@ -27,7 +27,7 @@ describe('goods bought for a stalled project', () => {
     const oven = cistern(g, 8);   // a newer project that wants the same good, and that somebody is at work on
     land(g);
     expect(addWork(g, oven, 4)).toBe(0);
-    expect(blockedReason(g, oven)).toMatch(/^Waiting for 1 cubic yard of concrete.*bought for another rain cistern/);
+    expect(blockedReason(g, oven)).toMatch(/^Waiting for 1 cubic yard of concrete.*bought for the other rain cistern, 160 ft west of this one/);
     expect(blockedReason(g, rain)).toBeNull();
     expect(addWork(g, rain, 4)).toBe(4);
     expect(rain.supplied).toBe(true);

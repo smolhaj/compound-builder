@@ -62,17 +62,11 @@ function findRing(s: GameState, geo: PropertyGeometry): { plan: WallPlan | null;
   const walls = s.perimeter.filter(r => r.pts.length > 1 && (isBarrierKind(r.kind) || r.kind === 'creek_bars')), builds = buildingRects(s, { domes: true });
   const planOf = (r: Rect): WallPlan => planPropertyWall(s, CLOSE_RING_WALL, g, { region: regionFromRects([r]), garage: false, gate: true });
   // what stands on one side of the yard: a wall or water (2 / 3: it cannot run there), or how many buildings it would cut
-  const memo = new Map<string, { stop: 0 | 2 | 3; cuts: number }>();
-  const side = (a: Pt, b: Pt) => {
-    const k = `${a}|${b}`; let v = memo.get(k);
-    if (!v) {
-      let stop: 0 | 2 | 3 = walls.some(r => gapTo(a, b, r.pts) < CLEAR) ? 2 : 0;
-      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
-      if (!stop && g.water) for (let i = 0; i <= n && !stop; i++) if (g.water(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) stop = 3;
-      v = { stop, cuts: stop ? 0 : builds.filter(q => outlineCuts([a, b], [q], 0.15, false)).length };
-      memo.set(k, v);
-    }
-    return v;
+  const side = (a: Pt, b: Pt): { stop: 0 | 2 | 3; cuts: number } => {
+    let stop: 0 | 2 | 3 = walls.some(r => gapTo(a, b, r.pts) < CLEAR) ? 2 : 0;
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
+    if (!stop && g.water) for (let i = 0; i <= n && !stop; i++) if (g.water(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) stop = 3;
+    return { stop, cuts: stop ? 0 : builds.filter(q => outlineCuts([a, b], [q], 0.15, false)).length };
   };
   const sides = (r: Rect) => [side([r.x0, r.z0], [r.x1, r.z0]), side([r.x1, r.z0], [r.x1, r.z1]), side([r.x0, r.z1], [r.x1, r.z1]), side([r.x0, r.z0], [r.x0, r.z1])];
   // it holds the homes together: one closed run, and the readouts will call it a ring
@@ -87,10 +81,25 @@ function findRing(s: GameState, geo: PropertyGeometry): { plan: WallPlan | null;
     .map(q => ({ v: q, cost: (q - v) * out >= 0 ? Math.abs(q - v) : 2 * Math.abs(q - v) }));
   const X0 = spots(base.x0, -1, h.x0, h.x1, near.map(q => q.x0)), X1 = spots(base.x1, 1, h.x0, h.x1, near.map(q => q.x1));
   const Z0 = spots(base.z0, -1, h.z0, h.z1, near.map(q => q.z0)), Z1 = spots(base.z1, 1, h.z0, h.z1, near.map(q => q.z1));
-  const all: Array<{ r: Rect; cost: number }> = [];
-  for (const a of X0) for (const b of X1) for (const c of Z0) for (const d of Z1) if (b.v - a.v > 4 && d.v - c.v > 4) all.push({ r: { x0: a.v, x1: b.v, z0: c.v, z1: d.v }, cost: a.cost + b.cost + c.cost + d.cost });
   const open: Array<{ r: Rect; cost: number }> = [];
-  for (const q of all) { const w = sides(q.r); if (w.every(x => !x.stop)) open.push({ r: q.r, cost: q.cost + 40 * w.reduce((n, x) => n + x.cuts, 0) }); }
+  // every yard is four of the same few hundred sides: each is looked at once, kept by the places of its three lines (the plain numbers, not a text key: thousands of yards a day asked for one)
+  type Side = ReturnType<typeof side>;
+  const kept = (n: number, m: number, k: number, f: (i: number, j: number, l: number) => Side) => { const memo = new Array<Side | undefined>(n * m * k); return (i: number, j: number, l: number): Side => (memo[(i * m + j) * k + l] ??= f(i, j, l)); };
+  const alongX = (Z: typeof Z0) => kept(X0.length, X1.length, Z.length, (a, b, l) => side([X0[a].v, Z[l].v], [X1[b].v, Z[l].v]));
+  const alongZ = (X: typeof X0) => kept(Z0.length, Z1.length, X.length, (c, d, l) => side([X[l].v, Z0[c].v], [X[l].v, Z1[d].v]));
+  const top = alongX(Z0), bottom = alongX(Z1), left = alongZ(X0), right = alongZ(X1);
+  X0.forEach((a, i) => X1.forEach((b, j) => {
+    if (b.v - a.v <= 4) return;
+    Z0.forEach((c, k) => {
+      const t = top(i, j, k); if (t.stop) return;
+      Z1.forEach((d, l) => {
+        if (d.v - c.v <= 4) return;
+        const r = right(k, l, j), u = bottom(i, j, l), w = left(k, l, i);
+        if (r.stop || u.stop || w.stop) return;
+        open.push({ r: { x0: a.v, x1: b.v, z0: c.v, z1: d.v }, cost: a.cost + b.cost + c.cost + d.cost + 40 * (t.cuts + r.cuts + u.cuts + w.cuts) });
+      });
+    });
+  }));
   open.sort((p, q) => p.cost - q.cost);
   for (const q of open.slice(0, 6)) { const plan = planOf(q.r); if (holds(plan)) return { plan, why: null }; }
   return { plan: null, why: at.some(x => x.stop === 3) ? 'open water runs through the yard, so no fence closes round the homes' : at.some(x => x.stop === 2) ? 'an older fence stands in the way on every side' : 'the homes stand too far apart for one yard' };

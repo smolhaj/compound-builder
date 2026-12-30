@@ -7,6 +7,7 @@
  * API: play(b) / update(dt) / stop(); `shake` is a camera-shake amount the
  * canvas applies.
  */
+import { AlarmLamp, type WallSpot } from './AlarmLamp';
 import type { Knock } from '../fx/gateRig';
 import * as THREE from 'three';
 import { bodySeg, lieYaw, type Seg } from './lieClear';
@@ -269,6 +270,9 @@ export class BattleRenderer {
   private _flashI = 0;
   private _alarm: THREE.PointLight | null = null;
   private _alarmOn = false;
+  private readonly _lamp: AlarmLamp;
+  /** The outside wall of the house nearest a point, for the alarm lamp (set by the canvas; null: no house stands). */
+  wallSpot: (from: { x: number; z: number }) => WallSpot | null = () => null;
   private _floods: THREE.SpotLight[] = [];
   /** First aid under way: a red cross over the wounded until it's done. */
   private readonly _marks: Array<{ sprite: THREE.Sprite; unit: string; ttl: number }> = [];
@@ -286,6 +290,7 @@ export class BattleRenderer {
     this._scene = scene; this._ground = ground; this._people = people;
     this._layer = new FigureLayer(scene, 64, 'battle');
     this._group.name = 'battle-fx';
+    this._lamp = new AlarmLamp(this._group);
     scene.add(this._group);
     this.invasion = new InvasionFx(this._group, {
       ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c),
@@ -321,7 +326,7 @@ export class BattleRenderer {
   private _leaseLights(): void {
     const ls = this._reserve.lease('raid', 9, 10);
     this._alarm = ls[0] ?? null;
-    if (this._alarm) { this._alarm.color.setHex(0xff2020); this._alarm.distance = 9; this._alarm.decay = 1.6; this._alarm.intensity = 0; }
+    if (this._alarm) { this._alarm.color.setHex(0xff2020); this._alarm.decay = 2; this._alarm.intensity = 0; }
     const set = (arr: THREE.PointLight[], from: number, n: number, color: number, dist: number) => {
       arr.length = 0;
       for (let i = from; i < from + n && i < ls.length; i++) { const l = ls[i]; l.color.setHex(color); l.distance = dist; l.decay = 2; l.intensity = 0; arr.push(l); }
@@ -464,7 +469,8 @@ export class BattleRenderer {
     for (const q of b.burn ?? []) this.props.burnAt(q.x, q.z);
     this._floodsOutAt = -1; this._floodBase = []; this._lightsSparked = false;
     this._leaseLights();
-    this._alarm?.position.set(this._center.x, this._ground(this._center.x, this._center.z) + 0.8, this._center.z);
+    const crew = b.units.find(u => u.side === 'raider' && !u.bystander);
+    this._lamp.hang(crew && b.events.some(e => e.kind === 'alarm') ? this.wallSpot({ x: crew.x, z: crew.z }) : null, this._alarm, dark);
   }
 
   /** Run the playback forward to time t (screenshots, scrubbing): small steps, so everything in flight at t is drawn. */
@@ -506,7 +512,7 @@ export class BattleRenderer {
     this._decals.length = 0;
     for (const f of this._floods) { this._group.remove(f); this._group.remove(f.target); f.dispose(); }
     this._floods = [];
-    this._alarmOn = false;
+    this._alarmOn = false; this._lamp.take();
     this._returnLights();
     this.shake = 0;
     this._layer.commit(0, false);
@@ -532,7 +538,7 @@ export class BattleRenderer {
     this.heavy.update(dt);
     this.props.update(dt, id => { const u = this._units.get(id); return u ? { x: u.x, y: u.y, z: u.z, rot: u.rot, dead: u.dead, gone: u.gone, down: this._isDown(u) } : null; }, this._lying(), this._solidNow());
     this._tickFx(dt);
-    if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 2 : 0;
+    this._lamp.tick(this.time, this._alarmOn, this._alarm, this.lightNight ?? !!b.night);
     this.shake = Math.max(0, this.shake - dt * 1.5);
   }
 

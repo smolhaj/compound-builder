@@ -1,4 +1,5 @@
 import { creekDist, creekOff, creekY, creekU, creekXZ, creekNear, creekSide } from '../sim/creekLine';
+import type { WallSpot } from './battle/AlarmLamp';
 import { setGroundProbe } from '../sim/towers';
 import { setRoadSightProbe } from '../sim/roadWarn';
 import { RetainWallLayer } from './terrain/RetainWalls';
@@ -3689,6 +3690,25 @@ export class HomesteadWorld {
       if (d < 0.2 && (!best || d < best.d)) best = { id: f.id, d };
     }
     return best?.id ?? null;
+  }
+
+  /** A clear spot at head height and a half on the outside wall of the family's house, on the side that faces `from` (the alarm lamp hangs there), or null (no house, or nothing but porch and glass that way). */
+  houseWall(from: { x: number; z: number }): WallSpot | null {
+    const home = [...this._built.values()].filter(b => b.finished && !b.under && !b.cover && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0];
+    if (!home) return null;
+    const { x, z } = home.placed, rc = new THREE.Raycaster(), n = new THREE.Vector3();
+    rc.layers.enableAll();
+    home.group.updateMatrixWorld(true);
+    const dx = from.x - x, dz = from.z - z, sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort((a, b) => b[0] * dx + b[1] * dz - a[0] * dx - a[1] * dz);
+    for (const [sx, sz] of sides.slice(0, 3)) for (const up of [0.42, 0.36]) for (const off of [0, 0.22, -0.22, 0.4, -0.4]) {
+      rc.set(new THREE.Vector3(x + sx * 6 + sz * off, home.padY + up, z + sz * 6 + sx * off), new THREE.Vector3(-sx, 0, -sz)); rc.far = 6;
+      const hit = rc.intersectObject(home.group, true).find(h => (h.object as THREE.Mesh).isMesh && h.object.visible);
+      if (!hit?.face || hit.object.userData.layer !== 'walls' || /glass|glow/.test(((hit.object as THREE.Mesh).material as THREE.Material).name)) continue;
+      n.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+      if (n.x * sx + n.z * sz < 0) n.negate();
+      if (n.x * sx + n.z * sz > 0.6) return { x: hit.point.x, y: hit.point.y, z: hit.point.z, nx: sx, nz: sz };
+    }
+    return null;
   }
 
   /** The building a screen ray hits (click to select), or null. */
