@@ -103,7 +103,7 @@ export function ruinGeometry(p: RuinPlan, seed = 1): { solid: THREE.BufferGeomet
     return p.drum ? Math.min(d, Math.max(0, Math.hypot(x - p.drum.x, z - p.drum.z) - p.drum.r)) : d;
   };
   const gx0 = x0 - M, gx1 = x1 + M, gz0 = (p.drum ? Math.min(z0, p.drum.z - p.drum.r) : z0) - M, gz1 = z1 + M, gw = gx1 - gx0, gl = gz1 - gz0;
-  const grass = new THREE.PlaneGeometry(gw, gl, Math.ceil(gw * 10), Math.ceil(gl * 10)).rotateX(-Math.PI / 2).translate((gx0 + gx1) / 2, 0.008, (gz0 + gz1) / 2), gp = grass.getAttribute('position'), ga = new Float32Array(gp.count * 4), gc = new THREE.Color(0x120e0a);
+  const grass = new THREE.PlaneGeometry(gw, gl, Math.ceil(gw * 7), Math.ceil(gl * 7)).rotateX(-Math.PI / 2).translate((gx0 + gx1) / 2, 0.008, (gz0 + gz1) / 2), gp = grass.getAttribute('position'), ga = new Float32Array(gp.count * 4), gc = new THREE.Color(0x120e0a);
   for (let i = 0; i < gp.count; i++) {
     const x = gp.getX(i), z = gp.getZ(i), reach = M * (0.62 + 0.2 * Math.sin(x * 5.1 + z * 2.3) + 0.14 * Math.sin(z * 9.7 - x * 6.1)), k = 1 - Math.min(1, gd(x, z) / reach);
     ga[i * 4] = gc.r; ga[i * 4 + 1] = gc.g; ga[i * 4 + 2] = gc.b; ga[i * 4 + 3] = 0.9 * Math.min(1, k * 1.7);
