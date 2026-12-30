@@ -99,6 +99,33 @@ const BANK_PAD = 1.5;
 /** How far past a gap the approaches are looked at (units). */
 const APPROACH_RUN = 24;
 
+/** A deck drawn in to z0..z1, with the heights of its ends. */
+function spanOf(g: CountyGap, o: Pick<GradeInput, 'h' | 'top'>, lim: Approach): (z0: number, z1: number) => CountyGap {
+  // (the deck lies on the crown of the bank, which may stand a little inside its end: no turf comes up through it)
+  const top = o.top ?? o.h, crown = (z: number, d: number): number => Math.max(top(z), top(z + d / 2), top(z + d));
+  // (and where the banks differ in height the low end stands on a fill, so the deck itself is no steeper than a road: a bridge down to a gorge floor lay like a ladder)
+  return (z0, z1) => {
+    const a = crown(z0, 1), b = crown(z1, -1), fall = lim.grade * 0.95 * (z1 - z0);
+    const y0 = Math.max(a, Math.min(b - fall, a + lim.dig)), y1 = Math.max(b, Math.min(a - fall, b + lim.dig));
+    return { ...g, z0, z1, y0, y1, ends: [y0, y1], lengthM: (z1 - z0) * U };
+  };
+}
+
+/** The same bridge begun at the edge of the drop: one that starts back on the level ground before it dives under that ground and comes out through the lip. */
+export function fromTheRim(g: CountyGap, o: Pick<GradeInput, 'h' | 'top' | 'wet'>, lim: Approach): CountyGap {
+  const span = spanOf(g, o, lim), top = o.top ?? o.h, step = 0.5;
+  let a = g.z0, b = g.z1;
+  for (let n = 0; n < 3; n++) {
+    const d = span(a, b), over = (z: number): boolean => top(z) > d.y0 + (d.y1 - d.y0) * (z - d.z0) / (d.z1 - d.z0) + 0.02;
+    let a1 = a, b1 = b;
+    for (let z = a + step; z < b && !o.wet(z + BANK_PAD) && top(z) > d.y0 - 1; z += step) if (over(z)) a1 = z;
+    for (let z = b - step; z > a1 && !o.wet(z - BANK_PAD) && top(z) > d.y1 - 1; z -= step) if (over(z)) b1 = z;
+    if ((a1 === a && b1 === b) || b1 - a1 < 2 * BANK_PAD) break;
+    a = a1; b = b1;
+  }
+  return a === g.z0 && b === g.z1 ? g : span(a, b);
+}
+
 /**
  * A road past somebody's front keeps to the ground (docs/DECISIONS.md, "Roads meet at the mouth"): the deck that `findCountyGaps` lays rim to rim
  * is a viaduct over the whole floor of a wide shallow valley, though the water in it is a few steps across, and every gate on that floor
@@ -126,13 +153,7 @@ export function keepAtGrade(g: CountyGap, o: GradeInput, lim: Approach = APPROAC
   if (!wetZ.length && strain(null, 0, 0, lim) <= most) return null;
   let deep = zs[0]; for (const z of zs) if (o.h(z) < o.h(deep)) deep = z;
   const a0 = Math.max(g.z0, wetZ.length ? wetZ[0] - BANK_PAD : deep - BANK_PAD), b0 = Math.min(g.z1, wetZ.length ? wetZ[wetZ.length - 1] + BANK_PAD : deep + BANK_PAD), mid = (a0 + b0) / 2;
-  // (the deck lies on the crown of the bank, which may stand a little inside its end: no turf comes up through it)
-  const top = o.top ?? o.h, crown = (z: number, d: number): number => Math.max(top(z), top(z + d / 2), top(z + d));
-  // (and where the banks differ in height the low end stands on a fill, so the deck itself is no steeper than a road: a bridge down to a gorge floor lay like a ladder)
-  const span = (z0: number, z1: number): CountyGap => {
-    const a = crown(z0, 1), b = crown(z1, -1), fall = lim.grade * 0.95 * (z1 - z0);
-    return { ...g, z0, z1, y0: Math.max(a, Math.min(b - fall, a + lim.dig)), y1: Math.max(b, Math.min(a - fall, b + lim.dig)), lengthM: (z1 - z0) * U };
-  };
+  const span = spanOf(g, o, lim);
   let a = a0, b = b0;
   while (a > g.z0 && strain(span(a, b), -1, mid, lim) > most) a = Math.max(g.z0, a - 1);
   while (b < g.z1 && strain(span(a, b), 1, mid, lim) > most) b = Math.min(g.z1, b + 1);
@@ -140,3 +161,5 @@ export function keepAtGrade(g: CountyGap, o: GradeInput, lim: Approach = APPROAC
   while (a > g.z0 && strain(span(a, b), -1, mid, lim) > most) a = Math.max(g.z0, a - 1);
   return span(a, b);
 }
+/** The gap whose deck the road is held to at z: on it, or on the level approach (a unit long) at either end of a drawn-in one, so the road does not turn up sharply off the deck. */
+export const heldBy = (gaps: readonly CountyGap[], z: number): CountyGap | null => onGap(gaps, z) ?? gaps.find(g => !!g.ends && z >= g.z0 - 1 && z <= g.z1 + 1) ?? null;

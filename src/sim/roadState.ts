@@ -11,7 +11,7 @@ import { pickCamp } from '../game/parcel/campSpot';
 import { countyRoad, pastRoadEnd, ROAD_W, TURNAROUND_R, type CountyRoad, type RoadEnd } from '../game/region/countyRoad';
 import { mulberry32 } from './rng';
 import { pinSeed } from './lotSeed';
-import { APPROACH, findCountyGaps, deckY, keepAtGrade, onGap, type CountyGap } from './countyCrossings';
+import { APPROACH, findCountyGaps, fromTheRim, deckY, heldBy, keepAtGrade, type CountyGap } from './countyCrossings';
 import { countyProfile, countyBedOf, type CountyProfile, COUNTY_HALF, COUNTY_REACH, COUNTY_Z0, COUNTY_Z1 } from './countyBed';
 import { RoadBed } from './roadBed';
 import { planRoad, type RoadGround, type RoadInput, type RoadPlan } from './roadPlan';
@@ -165,14 +165,15 @@ function findGaps(p: ParcelTerrain, county: CountyLine): { long: CountyGap[]; no
   const range = entranceRange({ home: { x0: 0, x1: PARCEL_SIZE, z0: f0, z1: f1 } });
   const past = (g: CountyGap): boolean => g.z1 >= f0 && g.z0 <= f1;
   if (!long.some(past)) return { long, now: long };
-  const profile = (d: CountyGap | null, z0: number, z1: number): Float64Array => countyProfile(h, z => (d && onGap([d], z) ? countyDeckY(p, county, d, z) : null), z0, z1).y;
+  const profile = (d: CountyGap | null, z0: number, z1: number): Float64Array => countyProfile(h, z => (d && heldBy([d], z) ? countyDeckY(p, county, d, Math.max(d.z0, Math.min(d.z1, z))) : null), z0, z1).y;
   const top = (z: number): number => { const x = county.x(z); return Math.max(p.naturalH(x - 0.45, z), p.naturalH(x, z), p.naturalH(x + 0.45, z)); };
   let now = long;
   for (const lim of APPROACH) {
-    now = long.flatMap(g => { if (!past(g)) return [g]; const k = keepAtGrade(g, { h, wet, top, profile }, lim); return !k ? [] : k.z0 === g.z0 && k.z1 === g.z1 ? [g] : [{ ...k, ends: [countyDeckY(p, county, k, k.z0), countyDeckY(p, county, k, k.z1)] }]; });
+    now = long.flatMap(g => { if (!past(g)) return [g]; const k = keepAtGrade(g, { h, wet, top, profile }, lim); return !k ? [] : k.z0 === g.z0 && k.z1 === g.z1 ? [g] : [k]; });
     let free = false; for (let z = Math.ceil(range[0]); z <= range[1] && !free; z++) free = openMouth(p, now, z);
-    if (free) break;
+    if (free || lim === APPROACH[APPROACH.length - 1]) { now = now.map(g => (g.ends ? fromTheRim(g, { h, wet, top }, lim) : g)); break; }
   }
+  now = now.map(g => (g.ends ? { ...g, ends: [countyDeckY(p, county, g, g.z0), countyDeckY(p, county, g, g.z1)] } : g));   // (over water the ends are lifted clear of it like the rest)
   return { long, now: now.length === long.length && now.every((g, i) => g === long[i]) ? long : now };
 }
 
@@ -190,7 +191,7 @@ const TEE_FLAT = 5.5;
 function countyBedWith(p: ParcelTerrain, county: CountyRoad, gaps: readonly CountyGap[]): { bed: RoadBed; profile: CountyProfile; tee: number | null; wide(d: number): number } {
   // (a T junction is a level platform a rig can turn on, both roads coming in at its height: it lies past the terrain's fine core, so it is wider than the ground's cells there)
   const e = county.end, tee = e?.kind === 'tee' ? p.naturalH(county.x(e.z), e.z) : null;
-  const profile = countyProfile(z => p.naturalH(county.x(z), z), z => { const g = onGap(gaps, z); return g ? countyDeckY(p, county, g, z) : tee !== null && Math.abs(z - e!.z) < TEE_FLAT ? tee : null; }, COUNTY_Z0, COUNTY_Z1);
+  const profile = countyProfile(z => p.naturalH(county.x(z), z), z => { const g = heldBy(gaps, z); return g ? countyDeckY(p, county, g, Math.max(g.z0, Math.min(g.z1, z))) : tee !== null && Math.abs(z - e!.z) < TEE_FLAT ? tee : null; }, COUNTY_Z0, COUNTY_Z1);
   const wide = (d: number): number => COUNTY_HALF + (TEE_FLAT - COUNTY_HALF) * Math.max(0, Math.min(1, (TEE_FLAT + 1 - Math.abs(d)) / 2));
   // (a road that ends has no bench past its turnaround)
   const over = TURNAROUND_R + 0.5, none: CountyGap[] = e ? [{ z0: e.dir < 0 ? -1e6 : e.z + over, z1: e.dir < 0 ? e.z - over : 1e6 } as CountyGap] : [];
