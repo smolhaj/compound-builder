@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { GroundRings, RING_R, RING_SEG, ringOn, ringWidth } from './groundRings';
+import { GroundRings, RING_R, RING_SEG, ringOn, ringWidth, ringY } from './groundRings';
 
 const bank = (x: number, z: number): number => 0.5 * x + 0.1 * Math.sin(z * 9);
 const pos = (r: GroundRings) => r.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -11,6 +11,20 @@ describe('the rings under the people of a fight', () => {
     const p = pos(r); let lo = Infinity, hi = -Infinity;
     for (let i = 0; i < RING_SEG * 4; i++) { const over = p.getY(i) - bank(p.getX(i), p.getZ(i)); lo = Math.min(lo, over); hi = Math.max(hi, over); }
     expect(lo).toBeGreaterThan(0.002); expect(hi).toBeLessThan(0.02);
+  });
+  it('stays at the height of the man under or on the edge of a bridge: no point is on the deck when he is on the ground, nor the other way', () => {
+    // a deck 1.2 up (24 ft) over ground that falls gently: the far half of a ring by the edge reads the other surface
+    const slope = (x: number): number => 0.15 * x, edge = (x: number): number => (x > 1 ? 1.2 : slope(x));
+    for (const [x, far] of [[0.9, 1], [0.99, 8], [0.5, 24], [1.01, 1], [1.3, 8], [1.6, 24]] as const) {
+      const r = new GroundRings(4, edge); r.begin(); r.add(x, 0, 0, Math.max(1, far / 8), far, 0xff0000, 1, true); r.end();
+      const p = pos(r), own = edge(x), reach = RING_R * Math.max(1, far / 8) * 1.4;
+      for (let i = 0; i < RING_SEG * 4; i++) expect(Math.abs(p.getY(i) - own), `x ${x}, point ${i}`).toBeLessThan(reach * 0.2 + 0.03);
+    }
+  });
+  it('a break on one side carries the slope of the other through; one on both sides is level; plain ground is followed as it is', () => {
+    expect(ringY(1, 1.1, 0.9, 0.2)).toBe(1.1);
+    expect(ringY(1, 2.4, 0.9, 0.2)).toBeCloseTo(1.1, 9);
+    expect(ringY(1, 2.4, -3, 0.2)).toBe(1);
   });
   it('is level under someone on a wall walk', () => {
     const r = new GroundRings(4, bank); r.begin(); r.add(0, 0, 0.6, 1, 3, 0xff0000, 1, false); r.end();
