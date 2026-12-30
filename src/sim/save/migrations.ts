@@ -59,6 +59,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   162: s => ({ ...s, version: 163 }),
   // 164 → 165: the optional GameState.fair (sim/countyFair.ts): absent means no fair yet
   164: s => ({ ...s, version: 165 }),
+  // 165 → 166: the legacy works (sim/legacyWorks.ts): optional `GameState.legacy`, absent is none begun. Nothing to back-fill
+  165: s => ({ ...s, version: 166 }),
   98: s => ({ ...s, version: 99 }),
   99: s => ({ ...s, version: 100 }),
   // 100 → 101: the cash shelter bridge (sim/shelterBridge.ts): optional GameState.rental and Structure.rushed, nothing to back-fill

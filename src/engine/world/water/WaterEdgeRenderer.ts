@@ -254,7 +254,7 @@ const REED_TINT: Record<string, number[]> = {
   winter: [0xa89a72, 0x978a68, 0xb4a882],
 };
 // r9: a duller, darker willow green (the lime read as a toy blob next to the forest)
-const WILLOW_TINT: Record<string, number> = { spring: 0x7a9446, summer: 0x52703a, fall: 0x98893c, winter: 0x5c5240 };   // (winter: bare brown twig, not olive: the fronds are also thinned by uBare)
+const WILLOW_TINT: Record<string, number> = { spring: 0x7a9446, summer: 0x64853f, fall: 0x98893c, winter: 0x5c5240 };   // (winter: bare brown twig, not olive: the fronds are also thinned by uBare)
 
 interface Inst { x: number; y: number; z: number; s: number; sy: number; rot: number; color: number; pal?: number }
 type EdgeKind = 'reed' | 'lily' | 'stone' | 'willow';
@@ -361,10 +361,12 @@ export class WaterEdgeRenderer {
         // the curtain is thin: seen from underneath it is lit by the sky through the leaves, not black (back faces keep the outward normal, so they take the same light, plus a soft translucent fill)
         sh.fragmentShader = sh.fragmentShader
           .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if (!gl_FrontFacing) normal = -normal;')
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * (gl_FrontFacing ? 0.04 : 0.24) * (0.6 + 0.4 * clamp(vOP.y, 0.0, 1.0));');
+          .replace('#include <emissivemap_fragment>', /* (the front share is scaled by the sky's light: the summer crown was near black under an overcast sky, and a flat glow would show at night) */ `#include <emissivemap_fragment>
+  float wSky = sqrt(clamp(dot(hemisphereLights[0].skyColor, vec3(0.2126, 0.7152, 0.0722)) / 0.66, 0.0, 1.0));
+  totalEmissiveRadiance += diffuseColor.rgb * (gl_FrontFacing ? 0.04 + 0.2 * wSky : 0.24) * (0.6 + 0.4 * clamp(vOP.y, 0.0, 1.0));`);
       }
     };
-    m.customProgramCacheKey = () => 'water-edge-' + shade;
+    m.customProgramCacheKey = () => 'water-edge2-' + shade;
     this._disp.push(m);
     return m;
   }

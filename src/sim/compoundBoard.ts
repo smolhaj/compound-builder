@@ -16,7 +16,7 @@ import type { Pt } from './perimeter';
 import { gateSig } from './roadGate';
 import { isFinished, holdReason } from './construction';
 import { defenseReport, type Check } from './defenseReport';
-import { daysOfFood } from './needs';
+import { wholeFoodDays } from './needs';
 import { waterDaysStored } from './water';
 import { NO_LEAD } from './roadLead';
 import { RUNWAY, runway, type RunwayRow } from './runway';
@@ -34,6 +34,7 @@ import { domeAirLine } from './dome/live';
 import { stageAttention } from './stageAttention';
 import { STAGE_NAME } from './stage';
 import { governanceNote } from './governance';
+import { isLegacyKind } from './legacyDefs';
 
 export type BoardTone = 'good' | 'warn' | 'bad';
 /** What a board button does (the HUD handles these four): open a right-hand tab, select a building, arm a kit piece, open the Shop. */
@@ -106,7 +107,8 @@ function living(s: GameState) {
 /** "2 projects are waiting on the county permit (2 days)": a permit wait is a wait, not "stuck"; any other hold keeps "stuck". */
 export function heldText(n: number, reason: string): string {
   const are = n === 1 ? 'project is' : 'projects are';
-  return /^Waiting on /.test(reason) ? `${n} ${are} ${reason[0].toLowerCase()}${reason.slice(1)}` : `${n} ${are} stuck: ${reason}`;
+  // (goods at the road are on their way in, a load at a time: that is a wait too)
+  return /^Waiting on |^Waiting for .*at the road/.test(reason) ? `${n} ${are} ${reason[0].toLowerCase()}${reason.slice(1)}` : `${n} ${are} stuck: ${reason}`;
 }
 
 /** The board for this state. `drive` as for the defense report (the road gate). Cheap, but see `boardCache` for the HUD. */
@@ -133,8 +135,8 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     vitals.push({ id: 'water', label: 'Water', value, tone, open: open('utilities', undefined, 'water'), fix: fixOf(o) }); }
 
   // food
-  { const d = daysOfFood(s), o = op('food'), hungry = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
-    const n = Math.round(Math.min(d, 999));
+  { const o = op('food'), hungry = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
+    const n = wholeFoodDays(s);
     const growing = o?.done && o.line === 'Growing';
     const value = `${growing ? 'growing, ' : ''}${days(n)} of food on hand${s.food.fromStores && n < 1 ? ', eating from the store' : ''}`;
     const first = openingFood(s, hungry, n);
@@ -196,7 +198,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   { const stuck = stuckProject(s);   // days of waiting with the cash in hand: first on the list, one click to fix
     if (stuck?.gentle) decisions.unshift({ id: 'stalled', text: gentleText(stuck.gentleCount ?? 1), tone: 'warn', act: { label: `Order materials, $${Math.round(stuck.cost).toLocaleString('en-US')}`, act: { type: 'order', lines: stuck.lines } } });
     else if (stuck) decisions.unshift({ id: 'stalled', text: `${stuck.escalated ? 'STUCK: ' : ''}${stuckAction(stuck)}: ${theLabel(stuck.label)} has been stuck ${stuckDaysText(stuck.days)}${stuck.others > 0 ? ` (+${stuck.others} more stuck)` : ''}`, tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: stuck.lines } } }); }
-  { const held = s.structures.filter(st => !isFinished(st) && holdReason(s, st));
+  { const held = s.structures.filter(st => !isFinished(st) && !isLegacyKind(st.kind) && holdReason(s, st));   // (a legacy work waits on its own row: sim/legacyWorks.ts legacyRow)
     if (held.length && !decisions.some(d => d.id === 'stalled')) decisions.push({ id: 'held', text: heldText(held.length, holdReason(s, held[0])!), tone: 'warn', act: { label: 'Projects', act: { type: 'select', id: held[0].id } } }); }
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }

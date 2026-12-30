@@ -22,6 +22,7 @@ import { KeysSheet } from './hud/KeysSheet';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
 import { MaybePages, OpenPage, Page } from './hud/SubPages';
+import { LegacyPanel } from './LegacyPanel';
 import { FARM_VIEWS, type FarmView } from './hud/farmViews';
 import { drawerFrame, useDrawerKeys, useHintBottom, useWindowSize } from './hud/drawerHooks';
 import { cameraHint, goalChipOnly } from './hud/cameraHud';
@@ -63,7 +64,7 @@ import { originLabel } from '../sim/newcomers';
 import { WeekenderPanel } from './WeekenderPanel';
 import { CommsPlanCard } from './CommsPlanCard';
 import { isAbsent, whereIs, WHERE_TEXT } from '../sim/weekender';
-import { kinTitle } from '../sim/kin';
+import { familyTies, kinTitle } from '../sim/kin';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../sim/state';
 import { BACKGROUND_NAME, backgroundOf, fullName } from '../sim/family';
 import { MATERIALS, MATERIAL_IDS, qtyText, type MaterialId } from '../sim/materials';
@@ -492,7 +493,7 @@ export function Hud() {
               const alive = !!n && n.died == null;
               const name = <>{fullName(p)}, {p.age}</>;
               return <PersonRow key={p.id} p={p} name={name} activity={activity} health={alive ? n!.health : undefined} morale={alive ? n!.morale : undefined} stress={alive ? game.mind?.psyche[p.id]?.stress ?? 0 : undefined} note={notes} line={alive ? foldedLine(game, p, notes) : undefined}>
-                <div style={{ color: DIM, fontSize: 12, marginTop: 2 }}>{[p.rel ? kinTitle(p, game.people) : '', p.origin ? originLabel(game, p) : '', backgroundOf(p) ? BACKGROUND_NAME[backgroundOf(p)!] : ''].filter(Boolean).join(' · ')}</div>
+                <div style={{ color: DIM, fontSize: 12, marginTop: 2 }}>{sentence([p.rel ? kinTitle(p, game.people) : '', familyTies(p, game.people), p.origin ? originLabel(game, p) : '', backgroundOf(p) ? BACKGROUND_NAME[backgroundOf(p)!] : ''].filter(Boolean).join(' · '))}</div>
                 {n && n.died == null && <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, fontSize: 12 }}>
                   <span style={{ color: DIM, width: 34 }}>health</span>{bar(n.health, n.health > 60 ? '#9cc070' : n.health > 30 ? '#e0b050' : '#e06a50', `Health ${Math.round(n.health)}`)}
                   <span style={{ color: DIM, width: 36 }}>morale</span>{bar(n.morale, '#7aa0d0', `Morale ${Math.round(n.morale)}`)}
@@ -601,7 +602,7 @@ export function Hud() {
                 const lines = [{ material: 'staples' as MaterialId, qty: Math.max(1, Math.ceil(90 * perDay / KCAL.staples)) }];
                 const why = orderProblem(game, lines);
                 return <>
-                  <Row label="Food on hand" value={d === Infinity ? '—' : d >= 365 ? `${pluralize((d / 365).toFixed(1), 'year')}` : d < 1 ? 'less than a day' : pluralize(Math.round(d), 'day')} tone={short ? 'warn' : undefined} />
+                  <Row label="Food on hand" value={d === Infinity ? '—' : d >= 365 ? `${pluralize((d / 365).toFixed(1), 'year')}` : d < 1 ? 'less than a day' : pluralize(Math.floor(d), 'day')} tone={short ? 'warn' : undefined} />
                   {pond && <Row label="Fish in the pond" value={!pondRest(game) ? 'plenty' : `${pondFish(game) > 0.35 ? 'fewer' : 'few left'}: plenty again after ${pondRest(game)}' rest`.replace("month' rest", "month's rest")} tone={pondFish(game) > 0.35 ? undefined : 'warn'} title="A small extra: a catch every few weeks with fishing gear and Hunt hours. Fishing is on the Keeping & wild page, under Hunting & fishing." />}
                   {f.producedKcal > 0 && <Row label="Grown yesterday" value={`${caloriesText(f.producedKcal)}`} />}
                   {!f.fromStores && <Row label="Ate / needed" value={`${Math.round(f.ateKcal).toLocaleString('en-US')} / ${Math.round(f.needKcal).toLocaleString('en-US')}`} tone={f.ateKcal < f.needKcal * 0.95 ? 'bad' : undefined} />}
@@ -745,7 +746,7 @@ export function Hud() {
               <EntranceCard />
               <SecondGateCard />
               <PlowNote game={game} />
-              {(game.roadside ?? []).length > 0 && <Note tone="warn">{game.roadside.length === 1 ? 'A load is' : `${game.roadside.length} loads are`} at the road: about {Math.round(game.roadside.reduce((a, r) => a + r.hours - r.done, 0))} h of carrying before the rest of the building goes on. A gravel drive ends this.</Note>}
+              {(game.roadside ?? []).length > 0 && <Note tone="warn">{game.roadside.length === 1 ? 'A load is' : `${game.roadside.length} loads are`} at the road: about {Math.round(game.roadside.reduce((a, r) => a + r.hours - r.done, 0))} h of carrying before the rest of the building goes on. {game.site.improvements.drive ? 'They came before the drive was in; new loads come up to the yard.' : 'A gravel drive ends this.'}</Note>}
               {!game.site.improvements.power && !game.utilities.grid && <Note>No power at the place: run the line, or go solar or a generator.</Note>}
               {game.land.parcels.some(p => p.owner === 'you') && <Row label="Bought since" value={`${pluralize(game.land.parcels.filter(p => p.owner === 'you').reduce((a, p) => a + acresOf(p.rect), 0), 'acre')}`} />}
             </Section></Page>
@@ -1088,6 +1089,7 @@ function TakenSection() {
 }
 
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+const sentence = (x: string) => (x ? cap(x) : x);
 const KIND_MARK: Record<string, string> = { era: '◆', birth: '✦', death: '✝', partner: '♥', coming: '▲', milestone: '★', retire: '·', home: '⌂', threat: '▼', bond: '✧', photo: '▣' };
 
 /** Layout A: the radio's rumors live in Board > Radio; Outside keeps a one-line pointer while any are open. */
@@ -1133,6 +1135,7 @@ function Chronicle() {
       <Hint more="Gold are the place's own grown children: the heirs. Skills pass to the children when a parent dies; the house, land and supplies stay one household's.">Gold names are the heirs.</Hint>
     </Section>
     </Page>
+    <Page id="works"><LegacyPanel /></Page>
     <Page id="eras">
     {L.eras.length > 0 && <Section title="Eras">
       {L.eras.map(e => <div key={e.n} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '2px 0' }}>

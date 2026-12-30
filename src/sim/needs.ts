@@ -49,6 +49,7 @@ import { newcomerMorale } from './newcomers';
 import { ruleMorale } from './rules';
 import { factionMorale } from './governance';
 import { comfortTierMorale } from './estate';
+import { legacyMorale } from './legacyWorks';
 import { mindMorale } from './mind';
 import { bestLevel } from './skills';
 import { regionFor } from './climate';
@@ -228,6 +229,9 @@ export function daysOfFood(s: GameState): number {
   return need > 0 ? have / need : Infinity;
 }
 
+/** The same as a whole number of days for a label: only full days count, so every readout says the same (1.5 days is "1 day" everywhere). */
+export const wholeFoodDays = (s: GameState, cap = 999): number => Math.floor(Math.min(daysOfFood(s), cap));
+
 const alive = (s: GameState, i: number) => s.personState[i]?.needs?.died == null;
 
 /**
@@ -385,7 +389,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
     if (sl) dh -= sl.harm;
     n.health = Math.max(healthFloor(cozy, n.starved ?? 0, { kid: !!p.kid, age: p.age, sick: n.hurt.length > 0, id: p.id }), Math.min(100, n.health + dh));
     // morale: drifts to a baseline that variety, a home, light and safety raise; hunger and loss lower
-    const target = 45 + 6 * Math.min(variety, 4) + diet.morale + (home ? 8 : -6) + (dark ? -8 : 0) + darkMood(s, !!p.kid, (s.personState[i]?.task as string) === 'watch') + chillMorale(s) + wasteMorale(s) + (s.utilities.hauling ? (s.utilities.haulFar ? -10 : -4) : 0) - Math.min(25, n.hunger / 1000) + social + lifeMorale(s, i) + newcomerMorale(s, p.id) + ruleMorale(s, p.id) + factionMorale(s, p.id) + comfortTierMorale(s) + (fromStores ? 0 : table) + (sl?.morale ?? 0) + dogEffects(s, p.id).morale + catEffects(s, p.id).morale + mindMorale(s, p.id) - beltMorale(s, p.id) - commsWorry(s, p.id);
+    const target = 45 + 6 * Math.min(variety, 4) + diet.morale + (home ? 8 : -6) + (dark ? -8 : 0) + darkMood(s, !!p.kid, (s.personState[i]?.task as string) === 'watch') + chillMorale(s) + wasteMorale(s) + (s.utilities.hauling ? (s.utilities.haulFar ? -10 : -4) : 0) - Math.min(25, n.hunger / 1000) + social + lifeMorale(s, i) + newcomerMorale(s, p.id) + ruleMorale(s, p.id) + factionMorale(s, p.id) + comfortTierMorale(s) + legacyMorale(s) + (fromStores ? 0 : table) + (sl?.morale ?? 0) + dogEffects(s, p.id).morale + catEffects(s, p.id).morale + mindMorale(s, p.id) - beltMorale(s, p.id) - commsWorry(s, p.id);
     n.morale += (Math.max(0, Math.min(100, target)) - n.morale) * 0.08;
     // stumbling about in dark rooms under lights-out without curtains (sim/blackout.ts)
     const stumble = ((rnd * 7919 + i * 211 + 5) % 1 + 1) % 1;

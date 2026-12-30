@@ -607,12 +607,13 @@ export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.I
           vec4 farH = seaTreeHash(instanceMatrix[3].xz);
           seaBurnKv = seaBurntLeafK( instanceMatrix[3].xyz );
           vColor.rgb = color.rgb * seaLeaf(instanceColor.rgb, farH);
-          vFarBare = vec4( position * mat3( length( instanceMatrix[0].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[1].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[2].xyz ) ) * 9.0, seaBareFor(farH) );
+          vFarBare = vec4( position * mat3( length( instanceMatrix[0].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[1].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[2].xyz ) ) * 4.0, seaBareFor(farH) );
         }
       #endif`);
   // trees165: a crown short of leaves opens up (soft-edged specks of sky, not a smooth gray capsule); where a speck is under a pixel or two the crown stays whole, so far woods never shimmer
   shader.uniforms['uFarBloom'] = { value: bloom ? 1 : 0 };
   shader.fragmentShader = `varying vec4 vFarBare;
+float farClump = 1.0;
 float farHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float farNoise( vec3 x ) {
   vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
@@ -621,5 +622,13 @@ float farNoise( vec3 x ) {
 }
 ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       { float farK = smoothstep( 0.0, 0.7, vFarBare.w ) * ( 1.0 - smoothstep( 0.45, 1.1, length( fwidth( vFarBare.xyz ) ) ) );
-        if ( farK > 0.01 && farNoise( vFarBare.xyz ) < 0.47 * farK ) discard; }`);
+        if ( farK > 0.01 && farNoise( vFarBare.xyz ) < 0.47 * farK ) discard;
+        // trees171: in leaf the rim is broken by leaf clumps and the clumps are shaded, so a far crown is not a clean ball from the air
+        float farC = 1.0 - smoothstep( 0.6, 1.5, length( fwidth( vFarBare.xyz ) ) );
+        if ( farC > 0.01 && dot( vFarBare.xyz, vFarBare.xyz ) > 0.0 ) {
+          float farN = farNoise( vFarBare.xyz + 4.0 ) * 0.65 + farNoise( vFarBare.xyz * 2.3 ) * 0.35;
+          farClump = mix( 1.0, mix( 0.7, 1.14, smoothstep( 0.34, 0.62, farN ) ), farC );
+          if ( farN > 0.32 + abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) * 0.6 + ( 1.0 - farC ) ) discard;
+        } }`).replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb *= farClump;`);
 }

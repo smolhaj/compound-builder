@@ -62,7 +62,7 @@ export function QuickTaskList({ pid, onClose, compact = false, maxH }: { pid: st
       <span style={{ display: 'block', color: DIM, paddingLeft: 30 }}>
         {o.needs}{o.skill ? ` · ${o.skill}` : ''}{o.others > 0 ? ` · ${o.others} other${o.others === 1 ? '' : 's'} on it` : ''}
       </span>
-      {o.takesOff && <span style={{ display: 'block', color: TONE.warn, paddingLeft: 30 }}>Off: {o.takesOff}</span>}
+      {o.takesOff && <span style={{ display: 'block', color: TONE.warn, paddingLeft: 30 }}>Instead of: {o.takesOff}</span>}
     </button>)}
     {opts.length > SHOWN && <button type="button" data-testid="quick-task-more" onClick={() => setAll(!all)} style={{ all: 'unset', cursor: 'pointer', display: 'block', padding: '3px 5px', color: '#d8c9a0', textDecoration: 'underline' }}
       onFocus={e => { e.currentTarget.style.outline = '2px solid #d8c9a0'; }} onBlur={e => { e.currentTarget.style.outline = 'none'; }}>{all ? 'Fewer tasks' : `More tasks (${opts.length - SHOWN})`}</button>}

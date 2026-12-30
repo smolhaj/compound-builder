@@ -28,8 +28,9 @@ import { takeApprentice, tradeOf } from './schooling';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { traitsFor, type TraitId } from './temperament';
 import { isAbsent } from './weekender';
-import { familyLabel, pluralize } from './words';
+import { familyLabel, pluralize, materialCount } from './words';
 import { coverOf } from './autopilot';
+import { MATERIALS } from './materials';
 
 /** The switch the before/after harness flips (FAMILY_OFF=1 in a Node run: no family card is ever made). */
 export const FAMILY_SWITCH = { on: !((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.FAMILY_OFF === '1') };
@@ -78,8 +79,8 @@ export function courtshipCard(s: GameState, c: Courting, day: number): Encounter
     `${m.first} is ${traitWords(m)}, and best at ${tradeWord(k)} (level ${lv}). ${p.first} is ${traitWords(p)}.`,
     `${matchWords(matchOf(s, p, m))} Left alone they would marry in ${weeks(left)}${other ? '' : ', with one more at the table'}.`,
   ], 'A family matter', p.id, [
-    ['Have them to supper', `Costs ${cost}. ${cap(tenths(supperOdds(s, p, m)))} that it goes well: they marry in ${weeks(left * COURT.SOONER)}, bring ${COURT.CHEST.hardware} hardware and ${COURT.CHEST.canned} canned, and start out on good terms with the family. If not, nothing is lost but the evening.`],
-    ['Give it time', `Costs nothing but the wait: ${weeks(longer(c, day))} instead of ${weeks(left)}. ${cap(tenths(partOdds(s, p, m)))} that they part. If they last, they are sure of each other (spirits up) and bring ${barterNow(s) ? `${COURT.SAVED_CANNED} canned` : `$${COURT.SAVED_USD}`} put by.`],
+    ['Have them to supper', `Costs ${cost}. ${cap(tenths(supperOdds(s, p, m)))} that it goes well: they marry in ${weeks(left * COURT.SOONER)}, bring ${materialCount('hardware', COURT.CHEST.hardware, MATERIALS.hardware.name)} and ${materialCount('canned', COURT.CHEST.canned, MATERIALS.canned.name)}, and start out on good terms with the family. If not, nothing is lost but the evening.`],
+    ['Give it time', `Costs nothing but the wait: ${weeks(longer(c, day))} instead of ${weeks(left)}. ${cap(tenths(partOdds(s, p, m)))} that they part. If they last, they are sure of each other (spirits up) and bring ${barterNow(s) ? `${materialCount('canned', COURT.SAVED_CANNED, MATERIALS.canned.name)}` : `$${COURT.SAVED_USD}`} put by.`],
     ['Warn them off', `Costs ${p.first}'s good opinion of you. ${cap(tenths(warnOdds(s, p, m)))} that it ends there, and ${p.first} is low for weeks and sees nobody for a year. If not, they marry on the same day at odds with the family${go ? `, and may move to town instead (${tenths(leaveOdds(s, p, m))})` : ''}.`],
     ['Leave it to them', 'Costs nothing. They go on as they are, and marry when they are ready.'],
   ]);

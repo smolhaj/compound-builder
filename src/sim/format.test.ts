@@ -20,8 +20,8 @@ describe('player-facing numbers', () => {
 
   it('fuel in a shortfall is liters, not "1.1 fuel"', () => {
     expect(billText({ fuel: 1.1 })).toBe('5.8 gal of fuel');
-    expect(billText({ fuel: 0.0001, lumber: 3 })).toBe('3 lumber');
-    expect(waitingFor({ fuel: 1.1, concrete: 8 })).toBe('Waiting for 5.8 gal of fuel, 8 concrete');
+    expect(billText({ fuel: 0.0001, lumber: 3 })).toBe('3 bundles of lumber');
+    expect(waitingFor({ fuel: 1.1, concrete: 8 })).toBe('Waiting for 5.8 gal of fuel, 8 cubic yards of concrete');
     expect(waitingFor({ fuel: 0.7967046720730114 })).not.toMatch(/\d\.\d{3}/);
   });
 

@@ -35,7 +35,7 @@ export function NewcomersPanel() {
   return (
     <Section title="Newcomers and carrying capacity">
       <div data-testid="carry-panel">
-        <Row label="People to feed" value={`${c.people} · ${c.days === Infinity ? 'the fields cover it' : `${pluralize(Math.round(c.days), 'day')} of food`}`} tone={tone} title="Days of food on hand at this headcount, after what the fields and animals grow" />
+        <Row label="People to feed" value={`${c.people} · ${c.days === Infinity ? 'the fields cover it' : `${pluralize(Math.floor(c.days), 'day')} of food`}`} tone={tone} title="Days of food on hand at this headcount, after what the fields and animals grow" />
         <Row label="Carries for six months" value={c.carries < 1 ? 'nobody yet' : `${pluralize(c.carries, 'person')}${c.headroom > 0 ? ` (${c.headroom} more)` : c.carries < c.people ? ` of the ${c.people} here` : ''}`} tone={c.headroom > 0 ? 'good' : 'warn'} />
         <Row label="Beds" value={housingSummary(game).replace('beds ', '')} />
         {c.level === 'over' && !c.fromStores && <Hint tone="bad" more="The whole table feels it: morale falls, loyalty falls, and people start to leave.">{lines[lines.length - 1]}</Hint>}

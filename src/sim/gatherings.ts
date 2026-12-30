@@ -24,6 +24,7 @@ import { mulberry32 } from './rng';
 import { dailyOf } from './daily';
 import { kinMorale } from './kin';
 import { griefMorale, mourn, noteLosses, unmourned } from './grief';
+import { griefEase } from './legacyWorks';
 import { bestHand, practice } from './skills';
 import { faithOf } from './mind';
 import { gatheringKitLift, noteShared, wearKits, type KitId } from './evenings';
@@ -232,7 +233,7 @@ export function noiseNow(s: GameState): number {
 }
 
 /** Morale target terms from gatherings and grief (needs.ts). */
-export const socialMorale = (s: GameState) => glowNow(s) + griefMorale(s) + kinMorale(s);
+export const socialMorale = (s: GameState) => glowNow(s) + griefMorale(s) * griefEase(s) + kinMorale(s);
 
 /** Once a day: deaths noted, and the gatherings that happen on their own. Returns log lines. */
 export function gatheringsDay(s: GameState): string[] {
