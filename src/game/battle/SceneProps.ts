@@ -75,6 +75,9 @@ export class SceneProps {
 
   get live(): { door: boolean; packs: number; fires: number; ladders: number; /** Ladders still leaning on a wall (not tipped or picked up). */ standing: number } { return { door: !!this._door, packs: this._packOf.length, fires: this._fires.length, ladders: this._ladders.length, standing: this._ladders.filter(l => l.life.fell === null).length }; }
 
+  /** Does he carry something off (a `loot` event of his)? */
+  loaded(unit: string): boolean { return this._packOf.some(p => p.unit === unit); }
+
   end(): void {
     this._after.end();
     if (this._door) this._group.remove(this._door.pivot);
@@ -105,6 +108,9 @@ export class SceneProps {
       if (bx && this._fires.length < MAX_FIRES) this._fires.push({ x: cl(e.x, bx.x0, bx.x1), z: cl(e.z, bx.z0, bx.z1), big: true, age: 0, acc: 0 });
     }
   }
+
+  /** A small fire on open ground, lit when the scene opens (a night of fires: `Battle.burn`). */
+  burnAt(x: number, z: number): void { if (this._fires.length < MAX_FIRES) this._fires.push({ x, z, big: false, age: 2, acc: 0 }); }
 
   /**
    * Flames: ONE instanced mesh for every fire (a tapered tongue, additive, unlit), FLAMES tongues and EMBERS sparks per fire, so a fire reads from the moment
@@ -410,7 +416,7 @@ export class SceneProps {
     for (const f of this._fires) {
       f.age += dt; f.acc += dt;
       // the fire spreads: a few seconds on, a second one takes along the wall (at most MAX_FIRES burning), and the smoke piles up thick enough to hide the yard behind it
-      if (!f.spread && f.age > 7 && this._fires.length < MAX_FIRES) { f.spread = true; const a = f.x * 12.9898 + f.z * 78.233, bx = this.boxAt(f.x, f.z), cl = (v: number, lo: number, hi: number) => Math.min(hi - 0.05, Math.max(lo + 0.05, v)); this._fires.push({ x: bx ? cl(f.x + Math.cos(a) * 0.5, bx.x0, bx.x1) : f.x + Math.cos(a) * 0.5, z: bx ? cl(f.z + Math.sin(a) * 0.5, bx.z0, bx.z1) : f.z + Math.sin(a) * 0.5, big: f.big, age: 0, acc: 0 }); }
+      if (!f.spread && f.age > 7 && this._fires.length < (f.big ? MAX_FIRES : 2)) { f.spread = true; const a = f.x * 12.9898 + f.z * 78.233, bx = this.boxAt(f.x, f.z), cl = (v: number, lo: number, hi: number) => Math.min(hi - 0.05, Math.max(lo + 0.05, v)); this._fires.push({ x: bx ? cl(f.x + Math.cos(a) * 0.5, bx.x0, bx.x1) : f.x + Math.cos(a) * 0.5, z: bx ? cl(f.z + Math.sin(a) * 0.5, bx.z0, bx.z1) : f.z + Math.sin(a) * 0.5, big: f.big, age: 0, acc: 0 }); }
       // the firelight: ONE steady light per fire, brightening over the first seconds and then only breathing (two slow sines, under 10 % either way): a fire
       // lights a room evenly, it does not strobe (the old on-off flash every half second made the interior flicker between red and dark)
       { const i = this._fires.indexOf(f), grow0 = Math.min(1, 0.5 + f.age / 4), target = (4 * grow0 + 1.2) * (1 + 0.06 * Math.sin(f.age * 1.9 + i) + 0.04 * Math.sin(f.age * 3.1 + i * 2));

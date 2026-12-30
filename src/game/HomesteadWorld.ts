@@ -13,6 +13,7 @@ import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/te
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
 import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
 import { trunkIndex, crownIndex } from './parcel/shrubClear';
+import { TreeIndex } from './parcel/treeIndex';
 import { CROWN_OVER, crownRadius, newKept, planParcelTrees, planUnderstory, type KeptGround, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
@@ -109,6 +110,8 @@ import { boatsAtDock, isDock, lakeIce, waterBody } from '../sim/waterfront';
 import { hydroLine, HYDRO_HOUSE } from './buildkit/renewableBuildings';
 import { floorHatchHost, footprint, KIT, rotQ, type Placed, type SiteQuery } from './buildkit/kit';
 import { sunSide } from './buildkit/sunSide';
+import { slim16 } from '../engine/world/geometry/compactGeometry';
+import { weldExact, weldKit } from '../engine/world/geometry/weldExact';
 import { showStage, CUTAWAY_HIDE, XRAY_LAYERS, type BuildLayer as CabinLayer, type BuildOpts } from './buildkit/shell';
 import { bunkerRoots, datums, doorsOf, DEPTH, ROOF_TOP, isEntry, isUnderground, tunnelDoorsOf, tunnelStart, type Side } from './buildkit/underground';
 import { updateScreens, updateSiteMap } from './buildkit/screenFeeds';
@@ -148,7 +151,7 @@ import { PERIMETER, hasSkirt, runGrowth, runProgress, underground, wallLength, t
 import { bankedGround, closestOnLine, earthworkReach, padMean, type Earthwork } from './parcel/parcelTerrain';
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
-import { cliffFaces } from './terrain/cliffFaces';
+import { cliffFaces, standingFaces } from './terrain/cliffFaces';
 import { CUT, CUT_FACE_DEPTH, cutFaces, cutOffsets, portalBoxes, portalCuttings, type PortalCut } from './terrain/portalCuts';
 import { cuttingBox } from './parcel/parcelTerrain';
 import { CliffWalls } from './terrain/CliffWalls';
@@ -159,7 +162,10 @@ import type { Structure } from '../sim/state';
 import { calendarOf } from '../sim/state';
 import { seasons } from '../sim/regions';
 import { blueprintOf } from '../sim/construction';
-import { buildSiteDress, disposeSiteDress, siteDressPlan } from './buildkit/siteDress';
+import { buildSiteDress, disposeSiteDress, setSiteLamps, siteDressPlan, sitesIn } from './buildkit/siteDress';
+import { crewFigures } from './people/siteCrew';
+import { outdoors } from './people/roadFolk';
+import { hiredHands } from '../sim/siteHands';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { SmokePlume } from '../engine/world/fx/SmokePlume';
 import { footOf, ruinState, syncRuin } from './buildkit/legacyRuin';
@@ -367,6 +373,10 @@ function floodPool(y: number): THREE.Group {
   return grp;
 }
 
+/** Scenery people drawn at once at the most, and how far from the camera, by quality tier. */
+const FOLK = { low: { most: 24, range: 90 }, medium: { most: 48, range: 150 }, high: { most: 72, range: 220 } } as const;
+const NO_TREES: readonly ParcelTree[] = [];
+
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
   readonly parcel: ParcelTerrain;
@@ -491,7 +501,7 @@ export class HomesteadWorld {
   /** Planted parcel trees (QA: clear eye-level spots). */
   treeSpecs: readonly ParcelTree[] = [];
   /** Every planned parcel tree by id (standing or not), for marks, stumps and goals. */
-  private _treeById = new Map<number, ParcelTree>();
+  private _treeById: TreeIndex = new TreeIndex([]);
   /** Trees no longer standing (felled, bucked or hauled). */
   private _down = new Set<number>();
   private _woods: THREE.Group | null = null;
@@ -545,7 +555,7 @@ export class HomesteadWorld {
     this.lakes = new RegionalWaterRenderer(ws.scene);
     this.pond = new PondRenderer(ws.scene);
     this.family = new FamilyRenderer(ws.scene);
-    this.family.setExtras(t => [...this._staffFigures(t), ...this._patrolFigures(t)]);
+    this.family.setExtras(t => this._nearFolk([...this._staffFigures(t), ...this._patrolFigures(t), ...this._hiredFigures(t), ...this.roadLife.folk, ...(this._sideLife?.folk ?? []), ...(this.feltFolk?.() ?? [])]));
     this.family.setSight((x0, z0, x1, z1) => this.sightBlocked(x0, z0, x1, z1));
     this.bunkerFolk = new BunkerFolk(ws.scene);
     this.dogs = new DogRenderer(ws.scene);
@@ -567,7 +577,7 @@ export class HomesteadWorld {
     this._campY0 = this._campGroup.position.y;
     this._campGroup.rotation.y = this.camp.rot;
     this._root.add(this._campGroup);
-    this._yard = buildYard();
+    this._yard = buildYard(); weldKit(this._yard.group, () => true);
     this._yard.group.position.copy(this._campGroup.position);
     this._yard.group.rotation.y = this.camp.rot;
     this._root.add(this._yard.group);
@@ -769,7 +779,7 @@ export class HomesteadWorld {
       return { id: d.id, tier: d.tier, frame: f, lane: insideLane(f), guarded, roadY: pr ? ((x: number, z: number): number | null => roadYAlong(pr.plan.pts.slice(-40), [{ s0: -Infinity, s1: Infinity }], x, z, 0.6)) : undefined, persons: d.airlocks.filter(a => !a.role).map(a => ({ angle: a.angle, x: a.x, z: a.z, off: a.off })), state: getDoorLook() !== 'open' ? 'sealed' as const : 'open' as const, baseY: this._built.get(d.id)?.group.position.y ?? this.groundAt(d.x, d.z) };
     });
     if (this._ports) { this._root.remove(this._ports.group); this._ports.dispose(); this._ports = null; }
-    if (ins.length) { const sink = this._gates.on ? new LeafSink() : undefined, f = makeVehiclePorts(ins, (x, z) => this.groundAt(x, z), sink); this._root.add(f.group); this._ports = f; if (sink) { this._gates.rig.attach(f.group); this._ports.setState(this._gates.lamp); } }
+    if (ins.length) { const sink = this._gates.on ? new LeafSink() : undefined, f = makeVehiclePorts(ins, (x, z) => this.groundAt(x, z), sink); weldKit(f.group, m => m.name === 'vehicle_port_fixtures'); this._root.add(f.group); this._ports = f; if (sink) { this._gates.rig.attach(f.group); this._ports.setState(this._gates.lamp); } }
     this._portTail = pr ? vehicleTail(pr.frame).slice(1) : [];
     this.truck.setLock(pr && pr.dome.tier !== 'earthen' ? { x: pr.frame.outer[0], z: pr.frame.outer[1], s: portCycleSeconds(pr.dome.tier) } : null);
     this._tailKey = '';
@@ -900,6 +910,7 @@ export class HomesteadWorld {
       if (cur) { this._root.remove(cur.group); cur.dispose(); }
       const gx = b.placed.x, gz = b.placed.z, y0 = b.group.position.y;
       const pf = makeDomePlant(ref.tier, ref.r, dst.filtering, (lx, lz) => (Math.hypot(lx, lz) < ref.r - 0.05 ? 0.01 : this.parcel.height(gx + lx, gz + lz) - y0 + 0.01), plook);   // (the floor inside the shell is the level pad: the dressing and posts stand on it, not on the natural slope under it)
+      weldKit(pf.group, m => m.name === 'plant_machinery');
       pf.setUnder(this._under); pf.setView(this._view);
       pf.group.position.set(gx, y0, gz);
       this._root.add(pf.group); this._domePlants.set(b.placed.id, pf);
@@ -1000,6 +1011,22 @@ export class HomesteadWorld {
     P.armed = game.armory.guns.some(g => g.model !== 'ruger_1022');
     P.hostile = hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid;
     P.walkers = P.routes.length ? watchNow(game).filter(w => w.walk).length : 0;
+  }
+
+  /** People the felt layer stands at the roadside (game/felt), set by the canvas. */
+  feltFolk: (() => readonly StaffFigure[]) | null = null;
+  private _hired: Record<string, number> = {};
+  /** The hired hands on every dressed site in view (people/siteCrew.ts). */
+  private _hiredFigures(t: number): StaffFigure[] {
+    const out: StaffFigure[] = [], { season, cold } = outdoors(), ctx = { season, climate: climateOfCold(cold) };
+    for (const { group, crew } of sitesIn(this._ws.scene)) { const n = this._hired[crew.id] ?? 0; if (n > 0) out.push(...crewFigures(group, crew, n, t, ctx)); }
+    return out;
+  }
+  /** The scenery people worth drawing: the nearest ones the layer has room for beside the household, none so far off that he is a dot. */
+  private _nearFolk(l: StaffFigure[]): StaffFigure[] {
+    const c = this._ws.camera.position, d = (f: StaffFigure): number => (f.pose.x - c.x) ** 2 + (f.pose.y - c.y) ** 2 + (f.pose.z - c.z) ** 2, k = FOLK[this._quality ?? 'medium'];
+    const near = l.filter(f => d(f) < k.range * k.range);
+    return near.length <= k.most ? near : near.sort((a, b) => d(a) - d(b)).slice(0, k.most);
   }
 
   /** The control block's staff (people/DomeStaff): scenery figures at the consoles and on the footpaths of every finished arcology. */
@@ -1318,6 +1345,8 @@ export class HomesteadWorld {
       this._ranchGate2 = g2;
       this._roads.add(g2);
     }
+    // (nothing writes to a road after it is laid: half-width normals and colors, each corner kept once)
+    this._roads.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh) weldExact(slim16(m.geometry)); });
     this._buildFrontage();
     if (!this._roads.parent) this._ws.scene.add(this._roads);
   }
@@ -1368,7 +1397,7 @@ export class HomesteadWorld {
     this._stockKey = key;
     if (this._stockpile) { this._root.remove(this._stockpile); this._stockpile.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
     const y = this.access.yard;
-    const g = buildStockpile(shown);
+    const g = weldKit(buildStockpile(shown), () => true);
     // beside the truck's stopping place (it pulls up along the yard's camp side)
     g.position.set(y.x - 0.4, this.groundAt(y.x, y.z - 1), y.z - 1.35);
     this._stockpile = g;
@@ -1514,9 +1543,8 @@ export class HomesteadWorld {
     const specs = plantAll(this.parcel.lot ? (q === 'low' ? 0.35 : q === 'medium' ? 0.85 : 1) : q === 'low' ? 0.5 : 1, blocked).filter(crownClear);
     for (const t of specs) t.y = this.terrain.surfaceAt(t.x, t.z) - 0.03;
     this._planted = specs;
-    // lookups cover every tree a full-density plan has (marks made on High survive a switch to Low)
-    const all = q === 'low' ? plantAll(1, (x, z) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5)).filter(crownClear) : specs;
-    this._treeById = new Map(all.map(t => [t.id, t]));
+    // lookups cover every tree a full-density plan has (marks made on High survive a switch to Low): Low plans the rest only when a tree it does not draw is asked for
+    this._treeById = new TreeIndex(specs, q === 'low' ? () => plantAll(1, (x, z) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5)).filter(crownClear) : undefined);
     this._plantForest();
     this._shrubCtx = { q, inHome, blocked };
     this._shrubLineKey = this._linesKey();
@@ -1667,6 +1695,13 @@ export class HomesteadWorld {
       },
       blocked: (x, z) => this.onBuilding(x, z, 0.4, false, true) || this.onAccess(x, z, 0.5) || this.onCamp(x, z, 1.2) || onFarmstead(this.farms, x, z, 0.5),
       water: (x, z) => (x >= 0 && x <= PARCEL_SIZE && z >= 0 && z <= PARCEL_SIZE && this.parcel.isCreek(x, z)) || this.parcel.region.height(x, z) < wy + 0.05 || (this.parcel.lakeY !== null && this.parcel.lakeY !== undefined && this.terrain.surfaceAt(x, z) < this.parcel.lakeY + 0.1),
+      stands: (x, z, r) => {
+        // a conifer's boughs hang low; under a broadleaf a tent stands well enough beside the trunk
+        for (const t of this.treeSpecs) { const k = r + (t.kind === 'conifer' ? 0.6 : 0.24) * t.scale * t.sx + 0.03, dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz < k * k) return true; }
+        for (const o of this._lowObstacles) { const k = r + o.r * 0.85, dx = o.x - x, dz = o.z - z; if (dx * dx + dz * dz < k * k) return true; }
+        for (const w of [...this.stream.willowSpots(), ...this.lakes.willowSpots()]) if (Math.hypot(w.x - x, w.z - z) < w.r * 0.9 + r) return true;
+        return this.onPerimeterLine(x, z, r + 0.05) || this.onFrontage(x, z, r);
+      },
     };
   }
 
@@ -1750,7 +1785,7 @@ export class HomesteadWorld {
   private _lotFeatures(rocks: RockSpec[], q: Quality, blocked: (x: number, z: number) => boolean, rockColor: number): void {
     const lot = this.parcel.lot!, h = this.home, pad = 4;
     const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
-    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock);
+    this._faces ??= standingFaces(cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock));
     const faces = this._faces;
     this._cliffLook = { color: rockColor, q };
     this._buildCliffs();
@@ -2090,6 +2125,7 @@ export class HomesteadWorld {
         : buildRun(rg, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => (this._linkRunIds.has(r.id) ? this._linkInside(x, z) : this.onDome(x, z, 0.6)) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.naturalH(x, z), depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, drive2: drive2 ?? undefined, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), caps: this._moatCaps.get(r.id), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
+      weldKit(group);
       this._root.add(group);
       if (runRig) this._gates.rig.attach(group);
       this._runGroups.set(r.id, { key, group });
@@ -2295,11 +2331,7 @@ export class HomesteadWorld {
   // ── Footpaths (game/paths) ────────────────────────────────────────────
   /** The tests the path router uses now: buildings (padded, not below ground), the creek and its banks, the camp, the delivery yard, walls, trunks, land that is not ours. */
   private _pathWorld(): NetWorld & { hardFor: (limit: number) => (x: number, z: number) => boolean } {
-    const trees = new Map<number, Array<[number, number, number]>>();
-    for (const t of this.treeSpecs) {
-      const k = Math.floor(t.x) * 4099 + Math.floor(t.z);
-      (trees.get(k) ?? trees.set(k, []).get(k)!).push([t.x, t.z, 0.07 * t.scale + 0.07]);
-    }
+    const trees = this._trunks();
     const boxes = [...this._built.values()].filter(b => !b.under && KIT[b.placed.kind].level !== 'underground' && KIT[b.placed.kind].level !== 'cover').map(b => footprint(KIT[b.placed.kind], b.placed.x, b.placed.z, b.placed.rot, false));
     const cars = this._cars, yard = this.access.yard, hasCreek = this.parcel.creekHome, half = this.parcel.creek.halfWidth, lakeY = this.parcel.lakeY;
     const own = (x: number, z: number) => (x > this.home.x0 && x < this.home.x1 && z > this.home.z0 && z < this.home.z1) || this._inOwned(x, z);
@@ -2323,7 +2355,7 @@ export class HomesteadWorld {
       if (Math.hypot(x - this.camp.x, z - this.camp.z) < 1.2 || Math.hypot(x - yard.x, z - yard.z) < 0.95) return true;
       for (const c of cars) if (inCarBox(c, x, z, 0.12)) return true;
       const cx = Math.floor(x), cz = Math.floor(z);
-      for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, r] of trees.get(i * 4099 + j) ?? []) if ((tx - x) ** 2 + (tz - z) ** 2 < r * r) return true;
+      for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const t of trees.get(i * 4099 + j) ?? NO_TREES) { const r = 0.07 * t.scale + 0.07; if ((t.x - x) ** 2 + (t.z - z) ** 2 < r * r) return true; }
       return false;
     };
     // steep ground and the unlevel: a path takes the easy way round
@@ -2473,11 +2505,12 @@ export class HomesteadWorld {
   }
 
   // ── Lived-in (game/lived) ─────────────────────────────────────────────
-  private _treeCells: { for: readonly ParcelTree[]; cells: Map<number, Array<[number, number, number]>> } | null = null;
-  private _trunks(): Map<number, Array<[number, number, number]>> {
+  /** The standing trees by the unit cell they stand in (a trunk's radius is 0.07 of its scale, and the walker's own margin). One table for everyone who asks. */
+  private _treeCells: { for: readonly ParcelTree[]; cells: Map<number, ParcelTree[]> } | null = null;
+  private _trunks(): Map<number, ParcelTree[]> {
     if (this._treeCells?.for !== this.treeSpecs) {
-      const cells = new Map<number, Array<[number, number, number]>>();
-      for (const t of this.treeSpecs) { const k = Math.floor(t.x) * 4099 + Math.floor(t.z); (cells.get(k) ?? cells.set(k, []).get(k)!).push([t.x, t.z, 0.07 * t.scale + 0.03]); }
+      const cells = new Map<number, ParcelTree[]>();
+      for (const t of this.treeSpecs) { const k = Math.floor(t.x) * 4099 + Math.floor(t.z); (cells.get(k) ?? cells.set(k, []).get(k)!).push(t); }
       this._treeCells = { for: this.treeSpecs, cells };
     }
     return this._treeCells.cells;
@@ -2501,8 +2534,8 @@ export class HomesteadWorld {
       const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
       if (d < need) return d > 1e-4 ? [tx + dx / d * (need + 0.005), tz + dz / d * (need + 0.005)] : [tx + need + 0.005, tz];
     }
-    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, tr] of cells.get(i * 4099 + j) ?? []) {
-      const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const { x: tx, z: tz, scale } of cells.get(i * 4099 + j) ?? NO_TREES) {
+      const tr = 0.07 * scale + 0.03, dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
       if (d < need) return d > 1e-4 ? [tx + dx / d * (need + 0.005), tz + dz / d * (need + 0.005)] : [tx + need + 0.005, tz];
     }
     return null;
@@ -2531,7 +2564,7 @@ export class HomesteadWorld {
     }
     if (this._perimeterBlocked(x, z, r * 0.8) || this.walls.blocks(x, z)) return true;   // (a retaining wall is no place for a prop or a pet either)
     const cells = this._trunks(), cx = Math.floor(x), cz = Math.floor(z);
-    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, tr] of cells.get(i * 4099 + j) ?? []) if ((tx - x) ** 2 + (tz - z) ** 2 < (tr + r * 0.6) ** 2) return true;
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const t of cells.get(i * 4099 + j) ?? NO_TREES) if ((t.x - x) ** 2 + (t.z - z) ** 2 < (0.07 * t.scale + 0.03 + r * 0.6) ** 2) return true;
     if (mode === 'porch') return false;
     if (this.onCamp(x, z, r) || Math.hypot(x - this.access.yard.x, z - this.access.yard.z) < 0.9 + r) return true;
     if (mode === 'out' && this.onAccess(x, z, r)) return true;
@@ -2798,7 +2831,7 @@ export class HomesteadWorld {
       const gx = p.x, gz = p.z, gy = y, c2 = Math.cos(rotY), s2 = Math.sin(rotY);
       opts.ground = (lx, lz) => this.groundAt(gx + lx * c2 + lz * s2, gz - lx * s2 + lz * c2) - gy;
     }
-    const group = buildLayers(def, hashStr(p.id + ':' + this.parcel.seed), opts);
+    const group = weldKit(buildLayers(def, hashStr(p.id + ':' + this.parcel.seed), opts));
     showStage(group, 0, 0);
     group.position.set(p.x, y, p.z);
     group.rotation.y = rotY;
@@ -3559,9 +3592,9 @@ export class HomesteadWorld {
     let did = 0;
     for (let i = 0; i < Math.min(st.stage, stages.length); i++) did += stages[i].hours;
     if (!done) did += st.supplied ? st.done : 0;
-    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
+    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, porch: Math.max(0, def.porch), eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
     if (old) disposeSiteDress(old);
-    const g = buildSiteDress(items);
+    const g = buildSiteDress(items, st.id, hashStr(st.id));
     if (g) b.group.add(g);
     this._ws.invalidateShadows();
   }
@@ -3620,7 +3653,7 @@ export class HomesteadWorld {
   private _rebuild(b: Built, opts: BuildOpts): void {
     const def = KIT[b.placed.kind];
     b.opts = opts;
-    const g = buildLayers(def, hashStr(b.placed.id + ':' + this.parcel.seed), opts);
+    const g = weldKit(buildLayers(def, hashStr(b.placed.id + ':' + this.parcel.seed), opts));
     Object.assign(g.userData, { type: 'building', buildingId: b.placed.id });
     g.position.copy(b.group.position);
     g.rotation.copy(b.group.rotation);
@@ -4195,12 +4228,14 @@ export class HomesteadWorld {
   /** People: walk the family to their tasks; tend the campfire. */
   updatePeople(dt: number, game: GameState, hour: number, speedK: number): void {
     this._syncPatrol(game);
+    this._hired = hiredHands(game);
+    setSiteLamps(hour < 12 ? (7.5 - hour) / 1.5 : (hour - 18) / 1.5);
     this._syncSpringBox(game);
     const site = (id: string): Site | null => {
       const b = this._built.get(id);
       if (!b) return null;
       const def = KIT[b.placed.kind];
-      return { x: b.placed.x, z: b.placed.z, rot: b.placed.rot * Math.PI / 2, w: def.cellsX * CELL, d: def.cellsZ * CELL, seats: b.group.userData.seats as Seat[], seatRoles: b.group.userData.seatRoles as Array<'fire' | 'table'> | undefined };
+      return { x: b.placed.x, z: b.placed.z, rot: b.placed.rot * Math.PI / 2, w: def.cellsX * CELL, d: def.cellsZ * CELL, porch: Math.max(0, def.porch), seats: b.group.userData.seats as Seat[], seatRoles: b.group.userData.seatRoles as Array<'fire' | 'table'> | undefined };
     };
     // home: the finished house that sleeps the most
     const homeB = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0];
@@ -4643,8 +4678,8 @@ export class HomesteadWorld {
     for (let ix = -1; ix <= 1; ix++) for (let iz = -1; iz <= 1; iz++) {
       const arr = cells.get((fx + ix) * 4099 + (fz + iz));
       if (!arr) continue;
-      for (const [tx, tz, trunk] of arr) {
-        const dx = tx - x, dz = tz - z, tr = r + trunk - 0.03;
+      for (const t of arr) {
+        const dx = t.x - x, dz = t.z - z, tr = r + (0.07 * t.scale + 0.03) - 0.03;
         if (dx * dx + dz * dz < tr * tr) return true;
       }
     }

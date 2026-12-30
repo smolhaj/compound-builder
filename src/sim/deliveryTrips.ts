@@ -47,6 +47,8 @@ export interface OrderOpts {
   by?: 'family' | 'hired';
   /** The player picked "fetch it myself". */
   fetch?: boolean;
+  /** The stalled projects the button stands for (sim/stalls.ts `stalledFor`): the goods are set aside for them first. */
+  for?: readonly string[];
 }
 
 const isReal = (l: OrderLine) => l.qty > 0 || (l.food !== undefined && (l.n ?? 0) > 0);

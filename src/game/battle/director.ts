@@ -9,17 +9,18 @@
 import type { BattleEvent } from '../../sim/battleTypes';
 import { mulberry32 } from '../../sim/rng';
 import type { Box } from './cameraObstacles';
+import type { Named, Seen } from '../../sim/captionShows';
 import { ribGapAll, RIB_EYE, RIB_VIEW, RIB_LOOK, type Shell } from './domeStruts';
 
 export type { Box } from './cameraObstacles';
 export interface Actor { id: string; side: 'home' | 'raider'; post?: string; x: number; y: number; z: number; dead: boolean; gone: boolean }
 export interface V3 { x: number; y: number; z: number }
 export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'close' | 'gate' | 'vigil' | 'strike' | 'fire' | 'shoulder';
-export interface Shot { /** The crew walking off after the fight: held and followed as long as they go. */ retreat?: boolean; /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean; /** The lens walks with the tracked one (a captive led off): it never falls further than `d` units behind, `h` above the ground. */ follow?: { d: number; h: number } }
+export interface Shot { /** Two people talking, both in the frame: it stays while they talk. */ talk?: boolean; /** The crew walking off after the fight: held and followed as long as they go. */ retreat?: boolean; /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean; /** The lens walks with the tracked one (a captive led off): it never falls further than `d` units behind, `h` above the ground. */ follow?: { d: number; h: number } }
 
 const MIN_HOLD = 3.2;
 /** How long a spoken line stays worth a cut to the one who says it (battle seconds). */
-const SAID = 2.6;
+const SAID = 3.4;
 /** The vigil's subject while a grave is open: the pit itself (see `Director._grave`). */
 export const GRAVE_SUBJECT = '@grave';
 /** The questioning's lens must lie within this cosine of the line from the prisoner to his questioner (0.5 = within 60 degrees: a 3/4 front shot). */
@@ -85,6 +86,11 @@ const insideAny = (p: V3, b: Box, ground: Ground, m = 0): boolean => {
   return up < b.h && up >= (b.y0 ?? 0);
 };
 
+/** How far right of the middle a point stands in the picture, as a share of the half width (-1 the left edge, 1 the right). */
+export function sideOf(eye: V3, look: V3, fov: number, p: V3): number {
+  const f = norm3(sub(look, eye)), r = norm3({ x: -f.z, y: 0, z: f.x }), v = sub(p, eye);
+  return (v.x * r.x + v.z * r.z) / (Math.max(0.05, v.x * f.x + v.y * f.y + v.z * f.z) * Math.tan(fov * Math.PI / 360) * FRAME.aspect);
+}
 /** Is `p` inside the picture of a camera at `eye` looking at `look`? Returns the depth too. */
 export function inFrame(eye: V3, look: V3, fov: number, p: V3): boolean {
   const f = norm3(sub(look, eye));
@@ -462,6 +468,60 @@ export function auditPose(eye: V3, look: V3, fov: number, boxes: readonly Box[],
   return { inside, nearest: Math.round(nearest * 100) / 100, aboveGround: Math.round((eye.y - ground(eye.x, eye.z)) * 100) / 100, ahead: Math.round(ahead * 100) / 100, live: live.length, inPicture, visible, raiderPx: Math.round(raiderPx), cover: Math.round(surfaceCover(eye, look, fov, boxes, ground) * 100) / 100, wall: Math.round(wallCover(eye, look, fov, boxes, ground) * 100) / 100 };
 }
 
+/** The fewest pixels tall (720-line picture) a figure is before the picture shows it at all. */
+const SEEN_PX = 12;
+/** What a frame shows of what a caption can name (sim/captionShows.ts): people large enough and not hidden, the crew's trucks, the fires they lit. Pure. */
+export function seenIn(pose: { eye: V3; look: V3; fov: number }, actors: readonly Actor[], marks: { trucks: readonly { x: number; z: number }[]; fires: readonly { x: number; z: number }[]; near?: { gate: (x: number, z: number) => boolean; wall: (x: number, z: number) => boolean } }, boxes: readonly Box[], ground: Ground): Seen {
+  const { eye, look, fov } = pose, solid = boxes.filter(b => b.kind !== 'brush');
+  const clear = (p: V3): boolean => inFrame(eye, look, fov, p) && !blockedBetween(eye, p, solid, ground);
+  // (far figures are drawn larger: BattleRenderer)
+  const shown = (side: Actor['side']): Actor[] => actors.filter(a => { if (a.side !== side || a.gone || (a.dead && side === 'raider')) return false; const c = chestOf(a, ground), d = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z); return figurePx(eye, c, fov) * Math.min(2.4, Math.max(1, d / 16)) >= SEEN_PX && clear(c); });
+  const place = (l: readonly { x: number; z: number }[], h: number): boolean => l.some(p => clear({ x: p.x, y: ground(p.x, p.z) + h, z: p.z }));
+  const crew = shown('raider'), near = marks.near;
+  return { crew: crew.length, family: shown('home').length, truck: place(marks.trucks, MARK_H), fire: place(marks.fires, MARK_H), ...(near ? { gate: crew.some(a => near.gate(a.x, a.z)), wall: crew.some(a => near.wall(a.x, a.z)) } : {}) };
+}
+/** Where a truck or a small fire is looked for: about hood height. */
+const MARK_H = 0.22;
+
+/**
+ * People with the thing beside them that the words name (the truck they came in, the fire they lit): the mark and most of them in one frame, from the side of
+ * `toward` when that is clear (they look that way), else from round about. `pan` turns the lens to its right by that share of the half width, so the group stands left of the
+ * middle (the gate card covers the right of the picture while the player chooses). Null: no clean angle.
+ */
+export function markShot(time: number, hold: number, who: readonly Actor[], marks: readonly { x: number; z: number }[], toward: { x: number; z: number }, ctx: ShotCtx, o: { fov?: number; pan?: number; minPx?: number; reach?: number } = {}): Shot | null {
+  const g = ctx.ground, fov = o.fov ?? 52, reach = o.reach ?? 6;
+  const near = [...who].sort((a, b) => Math.min(...marks.map(m => Math.hypot(a.x - m.x, a.z - m.z))) - Math.min(...marks.map(m => Math.hypot(b.x - m.x, b.z - m.z)))).filter(a => marks.some(m => Math.hypot(a.x - m.x, a.z - m.z) < reach)).slice(0, 8);
+  if (!marks.length && !who.length) return null;
+  const crew = marks.length ? near : [...who].slice(0, 8);
+  if (!crew.length && !(marks.length && !who.length)) return null;   // (nobody asked for: the place alone)
+  const pts = [...crew, ...marks], cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cz = pts.reduce((a, p) => a + p.z, 0) / pts.length;
+  const R = Math.max(0.6, ...pts.map(p => Math.hypot(p.x - cx, p.z - cz))), th = Math.tan(fov * Math.PI / 360) * FRAME.aspect, pan = o.pan ?? 0;
+  const face = Math.atan2(toward.z - cz, toward.x - cx), must = marks.map(m => ({ x: m.x, y: g(m.x, m.z) + MARK_H, z: m.z }));
+  // (with the group to one side it has the part of the picture from there to the edge)
+  const base = R / (th * FRAME.h * (1 - pan)) + 0.6;
+  for (const need of [0.8, 0.5]) for (const k of [1, 1.3, 0.8, 1.7, 2.3]) for (const h of [0.45, 0.8, 1.3, 2]) for (const a of [0.35, -0.35, 0, 0.75, -0.75, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI]) {
+    const d = Math.max(2, base * k), an = face + a, ex = cx + Math.cos(an) * d, ez = cz + Math.sin(an) * d, eye = { x: ex, y: g(ex, ez) + h, z: ez };
+    // turned right by `pan`: the look point swings round the eye
+    const t = Math.atan(pan * th), dx = cx - ex, dz = cz - ez, lx = ex + dx * Math.cos(t) - dz * Math.sin(t), lz = ez + dx * Math.sin(t) + dz * Math.cos(t);
+    const s: Shot = { kind: crew.length ? 'raiders' : 'fire', since: time, hold, fov, eye, look: { x: lx, y: g(cx, cz) + 0.2, z: lz }, ...(crew.length ? { subject: crew[0].id, subjects: crew.map(q => q.id) } : {}), need, minPx: o.minPx, mustSee: must, drift: { x: 0, y: 0, z: 0 } };
+    if (shotProblems(s, ctx).length) continue;
+    if (pan && pts.some(p => sideOf(eye, s.look, fov, { x: p.x, y: g(p.x, p.z) + CHEST, z: p.z }) > 0.22)) continue;
+    return s;
+  }
+  return null;
+}
+
+/** The talk frame (both sides of a gate in one picture): how far apart the two may stand, how long it holds, by how much each new line keeps it, the longest it stays, how tall they are at least (px), how long nobody has fired, and how old the shot before it is. */
+const TALK_REACH = 7, TALK_HOLD = 6, TALK_MORE = 3.6, TALK_MAX = 14, TALK_PX = 34, TALK_CALM = 12, TALK_CUT = 1;
+/** Somebody this near the lens and this far from the middle of the picture (a share of its half width) is a slab across a corner. */
+const CORNER_NEAR = 1.7, CORNER_SIDE = 0.55;
+export function crowdsCorner(eye: V3, look: V3, fov: number, p: V3): boolean {
+  const f = norm3(sub(look, eye)), dep = (p.x - eye.x) * f.x + (p.y - eye.y) * f.y + (p.z - eye.z) * f.z;
+  if (dep < 0.15 || dep > CORNER_NEAR) return false;
+  const s = Math.abs(sideOf(eye, look, fov, p));
+  return s > CORNER_SIDE && s < 1.25;
+}
+
 export class Director {
   shot: Shot | null = null;
   private readonly _r: () => number;
@@ -472,11 +532,15 @@ export class Director {
   private _lastCheck = -99;
   /** Somebody spoke while the last cut was still too fresh to leave: the lens goes to him as soon as it may, while the line is still on. */
   private _said: { who: string; until: number } | null = null;
+  /** When the last shot was fired (the talk frame is for a gate where nobody is shooting). */
+  private _shotAt = -99;
   /** The fight is over and the line held (or the crew was let go): what is left of it goes back the way it came. */
   private _over = false;
   /** The raiders on their way off now, and how far from the house each was on the last call. */
   private _away: Actor[] = [];
   private readonly _farOut = new Map<string, number>();
+  /** The raiders with something on their backs (`loot` events). */
+  private readonly _loaded = new Set<string>();
   /** The latest heavy-weapon strike on a dome's shell (sim/dome/heavyFire.ts): the next cut is to it. */
   private _strike: Extract<BattleEvent, { kind: 'heavy' }> | null = null;
   /** The arson being shown (its place): the camera cuts to the burning building a moment after it is lit. */
@@ -501,6 +565,11 @@ export class Director {
   private _gateCuts = 0;
   /** Far-crew lead-in cuts so far: every second one is the closer picture of the compound. */
   private _farCuts = 0;
+  /** What the caption on screen names (sim/captionShows.ts), and whether this is the quiet after the fight: the lead-in and the tail show that. Null: the operator's own choice. */
+  about: Named | null = null;
+  tail = false;
+  /** The crew's trucks and the fires it lit: in the frame when the caption names them. */
+  marks: { trucks: ReadonlyArray<{ x: number; z: number }>; fires: ReadonlyArray<{ x: number; z: number }> } = { trucks: [], fires: [] };
   /** The scene is the envoy under the white flag at the gate (sim/siege.ts `Scene.envoy`): the rotation opens on him. */
   envoy = false;
   /** Night scene (the loved look: no pixel rule on the crew). Set by the player per scene. */
@@ -521,7 +590,7 @@ export class Director {
   constructor(seed: number) { this._r = mulberry32(seed * 3119 + 11); }
 
   /** The buildings and walls the camera must keep out of. */
-  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._over = false; this._away = []; this._farOut.clear(); this._fireCut = false; this._grave = null; this._pend = null; }
+  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._over = false; this._away = []; this._farOut.clear(); this._loaded.clear(); this._shotAt = -99; this._fireCut = false; this._grave = null; this._pend = null; }
   /** The quiet after the fight: ground cover counts at night too (a bush in front of the people being shown hides them). */
   private _quiet = false;
   get quiet(): boolean { return this._quiet; }
@@ -613,7 +682,7 @@ export class Director {
     let best: Shot | null = null, bestN = Infinity;
     // a passing shot with a tree trunk in the foreground is kept only as the last resort (`treed`)
     let treed: Shot | null = null;
-    const mk = (eye: V3, look: V3, fov: number): Shot => ({ kind, since: time, hold, fov, eye, look, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee, ...(subjects?.length ? { subjects, need: 0.6, minPx: minSubjectPx('wide', this.night) } : {}) });
+    const mk = (eye: V3, look: V3, fov: number): Shot => ({ kind, since: time, hold, fov, eye, look, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee, ...(subjects?.length ? { subjects, need: 0.6, minPx: Math.max(14, minSubjectPx('wide', this.night)) } : {}) });
     const tryShot = (s: Shot): Shot | null => {
       const n = shotProblems(s, ctx).length;
       if (n === 0 && !this._repeats(s)) {
@@ -667,6 +736,17 @@ export class Director {
     return this._boxes.some(b => b.kind !== 'tree' && flatDist(a.x, a.z, b) <= 0 && a.y < b.h - 0.4 - 0.17 && b.h > 0.5);
   }
 
+  /** Events of a stretch that has a camera of its own (the fight in the rooms): only what is still true after it counts. The renderer keeps the first few dozen, so the end of a long house fight never came. */
+  missed(events: readonly BattleEvent[]): void { for (const e of events) this._note(e); }
+  private _note(e: BattleEvent): void {
+    if (e.kind === 'end' && (e.result === 'fled' || e.result === 'repelled')) this._over = true;
+    if (e.kind === 'say' && e.ctx === 'leaving') this._over = true;   // (a crew that won goes too, with what it took: the men who carry it are the picture, not the yard they left)
+    if (e.kind === 'loot') this._loaded.add(e.by);
+  }
+  /** The crew is on its way out (driven off, or done), and with something on its back. */
+  get going(): boolean { return this._over; }
+  get loaded(): boolean { return this._loaded.size > 0; }
+
   /** Pick the shot for `time`. `fresh` are the events applied since the last call. */
   update(time: number, actors: Actor[], fresh: BattleEvent[], house: V3, ground: Ground): Shot {
     // someone inside a building cannot be shown: the camera picks from those out of doors
@@ -681,7 +761,7 @@ export class Director {
     // the crew leaving: the ones who are going away from the house now (not the hurt, nor those with their hands up)
     this._away = raiders.filter(a => { const d = Math.hypot(a.x - house.x, a.z - house.z), was = this._farOut.get(a.id); this._farOut.set(a.id, d); return was !== undefined ? d > was + 1e-4 || (d === was && this._away.some(q => q.id === a.id)) : false; });
     for (const e of fresh) {
-      if (e.kind === 'end' && (e.result === 'fled' || e.result === 'repelled')) this._over = true;
+      this._note(e);
       if (e.kind === 'grave') this._grave = { x: e.x, z: e.z, until: time + e.secs + (e.stage === 'lower' ? 1.2 : 0.6) };
       if (e.kind === 'beat' && e.unit) {
         // the death scene and the wake (sim/raidDrama.ts): the camera is told where to look, and holds there
@@ -721,12 +801,26 @@ export class Director {
       else if (e.kind === 'parley' && raiders.length && !this.sealed) want = { kind: 'gate', hold: 5, force: true };
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
       else if (e.kind === 'alarm' && !this.shot && !this.leadIn && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
+      else if (e.kind === 'shot') this._shotAt = time;
       else if (e.kind === 'say' && e.who && !want) {
+        // (somebody calls out that there is smoke: the fire is the picture)
+        if (this.marks.fires.length && /\b(smoke|fire|burning|lit something|going up)\b/i.test(e.text)) { want = { kind: 'fire', hold: 3.4, force: true }; continue; }
         const u = byId.get(e.who); const lastSaid = this._last.get(e.who) ?? -99;
-        if (u && !u.dead && !u.gone && time - lastSaid > 9 && (this.shot?.subject !== e.who)) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
+        // (heard again within a few seconds he is only cut to when he is out of the picture: his words are not said over somebody else's back)
+        const c0 = this.shot, inPic = (a: Actor): boolean => { if (!c0) return false; const p = poseAt(c0, time), c = chestOf(a, ground); return inFrame(p.eye, p.look, p.fov, c) && !blockedBetween(p.eye, c, this._shotBoxes(), ground); };
+        // talk across the gate, nobody shooting: the two sides are one picture for as long as it goes on (a line every second and a half, a cut every three: his words ran over the back of the one before)
+        if (c0?.talk && u && inPic(u)) { c0.hold = Math.min(TALK_MAX, Math.max(c0.hold, time - c0.since + TALK_MORE)); continue; }
+        if (u && live.includes(u) && !this.leadIn && !this.sealed && !this._quiet && time - this._shotAt > TALK_CALM && (!c0 || (time - c0.since >= TALK_CUT && !(c0.pinUntil !== undefined && time < c0.pinUntil)))) {
+          const mate = [...(u.side === 'home' ? raiders : home)].sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0];
+          if (mate && Math.hypot(mate.x - u.x, mate.z - u.z) < TALK_REACH) {
+            const s = this._talkShot(u, mate, { since: time, hold: TALK_HOLD }, { boxes: this._shotBoxes(), brush: this._nightBrush(), shells: this._shells, ground, actors: new Map(live.map(a => [a.id, a])) });
+            if (s) { this._t = time; this._said = null; return this._set(s); }
+          }
+        }
+        if (u && !u.dead && !u.gone && this.shot?.subject !== e.who && (time - lastSaid > 9 || (u.side === 'raider' && !inPic(u)))) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
       }
     }
-    const cur = this.shot, leaving = this._over && !this._quiet && !this.sealed && !this.envoy && this._away.length > 0;
+    const cur = this.shot, leaving = this._over && !this._quiet && !this.sealed && !this.envoy && this._away.length > 0 && !(this.tail && (this.about?.family || this.about?.empty) && home.length > 0);
     // the fight is over and they are walking off: that is the picture, and the lens goes with them (it stood on the field they had left)
     if (leaving && !want?.force && !(cur?.retreat && this._away.some(a => a.id === cur.track))) want = { kind: 'raiders', hold: 6 };
     if (want) this._said = !want.force && want.kind === 'close' && want.subject && cur && time - cur.since < MIN_HOLD && fresh.some(e => e.kind === 'say' && e.who === want!.subject) ? { who: want.subject, until: time + SAID } : null;
@@ -765,12 +859,16 @@ export class Director {
     const held = cur ? time - cur.since : 99;
     let due = !cur || (held >= cur.hold && !(leaving && cur.retreat)) || (cur.kind === 'close' && cur.subject !== undefined && (byId.get(cur.subject)?.gone || false));
     // the subject walked behind a wall or out of the picture: cut early
+    // (the words have changed to the other side: so does the picture, once this shot has had its moment)
+    if (cur && !due && this.tail && this.about && !this._quiet && held >= 2 && !this._showsNamed(cur, home, raiders)) due = true;
     if (cur?.pinUntil !== undefined && time < cur.pinUntil) due = false;
     if (!due && cur && held >= 1.2 && time - this._lastCheck >= 0.5 && !(cur.pinUntil !== undefined && time < cur.pinUntil)) {
       this._lastCheck = time;
       const ctx: ShotCtx = { boxes: this._shotBoxes(), brush: this._nightBrush(), rayBrush: this._rayBrush(), shells: this._shells, ground, live: true, actors: new Map(live.map(a => [a.id, a])) };
       const now: Shot = { ...cur, since: 0, hold: 0, drift: { x: 0, y: 0, z: 0 }, ...poseAt(cur, time), minPx: cur.minPx ? cur.minPx * 0.5 : undefined };
       if (cur.subjects?.length && shotProblems(now, ctx).length) due = true;   // (a subject that fell or left counts: nobody left to show)
+      // (somebody has come up to the lens and stands half out of the picture, his face and rifle across a corner of it: another angle)
+      else if (!cur.follow && live.some(a => crowdsCorner(now.eye, now.look, cur.fov, chestOf(a, ground)))) due = true;
     }
     if (want && (!cur || want.force || held >= MIN_HOLD || (want.kind === 'wide' && held >= 2))) {
       this._with = want.with; this._pairClose = !!want.pair; this._seize = !!want.seize;
@@ -802,16 +900,30 @@ export class Director {
         }
       }
       // next in the rotation that has something to show
-      const order = this.envoy && raiders.length && !this.sealed ? ENVOY_ORDER : this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER;
+      const order = this._namedOrder(home, raiders) ?? (this.envoy && raiders.length && !this.sealed ? ENVOY_ORDER : this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER);
       for (let k = 0; k < order.length; k++) {
         const kind = order[(this._cycle + k) % order.length];
-        if (kind === cur?.kind) continue;
+        if (kind === cur?.kind && order.length > 1) continue;
         if ((kind === 'wall' && !home.length) || ((kind === 'raiders' || kind === 'gate') && !raiders.length) || (kind === 'house' && !home.length)) continue;
         this._cycle = (this._cycle + k + 1) % order.length;
         return this._cut(time, kind, undefined, this.leadIn ? LEAD_HOLD + this._r() * 0.6 : 5 + this._r() * 4, home, raiders, hc, rc, road, house, ground);
       }
     }
     return cur ?? this._cut(time, this.envoy && raiders.length && !this.sealed ? 'raiders' : 'wide', undefined, 6, home, raiders, hc, rc, road, house, ground);
+  }
+
+  /** The rotation for the quiet after the fight: the side its caption names. Null: the usual one (the lead-in is about the crew already). */
+  private _namedOrder(home: readonly Actor[], raiders: readonly Actor[]): ShotKind[] | null {
+    if (!this.tail || !this.about || this.envoy || this.sealed) return null;
+    if (this.about.family && home.length) return ['wall', 'house'];
+    if (this.about.crew && raiders.length) return ['raiders', 'wide'];
+    if (this.about.empty && home.length) return ['house', 'wall'];
+    return null;
+  }
+  /** Does a shot have somebody of the side the caption names for its subject? */
+  private _showsNamed(s: Shot, home: readonly Actor[], raiders: readonly Actor[]): boolean {
+    const l = this.about?.family && home.length ? home : this.about?.crew && raiders.length ? raiders : null;
+    return !l || !!s.subjects?.some(id => l.some(a => a.id === id));
   }
 
   /**
@@ -866,9 +978,15 @@ export class Director {
     const at = (x: number, z: number, h: number): V3 => ({ x, y: ground(x, z) + h, z });
     const chest = (a: Actor): V3 => chestOf(a, ground);
     const base = { since: time, hold };
+    // the words name the truck or the fire: that, and the people by it
+    if (this.about && (this.leadIn || this.tail) && !this.envoy && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {
+      const m = this.about.fire && this.marks.fires.length ? this.marks.fires : this.about.truck ? this.marks.trucks : [];
+      if (m.length) { const s = markShot(time, hold, raiders, m, house, ctx, { minPx: minSubjectPx('raiders', this.night), reach: 9 }); if (s && !this._repeats(s)) return this._set(s); }
+    }
     // the lead-in with a crew still far from a walled compound: every cut keeps the wall and gate in the picture (a close-up of the crew in the
     // branches shows nothing), from outside the wall on the approach side, cleared of the trees; each cut takes another distance and side
-    if (this.leadIn && !this.envoy && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {   // (the envoy walks up alone: the picture is the man and his flag, not the far compound with a speck on the plain)
+    // (words about the crew: no picture of the wall alone)
+    if (this.leadIn && !this.about?.crew && !this.envoy && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {   // (the envoy walks up alone: the picture is the man and his flag, not the far compound with a speck on the plain)
       const ring = compoundRing(this._boxes, house, road), cc = centroid(raiders);
       // a big ring (a fortress round tens of acres) with the crew at its foot: the wall is a dark line behind them and the road gate is nowhere. The lead-in opens on the
       // gate itself, near enough that its garage and court fill the lens, and comes back to it; the cuts between are the crew as before.
@@ -961,6 +1079,11 @@ export class Director {
         return { ...base, kind: 'strike', subject: k.unit, subjects: who, mustSee: [at(k.x, k.z, k.y)], need: 0.5, eye: at(ax + o.x, az + o.z, (burn ? 0.5 : truck ? 1.7 : 0.7) + hb), look, fov: burn ? 50 : 58, drift: { x: tx * 0.02, y: 0, z: tz * 0.02 } };
       }, ctx));
     }
+    if (kind === 'fire' && !this._fire && this.marks.fires.length) {
+      const s = markShot(time, hold, raiders, this.marks.fires, house, ctx, { reach: 5 }) ?? markShot(time, hold, [], this.marks.fires, house, ctx);
+      if (s) return this._set(s);
+      kind = raiders.length ? 'raiders' : 'house';
+    }
     if (kind === 'fire' && this._fire) {
       // the burning building from outside, low, at a standoff scaled to its height, the flames over the roof in frame (the first arson of a scene only; the rest of the fight carries on)
       const F = this._fire, roof = this._boxes.reduce((m, b) => (b.kind === 'building' && F.x >= b.x0 && F.x <= b.x1 && F.z >= b.z0 && F.z <= b.z1 ? Math.max(m, b.h) : m), 0.5);
@@ -1024,7 +1147,7 @@ export class Director {
     if (kind === 'raiders' && this._over && this._away.length && !this.envoy && !this.sealed) {
       // the crew going back: from behind them on the house's side, a little to one side, the way they go ahead of them; the lens walks along
       const near = (a: Actor) => this._away.filter(b => Math.hypot(a.x - b.x, a.z - b.z) < 3).length, far = (a: Actor) => Math.hypot(a.x - house.x, a.z - house.z);
-      const order = [...this._away].sort((a, b) => near(b) - near(a) || far(a) - far(b) || (a.id < b.id ? -1 : 1));
+      const order = [...this._away].sort((a, b) => Number(this._loaded.has(b.id)) - Number(this._loaded.has(a.id)) || near(b) - near(a) || far(a) - far(b) || (a.id < b.id ? -1 : 1));
       for (const u of order.slice(0, 4)) {
         const l = far(u) || 1, ox = (u.x - house.x) / l, oz = (u.z - house.z) / l, who = this._away.filter(b => Math.hypot(u.x - b.x, u.z - b.z) < 3).slice(0, 5);
         const s = this._search((rot, k, hb) => {
@@ -1041,7 +1164,8 @@ export class Director {
       const look = at(front.x - road.x * 0.8, front.z - road.z * 0.8, front.y + CHEST);
       return this._set(this._search((rot, k, hb) => {
         const o = rotate({ x: road.x * 1.6 + px * 1.5, z: road.z * 1.6 + pz * 1.5 }, rot, k);
-        return { ...base, kind: 'raiders', subject: front.id, track: front.id, subjects: crew.map(a => a.id), need: 0.6, ...(this.envoy ? { clearBrush: true } : {}), minPx: minSubjectPx('raiders', this.night), eye: at(front.x + o.x, front.z + o.z, 0.5 + hb), look, fov: 56, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
+        // (a crew that walks away from the lens is not left to become specks: it goes along, a little behind)
+        return { ...base, ...(this.envoy ? {} : { follow: { d: Math.hypot(o.x, o.z) * 1.3 + 0.5, h: 0.5 + hb } }), kind: 'raiders', subject: front.id, track: front.id, subjects: crew.map(a => a.id), need: 0.6, ...(this.envoy ? { clearBrush: true } : {}), minPx: minSubjectPx('raiders', this.night), eye: at(front.x + o.x, front.z + o.z, 0.5 + hb), look, fov: 56, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
       }, ctx));
     }
     if (kind === 'gate' && raiders.length) {
@@ -1115,6 +1239,18 @@ export class Director {
       if (!shotProblems(s, hb >= 0.7 ? over : ctx).length) return s;
     }
     return this._search(mk, ctx) ?? mk(0, 1, 0);
+  }
+
+  /** Two people talking across a gate or a yard: side on, both of them whole and in the clear, over the wall between them if there is one. Null when no angle shows them both. */
+  private _talkShot(u: Actor, mate: Actor, base: { since: number; hold: number }, ctx: ShotCtx): Shot | null {
+    const g = ctx.ground, c = chestOf(u, g), m = chestOf(mate, g), sep = Math.hypot(m.x - c.x, m.z - c.z) || 1e-3, nx = -(m.z - c.z) / sep, nz = (m.x - c.x) / sep;
+    const mid = { x: (c.x + m.x) / 2, y: (c.y + m.y) / 2, z: (c.z + m.z) / 2 }, fov = 46, d0 = sep / 2 / (Math.tan(fov * Math.PI / 360) * FRAME.aspect * FRAME.h) + 0.7;
+    for (const k of [1, 1.3, 1.7]) for (const h of [0.34, 0.6, 0.95, 1.4, 1.9]) for (const a of [0, 0.4, -0.4, 0.8, -0.8]) for (const sd of [1, -1]) {
+      const o = rotate({ x: nx * sd * d0, z: nz * sd * d0 }, a, k), ex = mid.x + o.x, ez = mid.z + o.z;
+      const s: Shot = { ...base, kind: 'close', subject: u.id, subjects: [u.id, mate.id], need: 1, minPx: TALK_PX, talk: true, eye: { x: ex, y: g(ex, ez) + h, z: ez }, look: mid, fov, drift: { x: 0, y: 0, z: 0 } };
+      if (!shotProblems(s, ctx).length) return s;
+    }
+    return null;
   }
 
   /** The moment before: from behind the one with their hands up, over the shoulder at the raider coming at them. Null when no angle shows them both. */

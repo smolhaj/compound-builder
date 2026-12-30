@@ -497,6 +497,3 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   return { geometry: g, triangles: g.attributes.position.count / 3, byPart };
 }
 
-/** The shared immutable base geometry of each LOD (positions, normals, aPL); layers reference these attributes and add their own instance attributes. */
-const BASE: Partial<Record<FigureLod, FigureBuild>> = {};
-export function baseFigure(lod: FigureLod): FigureBuild { return (BASE[lod] ??= buildFigure(lod)); }

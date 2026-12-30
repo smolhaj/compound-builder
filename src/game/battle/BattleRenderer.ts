@@ -113,6 +113,8 @@ interface U {
   lieRot?: number;
   /** Heading to settle into once at the target (a digger turns to face the mound). */
   face?: number;
+  /** Walking to the truck after the fight: in it once there. */
+  boards?: boolean;
   /** Frozen with fear until this time (sim `panic`), and the one who stands over a fallen friend (sim `heroic`). */
   frozenUntil?: number;
   /** Behind cover: which way they lean out around it (-1, +1; 0 none), when cover was last chosen, and until when they are flat on the ground under fire. */
@@ -338,6 +340,8 @@ export class BattleRenderer {
   holdNext = false;
   /** While held, a unit sent with `walkTo` still walks (the lock-it-down beat: someone runs to the gate control while the crew stays frozen in place). */
   holdWalk = false;
+  /** The scene is over and its quiet is still on screen: the picture plays on (the crew walks off, the family stays at its posts) until the player takes it away. */
+  linger = false;
   /** Send one unit walking (speed in units per second); during the hold it is the only one that moves. */
   walkTo(id: string, x: number, z: number, speed: number): void { const u = this._units.get(id); if (u && !u.dead) { u.tx = x; u.tz = z; u.speed = speed; } }
   /** Put a unit down at (x, z) at once (the lock beat starts the runner within a few steps of the control). */
@@ -402,6 +406,7 @@ export class BattleRenderer {
     const home = b.units.filter(u => u.side === 'home' && !u.bystander);
     const src = home.length ? home : b.units;
     this._center.set(src.reduce((a, u) => a + u.x, 0) / Math.max(1, src.length), 0, src.reduce((a, u) => a + u.z, 0) / Math.max(1, src.length));
+    if (b.waiting) this._center.set(b.waiting.toward.x, 0, b.waiting.toward.z);   // (they look at the house)
     for (const def of b.units) {
       const r = rnd(hashStr(def.personId ?? def.id));
       let wear: Wear, scale = 1;
@@ -442,15 +447,21 @@ export class BattleRenderer {
         // (the scouts' night lead-in captions say they lie in the ditch, the day ones that they crouch: the figure rig's prone pose, held for the first seconds, then they get up and work the fence)
         ...(def.side === 'raider' && def.look?.style === 'scouts' && def.look.role === 'scout' && !b.scene && b.night ? { proneUntil: SCOUT_PRONE_SECS } : {}) });
     }
-    if (b.vehicle) {
-      // (the opportunists' pickup: one small group of merged parts, only while this scene plays)
-      const v = buildVehicle(b.vehicle.kind);
-      const c = this._clearOfCover(b.vehicle.x, b.vehicle.z);
-      v.position.set(c.x, this._ground(c.x, c.z), c.z); v.rotation.y = b.vehicle.rot;
-      this._group.add(v); this._vehicle = v;
+    for (const q of [...(b.vehicle ? [b.vehicle] : []), ...(b.waiting?.trucks ?? [])]) {
+      // (the opportunists' pickup, or the trucks at the mailbox: small groups of merged parts, only while this scene plays)
+      const v = buildVehicle(q.kind);
+      const c0 = this._clearOfCover(q.x, q.z), sx = Math.sin(q.rot), sz = Math.cos(q.rot);
+      // nose and tail on the ground of the drive; never stood on its nose over the lip of a road bank: it moves along to where the ground is a grade a truck stands on
+      const ends = (k: number): { x: number; z: number; ya: number; yb: number } => { const x = c0.x + sx * k, z = c0.z + sz * k; return { x, z, ya: this._ground(x + sx * 0.4, z + sz * 0.4), yb: this._ground(x - sx * 0.4, z - sz * 0.4) }; };
+      let c = ends(0);
+      for (const k of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3]) { if (Math.abs(c.ya - c.yb) < 0.14) break; const n = ends(k); if (Math.abs(n.ya - n.yb) < Math.abs(c.ya - c.yb)) c = n; }
+      v.position.set(c.x, (c.ya + c.yb) / 2, c.z);
+      v.rotation.order = 'YXZ'; v.rotation.y = q.rot; v.rotation.x = Math.max(-0.22, Math.min(0.22, -Math.atan2(c.ya - c.yb, 0.8)));
+      this._group.add(v); this._vehicles.push(v);
     }
     this.invasion.begin(b); this.shellFx.begin();
     this.props.end();
+    for (const q of b.burn ?? []) this.props.burnAt(q.x, q.z);
     this._floodsOutAt = -1; this._floodBase = []; this._lightsSparked = false;
     this._leaseLights();
     this._alarm?.position.set(this._center.x, this._ground(this._center.x, this._center.z) + 0.8, this._center.z);
@@ -469,12 +480,15 @@ export class BattleRenderer {
     this.onEnd?.();
   }
 
-  private _vehicle: THREE.Group | null = null;
+  private _vehicles: THREE.Group[] = [];
+  /** Where the scene's parked trucks stand (the camera frames them when the caption names them). */
+  get trucks(): Array<{ x: number; z: number }> { return this._vehicles.map(v => ({ x: v.position.x, z: v.position.z })); }
 
   stop(): void {
     this.invasion.end(); this.shellFx.end(); this.heavy.end();
     this.props.end();
-    if (this._vehicle) { this._group.remove(this._vehicle); this._vehicle.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); }); this._vehicle = null; }
+    for (const v of this._vehicles) { this._group.remove(v); v.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); }); }
+    this._vehicles = [];
     for (const m of this._marks) { this._group.remove(m.sprite); m.sprite.material.dispose(); }
     this._marks.length = 0;
     this.battle = null;
@@ -501,13 +515,18 @@ export class BattleRenderer {
   update(dt: number): void {
     const b = this.battle;
     if (!b) return;
-    if (this.hold) { this._moveUnits(this.holdWalk ? dt : 0); return; }
+    if (this.hold) {
+      this._moveUnits(this.holdWalk ? dt : 0);
+      // (the crew stands still, a fire they have lit does not)
+      if (b.burn?.length) { this.props.update(dt, () => null, [], this._solidNow()); this._tickFx(dt); }
+      return;
+    }
     if (this.time < this._slowUntil) dt *= this._rate;
     this.time += dt;
     while (this._cursor < b.events.length && b.events[this._cursor].t <= this.time) this._apply(b.events[this._cursor++]);
     for (let i = this._pending.length - 1; i >= 0; i--) if (this._pending[i].at <= this.time) { this._apply(this._pending[i].ev); this._pending.splice(i, 1); }
     if (this._endAt < 0 && this.time > b.duration + 1) this._endAt = this.time;
-    if (this._endAt >= 0 && this.time - this._endAt > END_HOLD) { this.stop(); this.onEnd?.(); return; }
+    if (this._endAt >= 0 && !this.linger && this.time - this._endAt > END_HOLD) { this.stop(); this.onEnd?.(); return; }
     this._moveUnits(dt);
     this.invasion.update(dt);
     this.heavy.update(dt);
@@ -515,6 +534,25 @@ export class BattleRenderer {
     this._tickFx(dt);
     if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 2 : 0;
     this.shake = Math.max(0, this.shake - dt * 1.5);
+  }
+
+  /**
+   * The crew was let go or driven off: whoever of it still stands about goes back the way it came, to the truck where one is parked near (he gets in), else on
+   * outward, at a walk. Nobody walks through a wall: one with something solid in the way stays where he is.
+   */
+  private _walkOff(): void {
+    const solid = this._solidNow(), t = this._vehicles[0]?.position;
+    let k = 0;
+    for (const u of this._units.values()) {
+      if (u.def.side !== 'raider' || u.def.machine || u.def.bystander || u.gone || u.dead || u.hands || u.bound || u.crawl || u.layAt != null || u.carriedBy || u.speed === FLEE || Math.hypot(u.tx - u.x, u.tz - u.z) > 0.3) continue;
+      const dx = u.x - this._center.x, dz = u.z - this._center.z, d = Math.hypot(dx, dz) || 1, cab = !!t && Math.hypot(t.x - u.x, t.z - u.z) < 14;
+      const clear = (x: number, z: number): boolean => { const L = Math.hypot(x - u.x, z - u.z) || 1; for (let s = 0.2; s < Math.min(L - 0.3, 14); s += 0.2) if (solid(u.x + (x - u.x) / L * s, u.z + (z - u.z) / L * s)) return false; return true; };
+      let x = cab ? t.x + (k % 2 ? 0.26 : -0.26) : 0, z = cab ? t.z + 0.1 * (k % 3) : 0, open = cab && clear(x, z);
+      // (straight out, or as near to it as the way is open)
+      for (const a of open ? [] : [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const c = Math.cos(a), s = Math.sin(a); x = u.x + (dx * c - dz * s) / d * 40; z = u.z + (dx * s + dz * c) / d * 40; if (clear(x, z)) { open = true; break; } }
+      if (!open) continue;
+      u.tx = x; u.tz = z; u.ty = 0; u.crouch = false; u.lean = 0; u.proneUntil = undefined; u.speed = WALK * (0.8 + 0.08 * (k++ % 4)); u.boards = cab && Math.hypot(x - t.x, z - t.z) < 1;
+    }
   }
 
   /** Where a unit's chest is. */
@@ -787,7 +825,7 @@ export class BattleRenderer {
         break;
       }
       case 'say': this.lines = [...this.lines, { who: e.who, text: e.text, t: this.time }].slice(-4); break;
-      case 'end': this._endAt = this.time; this._alarmOn = false; break;
+      case 'end': this._endAt = this.time; this._alarmOn = false; if (e.result === 'fled' || e.result === 'repelled') this._walkOff(); break;
     }
   }
 
@@ -952,6 +990,7 @@ export class BattleRenderer {
           u.y += (u.ty - u.y) * Math.min(1, dt * 4);
           if (u.face !== undefined) { let dr = u.face - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); u.rot += dr * Math.min(1, dt * 8); }
         }
+        if (u.boards && !moving) { u.gone = true; continue; }
         if (u.speed === FLEE && Math.hypot(u.x - this._center.x, u.z - this._center.z) > 50) { u.gone = true; continue; }
       }
       // (down: turned clear of the wall and of whoever lies there already; a hurt one who has stopped crawling the same, once per stop)
@@ -987,9 +1026,11 @@ export class BattleRenderer {
       else if ((u.bound || u.stance === 'kneel') && !moving) pose = FIG_POSE.KNEEL;
       else if (u.crouch && !moving) { pose = onKnee ? FIG_POSE.CROUCH : FIG_POSE.KNEEL; tool = u.armed && !u.dead ? FIG_TOOL.RIFLE : tool; }
       else if (carriers.has(u.def.id)) pose = FIG_POSE.CARRYP;
+      else if (moving && !u.dead && this.props.loaded(u.def.id)) pose = FIG_POSE.CARRY;   // (what he took is in his arms: a crew that leaves with the stores looks like one)
       else if (u.sling && !u.dead) pose = FIG_POSE.CROSS;
       else if (u.armed && !u.dead && !u.def.civilian) { pose = FIG_POSE.RIFLE; tool = FIG_TOOL.RIFLE; }
-      const slope = (this._ground(u.x + Math.sin(u.rot) * 0.1, u.z + Math.cos(u.rot) * 0.1) - this._ground(u.x - Math.sin(u.rot) * 0.1, u.z - Math.cos(u.rot) * 0.1)) / 0.2;
+      // (up on a deck his feet are on planks, whatever the ground does under it; beside a bridge edge the far point is another surface)
+      const rise = u.y > 0.06 ? 0 : (this._ground(u.x + Math.sin(u.rot) * 0.1, u.z + Math.cos(u.rot) * 0.1) - this._ground(u.x - Math.sin(u.rot) * 0.1, u.z - Math.cos(u.rot) * 0.1)) / 0.2, slope = Math.abs(rise) > 1.5 ? 0 : rise;
       // (the questioning's staging: a harsh question turns the prisoner's face away for a moment; the one who stands over him leans in)
       let look: number | undefined, pitch: number | undefined;
       if (u.flinchAt != null && !moving) { const k = this.time - u.flinchAt; if (k >= 0 && k < 2.6) look = -0.75 * Math.min(1, k / 0.2) * (1 - Math.max(0, Math.min(1, (k - 1.5) / 1.1))); }
@@ -1012,8 +1053,8 @@ export class BattleRenderer {
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
         this._m.toArray(this._layer.stagedMatrix(n), 0);
-      } else if (u.lean && !(u.duckUntil != null && this.time < u.duckUntil) && !u.dead && u.layAt == null && !u.carriedBy && !moving) {
-        // standing back from something tall and leaning out around the edge of it to fire
+      } else if (u.lean && u.y < 0.06 && !(u.duckUntil != null && this.time < u.duckUntil) && !u.dead && u.layAt == null && !u.carriedBy && !moving) {
+        // standing back from something tall and leaning out around the edge of it to fire (not up on a wall walk or a ladder's top: there he fires over the wall, and a body tipped 24 degrees reads as a man falling)
         this._e.set(0, u.rot, -u.lean * 0.42, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x + Math.cos(u.rot) * u.lean * 0.04, gy, u.z - Math.sin(u.rot) * u.lean * 0.04), this._q, this._s.setScalar(FIG_SCALE * gs));
@@ -1026,7 +1067,7 @@ export class BattleRenderer {
         this._m.toArray(this._layer.stagedMatrix(n), 0);
       } else if (pose === FIG_POSE.CROUCH || pose === FIG_POSE.CROUCH_AIM) {
         // (nothing to add: the pose has the feet on the ground)
-      } else if ((u.crouch || (u.duckUntil != null && this.time < u.duckUntil)) && !moving && !u.hands && !u.dead && u.layAt == null && !u.carriedBy && !(u.lean && !(u.duckUntil != null && this.time < u.duckUntil))) {
+      } else if ((u.crouch || (u.duckUntil != null && this.time < u.duckUntil)) && !moving && !u.hands && !u.dead && u.layAt == null && !u.carriedBy && !(u.lean && u.y < 0.06 && !(u.duckUntil != null && this.time < u.duckUntil))) {
         // down on a knee, hunched forward behind the cover (the figure rig's own knee pose only drops the hips; this reads from across a yard)
         this._e.set(0.5, u.rot, 0, 'YXZ');
         this._q.setFromEuler(this._e);

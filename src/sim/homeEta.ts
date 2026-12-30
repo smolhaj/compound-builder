@@ -7,7 +7,8 @@
 import { isHome } from './blueprints';
 import { blueprintOf, isFinished } from './construction';
 import { CREW_WEEK, crewsOn, hoursLeft } from './crews';
-import { MATERIALS, hasAll, type MaterialId } from './materials';
+import { MATERIALS, type MaterialId } from './materials';
+import { canTake, freeStock } from './setAside';
 import { paceOf, weeksUntil } from './pace';
 import { permitHold } from './paperwork';
 import { calendarOf, type GameState, type Structure } from './state';
@@ -71,13 +72,13 @@ interface StageWait { hours: number; due: number; what: MaterialId | null; short
  * pad is still being leveled (homework 163: the date looked at the stage under way only, and in mud season it jumped a month the day the pad was done).
  */
 function stageWaits(s: GameState, st: Structure): StageWait[] {
-  const used = new Map<MaterialId, number>(), open = s.orders.filter(o => o.status === 'ordered').sort((a, b) => a.dueAt - b.dueAt);
+  const used = new Map<MaterialId, number>(), stock = freeStock(s, `s:${st.id}`), open = s.orders.filter(o => o.status === 'ordered').sort((a, b) => a.dueAt - b.dueAt);
   return blueprintOf(st).stages.slice(st.stage).map((g, i) => {
     const out: StageWait = { hours: Math.max(0, g.hours - (i === 0 ? st.done : 0)), due: 0, what: null, short: [] };
     if (i === 0 && st.supplied) return out;
     for (const [m, n] of Object.entries(g.materials) as Array<[MaterialId, number]>) {
       const want = (used.get(m) ?? 0) + n; used.set(m, want);
-      let have = s.stock[m] ?? 0, due = 0;
+      let have = stock[m] ?? 0, due = 0;
       for (const o of open) { if (have >= want) break; for (const l of o.lines) if (l.material === m) { have += l.qty; due = o.dueAt - s.clock.t; } }
       if (have < want) out.short.push(m); else if (due > out.due) { out.due = due; out.what = m; }
     }
@@ -97,7 +98,7 @@ export function etaFor(s: GameState, st: Structure): HomeEta | null {
   if (weeks === null) return null;
   const hold = permitHold(s, st), permitDays = hold ? Math.max(0, Math.ceil((st.permitAt ?? 0) - s.clock.t)) : 0;
   const stage = blueprintOf(st).stages[st.stage];
-  const waits = stageWaits(s, st), first = waits[0], lacking = !st.supplied && !!stage && !hasAll(s.stock, stage.materials), road = goodsDue(s, st);
+  const waits = stageWaits(s, st), first = waits[0], lacking = !st.supplied && !!stage && !canTake(s, `s:${st.id}`, stage.materials), road = goodsDue(s, st);
   // goods the stage lacks with nothing on the road (logs to fell, stone to haul): no date can be told. The line used to say "ready about <date>" for years while the home waited on logs (playthru 92).
   if (lacking && !road.length) return null;
   // (what this stage lacks is not in any load: the last load on the road is the best guess there is)

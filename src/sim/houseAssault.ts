@@ -34,6 +34,9 @@ export interface AssaultCtx {
   childIds?: ReadonlySet<string>;
 }
 
+/** What a man calls a kind of goods he carries out. */
+const LOOT_WORD: Record<string, string> = { canned: 'food', staples: 'food', frozen: 'food', fresh: 'food', fuel: 'fuel', meds: 'medicine', ifak: 'medicine', ammo: 'ammo', guns: 'guns', animals: 'food' };
+
 export const CELL = 0.06, RUN = 1.1, PAD = 0.7;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -47,6 +50,8 @@ const N4: ReadonlyArray<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
  * and "covering fire" only by a defender whose shots are in the plan (src/sim/interiorTactics.ts).
  */
 export const FILL_RAIDER: Ctx[] = ['clear_room', 'search', 'pie_corner', 'rally'];
+/** What they say before the door gives (nobody calls a room empty from the yard). */
+const AT_DOOR: Ctx[] = ['stack_door', 'rally'];
 export const FILL_DEFENDER: Ctx[] = ['hold_room', 'rally', 'pie_corner'];
 
 export function buildGrid(ctx: AssaultCtx): Grid | null {
@@ -149,16 +154,81 @@ function positionsAt(b: Battle, t: number): Pos {
 }
 
 /**
+ * Did the sim's crew get INTO the house? `overrun` says so itself. A `breached` fight with `raid.reached === 'house'` only says that they came to the door (`reachedStage`: a man
+ * within 1.8 of the house); whether it gave is in what became of the people hiding in the rooms: `hidingFate` leaves every one of them `hid` while the door holds, and only a crew that
+ * has had the house longer than its door (`doorSeconds`) finds anybody. So: somebody in the rooms was found (or shot at) = they were in; all of them `hid` = the door held.
+ * `home` is the house (people sheltering in it are sent to exactly that spot), `childIds` the people ids of the children, who never stand a post. Read on the sim's own battle, before
+ * the scene moves anybody. Pure.
+ */
+export function houseEntered(b: Battle, home: { x: number; z: number }, childIds: ReadonlySet<string>): boolean {
+  const end = b.events.find(e => e.kind === 'end') as Extract<BattleEvent, { kind: 'end' }> | undefined, br = b.events.find(e => e.kind === 'breach');
+  if (!end || !br || (end.result !== 'overrun' && end.result !== 'breached')) return false;
+  if (end.result === 'overrun') return true;
+  if (!b.raid) return houseAssaultWanted(b);   // (an older save's battle: as it was read then)
+  if (b.raid.reached !== 'house') return false;
+  const last = new Map<string, { x: number; z: number; t: number }>(), ran = new Set((b.fates ?? []).filter(f => f.fate === 'fled').map(f => f.unit));   // (one who ran for the house at the very end was shot at in the yard)
+  for (const e of b.events) if (e.kind === 'move' || e.kind === 'cover') last.set(e.unit, e);
+  const side = new Map(b.units.map(u => [u.id, u.side]));
+  const inRooms = new Set(b.units.filter(u => u.side === 'home' && !u.machine && ((u.personId !== undefined && childIds.has(u.personId)) || (Math.abs((last.get(u.id)?.x ?? Infinity) - home.x) < 0.02 && Math.abs((last.get(u.id)?.z ?? Infinity) - home.z) < 0.02))).map(u => u.id));
+  return (b.fates ?? []).some(f => inRooms.has(f.unit) && f.fate !== 'hid' && f.fate !== 'fled')
+    || b.events.some(e => e.kind === 'shot' && e.t > br.t && side.get(e.from) === 'raider' && !!e.to && inRooms.has(e.to) && !ran.has(e.to) && (last.get(e.to)?.t ?? Infinity) < e.t);
+}
+
+/**
  * Does the fight reach the house? Only an `overrun` (the houses fell) or a crew that really got to the house door (`raid.reached === 'house'`) gets the
  * house assault. A line broken but held (`repelled` / `fled`: the crew beaten back) or a crew that only holds the yard (`breached`, houses standing) never
- * plays it: the family goes straight to its aftermath (grave, cleanup, repair). A battle with no raid facts (an older save's) keeps `breached` as it was.
+ * plays it: the family goes straight to its aftermath (grave, cleanup, repair). A staged battle carries the answer (`inHouse`, from `houseEntered`). A battle with no raid facts (an older save's) keeps `breached` as it was.
  */
 export function houseAssaultWanted(b: Battle): boolean {
   const end = b.events.find(e => e.kind === 'end') as Extract<BattleEvent, { kind: 'end' }> | undefined;
   if (!end || !b.events.some(e => e.kind === 'breach')) return false;
   if (end.result === 'overrun') return true;
+  if (end.result === 'breached' && b.inHouse !== undefined) return b.inHouse;
   if (end.result === 'breached') return !b.raid || b.raid.reached === 'house';
   return false;
+}
+
+/** A man at the wall of a house stands this far off its footprint (world units). */
+const OFF_WALL = 0.35;
+/**
+ * The line is broken but the house door held (`inHouse` false): the crew stays out of the house. The sim walks every man of it to within a step of the house's middle; in the picture he
+ * stops outside the walls on the side he came from, spread along them, and where the crew came to the door two men try it and it holds. Nothing else is touched.
+ */
+export function holdDoor(b: Battle, ctx: AssaultCtx, br: { t: number; x: number; z: number }): Battle {
+  const { box } = ctx, cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2, hw = (box.x1 - box.x0) / 2, hd = (box.z1 - box.z0) / 2;
+  const men = b.units.filter(u => u.side === 'raider' && !u.machine).map(u => u.id), from = Math.atan2(br.z - cz, br.x - cx);
+  const inside = (p: { x: number; z: number }, m = 0): boolean => Math.abs(p.x - cx) < hw + m && Math.abs(p.z - cz) < hd + m;
+  /** A place outside the walls for man `i`: round the side they came from, off the wall, on open ground. */
+  const place = (i: number): { x: number; z: number } => {
+    const a = from + (((i * 5) % 9) - 4) * 0.22, c = Math.cos(a), s = Math.sin(a), edge = Math.min(hw / Math.max(1e-6, Math.abs(c)), hd / Math.max(1e-6, Math.abs(s)));
+    for (let d = edge + OFF_WALL + (i % 3) * 0.25; d < edge + 3; d += 0.15) { const p = { x: cx + c * d, z: cz + s * d }; if (!ctx.blocked(p.x, p.z) && !inside(p, 0.15)) return p; }
+    return { x: cx + c * (edge + 1), z: cz + s * (edge + 1) };
+  };
+  let changed = false;
+  let events: BattleEvent[] = b.events.map(e => {
+    if ((e.kind !== 'move' && e.kind !== 'cover') || e.t < br.t || !inside(e, 0.15)) return e;
+    const i = men.indexOf(e.unit); if (i < 0) return e;
+    changed = true; const p = place(i);
+    return { ...e, x: r2(p.x), z: r2(p.z) };
+  });
+  // the door: tried twice, and it holds (only where the sim's crew came to it, and nobody of the family runs in by it at the end)
+  const over = Math.min(...events.filter(e => e.kind === 'move' && e.walk && men.includes(e.unit) && e.t > br.t).map(e => e.t), Infinity);
+  const alive = men.filter(id => !b.events.some(e => (e.kind === 'death' || e.kind === 'flee' || e.kind === 'surrender' || e.kind === 'lay' || (e.kind === 'wound' && !e.stopped)) && e.unit === id));
+  const lateIn = b.events.some(e => e.kind === 'move' && !men.includes(e.unit) && e.t > over - 12 && inside(e));
+  const grid = b.raid?.reached === 'house' && Number.isFinite(over) && over - br.t > 14 && alive.length && !lateIn ? buildGrid(ctx) : null, lay = grid ? layoutOf(grid, br) : null;
+  if (lay) {
+    const dir = ctx.dir ?? new LineDirector(ctx.seed); dir.noteUnits(b.units); dir.noteAll(b);
+    const n = { x: lay.out.x - lay.door.x, z: lay.out.z - lay.door.z }, l = Math.hypot(n.x, n.z) || 1, nx = n.x / l, nz = n.z / l, mid = { x: r2((lay.out.x + lay.door.x) / 2), z: r2((lay.out.z + lay.door.z) / 2) };
+    const who = alive.slice(-2), t0 = over - 11;
+    events = events.filter(e => !((e.kind === 'move' || e.kind === 'cover') && who.includes(e.unit) && e.t > t0 && e.t < over));
+    const line = (t: number, role: 'raider' | 'defender', c: Ctx, id: string) => { const text = dir.pick(role, c, { speaker: id }); if (text) events.push({ t: r2(t), kind: 'say', text, ctx: c, who: id }); };
+    who.forEach((id, i) => events.push({ t: r2(t0 + i * 0.4), kind: 'move', unit: id, x: r2(lay.out.x + nx * 0.06 - nz * (i ? 0.16 : 0)), z: r2(lay.out.z + nz * 0.06 + nx * (i ? 0.16 : 0)) }));
+    line(over - 6.6, 'raider', 'kick_door', who[0]);
+    for (const t of [over - 6, over - 4.4]) events.push({ t: r2(t), kind: 'house_door', x: mid.x, z: mid.z, nx: r2(nx), nz: r2(nz), action: 'kick', ok: false, by: who[0] });
+    line(over - 2.6, 'raider', 'door_holds', who[who.length - 1]);
+    changed = true;
+  }
+  return changed ? { ...b, events: events.sort((p, q) => p.t - q.t) } : b;
 }
 
 /** Plan the house fight onto a battle that has a break (b.invasion). Returns the battle unchanged when there is no break or no breach. */
@@ -166,6 +236,7 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
   const br = b.events.find(e => e.kind === 'breach') as Extract<BattleEvent, { kind: 'breach' }> | undefined;
   const end = b.events.find(e => e.kind === 'end') as Extract<BattleEvent, { kind: 'end' }> | undefined;
   const inv0 = b.invasion ?? (b.raid && (end?.result === 'breached' || end?.result === 'overrun') ? { method: 'climb' as const } : undefined);
+  if (br && end?.result === 'breached' && b.inHouse === false) return holdDoor(b, ctx, br);
   if (!br || !end || !inv0 || inv0.interior || !houseAssaultWanted(b)) return b;
   const r = mulberry32(ctx.seed * 6007 + 19), dir = ctx.dir ?? new LineDirector(ctx.seed);
   dir.noteUnits(b.units);
@@ -182,12 +253,16 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
   for (const e of b.events) { if (e.kind === 'death' && e.t <= tI) dead.add(e.unit); if (e.kind === 'wound' && !e.stopped && e.t <= tI + 40 && !hurtT.has(e.unit)) hurtT.set(e.unit, e.t); }
   const homeAll = b.units.filter(u => u.side === 'home' && !u.machine && !dead.has(u.id));
   const raiders = b.units.filter(u => u.side === 'raider' && !u.machine && !dead.has(u.id) && !b.events.some(e => e.kind === 'flee' && e.unit === u.id && e.t <= tI));
-  const isKid = (u: BattleUnit) => !!u.civilian || (!!u.personId && !!ctx.childIds?.has(u.personId));
+  /** The sim says that nobody found them: they hide in the scene too, and nobody finds them there. */
+  const hid = new Set((b.fates ?? []).filter(f => f.fate === 'hid').map(f => f.unit));
+  const isKid = (u: BattleUnit) => !!u.civilian || hid.has(u.id) || (!!u.personId && !!ctx.childIds?.has(u.personId));
   const adults = homeAll.filter(u => !isKid(u)), kids = homeAll.filter(isKid);
   if (!raiders.length) return b;
   const ev: BattleEvent[] = [];
   const style = raiders.find(u => u.look)?.look?.style;
-  const say = (t: number, role: 'raider' | 'defender', c: Ctx, who?: BattleUnit, vars?: Record<string, string>) => { const text = dir.pick(role, c, { speaker: who?.id, variants: role === 'raider' && style ? [style, ...(c === 'found' || c === 'kill' || c === 'captive' || c === 'arson' ? [b.mercy?.temper ?? styleMercy(style).temper] : []), ...((style === 'crew' || style === 'scouts') ? ['disciplined'] : ['rush'])] : [], vars: { ...(who && ctx.nameOf?.(who.id) ? { c: ctx.nameOf(who.id)! } : {}), ...vars } }); if (text) ev.push({ t: r2(t), kind: 'say', text, ctx: c, ...(who ? { who: who.id } : {}) }); };
+  const say = (t: number, role: 'raider' | 'defender', c: Ctx, who?: BattleUnit, vars?: Record<string, string>) => {
+    if (role === 'defender' && !who) return;   // (nobody of the family is left to say it)
+    const text = dir.pick(role, c, { speaker: who?.id, variants: role === 'raider' && style ? [style, ...(c === 'found' || c === 'kill' || c === 'captive' || c === 'arson' ? [b.mercy?.temper ?? styleMercy(style).temper] : []), ...((style === 'crew' || style === 'scouts') ? ['disciplined'] : ['rush'])] : [], vars: { ...(who && ctx.nameOf?.(who.id) ? { c: ctx.nameOf(who.id)! } : {}), ...vars } }); if (text) ev.push({ t: r2(t), kind: 'say', text, ctx: c, ...(who ? { who: who.id } : {}) }); };
   const move = (t: number, u: BattleUnit, p: { x: number; z: number }) => ev.push({ t: r2(t), kind: 'move', unit: u.id, x: r2(p.x), z: r2(p.z) });
   const walk = (t0: number, u: BattleUnit, pts: Array<{ x: number; z: number }>, from: { x: number; z: number }): number => {
     let t = t0, cur = from;
@@ -195,6 +270,7 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
     return t;
   };
   const near = (p: { x: number; z: number }, list: readonly BattleUnit[]) => [...list].sort((a, c) => Math.hypot(pos.get(a.id)!.x - p.x, pos.get(a.id)!.z - p.z) - Math.hypot(pos.get(c.id)!.x - p.x, pos.get(c.id)!.z - p.z));
+  const packed = new Set<BattleEvent>();   // the sim's loot events, handed out again by `routOut`
   const strip = new Set<string>();   // units whose sim moves after tI are replaced
   let meta = { ...inv0 };
 
@@ -247,6 +323,12 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
         if (!real) ev.push({ t: r2(t0 + 1.2 + i * 0.5), kind: 'loot', by: who.id, what: item, n: 1, from: 'house' });
         if (i < 3) { say(t0 + 1.4 + i * 0.5, 'raider', 'loot_item', who, { item }); if (held && i === 0) say(t0 + 2.0, 'defender', 'loot_item', held, { item }); }
       });
+      // the sim's own list (`real`): each thing goes out on another man's back, as the crew leaves (it was all on one man, from the moment the line broke)
+      if (real) b.events.filter((e): e is Extract<BattleEvent, { kind: 'loot' }> => e.kind === 'loot').slice(0, 6).forEach((e, i) => {
+        const who = rest[i % Math.max(1, rest.length)]; if (!who) return;
+        ev.push({ ...e, t: r2(t0 + 1.2 + i * 0.4), by: who.id }); packed.add(e);
+        if (i === 0) say(t0 + 1.6, 'raider', 'loot_item', who, { item: LOOT_WORD[e.what] ?? 'food' });
+      });
       if (after?.arson) {
         const hx = (ctx.box.x0 + ctx.box.x1) / 2, hz = (ctx.box.z0 + ctx.box.z1) / 2;
         const spots: Array<{ x: number; z: number; big: boolean }> = [];
@@ -274,7 +356,12 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
       for (const e of b.events) if (e.kind === 'death' && e.t >= tI - 3.6) deaths.set(e.unit, e.t);
       const bs = near(lay.out, raiders).slice(0, Math.min(6, raiders.length));
       meta = { ...meta, house: { ...ctx.box, door: lay.out, inside: lay.inside }, interior: { from: r2(tI + 1.5), to: r2(tI + D - 1) } };
-      planned = planInterior({ H, out: lay.out, door: lay.door, tI, D, adults, kids, crew: bs, pos, hurtT, wounds: b.events.filter((e): e is Extract<BattleEvent, { kind: 'wound' }> => e.kind === 'wound'), deaths, takenIds, style, mercy: b.mercy ?? (b.raid ? { temper: b.raid.disposition } : styleMercy(style)), explicitMercy: !!b.mercy, realHostage: simHostage, seed: ctx.seed, rng: r, say, nameOf: id => ctx.nameOf?.(id), ev });
+      planned = planInterior({ H, out: lay.out, door: lay.door, tI, D, adults, kids, crew: bs, pos, hurtT, wounds: b.events.filter((e): e is Extract<BattleEvent, { kind: 'wound' }> => e.kind === 'wound'), deaths, takenIds, style, mercy: b.mercy ?? (b.raid ? { temper: b.raid.disposition } : styleMercy(style)), explicitMercy: !!b.mercy, realHostage: simHostage, hid, seed: ctx.seed, rng: r, say, nameOf: id => ctx.nameOf?.(id), ev });
+      if (planned) {
+        // (the crew may have the whole yard to cross: what the camera does with that time, `InvasionMeta.interior.away`, once the first moments inside and the deaths the sim has there are shown)
+        const from = Math.max(tI + 1.5 + 9, ...[...deaths].filter(([id, t]) => homeAll.some(u => u.id === id) && t < planned!.inAt).map(([, t]) => t + 4)), to = planned.inAt - 8;
+        if (to - from > 6) meta = { ...meta, interior: { ...meta.interior!, away: { from: r2(from), to: r2(to) } } };
+      }
       if (planned) { for (const id of planned.strip) strip.add(id); for (const id of planned.captives) captiveIds.add(id); for (const id of simHostage) captiveIds.add(id); for (const u of homeAll) strip.add(u.id); }
     }
   }
@@ -350,8 +437,8 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
   }
   // the sim's own moves for the choreographed units stop at tI - 3.4
   // the staging's own ending (sim/raidEnding.ts) plays in the sim's last seconds, which are now mid-fight: this act replaces it (hands up, looting, leaving)
-  const mine = (e: BattleEvent) => e.t > tI - 3.6 && (e.kind === 'surrender' || e.kind === 'lay' || (e.kind === 'say' && !!e.ctx && /aftermath|looting|held|prisoner/.test(e.ctx)) || (e.kind === 'move' && e.walk === true) || (e.kind === 'move' && Math.hypot(e.x - (ctx.box.x0 + ctx.box.x1) / 2, e.z - (ctx.box.z0 + ctx.box.z1) / 2) > 25));
-  const kept = b.events.filter(e => !mine(e) && e.kind !== 'end' && !(e.kind === 'taken' && captiveIds.has(e.unit)) && !(strip.size && (e.kind === 'move' || e.kind === 'cover') && strip.has(e.unit) && e.t > tI - 3.6) && !(e.kind === 'flee' && strip.has(e.unit) && e.t > tI - 3.6));
+  const mine = (e: BattleEvent) => e.t > tI - 3.6 && (e.kind === 'surrender' || e.kind === 'lay' || (e.kind === 'say' && !!e.ctx && /aftermath|looting|held|prisoner|leaving/.test(e.ctx)) || (e.kind === 'move' && e.walk === true) || (e.kind === 'move' && Math.hypot(e.x - (ctx.box.x0 + ctx.box.x1) / 2, e.z - (ctx.box.z0 + ctx.box.z1) / 2) > 25));
+  const kept = b.events.filter(e => !mine(e) && !packed.has(e) && e.kind !== 'end' && !(e.kind === 'taken' && captiveIds.has(e.unit)) && !(strip.size && (e.kind === 'move' || e.kind === 'cover') && strip.has(e.unit) && e.t > tI - 3.6) && !(e.kind === 'flee' && strip.has(e.unit) && e.t > tI - 3.6));
   // no quiet stretch in the fight: a callout whenever four and a half seconds pass without one (the crew clearing and searching, the family holding)
   if (planned) {
     // (a line by someone already dead is not a line: deadSilent will hand it on or drop it, so it does not count as one that was said, and no filler is given to the dead)
@@ -365,7 +452,7 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
       while (t - prev > 4.5) {
         prev += 3.2;
         const pick = k++ % 3;
-        const RC: Ctx[] = FILL_RAIDER, DC: Ctx[] = FILL_DEFENDER;
+        const RC: Ctx[] = prev < planned.inAt ? AT_DOOR : FILL_RAIDER, DC: Ctx[] = FILL_DEFENDER;
         const liveAdults = adults.filter(u => liveAt(u.id, prev));
         if (prev > outroAt + 3) { if (pick === 1 && liveAdults.length) say(prev, 'defender', 'aftermath', liveAdults[k % liveAdults.length]); else say(prev, 'raider', 'leaving', crewNow[k % crewNow.length]); }
         else if (pick === 1 && liveAdults.length) say(prev, 'defender', DC[Math.floor(k / 3) % DC.length], liveAdults[k % liveAdults.length]);

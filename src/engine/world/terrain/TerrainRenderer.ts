@@ -15,7 +15,7 @@ import { SOUTH, SOUTH_PARS } from '../sky/southUniform';
 import { regionLookFor, type RegionKind, type RegionLook } from './regionalLandscape';
 import { CROP_SLOTS, cropSlotsFor, cropTexture } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
-import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate, type AdaptiveMesh } from './terrainLod';
+import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate, vertexAt, type AdaptiveMesh } from './terrainLod';
 import { HEIGHT_FOG_GLSL, RUIN_FOG_POST, RUIN_FOG_PRE } from '../fog/heightFog';
 import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
@@ -631,7 +631,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float rg = rTriN(vRPos, tw, 1.3) * 0.6 + rTriN(vRPos, tw, 4.1) * 0.4;
           float sR = slope + (nb - 0.5) * 0.1 + (rg - 0.5) * 0.34 - uRockSlope + 0.12 * alpine;
           rk = mix(rk, smoothstep(0.0, 0.3, sR), closeK);
-          col = mix(col, mix(col * 0.72, uRock * vec3(0.62, 0.54, 0.42), 0.55) * (0.8 + 0.4 * rg), closeK * 0.7 * smoothstep(-0.2, 0.06, sR));
+          // (firstlook174: the bare earth is the rock's own tone, dulled, except in red-rock country: at full color it was a rust-orange smear on every steep Mountain West bank)
+          vec3 soilC = mix(vec3(dot(uRock, vec3(0.3, 0.55, 0.15))) * vec3(1.08, 1.0, 0.88), uRock, 0.35 + 0.65 * smoothstep(0.85, 0.95, uDry));
+          col = mix(col, mix(col * 0.72, soilC * vec3(0.62, 0.56, 0.48), 0.55) * (0.8 + 0.4 * rg), closeK * 0.7 * smoothstep(-0.2, 0.06, sR));
         }
         // rock: mottled, with faint bedding following the altitude
         float nearK = 1.0 - smoothstep(250.0, 500.0, camDc);   // fine detail only where it resolves
@@ -652,19 +654,19 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float sheer = smoothstep(0.3, 0.55, slope);
           // (across the face, whichever way it looks: along x + z the flutes ran at 45 degrees over the plan, and a cliff facing one way read from the air as a slanting smear; they also break up down the face)
           vec2 fw = vec2(tw.x, tw.z) / max(1e-3, tw.x + tw.z);
-          float flY = vRPos.y * 0.7 + 1.3 * rNoise(vRPos.xz * 0.8);
+          float flY = vRPos.y * 1.7 + 1.3 * rNoise(vRPos.xz * 0.8);
           float col1 = rNoise(vec2(vRPos.z * 3.4, flY + 3.0)) * fw.x + rNoise(vec2(vRPos.x * 3.4, flY + 3.0)) * fw.y, col2 = rNoise(vec2(vRPos.z * 11.0, flY * 1.4)) * fw.x + rNoise(vec2(vRPos.x * 11.0, flY * 1.4)) * fw.y;
-          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.5)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.6 * (col1 - 0.5) - 0.32 * smoothstep(0.58, 0.78, col2)));
-          rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(0.98, 0.97, 1.0), 0.4 * sheer);   // (a sheer face is grey-brown rock, not warm clay)
+          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.5)) * (0.72 + 0.56 * grain) * (1.0 + sheer * (0.6 * (col1 - 0.5) - 0.32 * smoothstep(0.58, 0.78, col2)));
+          rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(1.0, 0.98, 0.95), max(0.4 * sheer, 0.55 * (1.0 - smoothstep(0.85, 0.95, uDry))));   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
           // vertical streaks where water runs
-          float stY = alt * 0.45 + rNoise(vRPos.xz * 0.7) * 0.8, streak = rNoise(vec2(vRPos.z * 2.6, stY)) * fw.x + rNoise(vec2(vRPos.x * 2.6, stY)) * fw.y;
+          float stY = alt * 1.1 + rNoise(vRPos.xz * 0.7) * 0.8, streak = rNoise(vec2(vRPos.z * 2.6, stY)) * fw.x + rNoise(vec2(vRPos.x * 2.6, stY)) * fw.y;
           rockC *= 1.0 - 0.32 * smoothstep(0.55, 0.85, streak) * fineK * smoothstep(0.1, 0.35, slope);
           // lichen: yellow-green crust on the flatter ledges, patchy
           float lich = smoothstep(0.58, 0.74, rNoise(vRPos.xz * 1.1 + vRPos.y * 1.4) * 0.65 + rNoise(vRPos.xz * 4.0 + vRPos.y * 3.0) * 0.35);
           lich *= (1.0 - smoothstep(0.35, 0.8, slope)) * 0.8 + 0.2 * smoothstep(0.55, 0.7, grain);
           lich *= 1.0 - 0.8 * smoothstep(0.3, 0.55, slope);   // (no pale crust on a sheer face)
-          rockC = mix(rockC, vec3(0.36, 0.40, 0.17) * (0.8 + 0.4 * grain), lich * 0.55 * fineK);
+          rockC = mix(rockC, vec3(0.30, 0.32, 0.20) * (0.8 + 0.4 * grain), lich * 0.35 * fineK);   // (gray-green: the yellow of it stood out as streaks at sunrise)
           // a little lift so a shaded face keeps its colour in grey light
           rockC = rockC * 1.3 + vec3(0.02, 0.019, 0.02);
         }
@@ -686,6 +688,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // the ruined world (season/seasonShader writeRuinUniforms): the mountains' snow melts or ashes over, and the open ground dies to the world's dead colour (not inside a dome)
         float ruinOut = 1.0;
         if ( uSeaDomeI.x > 0.5 ) ruinOut = 1.0 - seaDomeK( vRPos );
+        ruinOut *= seaBurntK( vRPos );   // (a wildfire: only behind its line)
         snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
         {
@@ -843,7 +846,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v12_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v13_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }
@@ -863,7 +866,6 @@ export class TerrainRenderer {
   private _cropEase = 0;
   private _gx: number[] = [];
   private _gz: number[] = [];
-  private _gh: Float32Array | null = null;
   private _am: AdaptiveMesh | null = null;
 
   constructor(scene: THREE.Scene) {
@@ -974,7 +976,6 @@ export class TerrainRenderer {
       }
     }
     this._gx = xs; this._gz = zs;
-    this._gh = nodeH;
     // the fine core keeps every cell; outside it the grid is tiled in leaves about tau x their distance wide
     const focus = { x0: o.cx - core.x, x1: o.cx + core.x, z0: o.cz - core.z, z1: o.cz + core.z };
     const hOut: { out: Float32Array | null } = { out: null };
@@ -987,7 +988,6 @@ export class TerrainRenderer {
       pos[v * 3] = xs[i]; pos[v * 3 + 1] = hOut.out![v]; pos[v * 3 + 2] = zs[j];
       aF[v] = Math.round(Math.min(1, Math.max(0, nodeF[k])) * 255); aD[v] = Math.round(Math.min(1, Math.max(0, nodeD[k])) * 255);
     }
-    this._am = am;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aForest', new THREE.BufferAttribute(aF, 1, true));
@@ -997,7 +997,13 @@ export class TerrainRenderer {
     // their old diagonals while `surfaceAt` read the new ones, and paths, patches and props draped on the ground sank under it or hung over it in places.)
     if (nv < 65535) am.index = new Uint16Array(am.index);
     geo.setIndex(new THREE.BufferAttribute(am.index, 1));
+    // (only what the height function and `refresh` read: the build's own node tables go)
+    this._am = { leaf: am.leaf, cellLeaf: am.cellLeaf, snaps: am.snaps, index: am.index };
     geo.computeVertexNormals();
+    // 16-bit normals, half the bytes: a step is a 600th of a degree
+    const nf = (geo.getAttribute('normal') as THREE.BufferAttribute).array as Float32Array, nq = new Int16Array(nf.length);
+    for (let i = 0; i < nf.length; i++) nq[i] = Math.round(nf[i] * 32767);
+    geo.setAttribute('normal', new THREE.BufferAttribute(nq, 3, true));
     geo.computeBoundingSphere();
     const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null);
     const [fox, foz] = o.fieldOrigin ?? [o.cx, o.cz];
@@ -1028,8 +1034,8 @@ export class TerrainRenderer {
    * a new building): positions, cover attributes, normals and surfaceAt.
    */
   refresh(source: TerrainSource, x0: number, z0: number, x1: number, z1: number): void {
-    const mesh = this._mesh, H = this._gh, am = this._am;
-    if (!mesh || !H || !am) return;
+    const mesh = this._mesh, am = this._am;
+    if (!mesh || !am) return;
     const geo = mesh.geometry;
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     const aF = geo.getAttribute('aForest') as THREE.BufferAttribute;
@@ -1040,11 +1046,9 @@ export class TerrainRenderer {
     const j0 = Math.max(0, zs.findIndex(v => v >= z0) - 1), j1 = zs.findIndex(v => v > z1);
     for (let j = j0; j <= (j1 < 0 ? zs.length - 1 : j1); j++) {
       for (let i = i0; i <= (i1 < 0 ? NX - 1 : i1); i++) {
-        const k = j * NX + i;
-        const sm = source.sample(xs[i], zs[j]);
-        H[k] = sm.h;
-        const v = am.vertexOf[k];
+        const v = vertexAt(am, i, j, NX, zs.length);
         if (v < 0) continue;
+        const sm = source.sample(xs[i], zs[j]);
         const was = ys[v * 3 + 1];
         pos.setY(v, sm.h);
         if (ys[v * 3 + 1] !== was) moved[v] = 1;
@@ -1061,7 +1065,9 @@ export class TerrainRenderer {
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;
     // (only the normals the change can reach: the whole mesh's took longer than the grading itself)
     const nor = geo.getAttribute('normal') as THREE.BufferAttribute;
-    refreshNormals(geo.getIndex()!.array, ys, nor.array as Float32Array, moved, dirty);
+    const nf = new Float32Array(nor.array.length), nq = nor.array as Int16Array;
+    refreshNormals(geo.getIndex()!.array, ys, nf, moved, dirty);
+    for (let v = 0; v < dirty.length; v++) if (dirty[v]) for (let q = v * 3; q < v * 3 + 3; q++) nq[q] = Math.round(nf[q] * 32767);
     nor.needsUpdate = true;
     this.version++;
   }
@@ -1144,7 +1150,6 @@ export class TerrainRenderer {
       this._mesh = null;
     }
     this._u = null;
-    this._gh = null;
     this._am = null;
   }
 }

@@ -7,8 +7,11 @@
 export interface DayPhase { day: number; golden: number; night: number }
 
 /** [hour, day, golden, night] keyframes. */
+// (firstlook174: the sun stands on the horizon at 06:00 as it does at 18:00, and 18:00 is all evening gold, but 06:00 was still four tenths night: a fifth of
+// the sun, no shadows and the night's blue over every color. That is the hour a new game opens on, paused. The dawn comes up faster now
+// (still night at 05:24, seven eighths up at 06:00, full from 06:12) and from 06:30 on nothing changed)
 const DAWN_KEYS: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0, 0, 0, 1], [5, 0, 0, 1], [5.8, 0, 0.5, 0.5], [6.5, 0, 1, 0], [7.3, 0.45, 0.55, 0], [8.2, 1, 0, 0], [12, 1, 0, 0],
+  [0, 0, 0, 1], [5.2, 0, 0, 1], [5.58, 0, 0.5, 0.5], [6.2, 0, 1, 0], [6.5, 0, 1, 0], [7.3, 0.45, 0.55, 0], [8.2, 1, 0, 0], [12, 1, 0, 0],
 ];
 const DUSK_KEYS: ReadonlyArray<readonly [number, number, number, number]> = [
   [12, 1, 0, 0], [16.8, 1, 0, 0], [17.9, 0.15, 0.85, 0], [18.7, 0, 1, 0], [19.8, 0, 0.45, 0.55], [21, 0, 0, 1], [24, 0, 0, 1],

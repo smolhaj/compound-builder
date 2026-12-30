@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { loadAllPieces } from '../lazyPiece';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { useGameStore } from '../../store/gameStore';
 import { newGame } from '../../sim/state';
@@ -24,6 +25,8 @@ import { agreePlan } from '../../sim/commsPlan';
 import { newWeekend } from '../../sim/weekender';
 import { pondOf } from '../../sim/farm';
 import { useFeelStore } from '../../store/feelStore';
+
+beforeAll(async () => { await loadAllPieces(); });   // (the drawers' panels load when first opened; a string render cannot wait for them)
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const withGame = (mut: (g: ReturnType<typeof newGame>) => void) => {

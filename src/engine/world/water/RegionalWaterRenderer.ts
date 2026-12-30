@@ -6,7 +6,7 @@
  * still shallow shores. From UE RegionalTerrainRenderer._buildWater.
  */
 import * as THREE from 'three';
-import { computeWaterFlow, encodeFlow, flowSpeedAt, type FlowField } from './waterFlow';
+import { computeWaterFlow, encodeFlow, flowSpeedAt } from './waterFlow';
 import { patchWaterMaterial, WATER_LOOKS, type WaterLook } from './waterShading';
 import { WaterEdgeRenderer } from './WaterEdgeRenderer';
 import { applyEdgeHaze } from '../terrain/edgeHaze';
@@ -34,8 +34,6 @@ export class RegionalWaterRenderer {
   /** Ice cover 0 (open) … 1 (hard ice); negative: follow the season. */
   private readonly _iceU = { value: -1 };
   private _iceNow = -1;
-  private _flow: FlowField | null = null;
-  private _flowOrigin: [number, number] = [0, 0];
 
   constructor(scene: THREE.Scene) {
     this._scene = scene;
@@ -85,8 +83,6 @@ export class RegionalWaterRenderer {
       maxRiverHalfWidth: field.kind === 'bayou' ? 30 : 16, baseSpeed: 0.45, refHalfWidth: field.kind === 'bayou' ? 20 : 7,
       rockDensity: q === 'low' ? 0 : 0.15, seed: 5,
     });
-    this._flow = flow;
-    this._flowOrigin = [tx0, tz0];
     const fdata = new Uint8Array(NN * NN * 4);
     const fscale = encodeFlow(flow, fdata);
     const ftex = new THREE.DataTexture(fdata, NN, NN);
@@ -150,16 +146,9 @@ export class RegionalWaterRenderer {
         return wy - d;
       },
       waterY: wy,
-      speed: (x, z) => this.flowSpeedAt(x, z),
+      speed: (x, z) => flowSpeedAt(flow, (x - tx0) / tex1, (z - tz0) / tex1),   // river surface speed (units / s); the 0.5 MB field is let go after the build
       quality: q, season: o.season,
     });
-  }
-
-  /** River surface speed (units / s) at (x, z); 0 on still water / outside the near field. */
-  flowSpeedAt(x: number, z: number): number {
-    const f = this._flow;
-    if (!f) return 0;
-    return flowSpeedAt(f, (x - this._flowOrigin[0]) / f.texel, (z - this._flowOrigin[1]) / f.texel);
   }
 
   /**
@@ -183,7 +172,6 @@ export class RegionalWaterRenderer {
     this._objs.length = 0;
     this._disposables.length = 0;
     this._edges.clear();
-    this._flow = null;
   }
 
   willowSpots(): Array<{ x: number; z: number; r: number }> { return this._edges.willowSpots(); }

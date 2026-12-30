@@ -21,6 +21,7 @@
  *  Forecast  `fogForecast`: the line the radio and the daily log give the evening before.
  */
 import type { RegionId } from './regions';
+import { hourLabel } from './clockText';
 import { kmText, lengthText } from './units';
 
 /** What a person watches with: it changes how much fog costs them. */
@@ -253,7 +254,7 @@ export function fogForecast(seed: number, doy: number, region: RegionId, place: 
     const where = dawn.inFog ? `the camp will be in it (sight ${lengthText(Math.round(dawn.sightM / 10) * 10)} at first light)` : `down to ${lengthText(Math.max(0, Math.round(dawn.belowCampM)))} below the camp`;
     return d.inversion
       ? `Forecast: a winter inversion sets in tonight. Valley fog by dawn, ${where}; it will not burn off tomorrow.`
-      : `Forecast: valley fog by dawn, ${where}; it should lift about ${lift}:00.`;
+      : `Forecast: valley fog by dawn, ${where}; it should lift about ${hourLabel(lift)}.`;
   }
   return d.drizzle >= 0.5 ? 'Forecast: low cloud and drizzle tomorrow; the ridges will be in cloud.' : 'Forecast: a gray, overcast day tomorrow; solar will be poor.';
 }

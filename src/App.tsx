@@ -5,30 +5,22 @@ import { ContextLost, NoWebGL, SaveFailBanner } from './ui/safety/safety';
 import { useContextLost } from './ui/safety/safetyUtil';
 // the three.js world is its own chunk: the page, the title screen and the loading screen draw while it downloads
 const GameCanvas = lazy(() => import('./game/GameCanvas').then(m => ({ default: m.GameCanvas })));
+import * as pieces from './ui/windowPieces';
+import { useSaveDialog } from './store/saveDialogStore';
+import { useBattleStore } from './store/battleStore';
 import { Hud } from './ui/Hud';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { PerfNotice } from './ui/PerfNotice';
-import { SetupScreen } from './ui/SetupScreen';
-import { ShopWindow } from './ui/ShopWindow';
-import { SchedulePanel } from './ui/SchedulePanel';
 import { Ticker } from './ui/Ticker';
 import { BreakingBanner } from './ui/hud/BreakingBanner';
 import { ToastStack } from './ui/hud/ToastStack';
 import { CrisisDim } from './ui/hud/CrisisDim';
 import { WelcomeCard } from './ui/hud/Feedback';
 import { topTier } from './sim/overlayQueue';
-import { BattleOverlay } from './ui/BattleOverlay';
-import { GateCard } from './ui/GateCard';
 import { RoadAlert } from './ui/RoadPanel';
-import { CutsceneOverlay } from './ui/CutsceneOverlay';
-import { ReportCard } from './ui/ReportCard';
-import { DayCard } from './ui/DayCard';
 import { TitleScreen } from './ui/feel/TitleScreen';
-import { SaveLoadDialog } from './ui/SaveLoadDialog';
 import { RecapCard } from './ui/feel/RecapCard';
 import { PurchaseToast, MilestoneCard } from './ui/feel/PurchaseToast';
-import { HitMoment } from './ui/felt/HitMoment';
-import { FeltCard } from './ui/felt/FeltCard';
 import { useOverlayPlan } from './ui/feel/useOverlayPlan';
 import { startFeedback } from './ui/feel/feedbackWatcher';
 import { useFeelStore } from './store/feelStore';
@@ -42,6 +34,10 @@ import { makeLotSite } from './sim/lotListing';
 import type { LotKind } from './sim/lots';
 import { CLASSIC, HOME_RECT, listings, ANY_WISH, type Acres } from './sim/site';
 import type { RegionId } from './sim/regions';
+
+const ShopWindow = pieces.shop.show('ShopWindow'), SetupScreen = pieces.setup.show('SetupScreen'), SaveLoadDialog = pieces.saves.show('SaveLoadDialog'), SchedulePanel = pieces.schedule.show('SchedulePanel');
+const CutsceneOverlay = pieces.raidCards.show('CutsceneOverlay'), BattleOverlay = pieces.raidCards.show('BattleOverlay'), GateCard = pieces.raidCards.show('GateCard');
+const HitMoment = pieces.disasterCards.show('HitMoment'), FeltCard = pieces.disasterCards.show('FeltCard'), DayCard = pieces.disasterCards.show('DayCard'), ReportCard = pieces.disasterCards.show('ReportCard');
 
 /**
  * Boot: resume the autosave if there is one; `?seed=N` or `?new` starts a
@@ -102,6 +98,9 @@ export default function App() {
   const plan = useOverlayPlan();
   const A = useWorldStore(w => w.layout) === 'a';
   const phase = useGameStore(s => s.game.disaster.phase);
+  const saveOpen = useSaveDialog(s => s.open), fighting = useBattleStore(s => s.battle !== null);
+  // trouble in the county: the gate, raid and disaster cards come in now, not on the frame they are needed
+  useEffect(() => { if (ready && phase !== 'peace') { void pieces.raidCards.load(); void pieces.disasterCards.load(); } }, [ready, phase]);
   const darkDay = phase === 'warning' || phase === 'impact' || phase === 'survival';   // (the sky is already smoke-dimmed: the card's backdrop dims less)
   const dim = A && !raid && (plan.feltCard || plan.hitMoment || plan.gate);
   // a new place (another seed or listing) is a new world
@@ -126,8 +125,8 @@ export default function App() {
         {plan.welcome && <WelcomeCard queued />}
         <CrisisDim on={dim} light={darkDay} />
       </>}
-      {!clean && !raid && <BattleOverlay />}
-      {!clean && <CutsceneOverlay />}
+      {!clean && !raid && fighting && <BattleOverlay />}
+      {!clean && raid && <CutsceneOverlay />}
       {!clean && plan.gate && <GateCard />}
       {!clean && !raid && !title && <RoadAlert />}
       {!clean && plan.ending && <ReportCard />}
@@ -139,7 +138,7 @@ export default function App() {
       {setup && !clean && <SetupScreen />}
       {!clean && plan.recap && <RecapCard />}
       {!clean && <TitleScreen />}
-      {!clean && <SaveLoadDialog />}
+      {!clean && saveOpen && <SaveLoadDialog />}
     </>
   );
 }

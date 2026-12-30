@@ -206,6 +206,14 @@ export function wearForRole(seed: number, role: Role, ctx: RoleCtx): Wear {
   return w;
 }
 
+/** Hard hat colors on a building site: yellow for most, white for the foreman, now and then an orange one. */
+export const HARD_HATS = { crew: 0xf0b81e, foreman: 0xeceae2, other: 0xd9742a } as const;
+/** A hired hand: work clothes, boots, gloves, a tool belt and a hard hat, whatever the weather (the coat goes on under it). `i` is his place in the crew: the first is the foreman. */
+export function hiredWear(seed: number, i: number, ctx: RoleCtx): Wear {
+  const r = rngOf(seed * 31 + i * 977 + 5), w = wearForRole(seed * 31 + i * 977, 'builder', { ...ctx, female: r() < 0.15, age: 22 + Math.floor(r() * 36) });
+  return { ...w, headwear: HEADWEAR.HARD, hat: i === 0 ? HARD_HATS.foreman : r() < 0.2 ? HARD_HATS.other : HARD_HATS.crew, hasPack: false, shorts: false, gear: (w.gear ?? 0) | GEAR.BOOTS | GEAR.GLOVES | GEAR.BELT };
+}
+
 /** The task kinds the sim gives people (sim/state TaskKind), grouped by what they put on. */
 const KITCHEN = new Set(['kitchen', 'cleaning', 'laundry', 'meal']);
 const HEAVY = new Set(['build', 'forestry', 'wood', 'repairs']);

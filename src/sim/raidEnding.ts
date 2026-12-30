@@ -102,7 +102,9 @@ export function endPoses(inp: EndInput): { battle: Battle; wake: number; ending:
     if (speaker) say(W0 + 2.6, inp.dir.pick('raider', 'looting', { speaker }), speaker, 'looting');
     if (held) say(W0 + 4.6, inp.dir.pick('defender', 'held', { speaker: held.id }), held.id, 'held');
     if (crew[1]) say(W0 + 7, inp.dir.pick('raider', 'looting', { speaker: crew[1] }), crew[1], 'looting');
-    // then they go, loaded, the way they came
+    // then they go, loaded, the way they came: what the sim says was taken is on the backs of as many men as there are things (it was all on one)
+    if (crew[0]) say(W0 + 10.2, inp.dir.pick('raider', 'leaving', { speaker: crew[0] }), crew[0], 'leaving');
+    b.events.filter((e): e is Extract<BattleEvent, { kind: 'loot' }> => e.kind === 'loot').forEach((e, i) => { if (crew.length) events[events.indexOf(e)] = { ...e, t: r2(W0 + 3 + (i % 6) * 0.8), by: crew[i % crew.length] }; });
     crew.forEach((id, i) => events.push({ t: r2(W0 + 9.5 + i * 0.35), kind: 'move', unit: id, x: r2(hx + away.x * 40), z: r2(hz + away.z * 40) }));
     caption(W0 + 9.5, inp.temper === 'savage' ? 'They leave the way they came, and nobody follows them.' : 'They load what they can carry and go. The family is left standing in the yard.');
     wake = r2(13 + crew.length * 0.35);

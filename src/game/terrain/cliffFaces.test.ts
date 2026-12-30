@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cliffFaces, cliffLength, type HeightFn } from './cliffFaces';
+import { cliffFaces, cliffLength, standingFaces, type HeightFn } from './cliffFaces';
 import { buildCliffGeometry } from './CliffWalls';
 import { lotField, type LotKind } from '../../sim/lots';
 
@@ -38,6 +38,19 @@ describe('cliffFaces', () => {
     expect(face).toBeGreaterThan(200);
     expect(wrong).toBe(0);
     expect(flat, 'no cap').toBe(0);
+  });
+});
+
+describe('standingFaces', () => {
+  it('drops a short line on its own, and keeps a long face, also one with a small gap in it', () => {
+    const f = cliffFaces(wall, wall, R), short = f.filter(s => s.ax < 4 && s.bx < 4), far = f.filter(s => s.ax > 10 && s.bx > 10);
+    expect(short.length).toBeGreaterThan(3);
+    expect(standingFaces(f)).toEqual(f);
+    expect(standingFaces([...short, ...far])).toEqual(far);
+    expect(standingFaces(short)).toEqual([]);
+    const gapped = f.filter(s => s.ax < 5 || s.ax > 5.5);
+    expect(gapped.length).toBeLessThan(f.length);
+    expect(standingFaces(gapped)).toEqual(gapped);
   });
 });
 

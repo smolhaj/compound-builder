@@ -1,79 +1,77 @@
 /**
- * FL2: the roadside set (docs/FELT_LAYER.md 5.2): barriers, sandbags, signs, flags, tents, posts, figures, tarps, red tags, planks, cones, logs and
- * cordon tape, merged into ONE vertex-colored mesh (one draw call, no shadows) and rebuilt only when the marks' signature changes.
- * Scale v2: a person is 0.28 tall, a jersey barrier 0.18, a pickup 0.31.
+ * FL2: the roadside set (docs/FELT_LAYER.md 5.2): barriers, sandbags, wire, signs, flags, tents, stakes and tape, tarps, red tags, cones and wreckage
+ * (`propShapes.ts`), merged into ONE vertex-colored mesh (one draw call, no shadows) and rebuilt only when the marks' signature changes. Everything is at
+ * its true size (a person is 0.28 tall, a jersey barrier 0.13): the set used to be drawn at 1.8 times that, and up to twice again with the camera away
+ * from the camp, so at the roadside a barricade stood over the people beside it. Cloth waves in the material's vertex shader (`aSway`).
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Prop } from './markPlacement';
+import { partsOf } from './propShapes';
+import { roadFigure } from '../people/roadFolk';
+import type { StaffFigure } from '../people/DomeStaff';
 
-const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(1, 1, 1), tmpC = new THREE.Color();
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpT = new THREE.Quaternion(), tmpV = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), tmpC = new THREE.Color();
 
-interface Part { geo: THREE.BufferGeometry; x: number; y: number; z: number; color: number; rx?: number; rz?: number }
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: number, rx = 0, rz = 0): Part => ({ geo: new THREE.BoxGeometry(w, h, d), x, y: y + h / 2, z, color, rx, rz });
-const cyl = (r0: number, r1: number, h: number, seg: number, x: number, y: number, z: number, color: number, rx = 0, rz = 0): Part => ({ geo: new THREE.CylinderGeometry(r1, r0, h, seg), x, y: y + h / 2, z, color, rx, rz });
-const shade = (c: number, k: number): number => tmpC.setHex(c).multiplyScalar(k).getHex();
-
-/** The parts of one prop in its local frame (+z is its front); `k` is the prop's scale. */
-function partsOf(p: Prop): Part[] {
-  // roadside pieces are drawn about twice true scale (a jersey barrier is 0.1 units, a person 0.28) so they read from the diorama's distance; people stay true size
-  const c = p.color, k = p.scale * (['barrier', 'sandbags', 'sign', 'flag', 'tent', 'post', 'cone'].includes(p.type) ? 1.8 : 1);
-  switch (p.type) {
-    case 'barrier': return [box(0.9 * k, 0.12 * k, 0.1 * k, 0, 0, 0, c), box(0.9 * k, 0.07 * k, 0.16 * k, 0, 0, 0, shade(c, 0.85)), box(0.9 * k, 0.03 * k, 0.11 * k, 0, 0.1 * k, 0, 0xc8482a)];
-    case 'sandbags': return [box(0.5 * k, 0.05 * k, 0.16 * k, 0, 0, 0, c), box(0.44 * k, 0.05 * k, 0.15 * k, 0.03, 0.05 * k, 0, shade(c, 0.92)), box(0.36 * k, 0.05 * k, 0.14 * k, 0, 0.1 * k, 0, shade(c, 0.85))];
-    case 'sign': return [cyl(0.02, 0.02, 0.26 * k, 5, 0, 0, 0, 0x5a4a3a), box(0.2 * k, 0.12 * k, 0.03, 0, 0.24 * k, 0, c), box(0.15 * k, 0.012, 0.035, 0, 0.29 * k, 0, 0x2a2622), box(0.11 * k, 0.012, 0.035, 0, 0.26 * k, 0, 0x2a2622)];
-    case 'flag': return [cyl(0.014, 0.014, 0.5 * k, 5, 0, 0, 0, 0x8a8e92), box(0.2 * k, 0.12 * k, 0.02, 0.1 * k, 0.4 * k, 0, c)];
-    case 'tent': return [{ geo: new THREE.CylinderGeometry(0.28, 0.28, 0.62, 3).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), x: 0, y: 0.24, z: 0, color: c, rx: 0 }, box(0.56, 0.015, 0.7, 0, 0, 0, shade(c, 0.6))];
-    case 'post': return [cyl(0.03, 0.03, 0.42, 5, 0, 0, 0, c)];
-    case 'figure': return [box(0.08 * k, 0.15 * k, 0.05 * k, 0, 0.0, 0, c), box(0.036 * k, 0.1 * k, 0.04 * k, -0.02 * k, 0, 0, shade(c, 0.7)), box(0.036 * k, 0.1 * k, 0.04 * k, 0.02 * k, 0, 0, shade(c, 0.7)), box(0.06 * k, 0.065 * k, 0.06 * k, 0, 0.17 * k, 0, 0xc9a284)].map((q, i) => (i === 0 ? { ...q, y: q.y + 0.1 * k } : i === 3 ? { ...q, y: q.y + 0.1 * k } : q));
-    case 'tarp': return p.sheet ? [box(p.sheet.w, 0.01, p.sheet.l, 0, 0, 0, c, p.sheet.pitch)] : [];
-    case 'tag': return [box(0.07, 0.09, 0.012, 0, 0, 0, c), box(0.045, 0.01, 0.014, 0, 0.04, 0, 0xf2e6c8)];
-    case 'plank': return [box(0.5 * k, 0.015, 0.06, 0, 0.005, 0, c)];
-    case 'cone': return [cyl(0.06, 0.012, 0.12 * k, 6, 0, 0, 0, c)];
-    case 'log': return [cyl(0.035 * k, 0.03 * k, 0.7 * k, 6, 0, 0.03, 0, c, 0, Math.PI / 2)];
-    case 'tape': return [box(0.03, 0.05, p.scale, 0, 0, 0, c)];  // (length is the scale)
-    case 'slot': return [];
-  }
-}
+/** The color the planner gives a soldier (markPlacement: the men at a checkpoint). */
+const SOLDIER = 0x4c5640;
 
 export class RoadsideProps {
   readonly mesh: THREE.Mesh;
+  /** People standing at the roadside (a line, evacuees, soldiers). */
+  folk: StaffFigure[] = [];
   private _count = 0;
+  private readonly _wind = { value: 0 };
   constructor(scene: THREE.Scene) {
-    this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02 }));
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide });
+    // `aSway`: which way the cloth swings (across the flag), as long as the point is far from the pole; a normalized byte vector
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uWind = this._wind;
+      sh.vertexShader = 'attribute vec3 aSway; uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float swK = length(aSway); transformed += aSway * (sin(swK * 9.0 - uWind * 5.0) * 0.02 + sin(swK * 4.0 - uWind * 3.1) * 0.014);');
+    };
+    mat.customProgramCacheKey = () => 'feltProps';
+    this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
     this.mesh.name = 'felt_props'; this.mesh.castShadow = false; this.mesh.receiveShadow = false; this.mesh.visible = false;
     this.mesh.frustumCulled = false; this.mesh.userData = { type: 'feltProps', noSSAO: true };
     scene.add(this.mesh);
   }
-  get triangles(): number { const g = this.mesh.geometry; return g.index ? g.index.count / 3 : 0; }
+  get triangles(): number { return (this.mesh.geometry.attributes.position?.count ?? 0) / 3; }
   get count(): number { return this._count; }
-  /** `zoom` scales every prop about its own origin: the felt world makes the set bigger the farther the camera is (a map marker from the air, true size up close). */
-  set(props: readonly Prop[], zoom = 1): void {
+  /** The wind in the flags. */
+  frame(dt: number): void { if (this.mesh.visible) this._wind.value = (this._wind.value + dt) % 628.318; }
+  set(props: readonly Prop[]): void {
     this.mesh.geometry.dispose();
     this._count = props.length;
-    if (!props.length) { this.mesh.geometry = new THREE.BufferGeometry(); this.mesh.visible = false; return; }
+    // the people are figures of the household's layer
+    this.folk = props.filter(p => p.type === 'figure').map((p, i) => roadFigure(`${p.markId}:${i}`, p.color === SOLDIER ? 'militia' : 'neighbor', 'stand', i % 3 === 0, p.x, p.y, p.z, p.rot, 0, Math.min(1, p.scale / 0.85)));
     const geos: THREE.BufferGeometry[] = [];
     for (const p of props) {
-      const zk = p.type === 'figure' ? Math.min(zoom, 3) : p.type === 'tarp' ? 1 : zoom;   // people grow less (a giant on the diorama reads as a cartoon); a tarp is the size of its roof
+      // the prop's frame: turned about y, then leaned with the ground it lies on (a tent on a slope), then set down
+      tmpQ.setFromAxisAngle(UP, p.rot);
+      if (p.lean) tmpQ.premultiply(tmpT.setFromUnitVectors(UP, tmpV.set(-p.lean[0], 1, -p.lean[1]).normalize()));
+      tmpM.compose(tmpV.set(p.x, p.y, p.z), tmpQ, ONE);
       for (const part of partsOf(p)) {
-        const g = part.geo;
-        tmpE.set(part.rx ?? 0, 0, part.rz ?? 0);
-        tmpQ.setFromEuler(tmpE);
-        // local (part) -> prop frame (rotate about y by the prop's rot) -> world
-        tmpS.set(zk, zk, p.type === 'tape' ? 1 : zk);
-        tmpM.compose(tmpV.set(part.x * zk, part.y * zk, part.z * zk), tmpQ, tmpS);
-        g.applyMatrix4(tmpM);
-        tmpM.makeRotationY(p.rot); g.applyMatrix4(tmpM);
-        g.translate(p.x, p.y, p.z);
-        const n = g.attributes.position.count, col = new Float32Array(n * 3);
-        tmpC.setHex(part.color);
-        for (let i = 0; i < n; i++) { col[i * 3] = tmpC.r; col[i * 3 + 1] = tmpC.g; col[i * 3 + 2] = tmpC.b; }
-        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const g = part.geo.index ? part.geo.toNonIndexed() : part.geo;
+        if (g !== part.geo) part.geo.dispose();
         g.deleteAttribute('uv');
+        const pos = g.attributes.position, n = pos.count, col = new Uint8Array(n * 3), sway = new Int8Array(n * 3);
+        tmpC.setHex(part.color);   // (linear, in bytes)
+        for (let i = 0; i < n; i++) {
+          // what stands on the ground is darker toward its foot (the set casts no shadow)
+          const k = part.plain ? 1 : 0.62 + 0.38 * Math.min(1, Math.max(0, pos.getY(i)) / 0.09);
+          col[i * 3] = Math.min(255, tmpC.r * k * 255); col[i * 3 + 1] = Math.min(255, tmpC.g * k * 255); col[i * 3 + 2] = Math.min(255, tmpC.b * k * 255);
+        }
+        if (part.sway) {
+          tmpV.set(0, 0, 1).applyQuaternion(tmpQ);
+          for (let i = 0; i < n; i++) { const w = part.sway[i] * 127; sway[i * 3] = tmpV.x * w; sway[i * 3 + 1] = tmpV.y * w; sway[i * 3 + 2] = tmpV.z * w; }
+        }
+        g.applyMatrix4(tmpM);
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+        g.setAttribute('aSway', new THREE.BufferAttribute(sway, 3, true));
         geos.push(g);
       }
     }
-    const merged = mergeGeometries(geos, false);
+    const merged = geos.length ? mergeGeometries(geos, false) : null;
     for (const g of geos) g.dispose();
     this.mesh.geometry = merged ?? new THREE.BufferGeometry();
     this.mesh.visible = !!merged;

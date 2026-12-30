@@ -16,7 +16,7 @@ import { MATERIALS, type MaterialId, type Stock } from './materials';
 import type { SeasonalCard, SeasonalId, ChainEntry } from './seasonalEncounters';
 import { domeImmune } from './domeShelter';
 import { recordFavor } from './neighborLedger';
-import { familyLabel, materialCount } from './words';
+import { familyLabel, pluralSurname, materialCount } from './words';
 import { addWork, blockedReason, isFinished } from './construction';
 import { startCase } from './medical';
 import { leaveRumor } from './seasonalEncounters';
@@ -178,7 +178,7 @@ const DEFS: Record<FolkId, FolkDef> = {
     names: 'surnames',
     roll: { days: [90, 320], w: 0.8, regions: { desert: 0.6, rust_belt: 1.2 } },
     make: ({ who }) => {
-      const name = `the ${who}s`;
+      const name = `the ${pluralSurname(who)}`;
       return {
         title: 'A car at the end of the lane', kicker: 'Looking for a place to park', size: 6,
         dossier: [`A sedan with a roof rack and six people in and around it. ${cap(name)} say they are waiting on word from relatives two counties over and have nowhere to wait. The mother asks if they can park on the back corner for a few days.`, 'They have a camp stove and a cooler. Nobody is asking for money.'],
