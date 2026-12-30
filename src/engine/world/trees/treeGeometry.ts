@@ -1936,8 +1936,8 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       #ifndef VEG_WINTER_DULL
       // trees171: the mid and far conifers are steep cones, too steep for the lying-snow patch: from the air they stood plain green in a white wood. Snow in
       // clumps on their tiers, green between, taking over where the close-up boughs (which hold their own) end
-      float stN = vegNoise(vLeafP * 0.55 + 6.0) * 0.6 + vegNoise(vLeafP * 1.5 + 2.0) * 0.4;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.86), vSnowTier * smoothstep(0.02, 0.35, uSeaB.x) * smoothstep(18.0, 30.0, length(vViewPosition)) * smoothstep(0.36, 0.56, stN) * 0.85);
+      float stN = vegNoise(vLeafP * 0.85 + 6.0) * 0.6 + vegNoise(vLeafP * 2.1 + 2.0) * 0.4;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.86), vSnowTier * smoothstep(0.02, 0.35, uSeaB.x) * smoothstep(18.0, 30.0, length(vViewPosition)) * smoothstep(0.44, 0.64, stN) * 0.72);
       #endif
       #endif
       #include <lights_physical_fragment>`,
