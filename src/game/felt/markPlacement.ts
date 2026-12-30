@@ -65,6 +65,8 @@ export const FOOT: Partial<Record<PropType, { w: number; d: number; lies?: true 
 };
 /** How wide and deep the soft shadow under a prop is. */
 const SHADE: Partial<Record<PropType, [number, number]>> = { tent: [0.86, 1.12], sandbags: [0.92, 0.5], barrier: [0.78, 0.32], hearth: [0.4, 0.4], bundle: [0.4, 0.34], log: [0.9, 0.3], plank: [0.7, 0.4], sign: [0.36, 0.16], cone: [0.16, 0.16] };
+/** Set level across their length, whatever the ground does under them. */
+const SET_LEVEL = new Set<PropType>(['barrier', 'sandbags']);
 interface Rect { x: number; z: number; rot: number; w: number; d: number }
 /** The ground a prop stands on, as a turned rectangle. */
 export const footOf = (p: Pick<Prop, 'type' | 'x' | 'z' | 'rot' | 'scale'>): Rect | null => { const f = FOOT[p.type]; if (!f) return null; const k = p.type === 'log' || p.type === 'plank' ? p.scale : 1; return { x: p.x, z: p.z, rot: p.rot, w: f.w * k, d: f.d * k }; };
@@ -163,8 +165,13 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
     const f = FOOT[type];
     if (f?.lies) {   // it lies with the slope: the rise measured across the ground it covers
       const e = Math.max(f.w, f.d), gx = (surf(x + e, z) - surf(x - e, z)) / (2 * e), gz = (surf(x, z + e) - surf(x, z - e)) / (2 * e), k = Math.min(1, 0.4 / Math.max(1e-6, Math.hypot(gx, gz)));
-      p.lean = [gx * k, gz * k];
-      p.y = (surf(x, z) + (surf(x + e, z) + surf(x - e, z) + surf(x, z + e) + surf(x, z - e)) / 4) / 2 + dy;
+      if (SET_LEVEL.has(type)) {   // it leans along its length only; across, it is set level, its low side dug in
+        const ux = Math.cos(rot), uz = -Math.sin(rot), a = gx * ux + gz * uz;
+        p.lean = [a * ux, a * uz]; p.y = surf(x, z) - Math.abs(gz * ux - gx * uz) * f.d * 0.8 + dy;
+      } else {
+        p.lean = [gx * k, gz * k];
+        p.y = (surf(x, z) + (surf(x + e, z) + surf(x - e, z) + surf(x, z + e) + surf(x, z - e)) / 4) / 2 + dy;
+      }
     }
     out.props.push(p);
     return p;
@@ -194,11 +201,11 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
     if (p.type === 'flag' && out.props.some(q => q.type === 'flag' && Math.hypot(q.x - x, q.z - z) < 1.5)) return false;   // (two poles side by side, one cloth through the other)
     if (wet(x, z)) return false;
     const c = Math.cos(p.rot) * f.w, n = -Math.sin(p.rot) * f.w;
-    // not on a bank: concrete and stacked bags only where the ground is nearly level (about 11 degrees; a barrier on a steeper one looked tipped over), the rest up to 22
+    // not on a bank: what is long and heavy lies nearly level along its length (about 11 degrees; a barrier on a steeper one looked tipped over) and may be let a little into a road that climbs under it; the rest lies up to 22
     if (FOOT[p.type]?.lies) {
-      const most = p.type === 'barrier' || p.type === 'sandbags' ? 0.2 : 0.4, e = Math.max(f.w, f.d);
-      if (Math.abs(surf(x + c, z + n) - surf(x - c, z - n)) > most * 2 * f.w) return false;
-      if (Math.hypot(surf(x + e, z) - surf(x - e, z), surf(x, z + e) - surf(x, z - e)) > most * 2 * e) return false;
+      const heavy = SET_LEVEL.has(p.type), e = Math.max(f.w, f.d), ux = c / f.w, uz = n / f.w, gx = (surf(x + e, z) - surf(x - e, z)) / (2 * e), gz = (surf(x, z + e) - surf(x, z - e)) / (2 * e);
+      if (Math.abs(surf(x + c, z + n) - surf(x - c, z - n)) > (heavy ? 0.2 : 0.4) * 2 * f.w) return false;
+      if (heavy ? Math.abs(gx * ux + gz * uz) > 0.2 || Math.abs(gz * ux - gx * uz) > 0.32 : Math.hypot(gx, gz) > 0.4) return false;
     }
     return !h.stands?.(x, z, r) && !(f.w > 2 * f.d && (h.stands?.(x + c, z + n, f.d) || h.stands?.(x - c, z - n, f.d)));
   };
