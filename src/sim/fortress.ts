@@ -365,7 +365,9 @@ export function planFortress(s: GameState, geo: PropertyGeometry = {}, opts: Par
     if (garage && gs) {
       const sp = courtSpot(gs), hx = COURT_CELLS_X * CELL / 2, owned = ownedRects(s);
       const fits = owned.some(r => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([sx, sz]) => sp.x + sx * hx > r.x0 && sp.x + sx * hx < r.x1 && sp.z + sz * hx > r.z0 && sp.z + sz * hx < r.z1));
-      const courtWhy = !fits ? 'off the land' : !clearOf(s, sp.x, sp.z, hx - 0.5) ? 'a building' : siteWhy(s, geo, MOTOR_COURT, sp.x, sp.z, sp.rot, [{ id: 'gg', kind: GATE_GARAGE, x: garage.x, z: garage.z, rot: garage.rot }]);
+      // (dry ground under all of it, by the creek as every caller gives it: the ground's own rules below hold only where the world handed them over)
+      const wetAt = geo.wet, wet = !!wetAt && [-1, -0.5, 0, 0.5, 1].some(i => [-1, -0.5, 0, 0.5, 1].some(j => wetAt(sp.x + i * hx, sp.z + j * hx)));
+      const courtWhy = !fits ? 'off the land' : wet ? 'water' : !clearOf(s, sp.x, sp.z, hx - 0.5) ? 'a building' : siteWhy(s, geo, MOTOR_COURT, sp.x, sp.z, sp.rot, [{ id: 'gg', kind: GATE_GARAGE, x: garage.x, z: garage.z, rot: garage.rot }]);
       if (courtWhy === null) court = { kind: MOTOR_COURT, ...sp };
       else notes.push(`No room for the motor court outside the gate: it needs 60 ft of your land across and 39 ft out, clear of other buildings (${courtWhy}).`);
     } else notes.push('No motor court: it goes in front of a gate garage, and there is none planned.');
