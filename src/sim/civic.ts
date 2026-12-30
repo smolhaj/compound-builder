@@ -25,7 +25,8 @@ export const HALL = {
 
 const finishedKind = (s: GameState, kind: string): boolean => s.structures.some(x => x.kind === kind && isFinished(x) && !x.unplaced);
 
-export const hasMeetingHall = (s: GameState): boolean => finishedKind(s, 'meeting_hall');
+/** Somewhere to meet: the hall, or the stone chapel (sim/legacyWorks.ts), which the table may vote in as well. */
+export const hasMeetingHall = (s: GameState): boolean => finishedKind(s, 'meeting_hall') || finishedKind(s, 'stone_chapel');
 /** The clinic building (a clinic suite fitted in the house is `hasClinic` in sim/richSinks.ts; both make a medical bay). */
 export const hasClinicBuilding = (s: GameState): boolean => finishedKind(s, 'clinic');
 

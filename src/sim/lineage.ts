@@ -108,7 +108,7 @@ export interface Lineage {
   tiers?: string[];
 }
 
-export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', established: 'An established place', founded: 'A place founded', honors: 'Eras closed with honors', legacy: 'Heirlooms kept' };
+export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', established: 'An established place', founded: 'A place founded', honors: 'Eras closed with honors', legacy: 'Heirlooms kept', works: 'Legacy works' };
 /** Add to the dynasty score, filed under where it came from. */
 export function award(L: Lineage, part: string, n: number): void {
   if (L.unscored) return;   // a rich start (sim/richStart.ts) is outside the dynasty score

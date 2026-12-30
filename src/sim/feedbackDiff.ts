@@ -169,7 +169,9 @@ export function toastText(t: ToastModel): string {
   const cost = t.events.reduce((a, e) => a + e.cost, 0);
   const titles = t.events.map(e => e.title);
   const same = t.events.every(e => e.kind === t.events[0].kind);
-  const head = same && t.events[0].kind === 'order' ? `${plural(t.events.length, 'order')} placed` : same && t.events[0].kind === 'build' ? `${plural(t.events.length, 'thing')} staked out` : `${plural(t.events.length, 'purchase')}`;
+  // (each title already says what was staked out: "2 things staked out: staked out the timber cabin ... and 5 more" counted wrong and said it twice)
+  if (same && t.events[0].kind === 'build') { const l = listNames(titles.map(lower)); return `${l.charAt(0).toUpperCase()}${l.slice(1)}${cost > 0 ? ` for ${usd(cost)}` : ''}. Cash left: ${usd(t.cashLeft)}.`; }
+  const head = same && t.events[0].kind === 'order' ? `${plural(t.events.length, 'order')} placed` : `${plural(t.events.length, 'purchase')}`;
   return `${head}: ${listNames(titles.map(lower))}${cost > 0 ? ` for ${usd(cost)}` : ''}. Cash left: ${usd(t.cashLeft)}.`;
 }
 

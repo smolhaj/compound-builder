@@ -24,7 +24,7 @@ import { mulberry32 as rng } from './rng';
 import { dayIndex } from './state';
 import { fogRadioLine } from './fogFx';
 import { fogHash } from './fog';
-import { passerRumor } from './roadPassers';
+import { passerRumor, toldLately } from './roadPassers';
 import { netBoost } from './radioNet';
 import { fxCtxFor, fxRadio } from './disasterFx';
 import { feltRadioLine } from './felt/feltRadio';
@@ -189,7 +189,8 @@ export function radioDay(s: GameState): string[] {
     ['poison', `${src} the water's poisoned downstream; don't drink from the creek.`],
   ];
   const fits = RUMORS.filter(([k]) => k === 'raiders' ? RAIDERS_FIT.has(d.kind ?? '') : k === 'checkpoint' ? ARMY_FIT.has(d.kind ?? '') : k === 'poison' ? !FOUL_FIT.has(d.kind ?? '') : true);
-  const [kind, text] = pick(r, fits);
+  const fresh = fits.filter(([, t]) => !toldLately(s, t.slice(src.length)));   // (not the same story again within weeks, whoever tells it)
+  const [kind, text] = pick(r, fresh.length ? fresh : fits);
   return say(text, 1, { kind, truth: false });
 }
 

@@ -27,7 +27,7 @@ import type { GameState } from './state';
 import { sentenceName } from './kindName';
 
 export type District = 'home' | 'farm' | 'work' | 'civic' | 'defense' | 'other';
-export const CIVIC_KINDS: ReadonlySet<string> = new Set(['schoolroom', 'trade_post', 'meeting_hall', 'clinic']);
+export const CIVIC_KINDS: ReadonlySet<string> = new Set(['schoolroom', 'trade_post', 'meeting_hall', 'clinic', 'stone_chapel', 'county_library', 'observatory']);
 const FARM_KINDS: ReadonlySet<string> = new Set(['garden', 'field', 'orchard', 'orchard_grove', 'orchard_terraced', 'greenhouse', 'greenhouse_heated', 'polytunnel', 'high_tunnel', 'aquaponics', 'chicken_coop', 'sheep_barn', 'barn', 'barnyard', 'apiary', 'sugar_shack', 'pond', 'root_cellar']);
 const WORK_KINDS: ReadonlySet<string> = new Set(['workshop', 'forge', 'grain_mill', 'metal_garage', 'equipment_yard', 'wood_oven', 'helipad', 'boat_dock', 'marina']);
 /** Works that make noise, smoke or a mess. */
@@ -56,7 +56,7 @@ export const ZONE = {
   /** Complaint weight of a screened work (a closed yard), and of covenants over the county code. */
   SCREENED: 0.5, HOA_K: 1.5,
   /** Goodwill per civic piece (clinic and hall serve everyone), and the most credit counted. */
-  CREDIT: { schoolroom: 1, trade_post: 1, meeting_hall: 1, clinic: 1.5 } as Record<string, number>, CREDIT_CAP: 3,
+  CREDIT: { schoolroom: 1, trade_post: 1, meeting_hall: 1, clinic: 1.5, stone_chapel: 1.5, county_library: 1.5, observatory: 1 } as Record<string, number>, CREDIT_CAP: 3,
   /** Disposition points a day, per net point (the monthly step multiplies it): cooling and warming. */
   COOL: 0.03, WARM: 0.02,
   /** Cooling touches neighbors between the floor and this line; warming stops at the cap. Allies are never cooled. */

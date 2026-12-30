@@ -287,7 +287,7 @@ export class FarTreeRenderer {
             ${HEIGHT_FOG_GLSL}
           #endif`);
       };
-      mat.customProgramCacheKey = () => `regional_trees_v7_${decid ? 'd' : 'e'}`;
+      mat.customProgramCacheKey = () => `regional_trees_v8_${decid ? 'd' : 'e'}`;
       return mat;
     };
     const conMat = makeMat(false), brMat = makeMat(true), popMat = makeMat(true, false);   // (poplars never flower pink; same program, one uniform apart)

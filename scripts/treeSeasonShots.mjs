@@ -1,7 +1,7 @@
 /**
  * Broadleaf trees through the year, close up, at the near-to-mid LOD swap (24 u), at the mid-to-far swap (60 u), inside a wood and from the air.
  *   node scripts/treeSeasonShots.mjs --out <dir> [--root <repo>] [--tag after] [--regions mountain_west,appalachia,desert,hill_country] [--days early,late,drop,winter,summer]
- *        [--views near,near2,swap,far,wood,aerial] [--port 5391] [--q medium]
+ *        [--views near,near2,swap,far,wood,aerial] [--port 5391] [--q medium] [--weather clear|rain|storm]
  * Days follow the region's own leaf calendar (engine/world/season/seasonState.ts): early = 6 days before leaf-out, late = 14 after it, drop = halfway through the drop.
  * `--root` shoots another checkout (before / after pairs from one script).
  */
@@ -26,7 +26,7 @@ try {
     page.on('console', c => { if (/THREE\.|shader|GLSL|ERROR:/i.test(c.text())) console.error('console:', c.text().slice(0, 600)); });
     await page.goto(`http://localhost:${port}/?lowrender=0.9&looktier=${q}&clean&seed=7&region=${region}`);
     await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 300000 });
-    await page.evaluate(q => { const { game, store } = window.__cb; game.getState().setSpeed(0); const s = store.getState(); s.setQuality(q); s.setWeatherMode('clear'); s.setTimeOfDay(13); window.__cb.qa.hideHud?.(true); }, q);
+    await page.evaluate(([q, w]) => { const { game, store } = window.__cb; game.getState().setSpeed(0); const s = store.getState(); s.setQuality(q); s.setWeatherMode(w); s.setTimeOfDay(13); window.__cb.qa.hideHud?.(true); }, [q, opt('--weather', 'clear')]);
     const frame = async (n, skip = false) => { await page.evaluate(s => { window.__cb.qa.skipDraw = s; }, skip); for (let i = 0; i < n; i++) await page.evaluate(() => window.__cb.qa.renderNow()); await page.evaluate(() => { window.__cb.qa.skipDraw = false; }); };
     await frame(2);
     const info = await page.evaluate(() => {

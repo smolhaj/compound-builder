@@ -48,7 +48,7 @@ export const cards: TechCard[] = [
 ];
 
 export const goals: Goal[] = [
-  { id: 'gd_water', text: 'Have a way to water without grid power (hand pump, solar pump, gravity)', by: 1, done: s => s.stock.hand_pump >= 1 || s.structures.some(st => st.kind === 'well_hand') || s.utilities.storedL > 500 },
+  { id: 'gd_water', text: 'Have a way to water without grid power (hand pump, solar pump, gravity)', by: 1, done: s => s.stock.hand_pump >= 1 || s.structures.some(st => st.kind === 'well_hand' || (st.kind === 'well_drilled' && !s.utilities.grid && s.utilities.lit.includes(st.id))) || s.utilities.storedL > 500 },
   { id: 'gd_freezer', text: 'Eat or can the freezer food before it spoils', by: 3, done: s => (s.stock.frozen ?? 0) < 1 },
   { id: 'gd_fuel', text: 'Fuel in drums or cans for the generator and the truck', by: 3, done: s => s.stock.fuel >= 4 },
   { id: 'gd_radio', text: 'Hear the county on a crank radio or ham set', by: 3, done: s => radioSet(s) !== 'none' },

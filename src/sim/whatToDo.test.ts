@@ -191,9 +191,11 @@ describe('whatToDo: the card carries the click the chips imply (playthru 74)', (
     expect(goal?.act?.act.type).toBe('order');
     expect(goal?.act?.label).toMatch(/^Stock to 90 days \(about \$/);
   });
-  it('a loose-wiring row draws the cable, as the Projects page does', () => {
+  it('a loose-wiring row offers what is missing, as the Projects page does: a source with none, a cable only when one stands out of reach', () => {
     const g = newGame(11); g.structures = []; g.utilities.grid = false; g.clock.t = 5.5; g.disaster.phase = 'peace';
     const st = planStructure(g, 'cottage', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
+    expect(whatToDo(g, { goalsClosed: 'dismissed' }).rows.find(r => issueOf(r.id) === 'hookups')?.act).toEqual({ label: 'Stake solar', act: { type: 'stake', kind: 'solar_array' } });
+    const far = planStructure(g, 'solar_array', 60, 0, 0); far.stage = 99; far.finishedAt = 0;
     const first = needsHookup(g)[0];
     expect(first.tool).toBe('fence:power_cable');
     const row = whatToDo(g, { goalsClosed: 'dismissed' }).rows.find(r => issueOf(r.id) === 'hookups');

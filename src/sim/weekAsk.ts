@@ -346,8 +346,8 @@ function buildAskBase(s: GameState, kind: AskKind, week: number): WeekAsk {
       return { week, kind, title: 'The woodpile is thin',
         text: 'There is a stack along the wall, and it will not see the family through a hard week. A day with the saw now saves a cold night later.',
         options: [
-          { id: 'cut', label: 'A day with the saw', detail: `Free; about ${Math.round(WOOD_CUT * gainScale(s))} firewood; mood ${MOOD.kidsWork}.` },
-          { id: 'buy', label: 'Buy a load from the woodlot', detail: `$${usdN(buy)}; about ${Math.round(WOOD_BUY * gainScale(s))} firewood, split and dry.` },
+          { id: 'cut', label: 'A day with the saw', detail: `Free; about ${Math.round(WOOD_CUT * gainScale(s))} face cords of firewood; mood ${MOOD.kidsWork}.` },
+          { id: 'buy', label: 'Buy a load from the woodlot', detail: `$${usdN(buy)}; about ${Math.round(WOOD_BUY * gainScale(s))} face cords of firewood, split and dry.` },
           { id: 'later', label: 'Make do with what is there', detail: 'Free; no change.' },
         ] };
     }
@@ -368,7 +368,7 @@ function buildAskBase(s: GameState, kind: AskKind, week: number): WeekAsk {
         options: [
           { id: 'books', label: 'A box of primers and slates', detail: `$${usdN(books)}; real lessons all week; mood +${MOOD.books}.` },
           { id: 'lamp', label: 'Evenings by the lamp', detail: `Free; the old books and a patient adult; mood +${MOOD.lamp}.` },
-          { id: 'work', label: 'Let them work instead', detail: `Free; about ${Math.round(4 * gainScale(s))} firewood stacked; mood ${MOOD.kidsWork}.` },
+          { id: 'work', label: 'Let them work instead', detail: `Free; about ${Math.round(4 * gainScale(s))} face cords of firewood stacked; mood ${MOOD.kidsWork}.` },
         ] };
     }
     case 'major_repair': {

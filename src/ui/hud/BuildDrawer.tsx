@@ -105,7 +105,7 @@ export function BuildDrawer() {
   const over = runOver(game), foster = fosterNote(game);
   const ctx = useMemo(() => adviceCtx(game),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [game.structures.length, game.perimeter.length, game.people.length, game.disaster.phase, Math.floor(game.money / 100), Math.floor(game.clock.t * 4), game.stock.logs]);
+    [game.structures.length, game.perimeter.length, game.people.length, game.disaster.phase, Math.floor(game.money / 100), Math.floor(game.clock.t * 4), game.stock.logs, game.lineage.established, game.lineage.founded]);
   const states = useMemo(() => new Map(ALL.map(e => [e.key, cardState(game, e, ctx)] as const)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ctx]);

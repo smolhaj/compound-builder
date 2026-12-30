@@ -493,7 +493,7 @@ export function markShot(time: number, hold: number, who: readonly Actor[], mark
   const near = [...who].sort((a, b) => Math.min(...marks.map(m => Math.hypot(a.x - m.x, a.z - m.z))) - Math.min(...marks.map(m => Math.hypot(b.x - m.x, b.z - m.z)))).filter(a => marks.some(m => Math.hypot(a.x - m.x, a.z - m.z) < reach)).slice(0, 8);
   if (!marks.length && !who.length) return null;
   const crew = marks.length ? near : [...who].slice(0, 8);
-  if (!crew.length) return null;
+  if (!crew.length && !(marks.length && !who.length)) return null;   // (nobody asked for: the place alone)
   const pts = [...crew, ...marks], cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cz = pts.reduce((a, p) => a + p.z, 0) / pts.length;
   const R = Math.max(0.6, ...pts.map(p => Math.hypot(p.x - cx, p.z - cz))), th = Math.tan(fov * Math.PI / 360) * FRAME.aspect, pan = o.pan ?? 0;
   const face = Math.atan2(toward.z - cz, toward.x - cx), must = marks.map(m => ({ x: m.x, y: g(m.x, m.z) + MARK_H, z: m.z }));
@@ -503,7 +503,7 @@ export function markShot(time: number, hold: number, who: readonly Actor[], mark
     const d = Math.max(2, base * k), an = face + a, ex = cx + Math.cos(an) * d, ez = cz + Math.sin(an) * d, eye = { x: ex, y: g(ex, ez) + h, z: ez };
     // turned right by `pan`: the look point swings round the eye
     const t = Math.atan(pan * th), dx = cx - ex, dz = cz - ez, lx = ex + dx * Math.cos(t) - dz * Math.sin(t), lz = ez + dx * Math.sin(t) + dz * Math.cos(t);
-    const s: Shot = { kind: 'raiders', since: time, hold, fov, eye, look: { x: lx, y: g(cx, cz) + 0.2, z: lz }, subject: crew[0].id, subjects: crew.map(q => q.id), need, minPx: o.minPx, mustSee: must, drift: { x: 0, y: 0, z: 0 } };
+    const s: Shot = { kind: crew.length ? 'raiders' : 'fire', since: time, hold, fov, eye, look: { x: lx, y: g(cx, cz) + 0.2, z: lz }, ...(crew.length ? { subject: crew[0].id, subjects: crew.map(q => q.id) } : {}), need, minPx: o.minPx, mustSee: must, drift: { x: 0, y: 0, z: 0 } };
     if (shotProblems(s, ctx).length) continue;
     if (pan && pts.some(p => sideOf(eye, s.look, fov, { x: p.x, y: g(p.x, p.z) + CHEST, z: p.z }) > 0.22)) continue;
     return s;
@@ -776,6 +776,8 @@ export class Director {
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
       else if (e.kind === 'alarm' && !this.shot && !this.leadIn && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
+        // (somebody calls out that there is smoke: the fire is the picture)
+        if (this.marks.fires.length && /\b(smoke|fire|burning|lit something|going up)\b/i.test(e.text)) { want = { kind: 'fire', hold: 3.4 }; continue; }
         const u = byId.get(e.who); const lastSaid = this._last.get(e.who) ?? -99;
         // (heard again within a few seconds he is only cut to when he is out of the picture: his words are not said over somebody else's back)
         const c0 = this.shot, inPic = (a: Actor): boolean => { if (!c0) return false; const p = poseAt(c0, time), c = chestOf(a, ground); return inFrame(p.eye, p.look, p.fov, c) && !blockedBetween(p.eye, c, this._shotBoxes(), ground); };
@@ -1038,6 +1040,11 @@ export class Director {
         const o = rotate({ x: k.ox * B + tx * S, z: k.oz * B + tz * S }, rot, kk);
         return { ...base, kind: 'strike', subject: k.unit, subjects: who, mustSee: [at(k.x, k.z, k.y)], need: 0.5, eye: at(ax + o.x, az + o.z, (burn ? 0.5 : truck ? 1.7 : 0.7) + hb), look, fov: burn ? 50 : 58, drift: { x: tx * 0.02, y: 0, z: tz * 0.02 } };
       }, ctx));
+    }
+    if (kind === 'fire' && !this._fire && this.marks.fires.length) {
+      const s = markShot(time, hold, raiders, this.marks.fires, house, ctx, { reach: 5 }) ?? markShot(time, hold, [], this.marks.fires, house, ctx);
+      if (s) return this._set(s);
+      kind = raiders.length ? 'raiders' : 'house';
     }
     if (kind === 'fire' && this._fire) {
       // the burning building from outside, low, at a standoff scaled to its height, the flames over the roof in frame (the first arson of a scene only; the rest of the fight carries on)

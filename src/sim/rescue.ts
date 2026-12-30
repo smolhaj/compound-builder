@@ -42,10 +42,10 @@ import { radioSet, reception } from './radio';
 import { driveTrip, roadTrouble, tripPlan, type Vehicle } from './vehicles';
 import { mulberry32 } from './rng';
 import { calendarOf, dayIndex, type GameState } from './state';
-import type { Stock } from './materials';
+import { MATERIALS, type Stock } from './materials';
 import { homeFromCaptivity } from './mind';
 import type { Encounter, Outcome, Stance } from './encounters';
-import { pluralize } from './words';
+import { pluralize, materialCount } from './words';
 import { gallonsText, kmText } from './units';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -846,7 +846,7 @@ function hitCamp(s: GameState, raid: RescueRaid): Outcome {
     // what's in the camp is theirs now; word gets around that this family comes for its own
     const canned = 4 + Math.floor(r() * 10), fuel = 1 + Math.floor(r() * 4);
     s.stock.canned += canned; s.stock.fuel += fuel;
-    lines.push(`Brought back from the camp: ${canned} canned, ${fuel} fuel.`);
+    lines.push(`Brought back from the camp: ${materialCount('canned', canned, MATERIALS.canned.name)}, ${materialCount('fuel', fuel, MATERIALS.fuel.name)}.`);
     s.gate.respect = Math.min(1, (s.gate.respect ?? 0) + 0.3);
     title = f.result === 'wiped' ? `${c.crew[0].toUpperCase() + c.crew.slice(1)} are finished` : `${c.crew[0].toUpperCase() + c.crew.slice(1)} broke and ran`;
   } else if (f.result === 'snatched') {

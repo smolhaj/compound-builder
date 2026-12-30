@@ -47,6 +47,7 @@ import { mulberry32 } from './rng';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { DUTY, dailyOf, workHours, type Duty } from './daily';
 import { griefPoints, lossesOf } from './grief';
+import { griefEase } from './legacyWorks';
 import { dogEffects } from './pets';
 import { sleepEffects } from './housing';
 import { bestLevel, levelFor, PRACTICED } from './skills';
@@ -365,7 +366,7 @@ export function griefFor(s: GameState, p: Person): number {
   }
   // a child taken is a loss nobody has closed
   for (const q of s.people) { const n = needsOf(s, q.id); if (n?.taken && n.died != null && !lossesOf(s).some(l => l.id === q.id)) sum += 14 * closeness(p, q); }
-  return Math.min(30, sum * temperGrief(p));
+  return Math.min(30, sum * temperGrief(p) * griefEase(s));   // (a chapel to bury them from: sim/legacyWorks.ts)
 }
 
 // ── the day's reading ──
