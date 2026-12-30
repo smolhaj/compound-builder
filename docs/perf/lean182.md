@@ -31,7 +31,22 @@ The scenes run with `?clean&lowrender`: no HUD is drawn and nothing is uploaded,
 5. **Water, roads, overlays** (about 1.5 MB): the lakes' flow field is let go after the shore is planted; the county road's bed is one object for the sim and the world; roads keep
    normals and colors at 16 bits; the sightline grid, the weeds and the rings under fighters are allocated on first use; one table of tree cells serves the walkers and the router.
 
-@@RESULTS@@
+## Results
+
+Budget script, both builds on the same shared box (`usedJSHeapSize`, MB). The box was too busy for three runs of each: every reading taken is listed.
+
+| Scene | Tier | Before | After | Limit | Room now |
+|---|---|---|---|---|---|
+| mountain | low | 78.3 / 78.8 / 78.5 | 70.4 / 69.9 | 79 | 8.6 |
+| mountain | medium | 93.0 / 93.0 | 82.0 | 94 | 12.0 |
+| felt_quake | low | 78.8 / 78.5 | 69.8 | 79 | 9.2 |
+| felt_quake | medium | 93.0 / 92.8 | 82.9 | 94 | 11.1 |
+| dome_glass | low | 81.3 / 81.6 | 73.0 | 83 | 10.0 |
+| dome_glass | medium | 96.8 / 96.6 | 85.7 | 99 | 13.3 |
+| dome_arcology | low | 83.5 / 84.1 | 75.3 | 85 | 9.7 |
+| dome_arcology | medium | 99.4 / 99.6 | 88.4 | 102 | 13.6 |
+
+Draw calls and triangles move by one or two calls and under 400 triangles from run to run in both builds. No limit was raised.
 
 ## What is left, and what a feature may spend
 
