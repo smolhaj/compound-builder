@@ -41,7 +41,9 @@ describe('the crew in the rooms', () => {
       searched++;
       const t0 = Math.min(...walk.map(e => e.t)), t1 = Math.max(...walk.map(e => e.t));
       expect(t1 - t0, name).toBeGreaterThan(6);
-      for (const id of new Set(walk.map(e => e.unit))) { const ts = [t0, ...walk.filter(e => e.unit === id).map(e => e.t), t1]; for (let i = 1; i < ts.length; i++) expect(ts[i] - ts[i - 1], `${name} ${id} stands about`).toBeLessThan(11); }
+      // (one man too many for the corners there are keeps watch at the door: he has no round)
+      const rounds = (id: string): number => indoors(plan).filter(e => e.unit === id).length;
+      for (const id of new Set(walk.map(e => e.unit).filter(q => rounds(q) > 1))) { const ts = [t0, ...walk.filter(e => e.unit === id).map(e => e.t), t1]; for (let i = 1; i < ts.length; i++) expect(ts[i] - ts[i - 1], `${name} ${id} stands about`).toBeLessThan(11); }
       // where each of them is headed at any time: apart
       const at = new Map<string, { x: number; z: number }>();
       let near = 0, looks = 0;
