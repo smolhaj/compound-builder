@@ -80,6 +80,8 @@ import { fenceLive, type PerimeterKind } from '../sim/perimeter';
 import { useGameStore } from '../store/gameStore';
 import { useBattleStore } from '../store/battleStore';
 import { BattleRenderer } from './battle/BattleRenderer';
+import { livingDogs } from '../sim/pets';
+import { dogModelId } from './wildlife/models/dogs';
 import { demoBattle } from './battle/demoBattle';
 import { promptOrbit, type Orbit } from './battle/promptView';
 import { nearLine, ranchGateBoxes } from './battle/nearLine';
@@ -395,7 +397,6 @@ export function GameCanvas() {
     world.feltFolk = () => felt.props.folk;
     const feltTier = (): 'low' | 'medium' | 'high' => (renderReq.quality ?? useWorldStore.getState().quality) as 'low' | 'medium' | 'high';
     const feltSync = (now: boolean): void => {
-      { const c = ws.camera.position, k = world.camp; felt.setViewDistance(Math.hypot(c.x - k.x, c.y - world.groundAt(k.x, k.z), c.z - k.z)); }
       felt.update(useGameStore.getState().game, world.feltHost(), feltTier(), now);
       world.setCropLook(felt.crop.dead, felt.crop.empty); world.stream.setDrop(felt.streamDrop);
     };
@@ -540,6 +541,7 @@ export function GameCanvas() {
     const unsubScars = useGameStore.subscribe(s => `${(s.game.shellScars ?? []).length}|${Math.floor(s.game.clock.t)}|${s.game.structures.filter(st => st.kind.startsWith('dome_')).length}`, syncScars);
     const unsubPortals = useGameStore.subscribe(s => `${s.game.perimeter.length}|${s.game.perimeter.filter(r => r.finishedAt !== null).length}|${s.game.structures.filter(st => st.kind.startsWith('dome_')).map(st => `${st.id}${st.finishedAt}`).join()}`, syncPortals);
     const unsubDamage = useGameStore.subscribe(s => `${(s.game.raidDamage ?? []).filter(d => d.done < d.hours).map(d => d.id).join()}|${s.game.structures.filter(st => st.fixes?.some(f => f.part === 'glass' && f.done < f.hours)).map(st => st.id).join()}`, syncDamage);
+    battle.props.dogLook = () => { const d = livingDogs(useGameStore.getState().game)[0]; return d ? { id: dogModelId(d.breed), breed: d.tone % 3 } : null; };
     battle.coverSource = () => world.lowCover;
     battle.walkSolid = (x, z) => world.walkBlocked(x, z, 0.04);
     battle.fireSource = () => {
@@ -795,6 +797,7 @@ export function GameCanvas() {
       if (lkKey !== looksSeen) { looksSeen = lkKey; world.syncLooks(game); }
       sight.update(6);
       const speedK = game.clock.speed === 0 ? 0 : 60 / SECONDS_PER_DAY[game.clock.speed];
+      world.dogs.hideFirst = battle.props.dogUp;
       world.updatePeople(dt, game, hourOf(game.clock.t), speedK);
       world.updateWildlife(dt, game, speedK);
       world.updateLivestock(dt, game, hourOf(game.clock.t), speedK);

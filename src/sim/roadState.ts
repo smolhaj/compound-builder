@@ -124,13 +124,13 @@ export function roadPlanFor(site: SiteKey, gameSeed: number, parcel?: ParcelTerr
   // The gate is where it always was, found on the road as it always lay (with its bridges rim to rim). Where the road has come down to the ground since, or a bridge stands
   // at that gate, the drive is laid again from there, or from the nearest place on the line where the road is on the ground. A place with no bridge past its front is untouched.
   const { long, now } = gapsOf(p, county);
-  plan = lay(roadGroundOf(p, long === now ? p.county : countyBedWith(p, county, long).bed), open);
+  plan = lay(roadGroundOf(p, long === now ? p.county : countyBedWith(p, county, long, false).bed), open);
   if (!causeway && (long !== now || !openMouth(p, now, plan.gate.z))) {
     const steps = openSteps(plan.gate.z, zLo, zHi, z => openMouth(p, now, z)), ground = roadGroundOf(p), was = plan.phase;
     // (a gate the ground lets no road through behind is no gate: the next ones, a little farther apart each time)
     let best: RoadPlan | null = null;
     for (let i = 0, k = 0; i < steps.length && k < GATE_TRIES && !(best && best.phase <= was); k++, i += k) {
-      const at = steps[i], q = lay(ground, { x: fx, zMin: at - 0.5, zMax: at + 0.5, band: [at - 0.5, at + 0.5], guideZ: zc });
+      const at = steps[i], q = lay(ground, { x: fx, zMin: at - 0.5, zMax: at + 0.5, band: [at - 0.5, at + 0.5], was: open });
       if (!best || q.phase < best.phase) best = q;
     }
     plan = best!;
@@ -188,14 +188,14 @@ export function countyDeckY(p: ParcelTerrain, county: { x(z: number): number }, 
 /** Half the level platform of a T junction (units: 110 ft each way). */
 const TEE_FLAT = 5.5;
 /** The county road's bench with these bridges in it, and the profile it is cut to. */
-function countyBedWith(p: ParcelTerrain, county: CountyRoad, gaps: readonly CountyGap[]): { bed: RoadBed; profile: CountyProfile; tee: number | null; wide(d: number): number } {
+function countyBedWith(p: ParcelTerrain, county: CountyRoad, gaps: readonly CountyGap[], share = true): { bed: RoadBed; profile: CountyProfile; tee: number | null; wide(d: number): number } {
   // (a T junction is a level platform a rig can turn on, both roads coming in at its height: it lies past the terrain's fine core, so it is wider than the ground's cells there)
   const e = county.end, tee = e?.kind === 'tee' ? p.naturalH(county.x(e.z), e.z) : null;
   const profile = countyProfile(z => p.naturalH(county.x(z), z), z => { const g = heldBy(gaps, z); return g ? countyDeckY(p, county, g, Math.max(g.z0, Math.min(g.z1, z))) : tee !== null && Math.abs(z - e!.z) < TEE_FLAT ? tee : null; }, COUNTY_Z0, COUNTY_Z1);
   const wide = (d: number): number => COUNTY_HALF + (TEE_FLAT - COUNTY_HALF) * Math.max(0, Math.min(1, (TEE_FLAT + 1 - Math.abs(d)) / 2));
   // (a road that ends has no bench past its turnaround)
   const over = TURNAROUND_R + 0.5, none: CountyGap[] = e ? [{ z0: e.dir < 0 ? -1e6 : e.z + over, z1: e.dir < 0 ? e.z - over : 1e6 } as CountyGap] : [];
-  const bed = countyBedOf(profile, county.x, none.length ? [...gaps, ...none] : gaps, e?.kind === 'dead' ? z => (Math.abs(z - e.z) < TURNAROUND_R + 0.4 ? TURNAROUND_R + 0.35 : COUNTY_HALF) : e?.kind === 'tee' ? z => wide(z - e.z) : undefined);
+  const bed = countyBedOf(profile, county.x, none.length ? [...gaps, ...none] : gaps, e?.kind === 'dead' ? z => (Math.abs(z - e.z) < TURNAROUND_R + 0.4 ? TURNAROUND_R + 0.35 : COUNTY_HALF) : e?.kind === 'tee' ? z => wide(z - e.z) : undefined, share);
   return { bed, profile, tee, wide };
 }
 /**

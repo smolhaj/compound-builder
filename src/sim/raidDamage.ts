@@ -14,7 +14,8 @@
  * `postureOf`). The saved state is `GameState.raidDamage`; an old save has none.
  */
 import type { Battle } from './battleTypes';
-import { hasAll, shortfall, type MaterialId, type Stock } from './materials';
+import { shortfall, type Stock } from './materials';
+import { canTake, takeBill } from './setAside';
 import { PERIMETER, runBill, runFinished, type PerimeterRun, type Pt } from './perimeter';
 import { crackGlass, pendingFixes } from './improvements';
 import { isFinished } from './construction';
@@ -201,7 +202,7 @@ export function addBurnScar(s: GameState, x: number, z: number, what: string): v
   pushDamage(s, { kind: 'burn', x, z, hours: 8, bill: {}, what });
 }
 
-const blocked = (s: GameState, d: RaidDamage): boolean => (d.readyDay !== undefined && dayIndex(s.clock.t) < d.readyDay) || (!d.supplied && !hasAll(s.stock, d.bill));
+const blocked = (s: GameState, d: RaidDamage): boolean => (d.readyDay !== undefined && dayIndex(s.clock.t) < d.readyDay) || (!d.supplied && !canTake(s, `d:${d.id}`, d.bill));
 
 /** The next damage the family can work on (oldest first). */
 export function nextDamage(s: GameState): RaidDamage | null {
@@ -216,8 +217,7 @@ export const damageName = (d: RaidDamage): string => d.kind === 'gate' ? 'Hang t
 export function addDamageWork(s: GameState, d: RaidDamage, hours: number): number {
   if (d.done >= d.hours) return 0;
   if (!d.supplied) {
-    if (!hasAll(s.stock, d.bill)) return 0;
-    for (const [k, n] of Object.entries(d.bill) as Array<[MaterialId, number]>) s.stock[k] -= n;
+    if (!takeBill(s, `d:${d.id}`, d.bill)) return 0;
     d.supplied = true;
   }
   const use = Math.min(hours, d.hours - d.done);

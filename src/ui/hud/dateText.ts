@@ -6,5 +6,6 @@ export function dateLabel(doy: number): string {
   while (m > 0 && doy <= MONTH_START[m]) m--;
   return `${MONTHS[m]} ${doy - MONTH_START[m]}`;
 }
-export const clock = (h: number): string => { const m = Math.floor(h * 60 + 1e-4) % (24 * 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+/** "6:03 AM" (sim/clockText.ts). */
+export { clockLabel as clock } from '../../sim/clockText';
 export const seasonOfDoy = (doy: number): string => (doy >= 355 || doy < 80 ? 'Winter' : doy < 172 ? 'Spring' : doy < 264 ? 'Summer' : 'Fall');

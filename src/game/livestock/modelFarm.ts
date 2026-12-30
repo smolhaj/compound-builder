@@ -96,15 +96,15 @@ const PIG_HIND = (b: number): LimbRow[] => [
 ];
 const PIG: Quad = {
   id: 'pig',
-  body: [[0.66, 0.62, 0.30, 0.15, 2.1], [0.50, 0.74, 0.25, 0.23, 2.2], [0.20, 0.80, 0.21, 0.26, 2.3], [-0.15, 0.82, 0.22, 0.27, 2.3], [-0.45, 0.80, 0.29, 0.27, 2.2], [-0.68, 0.76, 0.36, 0.25, 2.1], [-0.84, 0.66, 0.42, 0.18, 2.0]],
-  neck: [{ y: 0.56, z: 0.52, w: 0.18, h: 0.16, dn: 0.19 }, { y: 0.59, z: 0.72, w: 0.165, h: 0.145, dn: 0.17 }, { y: 0.60, z: 0.86, w: 0.13, h: 0.12, dn: 0.13 }],
-  head: [[-0.03, 0, 0.115, 0.115, 0.12], [0.08, 0, 0.125, 0.115, 0.125], [0.20, -0.01, 0.10, 0.09, 0.11], [0.31, -0.02, 0.07, 0.065, 0.075], [0.39, -0.025, 0.058, 0.058, 0.06]],
+  body: [[0.66, 0.70, 0.29, 0.18, 2.1], [0.50, 0.76, 0.24, 0.235, 2.2], [0.20, 0.80, 0.21, 0.26, 2.3], [-0.15, 0.82, 0.22, 0.27, 2.3], [-0.45, 0.80, 0.29, 0.27, 2.2], [-0.68, 0.76, 0.36, 0.25, 2.1], [-0.84, 0.66, 0.42, 0.18, 2.0]],
+  neck: [{ y: 0.55, z: 0.50, w: 0.205, h: 0.2, dn: 0.23 }, { y: 0.58, z: 0.70, w: 0.185, h: 0.17, dn: 0.2 }, { y: 0.60, z: 0.86, w: 0.15, h: 0.14, dn: 0.155 }],
+  head: [[-0.03, 0, 0.135, 0.135, 0.145], [0.07, 0, 0.138, 0.13, 0.148], [0.165, -0.012, 0.112, 0.1, 0.128], [0.25, -0.026, 0.082, 0.074, 0.092], [0.32, -0.03, 0.068, 0.066, 0.07]],
   headAt: c3(0, 0.605, 0.87), headPitch: -0.38,
-  eye: [0.098, 0.05, 0.15, 0.011],
+  eye: [0.112, 0.058, 0.135, 0.012],
   fore: PIG_FORE, hind: PIG_HIND, foreX: 0.14, hindX: 0.16, hoof: 0.03, foreHoofZ: 0.47, hindHoofZ: -0.65,
   headExtras: (head, lod) => {
-    append(head, blob([0, -0.027, 0.405], [0.062, 0.056, 0.02], { seg: lod.seg, rings: 4, col: [1, 1, 1], coat: 1, region: REGION.NOSE, skin: sk(BONE.HEAD), flat: true }));
-    append(head, nostrils([0, -0.025, 0.424], 0.024, 0.0105, sk(BONE.HEAD), lod));
+    append(head, blob([0, -0.031, 0.335], [0.071, 0.065, 0.02], { seg: lod.seg, rings: 4, col: [1, 1, 1], coat: 1, region: REGION.NOSE, skin: sk(BONE.HEAD), flat: true }));
+    append(head, nostrils([0, -0.029, 0.354], 0.024, 0.0105, sk(BONE.HEAD), lod));
     for (const sx of [-1, 1]) {
       const b = sx > 0 ? BONE.EAR_L : BONE.EAR_R;
       // lop ear: out from the crown, then flopping forward and down over the eye
@@ -119,18 +119,18 @@ const PIG: Quad = {
   },
   tail: lod => strand([[0, 0.70, -0.84, 0.02], [0, 0.68, -0.92, 0.013], [0, 0.72, -0.98, 0.01], [0, 0.79, -0.97, 0.009], [0.012, 0.8, -0.9, 0.008], [0.02, 0.75, -0.88, 0.006]], sk(BONE.TAIL, BONE.TAIL2, 0.5), lod, { region: REGION.TAIL, up: [1, 0, 0] }),
   extras: (out, lod) => { // teats along the belly, barely there
-    if (lod.detail < 2) out.push(blob([0, 0.2, -0.05], [0.03, 0.02, 0.2], { seg: 6, rings: 3, col: [0.9, 0.7, 0.66], region: REGION.FLESH, skin: sk(BONE.ROOT), flat: true }));
+    if (lod.detail < 2) out.push(blob([0, 0.222, 0.05], [0.03, 0.02, 0.14], { seg: 6, rings: 3, col: [0.9, 0.7, 0.66], region: REGION.FLESH, skin: sk(BONE.ROOT), flat: true }));
   },
   bones: quadBones(c3(0, 0.6, 0.52), c3(0, 0.6, 0.87), c3(0, 0.72, -0.84), 0.15,
     { fore: [[0.14, 0.52, 0.46], [0.14, 0.40, 0.44], [0.14, 0.26, 0.45], [0.14, 0.075, 0.465]], hind: [[0.16, 0.56, -0.60], [0.16, 0.36, -0.53], [0.16, 0.18, -0.64], [0.16, 0.065, -0.64]], swing: [0.45, 0.42], flexF: [0, 0, -0.6, 0.25], flexH: [0, -0.18, 0.35, -0.15], foot: -0.1 },
-    { neck: -0.38, head: -0.5, bob: 0.1 }, c3(0.08, 0.7, 0.87), 0.4, 0.25),
+    { neck: -0.46, head: -0.58, bob: 0.1 }, c3(0.08, 0.7, 0.87), 0.4, 0.25),
   breeds: [
     { name: 'Yorkshire', base: c3(0.9, 0.7, 0.66), style: 0, face: c3(0.9, 0.7, 0.66), faceMix: 0, leg: c3(0.88, 0.68, 0.64), legMix: 0.3, fur: 0.25, furFreq: 70, nose: c3(0.86, 0.55, 0.52) },
     { name: 'Hampshire', base: c3(0.07, 0.065, 0.065), style: 3, patch: c3(0.92, 0.84, 0.8), belt: [0.38, 0.17], face: c3(0.07, 0.065, 0.065), faceMix: 0, fur: 0.3, furFreq: 70, nose: c3(0.2, 0.15, 0.15) },
     { name: 'Duroc', base: c3(0.52, 0.2, 0.1), style: 0, fur: 0.3, furFreq: 60, nose: c3(0.3, 0.16, 0.13) },
     { name: 'Spotted', base: c3(0.88, 0.72, 0.68), style: 4, patch: c3(0.1, 0.09, 0.09), cover: 0.55, scale: 3.4, face: c3(0.88, 0.72, 0.68), faceMix: 0, fur: 0.25, furFreq: 70, nose: c3(0.5, 0.35, 0.34), size: 0.95 },
   ],
-  zs: 0.86, withers: 0.8, length: 1.3, stride: 0.7, graze: { neck: -0.38, head: -0.5 }, root: { bob: 0.008, pitch: 0.012, cy: 0.5 },
+  zs: 0.86, withers: 0.8, length: 1.3, stride: 0.7, graze: { neck: -0.46, head: -0.58 }, root: { bob: 0.008, pitch: 0.012, cy: 0.5 },
 };
 
 // ---------------------------------------------------------------- sheep
@@ -246,7 +246,7 @@ const GOAT: Quad = {
     out.push(blob([0, 0.46, -0.34], [0.07, 0.07, 0.1], { seg: lod.seg, rings: 4, col: [0.9, 0.72, 0.68], region: REGION.UDDER, skin: sk(BONE.ROOT), flat: true }));
     if (lod.detail > 0) return;
     // a ridge of withers: the lean, angular goat
-    out.push(blob([0, 0.875, 0.34], [0.05, 0.03, 0.1], { seg: 7, rings: 3, col: [1, 1, 1], coat: 1, region: REGION.BODY, skin: sk(BONE.ROOT), flat: true }));
+    out.push(blob([0, 0.86, 0.32], [0.05, 0.03, 0.1], { seg: 7, rings: 3, col: [1, 1, 1], coat: 1, region: REGION.BODY, skin: sk(BONE.ROOT), flat: true }));
   },
   bones: quadBones(c3(0, 0.64, 0.4), c3(0, 0.9, 0.8), c3(0, 0.82, -0.58), 0.1,
     { fore: [[0.085, 0.64, 0.42], [0.085, 0.52, 0.40], [0.085, 0.38, 0.41], [0.085, 0.09, 0.42]], hind: [[0.095, 0.70, -0.36], [0.095, 0.48, -0.27], [0.095, 0.28, -0.47], [0.095, 0.07, -0.45]], swing: [0.36, 0.34], flexF: [0, 0, -0.55, 0.25], flexH: [0, -0.15, 0.32, -0.14], foot: -0.08 },

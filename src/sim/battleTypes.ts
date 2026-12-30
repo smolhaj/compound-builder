@@ -226,7 +226,7 @@ export interface InvasionMeta {
   /** The house the crew fights in, if it was found: its footprint box (world units), the door and the inside point just past it. */
   house?: { x0: number; z0: number; x1: number; z1: number; door: { x: number; z: number }; inside: { x: number; z: number } };
   /** The stretch of the battle played inside the house (s): the camera goes to the cutaway view for it. */
-  interior?: { from: number; to: number };
+  interior?: { from: number; to: number; /** A stretch of it in which the crew is still crossing the yard and nothing happens indoors: the camera is with the crew. */ away?: { from: number; to: number } };
 }
 /** What became of a defender left on the ground when the crew broke the line (sim/breachFates.ts). */
 export type BreachFateKind = 'killed' | 'finished' | 'wounded' | 'taken' | 'held' | 'fled'
@@ -329,6 +329,8 @@ export interface Battle {
   surrendered?: { raiders: string[]; defenders: string[] };
   /** Every defender still on the ground when a breach ended, and what became of them (sim/breachFates.ts): never standing unhurt among raiders. */
   fates?: Array<{ unit: string; fate: BreachFateKind }>;
+  /** (staged copies only, never saved) Did the crew get into the house (sim/houseAssault.ts `houseEntered`)? False with the line broken: the yard was theirs and the door held. */
+  inHouse?: boolean;
   /** A parked vehicle (sim/raiderKinds.ts). */
   vehicle?: BattleVehicle;
   units: BattleUnit[];

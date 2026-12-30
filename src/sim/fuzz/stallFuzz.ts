@@ -70,7 +70,7 @@ export function fuzz(seed: number, days = DAYS, opts: FuzzOpts = {}): FuzzRun {
       // a repair on a building that came with the land is no project of the player's: it is not nagged (stalls.ts `stuckProject`, #537) and the passive player does not press it
       if (cameWithLand(g, w)) continue;
       const waited = now - waitSince[w.key];
-      const lines = missLines(g, w.miss);
+      const lines = missLines(g, w.miss, w.due);
       const canBuy = lines.length > 0 && !orderProblem(g, lines);
       if (waited > WAIT_LIMIT && canBuy) add('waits-with-cash', day, `${w.label} (${w.key}) waited ${Math.floor(waited)}d for ${JSON.stringify(lines)} with $${Math.round(g.money)}; pending ${JSON.stringify(onOrder(g))}`, `w:${w.key}`);
       if (waited > STALL_DAYS + 1 && canBuy && !stuckProject(g)) add('stuck-without-card', day, `${w.label} (${w.key}) waited ${Math.floor(waited)}d, buyable, no stuck card`, `c:${w.key}`);

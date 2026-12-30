@@ -240,7 +240,7 @@ export interface GameStore {
   setSpeed: (s: Speed) => void;
   /** Jump ahead by game days (debug / QA). */
   advance: (days: number) => void;
-  order: (lines: OrderLine[], opts?: { fetch?: boolean }) => boolean;
+  order: (lines: OrderLine[], opts?: { fetch?: boolean; for?: readonly string[] }) => boolean;
   /** Take down the projects stuck for 60 days or more and return what was built into them (sim/clearStuck.ts). */
   clearStuckProjects: () => string | null;
   /** Patch or replace a worn thing; returns why not, or null (sim/aging.ts). */

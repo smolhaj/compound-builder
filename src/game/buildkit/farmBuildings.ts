@@ -7,9 +7,10 @@
  * handful of draw calls. SCALE v2: 1 unit ≈ 6 m (M = 1 m), a person ≈ 0.28 tall.
  *
  * Sim state the world animates from: the pond's trout and crayfish (`kit_fish`, `kit_crayfish`
- * meshes in `decor`, shown by stocking), the flock in the sheep barn's paddock (`kit_sheepwool`).
+ * meshes in `decor`, shown by stocking).
  */
 import * as THREE from 'three';
+import { crayfishGeo, troutGeo } from './kitAnimals';
 import { CELL, type KitPieceDef } from './kit';
 import { M, pipe, tube } from './interior';
 import { box, buildGabled, Parts, type BuildOpts, type FurnishCtx } from './shell';
@@ -301,18 +302,8 @@ function ring(inner: ReadonlyArray<[number, number]>, outer: ReadonlyArray<[numb
 }
 const scaleOutline = (pts: ReadonlyArray<[number, number]>, k: number): Array<[number, number]> => pts.map(([x, z]) => [x * k, z * k]);
 
-/** A small trout (body, tail) seen from above in the water, pointing along `a`. */
-const troutGeo = (x: number, z: number, a: number, y: number): THREE.BufferGeometry => {
-  const g = new THREE.BufferGeometry();
-  const l = 0.55 * M, w = 0.1 * M;
-  const pts = [[l / 2, 0], [l / 6, w], [-l / 3, w * 0.7], [-l / 2, 0], [-l / 3, -w * 0.7], [l / 6, -w]] as const;
-  const pos: number[] = [];
-  for (let i = 1; i < pts.length - 1; i++) pos.push(pts[0][0], 0, pts[0][1], pts[i][0], 0, pts[i][1], pts[i + 1][0], 0, pts[i + 1][1]);
-  pos.push(-l / 2, 0, 0, -l / 2 - 0.2 * M, 0, 0.12 * M, -l / 2 - 0.2 * M, 0, -0.12 * M);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g.rotateY(-a).translate(x, y, z);
-};
+/** Trout and crayfish built into a pond (the world shows as many as the stocking allows). */
+export const POND_TROUT = 18, POND_CRAYFISH = 14;
 
 /**
  * The private pond: an earth berm around a lined, spring-green water surface, a spillway of stones, a
@@ -382,14 +373,13 @@ function pond(def: KitPieceDef, seed = 1): THREE.Group {
   for (let k = 0; k < 7; k++) { const a = hash(k, 2) * Math.PI * 2, r = 0.3 + 0.4 * hash(k, 4); p.add('crop', new THREE.CylinderGeometry(0.08 * M, 0.08 * M, 0.01, 8).translate(Math.cos(a) * rx * r, 0.03, Math.sin(a) * rz * r)); }
   p.layer = 'decor';
   // decor: the fish and crayfish, shown by the world in proportion to the stock (the first meshes show first)
-  for (let k = 0; k < 18; k++) {
+  for (let k = 0; k < POND_TROUT; k++) {
     const a = hash(k, 11) * Math.PI * 2, r = 0.15 + 0.6 * hash(k, 12), ang = hash(k, 13) * Math.PI * 2;
-    p.add('fish', troutGeo(Math.cos(a) * rx * 0.8 * r, Math.sin(a) * rz * 0.8 * r, ang, 0.024));
+    p.add('fish', troutGeo(Math.cos(a) * rx * 0.8 * r, Math.sin(a) * rz * 0.8 * r, ang, 0.02, 0.05 * (hash(k, 17) - 0.5)));
   }
-  for (let k = 0; k < 14; k++) {
+  for (let k = 0; k < POND_CRAYFISH; k++) {
     const i = Math.floor(hash(k, 14) * sh.length), [x, z] = sh[i], d = 0.88 - 0.1 * hash(k, 15);
-    p.add('crayfish', ball(0.035 * M, x * d, 0.016, z * d, 1.8, 0.5, 0.8, 5));
-    p.add('crayfish', ball(0.03 * M, x * d * 0.98 + 0.01, 0.016, z * d * 0.98, 0.6, 0.5, 0.8, 4));
+    p.add('crayfish', crayfishGeo(x * d, z * d, hash(k, 16) * Math.PI * 2, 0.016));
   }
   // colliders: the water and the bank are not walkable on the inside (a ring), the fence line
   for (let i = 0; i < sh.length; i += 2) {
@@ -449,15 +439,6 @@ function reservoir(def: KitPieceDef, seed = 1): THREE.Group {
 // Sheep barn and its paddock
 // ─────────────────────────────────────────────────────────────────────────
 
-/** A sheep (wool body, dark face and legs) lying along local +x at (x, z), turned by `a`. */
-function sheepGeo(add: (m: 'sheepwool' | 'wood_dark', g: THREE.BufferGeometry) => void, x: number, z: number, a: number, grazing: boolean): void {
-  const T = (g: THREE.BufferGeometry) => g.rotateY(-a).translate(x, 0, z);
-  add('sheepwool', T(ball(0.2 * M, 0, 0.62 * M, 0, 1.4, 1, 0.95, 7)));
-  add('sheepwool', T(ball(0.14 * M, -0.12 * M, 0.74 * M, 0, 1, 0.9, 1, 6)));
-  add('wood_dark', T(ball(0.1 * M, 0.34 * M, grazing ? 0.4 * M : 0.72 * M, 0, 1.3, 1, 0.9, 6)));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood_dark', T(box(0.04 * M, 0.38 * M, 0.04 * M, sx * 0.17 * M, 0, sz * 0.09 * M)));
-}
-
 function sheepBarn(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
   const W = def.cellsX * CELL, D = def.cellsZ * CELL;
   const { group } = buildGabled({
@@ -482,11 +463,8 @@ function sheepBarn(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Grou
     parts.add('wood_mid', box(FW - 0.3, 0.14, 0.015, 0, y0, -D / 2 + 0.5), 'interior');
     parts.add('straw', box(FW - 0.4, 0.012, 0.4, 0, y0, -D / 2 + 0.28), 'interior');
     for (let i = 0; i < 5; i++) parts.add('straw', box(0.17, 0.08, 0.09, -0.3 + i * 0.12, y0 + (i % 2) * 0.08, D / 2 - 0.3), 'interior');
-    // a few sheep always inside (the world shows more in the paddock by the flock)
-    const add = (m: 'sheepwool' | 'wood_dark', g: THREE.BufferGeometry) => parts.add(m, g, 'interior');
-    for (const [x, z, a] of [[-0.3, -0.5, 0.7], [0.3, -0.4, 2.4], [-0.35, 0.1, 1.2]] as const) sheepGeo(add, x, z, a, false);
   }, new Parts(seed, opts), p => {
-    // the paddock in front: a plank fence three sides, a trough, a round bale; the flock stands in it (decor, shown by head count)
+    // the paddock in front: a plank fence three sides, a trough, a round bale (the flock in it, by head count, and the few in the pens: game/livestock/residents.ts)
     const pw = W - 0.04, pz0 = D / 2 + 0.05, pz1 = D / 2 + 0.95;   // (the fence ran 0.15 outside the lot on each side)
     p.layer = 'openings';
     for (const [ax, az, bx, bz] of [[-pw / 2, pz0, -pw / 2, pz1], [pw / 2, pz0, pw / 2, pz1], [-pw / 2, pz1, pw / 2, pz1]] as const) {
@@ -496,9 +474,6 @@ function sheepBarn(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Grou
     }
     p.add('blue_tank', box(0.4, 0.07, 0.12, -pw * 0.28, 0, pz1 - 0.12));
     p.add('straw', new THREE.CylinderGeometry(0.1, 0.1, 0.12, 12).rotateZ(Math.PI / 2).translate(pw * 0.25, 0.1, pz1 - 0.14));
-    p.layer = 'decor';
-    const add = (m: 'sheepwool' | 'wood_dark', g: THREE.BufferGeometry) => p.add(m, g);
-    for (let k = 0; k < 10; k++) sheepGeo(add, -pw / 2 + 0.25 + (k % 5) * (pw - 0.5) / 4.2, pz0 + 0.25 + Math.floor(k / 5) * 0.32 + 0.06 * hash(k, 1), hash(k, 2) * Math.PI * 2, k % 3 === 0);
     p.collide({ x0: -pw / 2, z0: pz1 - 0.02, x1: pw / 2, z1: pz1 + 0.02 }, { x0: -pw / 2 - 0.02, z0: pz0, x1: -pw / 2 + 0.02, z1: pz1 }, { x0: pw / 2 - 0.02, z0: pz0, x1: pw / 2 + 0.02, z1: pz1 });
   });
   return group;

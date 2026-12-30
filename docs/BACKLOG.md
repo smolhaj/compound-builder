@@ -5,6 +5,11 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 
+## Lean start 182 (2026-12-30): seen while measuring the heap
+- [M] (lean182, by reading) `TerrainRenderer.coverAt` indexes the per-vertex forest and field shares with a grid-node number; since the adaptive mesh the vertices are in leaf order, so it reads some other vertex's share, or nothing past the end. Fix it with `vertexAt` and look at the ground cover, the sown test and the link fixtures again (the picture will change).
+- [S] (lean182, heap census) The orchard's blossom meshes (four colors, 0.93 MB, as much again in the batch) are built and held all year and drawn in spring: build them when the season turns.
+- [S] (lean182, heap census) Each forest set allocates instance room for every tree at every detail level (0.8 MB at Low, 1.6 at Medium): size a level to what its distance band can hold.
+- [M] (lean182, bundle map) The raid player, director and cutscene effects (about 150 kB) still load at boot: 26 QA scripts use `__cb.battle` and `__cb.player` at once. Give them one awaited hook, then load the code at the raid prompt.
 ## Homework 163 (2026-12-25): what the clip audit still does not see
 - [M] (homework163, counted over the whole kit and all variants) Raw parts that are neither box-like nor round are not recorded: about 1,500 gable wall panels (`gable()` in shell.ts, an extruded triangle, some with a window hole; nothing checks loft furniture against a gable), about 2,900 leaf balls (crop, hedge: no matter), 126 flat solar cells, and a few hundred odd cylinders with four sides or a squash. Next: record a gable as its triangle (three slabs).
 - [S] (homework163, by reading) The audit compares furniture with roofs, not walls with roofs: a chimney, a partition top or an upper container's wall standing in a roof slab is not reported.
@@ -818,13 +823,13 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (fair168) Homes not built by `buildGabled` (yurt, container, dome) hang no ribbons; the Farm Season page still lists them.
 - [S] (fair168, `home-log_house-day` frame) By day the log house's inside walls are nearly black with bright chinking between the logs: the daytime interior light is low in the walls-up view.
 ## Words 175 (2026-12-30): a new game by hand, two months and on to the hit (`scripts/playQa.words175.mjs`, Appalachia, seed 7, lot 2)
-- [S] (words175, OWNER QUESTION) The HUD clock is 24-hour ("12:06") and the raid cards are 12-hour ("12:06 PM"). Pick one for the whole game.
-- [S] (words175) The disaster cards (`sim/felt/kinds/`) still name a barn on places with none ("Offer the barn and a stove", "the old tractor in the barn"): give them `ownBarn` (`sim/barnWords.ts`) when the felt card is built.
-- [S] (words175, by reading) A stray fed on the porch always moves into "the barn" (`resolveStray`, option 2, `home: 'barn'`), barn or no barn; taking it in asks first whether one stands.
+- ~~[S] (words175, OWNER QUESTION) The HUD clock is 24-hour ("12:06") and the raid cards are 12-hour ("12:06 PM"). Pick one for the whole game.~~ Done (supply179, 2026-12-30): 12-hour with AM and PM everywhere (`sim/clockText.ts`), coordinator default.
+- ~~[S] (words175) The disaster cards (`sim/felt/kinds/`) still name a barn on places with none ("Offer the barn and a stove", "the old tractor in the barn"): give them `ownBarn` (`sim/barnWords.ts`) when the felt card is built.~~ Done (supply179, 2026-12-30): the cards are read through `ownBarn` (`sim/felt/cards.ts`).
+- ~~[S] (words175, by reading) A stray fed on the porch always moves into "the barn" (`resolveStray`, option 2, `home: 'barn'`), barn or no barn; taking it in asks first whether one stands.~~ Done (supply179, 2026-12-30): it moves into the house when no barn stands.
 - [S] (words175, frame `play1/90-y3-projects`) A project that waits for one good is a red alarm on What to do now for 180 days beside $450k in the bank, once its first order went by: the row could take the order itself when the steward is on.
-- [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).
-- [S] (words178, year 3 page text) The Food plan says "Nothing to preserve the harvest in: ... a dehydrator" while the Kitchen page dries 2 baskets a day in the sun; Kitchen lists "Pantry shelves: 3%" with 26 cases of cans.
-- [S] (words178, frame `play2/90-y3-hud`) The rain cistern asked for 1 cubic yard of concrete on day 506 and for that and 18 to 29 pallets of fieldstone later: what one project was sent is spent by another, so its row never ends. Reserve a delivered order for the project that asked.
+- ~~[S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).~~ Done (supply179, 2026-12-30): it was real with the mouse at rest: hover cards close when a dialog opens (`ui/hud/dialogWatch.ts`), and none repeats a button's own words.
+- [S] (words178, year 3 page text; the Food plan half was fixed in supply179) Kitchen lists "Pantry shelves: 3%" with 26 cases of cans.
+- ~~[S] (words178, frame `play2/90-y3-hud`) The rain cistern asked for 1 cubic yard of concrete on day 506 and for that and 18 to 29 pallets of fieldstone later: what one project was sent is spent by another, so its row never ends. Reserve a delivered order for the project that asked.~~ Done (supply179, 2026-12-30): an order placed for a stalled project is set aside for it (`sim/setAside.ts`).
 - [S] (trees171, winter aerial) Bare hardwoods from the air are opener than they were but still read as brown clumps: at 30 to 60 units the mid version is one leaf shell plus 31 cards. A true haze needs alpha or more, thinner cards; Low has under 1 MB of heap left on the mountain scene.
 - [S] (trees171, winter aerial) The round broadleaf crowns beyond the lot (`FarTreeRenderer`, 20-face blobs) have holes in winter now but keep a ball's outline.
 - [S] (fair168, `home-log_house-day` frame) By day the log house's inside walls are nearly black with bright chinking between the logs: the daytime interior light is low in the walls-up view. (firstlook174, `a1/inside-log_house`: confirmed at noon in the full view; the stair beside the lamp is blown out in the same frame. Raising the sky's fill while the camera is in a home's rooms was written and taken out again, not yet seen in a frame: `git show` the commit "an indoor eye by day")
@@ -842,6 +847,34 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [M] (legacy169) Where the banks and the roads never come back after a disaster (4 of 13 long wealthy runs) a legacy work can be staked and never paid for: idle bank money there still buys nothing. A way to pay the masons in goods (food, fuel, stone) at the family-alone pace would open the works to those places.
 - [S] (legacy169) The gravel turnaround at the camp end of the drive stops in a hard straight edge in the grass, seen at eye level from the side (terrain texture, there with or without a building beside it): the frames `county_library-side-day`, lower right.
 - [S] (legacy169) At night a room lamp inside a building lights the slate and shingle joints on the outside of its roof as thin bright lines (the lamp casts no shadow, and the normal map tilts toward it): seen from above and near. The legacy works' lamps now hang lower; the houses still show it.
+## Raid lens 176 (2026-12-30)
+- [S] (raidlens176, `a1-day-plains/f00001`) The dog of a raid is seven plain boxes (`game/battle/SceneProps.ts`, `_dog`), standing beside well-modeled deer. `game/wildlife/models/dogs.ts` has a real one: build the battle's dog from it.
+- [S] (done 2026-12-30, claude/raidwake184: both sides of a gate are one frame while they talk) (raidlens176, `e1-side-mw`) At the gate the leader's lines still run a second or two over the picture of the one who spoke before him: a cut is at least 3.2 s and an exchange is a line every 1.5 s. Give a parley its own frame (both sides of the gate in one shot, as the envoy's scene has).
+- [S] (done 2026-12-30, claude/raidwake184: eight plain lines for the crew and six for the family, a new one at every cut) (raidlens176, `e1-side-mw`, `c1-fires-oz`) The plain lines ("They are still out there", "The family holds where it is") come up often, since the crew stands 100 ft and more from the wall for much of a scene: write lines for a crew that waits in the open.
+- [S] (done 2026-12-30, claude/raidwake184: it was the lean round a tree, used on a deck too) (raidlens176, `c1-fires-oz` tail) A watcher on the palisade deck leans well back while he walks the last step up from the ladder (`f00015`).
+- [S] (raidlens176, Medium, night) Leaf cards of the near Ozarks trees print as white patches under the raid's moonlight (`a2-night-oz`, `c1-fires-oz`).
+- [S] (done 2026-12-30, claude/raidwake184: stale: filmed by day in Appalachia, `g3-ram-app`, and again here) (raidlens176) A daytime ram or breach was not filmed with the new captions: the headless playback (`captionPicture.test.ts`) covers it, no frame was opened.
+- [S] (firefront177) The neighbors' burning houses and chimneys put up a pale blue smoke under a salmon sky (`wildfire-day` aerial frames): the felt layer's plume color takes nothing from the collapse look.
+- [M] (firefront177) From the hit until the front passes, the felt layer already lays burn scars and ash drifts in the yard (`sim/felt/marks.ts` wildfire): on ground that is still green they read as spot fires from embers, but the big ones belong after the pass.
+- [S] (firefront177, `wildfire-day` aerial frame) By day from above the smoke at the foot of the front still falls apart into dark blotches over the ground behind it: the puffs of a column do not join near the ground (`fx/FireFront.ts` SMOKE_VERT, sizes and colors at life under 0.2).
+- [S] (firefront177) The perf budget has no wildfire scene: the front's three draws (about 300 flame cards, 440 smoke puffs, 160 embers) are only counted by hand.
+- [S] (firefront177, `wildfire-night` eye frame at Medium, first seen after trees171 was merged) A willow by the barn stands pale green at night while every other crown beside it is near black.
+## Coordinator notes (2026-12-30)
+- [S] (trees171, coordinator) A few winter willow strands hang loose at the rim of the crown, and creek-bank thickets show dark holes in winter.
+- [S] (legacy169, coordinator) The scorched ground round a burned legacy work is a narrow rim; a building that size would blacken the yard well past its walls.
+- [S] (trees171, coordinator, winter wood frame) Close up, the flared foot of a hardwood trunk is a separate hard-edged skirt, with a clear step where it meets the trunk, and limbs leave the trunk as straight cones: blend the flare into the bark.
+- [S] (crews173, coordinator, `mass_exodus-day7-road` frame) A blue and tan pencil-shaped object as long as a truck stands by the trees left of the county road in a mass exodus: find what it is and draw it right.
+
+## Supply 179 (2026-12-30): goods for stuck projects (`scripts/playQa.supply179.mjs`)
+- [S] (supply179) The cost chips on the disaster cards read bare after a number ("8 canned food", "2 lumber"): use `materialCount` (`ui/felt/FeltCard.tsx`, `costChips`, `costProblem`).
+- [S] (supply179, frame `qa1/10-tip-chip-dialog`) Hover cards are see-through: the lines under the date card show between its own ("4 to feed. Stock the shelf now" behind "Day 71"). A solid ground in `cardStyle` would end it.
+- [S] (supply179, by reading) The screens in the control room stamp their camera log in 24-hour time (`game/buildkit/controlScreens.ts`), as such recorders do; left as it is when the rest of the game went to AM and PM.
+- [S] (supply179) `scripts/*.test.ts` are not type-checked: a changed sim signature broke the balance harness at run time only (`fixBlocked`). Add them to a tsconfig.
+## raidwake184 (2026-12-30)
+- [M] (raidwake184, `a1-ram-app`, Appalachia, road on a bridge) The drive meets the county road under a bridge two stories up: the crew "on the road" stands half on the deck and half on the grass below it, and a man who walks off the edge changes height in one step. Give a bridge approach a real junction, or keep the crew's posts off the span.
+- [S] (raidwake184, owner question) `breached` with `raid.reached === 'house'` covers two outcomes in the sim: the crew found people in the rooms (nine in ten of them), or the door held. Both take the house's goods at the full share. Should a crew whose way was barred still carry off the pantry?
+- [M] (camp183, OWNER QUESTION) The disaster's roadside set (checkpoint, camp, queue) stands on a copy of the county road 13 units (260 ft) from the camp, in the open meadow with no road under it (`markRoadX`), so that it is seen from the yard. Up close a roadblock across a meadow reads oddly now that it is drawn properly. Move it out to the real road, or keep it near?
+- [S] (camp183) The roadside set casts no shadow (the felt layer's budget has none): the pieces are only darkened toward the foot.
 - [S] (trees171, winter aerial) Bare hardwoods from the air are opener than they were but still read as brown clumps: at 30 to 60 units the mid version is one leaf shell plus 31 cards. A true haze needs alpha or more, thinner cards; Low has under 1 MB of heap left on the mountain scene.
 - [S] (trees171, winter aerial) The round broadleaf crowns beyond the lot (`FarTreeRenderer`, 20-face blobs) have holes in winter now but keep a ball's outline.
 ## Words 175 (2026-12-30): a new game by hand, two months and on to the hit (`scripts/playQa.words175.mjs`, Appalachia, seed 7, lot 2)
@@ -850,26 +883,20 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (words175, by reading) A stray fed on the porch always moves into "the barn" (`resolveStray`, option 2, `home: 'barn'`), barn or no barn; taking it in asks first whether one stands.
 - [S] (words175, frame `play1/90-y3-projects`) A project that waits for one good is a red alarm on What to do now for 180 days beside $450k in the bank, once its first order went by: the row could take the order itself when the steward is on.
 - [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).
-## Raid lens 176 (2026-12-30)
-- [S] (raidlens176, `a1-day-plains/f00001`) The dog of a raid is seven plain boxes (`game/battle/SceneProps.ts`, `_dog`), standing beside well-modeled deer. `game/wildlife/models/dogs.ts` has a real one: build the battle's dog from it.
-- [S] (raidlens176, `e1-side-mw`) At the gate the leader's lines still run a second or two over the picture of the one who spoke before him: a cut is at least 3.2 s and an exchange is a line every 1.5 s. Give a parley its own frame (both sides of the gate in one shot, as the envoy's scene has).
-- [S] (raidlens176, `e1-side-mw`, `c1-fires-oz`) The plain lines ("They are still out there", "The family holds where it is") come up often, since the crew stands 100 ft and more from the wall for much of a scene: write lines for a crew that waits in the open.
-- [S] (raidlens176, `c1-fires-oz` tail) A watcher on the palisade deck leans well back while he walks the last step up from the ladder (`f00015`).
-- [S] (raidlens176, Medium, night) Leaf cards of the near Ozarks trees print as white patches under the raid's moonlight (`a2-night-oz`, `c1-fires-oz`).
-- [S] (raidlens176) A daytime ram or breach was not filmed with the new captions: the headless playback (`captionPicture.test.ts`) covers it, no frame was opened.
-- [S] (firefront177) The neighbors' burning houses and chimneys put up a pale blue smoke under a salmon sky (`wildfire-day` aerial frames): the felt layer's plume color takes nothing from the collapse look.
-- [M] (firefront177) From the hit until the front passes, the felt layer already lays burn scars and ash drifts in the yard (`sim/felt/marks.ts` wildfire): on ground that is still green they read as spot fires from embers, but the big ones belong after the pass.
-- [S] (firefront177, `wildfire-day` aerial frame) By day from above the smoke at the foot of the front still falls apart into dark blotches over the ground behind it: the puffs of a column do not join near the ground (`fx/FireFront.ts` SMOKE_VERT, sizes and colors at life under 0.2).
-- [S] (firefront177) The perf budget has no wildfire scene: the front's three draws (about 300 flame cards, 440 smoke puffs, 160 embers) are only counted by hand.
-- [S] (firefront177, `wildfire-night` eye frame at Medium, first seen after trees171 was merged) A willow by the barn stands pale green at night while every other crown beside it is near black.
-
-## Coordinator notes (2026-12-30)
-- [S] (trees171, coordinator) A few winter willow strands hang loose at the rim of the crown, and creek-bank thickets show dark holes in winter.
-- [S] (legacy169, coordinator) The scorched ground round a burned legacy work is a narrow rim; a building that size would blacken the yard well past its walls.
-- [S] (trees171, coordinator, winter wood frame) Close up, the flared foot of a hardwood trunk is a separate hard-edged skirt, with a clear step where it meets the trunk, and limbs leave the trunk as straight cones: blend the flare into the bark.
-- [S] (crews173, coordinator, `mass_exodus-day7-road` frame) A blue and tan pencil-shaped object as long as a truck stands by the trees left of the county road in a mass exodus: find what it is and draw it right.
+- [S] (herd180, OWNER QUESTION) The dog asleep on its bed and the cat on the chair are part of the house and lie there whether the family has a dog or a cat or not. Show them only with a pet in the household, and hide one while the real pet is out?
+- [S] (herd180) At the two far levels of detail the dogs, the cougar and the cat show a crease where the thigh and the shoulder meet the barrel (`animalRoster.mjs`, columns lod1 and lod2).
+- [S] (herd180) A raid sends the walking herd in, but the flock drawn in the sheep barn's paddock stays out in it.
+- [S] (herd180) A barnyard with no barn beside it takes the whole walking herd at night (30-odd head in 40 by 30 ft): they stand pressed into each other in and before the shed (`herdShots.mjs`, `barnyard-near-night`). `restSlots` needs a limit per building or a second row into the yard.
+- [S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.
+- [S] (firstlook174, coordinator, `new_england.0-open` frame) Pale lines cross the meadows of the New England start like chalk on the grass: say what they are (a lane, a wall line?) and draw it, or drop them.
 
 ## Roads meet at the mouth, roadmeet185 (2026-12-30)
 - [S] (roadmeet185) Bridges of the county road past the corners of the place still run rim to rim of their valley (up to 560 ft): only those along the family's own front line are drawn in to the water (`roadState.findGaps`), so that the ground of old places away from the gate stays as it was. Drawing in the rest is one condition (`past`).
 - [S] (roadmeet185) A drive may leave the road at the region's hard limit (17 to 20 percent) where its own bridge or slab stands just inside the gate; `sim/laneWalk.ts` lets a loaded truck climb 12. The planner could price a crossing that near the gate higher.
 - [M] (roadmeet185, `gorge` frames) On a five-acre lot in the mouth of a gorge (4 of 1,056 listings) the road past the front is a deep cut with a sloped bridge into the far wall: true to the ground, not pretty. Such small lots could keep off the gorge floor when they are rolled (`sim/lotListing.rollLot`).
+- [S] (herd180, OWNER QUESTION) The dog asleep on its bed and the cat on the chair are part of the house and lie there whether the family has a dog or a cat or not. Show them only with a pet in the household, and hide one while the real pet is out?
+- [S] (herd180) At the two far levels of detail the dogs, the cougar and the cat show a crease where the thigh and the shoulder meet the barrel (`animalRoster.mjs`, columns lod1 and lod2).
+- [S] (herd180) A raid sends the walking herd in, but the flock drawn in the sheep barn's paddock stays out in it.
+- [S] (herd180) A barnyard with no barn beside it takes the whole walking herd at night (30-odd head in 40 by 30 ft): they stand pressed into each other in and before the shed (`herdShots.mjs`, `barnyard-near-night`). `restSlots` needs a limit per building or a second row into the yard.
+- [S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.
+- [S] (firstlook174, coordinator, `new_england.0-open` frame) Pale lines cross the meadows of the New England start like chalk on the grass: say what they are (a lane, a wall line?) and draw it, or drop them.

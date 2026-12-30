@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { R_MAX, terrainAxis } from './TerrainRenderer';
 import * as THREE from 'three';
-import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate } from './terrainLod';
+import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate, leafCorners, vertexAt } from './terrainLod';
 
 const setup = (tau = 0.055) => {
   const xs = terrainAxis(0, 100, 0.5, 1.07), zs = terrainAxis(0, 50, 0.5, 1.07);
@@ -47,6 +47,13 @@ describe('terrainLod', () => {
         expect(hv[v]).toBeCloseTo(a * (1 - t) + b * t, 3);
       }
     }
+  });
+  it('finds every vertex and every leaf corner without the build tables', () => {
+    const { xs, zs, leaves, m } = setup(), NX = xs.length, NZ = zs.length;
+    let bad = 0;
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (vertexAt(m, i, j, NX, NZ) !== m.vertexOf[j * NX + i]) bad++;
+    leaves.forEach((l, k) => { const c = leafCorners(m.index, k, [0, 0, 0, 0]); [[l.i0, l.j0], [l.i1, l.j0], [l.i0, l.j1], [l.i1, l.j1]].forEach(([i, j], q) => { if (c[q] !== m.vertexOf[j * NX + i]) bad++; }); });
+    expect(bad).toBe(0);
   });
   it('reads the drawn surface: exact at nodes in the core, close elsewhere', () => {
     const { xs, zs, m, hv, h } = setup();

@@ -44,7 +44,7 @@ export function LightDiscipline({ bare = false }: { bare?: boolean } = {}) {
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', padding: '4px 0' }}>
         <button style={btn(full)} title="One switch for light, smoke and noise: lights out, the stove at dusk only, quiet hours. Costs a cold house, slower night work and dark rooms." onClick={() => money(g => { setStealth(g, 'full', !full); return null; })}>{full ? 'Full stealth: on' : 'Full stealth'}</button>
         {BURN_MODES.map(m => <button key={m} style={btn(burnMode(game) === m)} disabled={full} title={BURN_HELP[m]} onClick={() => money(g => { setStealth(g, 'burn', m); return null; })}>{BURN_NAME[m]}</button>)}
-        <button style={btn(quietHours(game))} disabled={full} title="No outdoor work or animal feeding between 21:00 and 05:00 (night work at half rate); stock and parties carry less." onClick={() => money(g => { setStealth(g, 'quiet', !stealthOf(g).quiet); return null; })}>Quiet hours</button>
+        <button style={btn(quietHours(game))} disabled={full} title="No outdoor work or animal feeding between 9 PM and 5 AM (night work at half rate); stock and parties carry less." onClick={() => money(g => { setStealth(g, 'quiet', !stealthOf(g).quiet); return null; })}>Quiet hours</button>
         <button style={btn(dogsQuiet(game))} disabled={!dogCount(game) || (!dogsQuiet(game) && !!quietDogsProblem(game))} title={quietDogsProblem(game) ?? 'Dogs trained to alert without barking (a trainer\u2019s fee per dog, once).'} onClick={() => money(g => setDogsQuiet(g, !dogsQuiet(g)))}>Dogs trained quiet</button>
       </div>
       {costs.map((c, i) => <div key={i} style={{ color: DIM, fontSize: 12 }}>{c}</div>)}

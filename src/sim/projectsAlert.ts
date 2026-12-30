@@ -1,6 +1,6 @@
 /** The Projects chip's amber (pure). */
 import { blueprintOf, holdReason, isFinished, orderHold } from './construction';
-import { onOrder } from './economy';
+import { freeDue, freeStock } from './setAside';
 import { shortfall, type Stock } from './materials';
 import { permitHold } from './paperwork';
 import type { GameState, Structure } from './state';
@@ -16,9 +16,9 @@ export function projectNeedsYou(s: GameState, st: Structure): boolean {
   const why = holdReason(s, st);
   if (!why || isPaceHold(why)) return false;   // (a legacy work at its masons' pace: only the calendar is awaited)
   if (!st.supplied && !orderHold(s, st)) {
-    const miss = shortfall(s.stock, blueprintOf(st).stages[st.stage].materials);
+    const miss = shortfall(freeStock(s, `s:${st.id}`), blueprintOf(st).stages[st.stage].materials);
     const keys = Object.keys(miss) as Array<keyof Stock>;
-    const due: Partial<Record<keyof Stock, number>> = onOrder(s);
+    const due: Partial<Record<keyof Stock, number>> = freeDue(s, `s:${st.id}`);
     if (keys.length > 0 && keys.every(k => (due[k] ?? 0) >= (miss[k] ?? 0))) return false;   // it is all on the truck
   }
   return true;

@@ -6,7 +6,7 @@
  */
 type Variants = Partial<Record<string, readonly string[]>>;
 export type InteriorCtx =
-  | 'kick_door' | 'stack_door' | 'pie_corner' | 'room_clear' | 'fallback_stage' | 'wounded_fallback' | 'cover_fire' | 'hide' | 'plead' | 'freeze' | 'shield'
+  | 'kick_door' | 'door_holds' | 'stack_door' | 'pie_corner' | 'room_clear' | 'fallback_stage' | 'wounded_fallback' | 'cover_fire' | 'hide' | 'plead' | 'freeze' | 'shield'
   | 'found' | 'order_out' | 'come_out' | 'spare' | 'kill' | 'captive' | 'loot_item' | 'arson' | 'tribute' | 'passage' | 'funnel' | 'last_stand' | 'rally';
 
 export const INTERIOR_LINES: Record<'raider' | 'defender', Partial<Record<InteriorCtx, Variants>>> = {
@@ -16,6 +16,9 @@ export const INTERIOR_LINES: Record<'raider' | 'defender', Partial<Record<Interi
       disciplined: ['Breacher up. On three.', 'Hold the stack. Door, then us.'],
       crew: ['Fuck. It\'s barred. Again.', 'Latch. Hit the latch.', 'One more. Together.', 'Wedged. Back off, I\'ll shoot the lock.'],
       rush: ['Just bust it!', 'Everybody push!'],
+    },
+    door_holds: {
+      any: ['It won\'t give. Leave it.', 'Forget the door. Take the sheds.', 'That door\'s braced. We don\'t have all day.', 'It\'s not moving. Get the fuel instead.', 'Leave them in there. Grab what\'s out here.', 'No good. They\'ve got it blocked.', 'My shoulder\'s gone before that door is. Leave it.', 'Waste of time. Load what we have.'],
     },
     stack_door: {
       any: ['Which door? This one?', 'Is it locked? Try it. Easy.', 'I said wait. Wait for the count.', 'Door. Stack up.', 'On the wall by the door. Not in front of it.', 'Two on the hinge side. I\'ve got the other. On three.', 'Nobody in front of that door.', 'Wait. Wait. Now.', 'Tight on the wall. Shoulder to shoulder.', 'Point, you go first. I\'m behind you.', 'Stay out of the doorway till I say.', 'Two, take the left corner. Three, the hall.', 'Quiet. Listen at the door.'],

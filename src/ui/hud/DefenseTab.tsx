@@ -1,5 +1,6 @@
 /** The Defense tab: score, the property line (with "Wall my property"), upgrades, lights, towers, readiness checks. */
 import { sentenceName } from '../../sim/kindName';
+import { hourLabel } from '../../sim/clockText';
 import { useState } from 'react';
 import { waterLines } from '../../sim/waterWorks';
 import { yardLines } from '../../sim/vehicleYard';
@@ -93,7 +94,7 @@ function GuardsSection() {
       const l = Math.round(loyaltyOf(g)), vp = vetProblem(game, g.id);
       const state = isVetted(g) ? 'cleared: loyal for good' : g.vet === 'pending' ? `check back in ${Math.max(1, Math.ceil((g.vetDue ?? 0) - game.clock.t))} d` : g.vet === 'flagged' ? 'check found something' : 'not vetted';
       return <div key={g.id} data-testid="guard-row" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, padding: '2px 0' }}>
-        <span style={{ flex: 1 }} title={`Loyalty ${l}: ${loyaltyWord(l)}. Low pay and low loyalty make an unvetted man easy to buy; a cleared man cannot be.`}>{g.name} · {String(g.shift).padStart(2, '0')}:00 · <span style={{ color: l >= 55 ? TONE.good : l >= 40 ? TONE.warn : TONE.bad }}>{loyaltyWord(l)} ({l})</span> · <span style={{ color: isVetted(g) ? TONE.good : g.vet === 'flagged' ? TONE.bad : DIM }}>{state}</span></span>
+        <span style={{ flex: 1 }} title={`Loyalty ${l}: ${loyaltyWord(l)}. Low pay and low loyalty make an unvetted man easy to buy; a cleared man cannot be.`}>{g.name} · {hourLabel(g.shift)} · <span style={{ color: l >= 55 ? TONE.good : l >= 40 ? TONE.warn : TONE.bad }}>{loyaltyWord(l)} ({l})</span> · <span style={{ color: isVetted(g) ? TONE.good : g.vet === 'flagged' ? TONE.bad : DIM }}>{state}</span></span>
         <button style={{ ...btn(!vp), padding: '1px 6px', fontSize: 12 }} disabled={!!vp} title={vp ?? `Background check: $${INSIDER.VET_COST} and ${pluralize(INSIDER.VET_DAYS, 'day')}. It finds a man working for someone else nine times in ten; a cleared man is loyal for good.`} onClick={() => setMsg(money(d => startVet(d, g.id)))}>Vet · ${INSIDER.VET_COST}</button>
         <button style={{ ...btn(true), padding: '1px 6px', fontSize: 12 }} onClick={() => money(d => { dismissGuard(d, g.id); return null; })}>Let go</button>
       </div>;
