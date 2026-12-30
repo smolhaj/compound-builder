@@ -10,7 +10,7 @@
  * (WaterEdgeRenderer.buildShore).
  */
 import * as THREE from 'three';
-import { computeWaterFlow, encodeFlow, flowSpeedAt, type FlowField } from './waterFlow';
+import { computeWaterFlow, encodeFlow, flowSpeedAt } from './waterFlow';
 import { patchWaterMaterial, WATER_LOOKS } from './waterShading';
 import { WaterEdgeRenderer, type EdgeSite } from './WaterEdgeRenderer';
 import type { Quality } from '../WorldScene';
@@ -58,7 +58,6 @@ export class StreamRenderer {
   private readonly _edges: WaterEdgeRenderer;
   private _mesh: THREE.Mesh | null = null;
   private readonly _disp: Array<{ dispose(): void }> = [];
-  private _flow: FlowField | null = null;
   private _origin: [number, number] = [0, 0];
   private _depth: Float32Array | null = null;
   /** Goes up whenever the water's depth map is made anew or taken away. */
@@ -113,7 +112,6 @@ export class StreamRenderer {
       maxRiverHalfWidth: 3, baseSpeed: 0.45, refHalfWidth: 0.7,
       rockDensity: o.quality === 'low' ? 0 : 0.6, seed: o.seed,
     });
-    this._flow = flow;
     const fdata = new Uint8Array(W * H * 4);
     const fscale = encodeFlow(flow, fdata);
     const ftex = new THREE.DataTexture(fdata, W, H);
@@ -178,7 +176,7 @@ export class StreamRenderer {
       bounds: { x0: xMin + 1, z0: oz, x1: xMax - 1, z1: oz + H * texel },
       shore: (x, z) => Math.min(1, Math.max(0, 0.5 + this.depthAt(x, z) / 0.6)),
       depth: (x, z) => Math.min(1, Math.max(0, this.depthAt(x, z) / 0.4)),
-      speed: (x, z) => this.speedAt(x, z),
+      speed: (x, z) => flowSpeedAt(flow, (x - ox) / texel, (z - oz) / texel),   // (the field itself is let go after the build: only the planting reads speeds, the water draws from the texture)
       rocks: flow.rocks.map(r => ({ x: ox + r.x * texel, z: oz + r.y * texel, r: Math.max(0.06, r.r * texel) })),
       site: o.site,
       waterY: (x, z) => creekY(o, x, z),
@@ -214,13 +212,6 @@ export class StreamRenderer {
     return (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[k + this._W] * (1 - u) + D[k + this._W + 1] * u) * v;
   }
 
-  /** Surface current (world units / s). */
-  speedAt(x: number, z: number): number {
-    const f = this._flow;
-    if (!f) return 0;
-    return flowSpeedAt(f, (x - this._origin[0]) / f.texel, (z - this._origin[1]) / f.texel);
-  }
-
   setSeason(season: string): void { this._edges.setSeason(season); }
   willowSpots(): Array<{ x: number; z: number; r: number }> { return this._edges.willowSpots(); }
   /** Shore planting on / off (underground view). */
@@ -232,7 +223,6 @@ export class StreamRenderer {
     for (const d of this._disp) d.dispose();
     this._disp.length = 0;
     this._edges.clear();
-    this._flow = null;
     this.version++;
     this._depth = null;
     this._dtex = null;

@@ -19,6 +19,7 @@
  * Shadows: instances just outside the view can still throw a shadow into it,
  * so the cull sphere is inflated by `shadowMargin` for sets that cast.
  */
+import { weldExact } from '../geometry/weldExact';
 import * as THREE from 'three';
 import { getViewPeel, peelScale, viewPeelEpoch } from './viewPeel';
 
@@ -162,7 +163,7 @@ export class InstancedLodSet {
     }
 
     for (let li = 0; li < levels.length; li++) {
-      const mesh = new THREE.InstancedMesh(levels[li].geometry, material, Math.max(1, n));
+      const mesh = new THREE.InstancedMesh(weldExact(levels[li].geometry), material, Math.max(1, n));
       mesh.count = 0;
       // Culling is done per instance here — the set-wide sphere is useless
       mesh.frustumCulled = false;
