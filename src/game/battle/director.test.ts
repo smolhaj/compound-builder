@@ -54,6 +54,22 @@ describe('the cutscene camera operator', () => {
     expect(s.kind).toBe('raiders');
   });
 
+  it('when the fight is over the lens goes with the crew that walks off, never holds on the field they left', () => {
+    const d = new Director(5), crew = (t: number): Actor[] => [
+      { id: 'h_a', side: 'home', post: 'wall', x: -1, y: 0, z: 4, dead: false, gone: false },
+      ...[0, 1, 2].map(i => ({ id: `r${i}`, side: 'raider' as const, x: i * 0.7, y: 0, z: 12 + i * 0.4 + Math.max(0, t - 10) * 1.2, dead: false, gone: false })),
+      { id: 'r9', side: 'raider', x: -4, y: 0, z: 9, dead: false, gone: false },   // (down with his hands up: he stays)
+    ];
+    for (let t = 0; t <= 10; t += 0.1) d.update(t, crew(t), t === 0 ? [{ t: 0, kind: 'alarm', what: 'dog' }] : [], house, ground);
+    let seen = 0, n = 0;
+    for (let t = 10.1; t < 26; t += 0.1) {
+      const s = d.update(t, crew(t), t < 10.15 ? [{ t: 10.1, kind: 'end', result: 'fled' }] : [], house, ground), p = poseAt(s, t);
+      if (t < 13.5) continue;   // (the shot before it may end first)
+      n++; if (crew(t).some(a => a.id !== 'r9' && a.side === 'raider' && inFrame(p.eye, p.look, p.fov, { x: a.x, y: 0.2, z: a.z }) && Math.hypot(a.x - p.eye.x, a.z - p.eye.z) < 5)) seen++;
+    }
+    expect(d.shot!.retreat).toBe(true); expect(seen / n).toBeGreaterThan(0.98);
+  });
+
   it('survives an empty field and is deterministic', () => {
     const a = new Director(9), b = new Director(9);
     const e = a.update(0, [], [], house, ground), f = b.update(0, [], [], house, ground);

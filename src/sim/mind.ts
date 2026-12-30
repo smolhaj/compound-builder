@@ -60,6 +60,7 @@ import { ritualHelp } from './rituals';
 import { bondHelp, bondsRift } from './bonds';
 import { depthOn, habitReading, tellersHelp, hasHabit } from './habits';
 import { trustFreeze } from './watchcraft';
+import { masterDrag } from './calling';
 import { backingFreeze, hasTrait, rivalFriction, temperFit, temperGrief, temperReading, TEMPER } from './temperament';
 
 export type TraumaKind = 'raid' | 'wounded' | 'killed' | 'execution' | 'captivity' | 'witness' | 'disaster';
@@ -283,6 +284,7 @@ export function mindWork(s: GameState, pid: string): number {
   if (ps.stress >= 70) f *= 0.92;
   const R = s.mind!.rift;
   if (R && (R.a === pid || R.b === pid)) f *= 0.93;
+  f *= masterDrag(s, pid);   // teaching a child their trade this year (sim/calling.ts)
   f *= rivalFriction(s, pid);   // a rival on the same duty beside them (temperament.ts)
   return Math.max(0.2, f);
 }

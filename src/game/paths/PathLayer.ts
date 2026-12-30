@@ -13,6 +13,7 @@ import { PATH_WIDTH, pathsOf, type PathExtras, type PathSurface } from '../../si
 import type { GameState } from '../../sim/state';
 import { newNetCache, planNetwork, routeVia, summarize, surfaceIndex, walkGraph, type NetCache, type NetWorld, type PathNetwork, type PathSummary, type WalkGraph } from './pathNet';
 import { PathRenderer, type PathLook } from './PathRenderer';
+import { gateSig } from '../../sim/roadGate';
 
 export interface PathHost {
   scene: THREE.Scene;
@@ -75,7 +76,7 @@ export class PathLayer {
 
   private static layout(game: GameState): string {
     const st = game.structures.filter(s => !s.unplaced).map(s => `${s.id}${s.kind}${s.x},${s.z},${s.rot}${s.stage}`).join(';');
-    const per = game.perimeter.map(r => `${r.id}${r.kind}${r.finishedAt === null ? Math.floor((r.done ?? 0) / 20) : 'f'}`).join(';');
+    const per = game.perimeter.map(r => `${r.id}${r.kind}${gateSig(r)}${r.finishedAt === null ? Math.floor((r.done ?? 0) / 20) : 'f'}`).join(';');
     const laid = pathsOf(game).laid.map(l => `${l.a}~${l.b}${l.kind}`).join(';');
     // the fleet: the cars standing in the open yard are in the way of a walk
     const cars = (game.vehicles ?? []).map(v => `${v.id}${v.kind}${v.away ? 'a' : ''}`).join(',');

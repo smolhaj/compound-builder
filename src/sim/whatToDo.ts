@@ -9,10 +9,12 @@
 import type { Pt } from './perimeter';
 import { compoundBoard, fitSig, hurtSig, type BoardItem, type CompoundBoard } from './compoundBoard';
 import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firstHour';
+import { fireKey } from './fireResponse';
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
 import { issueOf } from './issueIds';
-import { orderCost, orderProblem, orderShortfall, prices } from './economy';
+import { gateSig, ungatedCrossings } from './roadGate';
+import { orderProblem, orderShortfall, orderPrice } from './economy';
 import { committedCrewWages, foodNudge, livingReserve, monthOfStaples, spendCheck, spendCheckCommitted, staplesToDays, usdShort } from './spendGuard';
 import { drawLabel, needsHookup } from './hookups';
 import { KIT } from '../game/buildkit/kit';
@@ -92,7 +94,7 @@ const FILL_URGENT = 30;
 /** Face cords in one step of the firewood goal (the cold-months row orders at most this many too). */
 const WOOD_STEP = 10;
 /** Clicks that do something (a jump to a panel or a map view is not a step). */
-const DOES = new Set(['stake', 'order', 'crew', 'hookup', 'rent', 'rx', 'focus', 'markTrees', 'fit', 'caretaker', 'enroll', 'gather', 'restDay', 'ringWall', 'terraces', 'drain', 'drills']);
+const DOES = new Set(['stake', 'order', 'crew', 'hookup', 'rent', 'rx', 'focus', 'markTrees', 'fit', 'caretaker', 'enroll', 'gather', 'restDay', 'ringWall', 'roadGate', 'terraces', 'drain', 'drills']);
 
 /** A stable key for a click, so two rows never offer the same one. */
 export function actKey(a: GoalAct | undefined): string {
@@ -149,7 +151,7 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   } else if (hurt && !(openingHour(s) && scratchesOnly(s)) && !longMendLine(s)) {
     // no medical kit on the shelf and someone hurt or ill: the chip's problem gets its one tap (playthru 74: flu on five of six, meds 0, the only button was "Open People")
     const kit: OrderLine[] = [{ material: 'meds', qty: 1 }], kitDue = Math.min(...s.orders.filter(o => o.status === 'ordered' && o.lines.some(l => l.material === 'meds')).map(o => o.dueAt)), kitOnOrder = Number.isFinite(kitDue), noKit = (s.stock.meds ?? 0) < 0.1 && !kitOnOrder, prob = noKit ? orderProblem(s, kit) : null;
-    const order = noKit && (prob === null || prob === 'cannot_afford') ? fix({ type: 'order', lines: kit }, s, `Order a medical kit (${usdShort(orderCost(kit, prices(s)))})`) : undefined;
+    const order = noKit && (prob === null || prob === 'cannot_afford') ? fix({ type: 'order', lines: kit }, s, `Order a medical kit (${usdShort(orderPrice(s, kit))})`) : undefined;
     out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`,
       // (playthru 92: the row offered the same kit again on every card for a month while one was already on order)
       sub: order ? 'No medical kit on the shelf. Dressings and medicine help most.' : kitOnOrder && (s.stock.meds ?? 0) < 0.1 ? `A medical kit is on order${kitDue > s.clock.t ? `, due in ${pluralize(Math.max(1, Math.ceil(kitDue - s.clock.t)), 'day')}` : ', late'}. Dressings and rest help meanwhile.` : 'Dressings, rest and medicine help most.',
@@ -197,7 +199,7 @@ function stockStep(s: GameState, id: string): { label: string; lines: OrderLine[
   else if (id === 'pp_clinic') { const n = 6 - courses(s); if (n > 0) { label = `Order ${pluralize(n, 'course')} of antibiotics`; lines = [{ material: 'antibiotics', qty: n }]; } }
   // (one truck at a time: the same goods already on order are not offered again)
   if (!lines.length || s.orders.some(o => o.status === 'ordered' && o.lines.some(l => l.material === lines[0].material)) || orderProblem(s, lines)) return null;
-  return { label, lines, usd: orderCost(lines, prices(s)) };
+  return { label, lines, usd: orderPrice(s, lines) };
 }
 
 /** "About $12k of materials; you have $320k." under a stake button. */
@@ -278,6 +280,8 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   // people with no bed and the cash for one (sim/bedRow.ts): never left to the Shelter chip alone. Ahead of a later-tier goal (a year of food can wait for a bed), behind a first-hour one
   let beds: TodoRow | null = null;
   { const b = goal?.id === 'goal:roof' ? null : bedRow(s); if (b) beds = { id: 'next:beds', kind: 'next', tone: 'warn', title: b.title, sub: b.sub, act: b.act.act.type === 'order' ? fix(b.act.act, s, b.act.label) : { label: b.act.label, act: b.act.act } }; }
+  // the drive runs into a wall with no gate: trucks, guests and the family's own cars come that way (Defense, Walls & towers has the same button)
+  { const n = ungatedCrossings(s, ctx.drive).length; if (n) nextRows.push({ urgency: 96, row: { id: 'next:roadgate', kind: 'next', tone: 'warn', title: n > 1 ? `The drive runs into the wall in ${n} places with no gate` : 'The drive runs into a wall with no gate', sub: 'Trucks and guests come in that way.', act: { label: n > 1 ? 'Add gates on the drive' : 'Add a gate on the drive', act: { type: 'roadGate' } } } }); }
   // the middle years: a second open goal the bank can pay for today, when the tier has one
   if (middle && goal) {
     const g2 = tier.goals.filter(x => x.status === 'todo' && x.id !== fh.current?.id && x.act?.act.type === 'stake' && !x.act.off && s.money - kitUsd(s, x.act.act.kind) >= livingReserve(s.money))
@@ -286,6 +290,9 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   }
   { const mend = longMendLine(s); if (mend) nextRows.push({ row: { id: 'next:mending', kind: 'next', tone: 'info', title: mend, act: { label: 'Open People', act: { type: 'open', right: 'family' } } }, urgency: 30 }); }
   { const fr = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedRow(s) : null; if (fr && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fr.title, sub: fr.sub }, urgency: 35 }); }
+  // the county fair, in its last week (sim/countyFair.ts): what is on the sheet, and the way back to it
+  { const f = s.fair, left = f?.at !== undefined && !f.out && f.plan?.go ? f.at - dayIndex(s.clock.t) : -1;
+    if (f && left >= 0 && left <= 7) nextRows.push({ urgency: 34, row: { id: 'next:fair', kind: 'next', tone: 'info', title: left === 0 ? 'The county fair is today' : `County fair in ${pluralize(left, 'day')}`, sub: f.plan!.entries.length ? `${pluralize(f.plan!.entries.length, 'thing')} on the entry sheet.` : 'Nothing on the entry sheet yet.', act: { label: 'Open Supplies, Season', act: { type: 'open', right: 'supplies', supplies: 'farm', page: 'season' } } } }); }
   // "Spend it now": the warning is up and the cash is large (sim/spendIt.ts); the list and the total are on the button's note
   { const bundle = spendItPlan(s);
     if (bundle) nextRows.push({ urgency: 95, row: { id: 'next:spend_it', kind: 'next', tone: 'warn', title: 'Trouble is coming and the cash is idle', sub: 'Turn it into food, water, a first gun and a guard while the shop is open.',
@@ -349,6 +356,6 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
  */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  const clicks = `${fitSig(s)}.${s.forestry.jobs.length}.${s.courses?.enrolled.length ?? 0}.${s.courses?.drills.perWeek ?? 0}.${s.medical?.epidemic ? (s.medical.epidemic.quarantine ? 2 : 1) : 0}.${s.mind?.restDay ?? ''}`;
-  return `${s.seed}|${clicks}|${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
+  const clicks = `${fitSig(s)}.${s.forestry.jobs.length}.${s.courses?.enrolled.length ?? 0}.${s.courses?.drills.perWeek ?? 0}.${s.medical?.epidemic ? (s.medical.epidemic.quarantine ? 2 : 1) : 0}.${s.mind?.restDay ?? ''}.${fireKey(s)}.${s.fair?.plan?.go ? `f${s.fair.plan.entries.length}` : ''}`;
+  return `${s.seed}|${clicks}|${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${s.guards?.staff.length ?? 0}${s.guards?.wage ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.map(gateSig).join(';')}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }

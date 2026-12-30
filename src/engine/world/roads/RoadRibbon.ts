@@ -61,12 +61,12 @@ const VERGE_TINT: [number, number, number] = [0.5, 0.6, 0.36];
  * mesh cleanly even where the mesh and the height function differ by a hair),
  * and a verge tint on the shoulder. `shoulder(z)` scales the shoulder width
  * (0 on a bridge deck, where the deck is its own geometry). One draw call.
- * UVs: u across the surface only (shoulder rows sample a fixed column just inside the edge),
- * v along in world units; a `color` attribute carries the verge fade.
+ * UVs: u across the surface, folded back at its edge over the shoulder (one fixed column there drew every row of grain out into a rib across the verge),
+ * v along in world units; a `color` attribute (RGBA) carries the verge fade: its tint, and how much of the shoulder still covers the grass.
  */
 export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, shoulder: (x: number, z: number) => number = () => 1, crown = 0.014): THREE.BufferGeometry {
   const n = line.length, S = CROWN_O.length;
-  const pos = new Float32Array(n * S * 3), uv = new Float32Array(n * S * 2), col = new Float32Array(n * S * 3);
+  const pos = new Float32Array(n * S * 3), uv = new Float32Array(n * S * 2), col = new Float32Array(n * S * 4);
   let v = 0;
   for (let i = 0; i < n; i++) {
     const [x, z] = line[i];
@@ -85,12 +85,13 @@ export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (
       const px = x + nx * o * width, pz = z + nz * o * width;
       let h: number;
       if (!edge) { const t = a / 0.5; h = 0.014 + crown * (1 - t * t); }
-      else if (a < 0.6) h = 0.004; else h = -0.03;
+      else if (a < 0.6) h = 0.014; else h = -0.006;   // (level with the surface to where it has thinned out, then under: it used to dive at once, and the ground's facets cut a saw-toothed edge out of it)
       const q = i * S + k;
       pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + h; pos[q * 3 + 2] = pz;
-      uv[q * 2] = edge ? (o0 < 0 ? 0.045 : 0.955) : o0 + 0.5; uv[q * 2 + 1] = v;
+      uv[q * 2] = edge ? (o0 < 0 ? a - 0.5 : 1.5 - a) : o0 + 0.5; uv[q * 2 + 1] = v;
       const f = edge ? (a < 0.6 ? 0.6 : 1) : 0;                  // verge fade: none on the surface, full at the outer edge
-      for (let c = 0; c < 3; c++) col[q * 3 + c] = 1 + (VERGE_TINT[c] - 1) * f;
+      for (let c = 0; c < 3; c++) col[q * 4 + c] = 1 + (VERGE_TINT[c] - 1) * f;
+      col[q * 4 + 3] = !edge || sh <= 0 ? 1 : a < 0.6 ? 0.55 : 0;
     }
   }
   const idx: number[] = [];
@@ -101,7 +102,7 @@ export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   g.computeBoundingSphere();
@@ -142,5 +143,39 @@ export function buildTurnaround(end: Pt, dir: Pt, half: number, ground: (x: numb
   g.computeVertexNormals();
   // (faces up whichever way the drive runs)
   if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); }
+  return g;
+}
+
+/** The worn corners where one drive runs into another: how wide they are at the join, and from how far out (center to center) they begin. */
+export const FLARE = { WIDE: 0.45, FROM: 1.2 } as const;
+/**
+ * The corner a lane makes with the one it joins, worn round by wheels: a strip of gravel along each edge of `line` over its last stretch, widening as it nears `into`, whole at the
+ * lane and gone at a ragged outer line. Only toward the other lane, or along it where the two meet square; never on the side that runs away from it. Draped on the ground.
+ */
+export function buildJoinFlare(line: readonly Pt[], into: readonly Pt[], half: number, ground: (x: number, z: number) => number, lift = 0.026): THREE.BufferGeometry {
+  const off = (x: number, z: number): number => { let b = Infinity; for (let i = 1; i < into.length; i++) { const [ax, az] = into[i - 1], dx = into[i][0] - ax, dz = into[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; };
+  // (close stations over the last stretch: the lane's own are too far apart for a round corner)
+  const st: Pt[] = [];
+  for (let i = Math.max(1, line.length - 24); i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.12)); for (let j = 0; j < k; j++) st.push([ax + (bx - ax) * j / k, az + (bz - az) * j / k]); }
+  st.push(line[line.length - 1]);
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [], K = [-0.18, 0, 0.45, 0.75, 1], A = [0, 1, 1, 0.6, 0];
+  for (const sg of [1, -1]) {
+    let prev = -1;
+    for (let i = 0; i < st.length; i++) {
+      const [x, z] = st[i], d = off(x, z), p = st[Math.max(0, i - 1)], q = st[Math.min(st.length - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / l * sg, nz = -(q[0] - p[0]) / l * sg;
+      const u = Math.max(0, Math.min(1, 1 - (d - half) / (FLARE.FROM - half)));
+      // (how much nearer the other lane a step to this side gets: along it is 0, away from it is -1)
+      const toward = d > 1e-3 ? (d - off(x + nx * 0.2, z + nz * 0.2)) / 0.2 : 0, side = Math.max(0, Math.min(1, 1 + 2 * toward)), wide = FLARE.WIDE * u * u * side;
+      if (wide < 0.02) { prev = -1; continue; }
+      const r0 = Math.sin(i * 12.9898 + sg * 78.233 + line[0][0]) * 43758.5453, rag = r0 - Math.floor(r0) - 0.5, base = pos.length / 3;
+      K.forEach((k, n) => { const o = half + wide * k * (1 + (n > 2 ? 0.16 * rag : 0)), px = x + nx * o, pz = z + nz * o; pos.push(px, ground(px, pz) + lift * (n === K.length - 1 ? 0.45 : 1), pz); uv.push(px, pz); col.push(0.94, 0.93, 0.91, A[n] * Math.min(1, u * 1.6)); });
+      if (prev >= 0) for (let n = 0; n < K.length - 1; n++) { const a = prev + n, b = a + 1, c = base + n, e = c + 1; if (sg > 0) idx.push(a, c, b, b, c, e); else idx.push(a, b, c, b, e, c); }
+      prev = base;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (g.attributes.normal && g.attributes.normal.count && g.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); }
   return g;
 }

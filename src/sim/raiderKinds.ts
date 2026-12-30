@@ -117,7 +117,8 @@ export function decorateRaiders(b: Battle, style: CrewStyle, tactic: Tactic, nig
   }) : b.events;
   // opportunists come in a pickup: it stands behind them, on the road they came by (`park`, sim/roadSide.ts) or straight behind them, nose toward the house
   let vehicle = b.vehicle;
-  if (style === 'opportunists' && home.length && !vehicle && park) vehicle = { kind: 'pickup', x: Math.round(park.x * 100) / 100, z: Math.round(park.z * 100) / 100, rot: park.rot };
+  // (so does a crowd, whose captions speak of its truck; it is drawn only where the road runs)
+  if ((style === 'opportunists' || style === 'crowd') && home.length && !vehicle && park) vehicle = { kind: 'pickup', x: Math.round(park.x * 100) / 100, z: Math.round(park.z * 100) / 100, rot: park.rot };
   if (style === 'opportunists' && home.length && !vehicle) {
     const rx = raiders.reduce((a, u) => a + u.x, 0) / raiders.length, rz = raiders.reduce((a, u) => a + u.z, 0) / raiders.length;
     const dx = rx - cx, dz = rz - cz, l = Math.hypot(dx, dz) || 1;

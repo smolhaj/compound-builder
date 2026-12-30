@@ -13,7 +13,7 @@ import { decisionPending } from '../../sim/felt/state';
 import { CHIP_HINT, barChips, topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
 import { BAR, DESIGN_WIDTHS, growWidths, CHIP_ORDER, topBarPlan, worstTone, type ChipId, type ChipWidth } from '../../sim/topBarPlan';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../../sim/state';
-import { orderCost, prices } from '../../sim/economy';
+import { orderPrice } from '../../sim/economy';
 import { roman } from '../../sim/eras';
 import { planningHold } from '../../sim/clockResume';
 import { UI_SCALE, T, tv } from './tokens';
@@ -83,7 +83,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       case 'open': if (a.page) useDrawerStore.getState().setPage(a.right, a.page); g.focusHud({ right: a.right, ...(a.supplies ? { supplies: a.supplies } : {}) }); onSide('right'); break;
       case 'select': g.select(a.id); onSide('left'); break;
       case 'stake': g.setTool(a.kind); onSide('left'); break;
-      case 'order': { const lines = a.lines; guard(orderCost(lines, prices(game)), () => g.order(lines)); break; }
+      case 'order': { const lines = a.lines; guard(orderPrice(game, lines), () => g.order(lines)); break; }
       case 'shop': g.openShop(true, a.tab); break;
     }
   };

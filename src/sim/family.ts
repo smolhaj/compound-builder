@@ -46,12 +46,14 @@ export interface Person {
   income?: { label: string; perDay: number };
   /** Someone who joined from outside (sim/newcomers.ts): a neighbor, a guest sheltering, a stranger taken in. */
   origin?: { kind: 'neighbor' | 'stranger' | 'guest'; from?: string; arche?: string; since: number };
+  /** What they chose to learn at 14, and from whom (sim/calling.ts; save v164). Absent: not asked yet, or never. */
+  calling?: import('./calling').Calling;
   /** The building they have been given as their own home (a structure id; sim/housing.ts honors it). */
   home?: string;
 }
 
 /** Extended family (sim/kin.ts): parents, grandparents, in-laws, siblings and grown children. */
-export type KinRole = 'mother' | 'father' | 'grandmother' | 'grandfather' | 'mother_in_law' | 'father_in_law' | 'sister' | 'brother' | 'daughter' | 'son';
+export type KinRole = 'mother' | 'father' | 'grandmother' | 'grandfather' | 'mother_in_law' | 'father_in_law' | 'sister' | 'brother' | 'daughter' | 'son' | 'daughter_in_law' | 'son_in_law';
 
 const FIRST_F = ['Abigail', 'Ava', 'Beth', 'Carmen', 'Dana', 'Elena', 'Grace', 'Hannah', 'Ivy', 'June', 'Kate', 'Laura', 'Maya', 'Nora', 'Rosa', 'Ruth', 'Sara', 'Tessa', 'Wren'];
 const FIRST_M = ['Aaron', 'Ben', 'Caleb', 'Dan', 'Eli', 'Frank', 'Gabe', 'Hank', 'Isaac', 'Jake', 'Luis', 'Matt', 'Noah', 'Owen', 'Pete', 'Ray', 'Sam', 'Tom', 'Wade'];

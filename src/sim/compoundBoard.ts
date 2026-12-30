@@ -13,10 +13,12 @@ import { neighborBoardItems } from './neighborBoard';
 import { zoningLine } from './zoning';
 import { lastOne, lastOneText } from './lastOne';
 import type { Pt } from './perimeter';
+import { gateSig } from './roadGate';
 import { isFinished, holdReason } from './construction';
 import { defenseReport, type Check } from './defenseReport';
 import { daysOfFood } from './needs';
 import { waterDaysStored } from './water';
+import { NO_LEAD } from './roadLead';
 import { RUNWAY, runway, type RunwayRow } from './runway';
 import { moodSummary } from './mind';
 import { OP_COVERED, operational, operationalCount, type OpItem } from './operational';
@@ -189,7 +191,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   const shelter = op('shelter');
   if (shelter && !shelter.done) decisions.push({ id: 'op:shelter', text: `Shelter: ${shelter.line}`, tone: 'warn', act: shelter.act && asAct(shelter.act.act) ? { label: shelter.act.label, act: asAct(shelter.act.act)! } : undefined });
   { const ask = askOf(s); if (ask) decisions.push({ id: 'chain', text: `${ask.title}: a decision waits (${ask.daysLeft} days)`, tone: 'warn', act: { label: 'Land', act: open('land') } }); }
-  if (s.gate.pending) decisions.push({ id: 'gate', text: `Someone is at the gate: ${s.gate.pending.title}`, tone: 'warn' });
+  if (s.gate.pending) decisions.push({ id: 'gate', text: `${NO_LEAD.has(s.gate.pending.seasonal?.id ?? '') ? 'At home' : 'Someone is at the gate'}: ${s.gate.pending.title}`, tone: 'warn' });
   if (s.gate.aftermath) decisions.push({ id: 'aftermath', text: 'Raiders lie wounded on the drive: say what happens to them', tone: 'warn' });
   { const stuck = stuckProject(s);   // days of waiting with the cash in hand: first on the list, one click to fix
     if (stuck?.gentle) decisions.unshift({ id: 'stalled', text: gentleText(stuck.gentleCount ?? 1), tone: 'warn', act: { label: `Order materials, $${Math.round(stuck.cost).toLocaleString('en-US')}`, act: { type: 'order', lines: stuck.lines } } });
@@ -236,7 +238,7 @@ export function boardCache(): (s: GameState, drive?: readonly Pt[]) => CompoundB
   let key = '', last: CompoundBoard | null = null;
   return (s, drive) => {
     const fin = s.structures.reduce((a, st) => a + (isFinished(st) ? 1 : 0), 0);
-    const k = `${s.seed}|${fitSig(s)}|${s.orders.length}|${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
+    const k = `${s.seed}|${fitSig(s)}|${s.orders.length}|${hurtSig(s)}|${s.guards?.staff.length ?? 0}${s.guards?.wage ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.map(gateSig).join(';')}|${drive?.length ?? 0}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
     if (!last || k !== key) { last = compoundBoard(s, drive); key = k; }
     return last;
   };

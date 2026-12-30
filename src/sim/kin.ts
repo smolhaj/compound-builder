@@ -41,7 +41,7 @@ import { caloriesText } from './units';
 
 export const ROLE_NAME: Record<KinRole, string> = {
   mother: 'mother', father: 'father', grandmother: 'grandmother', grandfather: 'grandfather',
-  mother_in_law: 'mother-in-law', father_in_law: 'father-in-law', sister: 'sister', brother: 'brother', daughter: 'daughter', son: 'son',
+  mother_in_law: 'mother-in-law', father_in_law: 'father-in-law', sister: 'sister', brother: 'brother', daughter: 'daughter', son: 'son', daughter_in_law: 'daughter-in-law', son_in_law: 'son-in-law',
 };
 const LAST_NAMES = ['Abbott', 'Brandt', 'Cole', 'Dunn', 'Engel', 'Foley', 'Grady', 'Hess', 'Ivers', 'Kerr', 'Lund', 'Moss', 'Novak', 'Pratt', 'Rowe', 'Sloan', 'Tran', 'Voss'];
 const FIRST_F = ['Agnes', 'Barbara', 'Carol', 'Dolores', 'Edith', 'Frances', 'Gloria', 'Helen', 'Irene', 'Joan', 'Lorraine', 'Margaret', 'Nancy', 'Patricia', 'Ruth', 'Shirley', 'Vera', 'Wanda'];
