@@ -8,7 +8,10 @@ import * as THREE from 'three';
 
 export type Pt = [number, number];
 
-export function buildRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, lift = 0.018, across = 4, tail = 0): THREE.BufferGeometry {
+export function buildRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, lift = 0.018, across = 4, tail = 0, stations?: ReadonlyArray<readonly [number, number]>): THREE.BufferGeometry {
+  // `stations` ([place across 0..1, how much of the surface covers the ground there]) replaces the even spacing and writes the cover as vertex alpha: a worn edge (materials: vergeMaterial)
+  if (stations) across = stations.length - 1;
+  const col = stations ? new Float32Array(line.length * (across + 1) * 4).fill(1) : null;
   const n = line.length;
   // `tail`: the last `tail` units close in a round end (a dead-end drive does not stop square; gfx144: a long taper to a point read from the camp as a gray diamond standing on the grass)
   const cum: number[] = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
@@ -28,11 +31,12 @@ export function buildRibbon(line: readonly Pt[], width: number, ground: (x: numb
     const nx = tz, nz = -tx;           // left normal
     if (i > 0) v += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
     for (let k = 0; k <= across; k++) {
-      const u = k / across, o = (u - 0.5) * width * taper(i);
+      const u = stations ? stations[k][0] : k / across, o = (u - 0.5) * width * taper(i);
       const px = x + nx * o, pz = z + nz * o;
       const q = i * (across + 1) + k;
       pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + lift - sink(i); pos[q * 3 + 2] = pz;
       uv[q * 2] = u; uv[q * 2 + 1] = v;
+      if (col) col[q * 4 + 3] = stations![k][1];
     }
   }
   const idx: number[] = [];
@@ -43,12 +47,16 @@ export function buildRibbon(line: readonly Pt[], width: number, ground: (x: numb
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
 }
 
+/** Across a built drive: whole from a foot in, thinning to nothing at a ragged line a little outside the lane (`DRIVE_WORN` times its width). */
+export const DRIVE_EDGE: ReadonlyArray<readonly [number, number]> = [[0, 0], [0.11, 1], [0.37, 1], [0.63, 1], [0.89, 1], [1, 0]];
+export const DRIVE_WORN = 1.14;
 /** Across-road stations of a crowned road, in road widths from the centre line: the shoulder starts at the surface edge and runs out under the ground. */
 const CROWN_O = [-0.66, -0.57, -0.5, -0.25, 0, 0.25, 0.5, 0.57, 0.66];
 /** Shoulder verge tint at its outer edge (multiplies the road texture's edge column). */

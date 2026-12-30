@@ -23,6 +23,7 @@ import {
   CARD_STRIDE, CHUNK, DENSITY, LITTER_STRIDE, REACH, STONE_STRIDE, flowerSeason, groundProfileFor, hexLinear, planChunk, thinHash, thinKeep,
   type ChunkPlan, type CoverSampler, type GroundProfile,
 } from './groundCoverPlan';
+import { NearGrass } from './NearGrass';
 import type { RegionKind } from '../terrain/regionalLandscape';
 
 export interface GroundCoverConfig {
@@ -36,9 +37,11 @@ export interface GroundCoverConfig {
   straw: THREE.Vector4;
   /** The terrain look's dry share 0..1. */
   terrainDry: number;
+  /** How far the region's open ground is dulled toward olive (0..1, the forest floor's `meadow`). */
+  terrainDull?: number;
 }
 
-const SEA_DECL = /* glsl */`
+export const SEA_DECL = /* glsl */`
 uniform vec4 uSeaA;
 uniform vec4 uSeaB;
 uniform vec4 uSeaC;
@@ -79,6 +82,18 @@ float gcThin(float d, float r) {
 }
 `;
 
+/** `gcG`: the color of a blade of grass, from the terrain's own live grass colors through the season (needs `aRand`, `gcDor`, and `seDk` from the dome mask). */
+export const GRASS_TONE = /* glsl */`// color: the terrain's own grass colors through the season
+float gcKk = clamp(dot(uGcGrass, vec3(0.2126, 0.7152, 0.0722)) / 0.09, 0.6, 1.5);
+vec3 gcG = uGcGrass * (0.82 + 0.4 * aRand);
+gcG = mix(gcG, uGcDry * (0.85 + 0.25 * aRand), clamp(uGcTerrDry * 0.55 * (0.3 + aRand), 0.0, 0.9));
+gcG = mix(gcG, gcG * vec3(0.92, 1.16, 0.6), uSeaA.z * 0.6);
+gcG = mix(gcG, vec3(0.30, 0.22, 0.095) * gcKk * (0.85 + 0.3 * aRand), uSeaB.z * (0.4 + 0.6 * aRand) * 0.9);
+gcG = mix(gcG, uGcFlush.rgb * (0.85 + 0.3 * aRand), uGcFlush.w * ( 1.0 - seDk ));
+gcG = mix(gcG, uGcStraw.rgb * (0.95 + 0.45 * aRand), uGcStraw.w * ( 1.0 - seDk ));   // (the blades cure with the meadow they stand on)
+gcG = mix(gcG, vec3(0.22, 0.19, 0.115) * gcKk * (0.93 + 0.14 * aRand), gcDor * 0.9);
+`;
+
 const CARD_RAW = /* glsl */`
 vec4 gcBase = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float gcD = length(gcBase.xz - uGcCenter);
@@ -111,16 +126,7 @@ transformed.xz *= gcVis;
 transformed.y *= gcVis * gcHy;
 vGcUv = (vec2(mod(aTile, uGcGrid), floor(aTile / uGcGrid)) + 0.02 + vec2(uv.x, 1.0 - uv.y) * 0.96) / uGcGrid;
 vGcUv.y = 1.0 - vGcUv.y;
-// color: the terrain's own grass colors through the season
-float gcKk = clamp(dot(uGcGrass, vec3(0.2126, 0.7152, 0.0722)) / 0.09, 0.6, 1.5);
-vec3 gcG = uGcGrass * (0.82 + 0.4 * aRand);
-gcG = mix(gcG, uGcDry * (0.85 + 0.25 * aRand), clamp(uGcTerrDry * 0.55 * (0.3 + aRand), 0.0, 0.9));
-gcG = mix(gcG, gcG * vec3(0.92, 1.16, 0.6), uSeaA.z * 0.6);
-gcG = mix(gcG, vec3(0.30, 0.22, 0.095) * gcKk * (0.85 + 0.3 * aRand), uSeaB.z * (0.4 + 0.6 * aRand) * 0.9);
-gcG = mix(gcG, uGcFlush.rgb * (0.85 + 0.3 * aRand), uGcFlush.w * ( 1.0 - seDk ));
-gcG = mix(gcG, uGcStraw.rgb * (0.95 + 0.45 * aRand), uGcStraw.w * ( 1.0 - seDk ));   // (the blades cure with the meadow they stand on)
-gcG = mix(gcG, vec3(0.22, 0.19, 0.115) * gcKk * (0.93 + 0.14 * aRand), gcDor * 0.9);
-vec3 gcT = gcG;
+${GRASS_TONE}vec3 gcT = gcG;
 vGcFlag = 0.0; vGcFlower = aCol;
 if (gcIs(2.0)) gcT = vec3(0.34, 0.27, 0.13) * (0.75 + 0.5 * aRand) * mix(1.0, 0.8, uGcTerrDry * 0.0);
 else if (gcIs(3.0)) gcT = mix(vec3(0.065, 0.17, 0.047) * (0.8 + 0.4 * aRand), vec3(0.215, 0.125, 0.045), gcFall * (1.0 - uGcEver));   // (gfx116: was 0.05 / 0.14 / 0.035, a fixed dark green that printed 2 to 3 times darker than the lawn around it: black specks over every meadow at dusk, with the bramble below)
@@ -173,7 +179,7 @@ vGcTint = gcT; vGcFlag = 0.0; vGcFlower = vec3(0.0);
 `;
 
 /** The cover inside a climate-controlled dome follows the dome's own season (domeMask.ts): local season copies after the instance's base point. */
-function inDomeSeason(src: string): string {
+export function inDomeSeason(src: string): string {
   const k = src.indexOf('\n', src.indexOf('vec4 gcBase')) + 1;
   return src.slice(0, k) + seaLocalGlsl('gcBase.xyz') + seaLocalize(src.slice(k));
 }
@@ -216,6 +222,8 @@ export class GroundCover {
   private _cards: THREE.InstancedMesh | null = null;
   private _litter: THREE.InstancedMesh | null = null;
   private _stones: THREE.InstancedMesh | null = null;
+  /** The blades at a walker's feet (Medium and High only). */
+  private _near: NearGrass | null = null;
   private _mats: THREE.Material[] = [];
   private _geos: THREE.BufferGeometry[] = [];
   private readonly _cache = new Map<string, ChunkPlan>();
@@ -250,9 +258,9 @@ export class GroundCover {
   set visible(v: boolean) { this._shown = v; this._sync(); }
 
   /** Counts of what is drawn now (QA and the perf notes). */
-  get counts(): { cards: number; litter: number; stones: number; triangles: number } {
+  get counts(): { cards: number; litter: number; stones: number; blades: number; triangles: number } {
     const c = this._cards?.count ?? 0, l = this._litter?.count ?? 0, s = this._stones?.count ?? 0;
-    return { cards: c, litter: l, stones: s, triangles: c * 8 + l * 2 + s * 20 };
+    return { cards: c, litter: l, stones: s, blades: this._near?.count ?? 0, triangles: c * 8 + l * 2 + s * 20 + (this._near?.triangles ?? 0) };
   }
 
   /** User slider (0 = off … 1 = full). */
@@ -280,11 +288,12 @@ export class GroundCover {
   }
 
   /** The place changed (a building, a wall, a path): plan the nearby ground again. */
-  invalidate(): void { this._cache.clear(); this._dirty = true; this._built.set(1e9, 1e9); }
+  invalidate(): void { this._near?.invalidate(); this._cache.clear(); this._dirty = true; this._built.set(1e9, 1e9); }
 
   private _sync(): void {
     const on = this._shown && this._amount > 0;
     for (const m of [this._cards, this._litter, this._stones]) if (m) m.visible = on;
+    if (!on) this._near?.hide();
   }
 
   private _alloc(): void {
@@ -339,6 +348,7 @@ export class GroundCover {
     this._stones = this._instanced(stGeo, stMat, capS, 'ground_cover_stones', false);
     this._mats = [cardMat, litMat, stMat];
     this._geos = [cardGeo, litGeo, stGeo];
+    if (q !== 'low') this._near = new NearGrass(this._scene, q, this._profile!, this._cfg.sampler, this._u, this._cfg.terrainDull ?? 0);
     this._cache.clear();
     this._dirty = true;
     this._built.set(1e9, 1e9);
@@ -365,6 +375,7 @@ export class GroundCover {
   }
 
   private _free(): void {
+    this._near?.dispose(); this._near = null;
     for (const m of [this._cards, this._litter, this._stones]) if (m) { this._scene.remove(m); m.geometry.dispose(); m.dispose(); }
     for (const m of this._mats) m.dispose();
     for (const g of this._geos) g.dispose();
@@ -394,10 +405,11 @@ export class GroundCover {
     const reach = REACH[this._quality];
     const off = h > 140;
     for (const m of [this._cards, this._litter, this._stones]) if (m) m.visible = !off;
-    if (off) return;
+    if (off) { this._near?.hide(); return; }
     cam.getWorldDirection(this._dir);
     const d = this._dir;
     const hl = Math.hypot(d.x, d.z) || 1;
+    this._near?.update(p.x, p.z, h, d.x / hl, d.z / hl, this._amount);
     const fx = p.x + (d.x / hl) * reach.fadeEnd * 0.3, fz = p.z + (d.z / hl) * reach.fadeEnd * 0.3;
     let tx = fx, tz = fz;
     const high = THREE.MathUtils.smoothstep(h, 2.5, 9);

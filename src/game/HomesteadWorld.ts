@@ -1289,7 +1289,7 @@ export class HomesteadWorld {
     this._roads.clear();
     // the county road the region's way (gravel, blacktop, caliche); the drive is gravel (caliche in the desert)
     const mud = <M extends THREE.Material>(m: M): M => { m.defines = { ...m.defines, SEA_MUD: '', SEA_MUD_UV: '' }; return m; };   // mud season: the surface goes soft and the tire tracks hold water (season patch)
-    const pale = (this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche', mat = mud(pale ? roadMaterial('caliche') : gravelMaterial());
+    const pale = (this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche', mat = mud(vergeMaterial(pale ? roadMaterial('caliche') : gravelMaterial()));
     // crowned surface with a rolled shoulder that runs out under the ground; the verge tint and its fade into the grass ride on vertex colors, so the road gets its own material (textures shared)
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
@@ -1492,7 +1492,7 @@ export class HomesteadWorld {
     });
     this.ridges.build({ kind: this.regionWorld.kind, look: regionLookFor(this.regionWorld.kind), cx: this.center.x, cz: this.center.z, half: R_MAX, height: (x, z) => this.parcel.sample(x, z).h, quality: q });
     const gc = this.terrain.groundColors();
-    if (gc) this.cover.configure({ kind: this.regionWorld.kind, sampler: this._coverSampler, grass: gc.grass, dryGrass: gc.dryGrass, flush: gc.flush, straw: gc.straw, terrainDry: gc.dry });
+    if (gc) this.cover.configure({ kind: this.regionWorld.kind, sampler: this._coverSampler, grass: gc.grass, dryGrass: gc.dryGrass, flush: gc.flush, straw: gc.straw, terrainDry: gc.dry, terrainDull: gc.dull });
     this.cover.setQuality(q);
     this._plant(q);
     this._water(q);

@@ -513,14 +513,14 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
     const topY = liveOak ? 0.7 : species === 'elm' ? 1.3 : crownC.y + 0.05;
     limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(lean.x, topY, lean.z), trunkR + 0.02, 0.05, 4);
   } else {
-    // Root flare: a fluted buttress near the camera, a flared cone further out
-    if (near) parts.push(makeButtress(liveOak ? 0.4 : 0.3, trunkR * (liveOak ? 1.55 : 1.85), trunkR, liveOak ? 6 : 5, detail === 'low' ? 8 : 12, rng() * 6, barkShade));
-    else limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0.12, 0), trunkR * 1.5, trunkR, sides);
-    const base = new THREE.Vector3(0, near ? (liveOak ? 0.34 : 0.22) : 0.12, 0);
+    // The bole and its root flare are ONE skin from the soil to the leader (ground190: they were a skirt and a limb, and close up the skirt stood out from the trunk with a hard rim).
+    // Near the camera the foot is fluted into root ribs; further out it is a plain flare.
+    const flareH = near ? (liveOak ? 0.4 : 0.32) : 0.16, footR = trunkR * (near ? (liveOak ? 1.55 : 1.85) : 1.5);
+    const bole = (...up: Array<[THREE.Vector3, number]>): void => { parts.push(makeBole(flareH, footR, trunkR, up, near ? (liveOak ? 6 : 5) : 0, near ? (detail === 'low' ? 8 : 12) : sides, near ? rng() * 6 : 0, barkShade)); };
     if (species === 'elm') {
       // clear bole to the fork, then upswept leaders fanning out to the ring
       const fork = new THREE.Vector3(lean.x * 0.4, 0.95, lean.z * 0.4);
-      limb(base, fork, trunkR * 0.95, 0.085, sides);
+      bole([fork, 0.085]);
       knuckle(fork, 0.075);
       for (let i = 1; i < lobes.length; i++) {
         const L = lobes[i];
@@ -541,7 +541,7 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
     } else if (liveOak) {
       // short massive trunk, long sinuous near-level limbs
       const fork = new THREE.Vector3(lean.x * 0.3, 0.62, lean.z * 0.3);
-      limb(base, fork, trunkR * 0.95, trunkR * 0.8, sides);
+      bole([fork, trunkR * 0.8]);
       knuckle(fork, trunkR * 0.95);
       for (let i = 1; i < lobes.length; i++) {
         const L = lobes[i];
@@ -560,8 +560,7 @@ export function buildBroadleafTree(species: BroadleafSpecies, detail: VegDetail,
     } else {
       const trunkTop = new THREE.Vector3(lean.x, crownC.y + 0.05, lean.z);
       const trunkMid = new THREE.Vector3(lean.x * 0.35, bottom * 0.55, lean.z * 0.35);
-      limb(base, trunkMid, trunkR, 0.082, sides);
-      limb(trunkMid, trunkTop, 0.082, 0.014, sides);
+      bole([trunkMid, 0.082], [trunkTop, 0.014]);
     }
   }
 
@@ -1146,6 +1145,37 @@ export function buildTallCrownTree(type: 'cypress' | 'longleaf', detail: VegDeta
   return mergeVeg(parts, 'tall-crown');
 }
 
+/** Smooth normals of a tube of `sides` + 1 columns: the first and last column are the same line, so they share one normal (else a hard edge runs up the bark). */
+function tubeNormals(g: THREE.BufferGeometry, sides: number): void {
+  g.computeVertexNormals();
+  const n = g.getAttribute('normal') as THREE.BufferAttribute, v = new THREE.Vector3(), w = new THREE.Vector3();
+  for (let i = 0; i + sides < n.count; i += sides + 1) {
+    v.fromBufferAttribute(n, i).add(w.fromBufferAttribute(n, i + sides)).normalize();
+    n.setXYZ(i, v.x, v.y, v.z); n.setXYZ(i + sides, v.x, v.y, v.z);
+  }
+}
+
+/**
+ * A trunk in one piece: the foot (radius `r0`, drawn out into `flutes` root ribs) sweeps in to the bole's own radius `r1` at height `h`, then runs up through the
+ * stations of `up` (point, radius). The sweep is a curve with no rim, and every ring shares its vertices with the next, so the bark is one skin.
+ */
+export function makeBole(h: number, r0: number, r1: number, up: ReadonlyArray<readonly [THREE.Vector3, number]>, flutes: number, sides: number, phase: number, shade: (p: THREE.Vector3) => number): THREE.BufferGeometry {
+  const rings: Array<{ x: number; y: number; z: number; r: number; f: number }> = [];
+  for (const y of flutes ? [-0.05, 0.06, h] : [-0.05, h]) { const f = (h - y) / (h + 0.05); rings.push({ x: 0, y, z: 0, r: r1 + (r0 - r1) * f * f, f }); }
+  for (const [p, r] of up) rings.push({ x: p.x, y: p.y, z: p.z, r, f: 0 });
+  const pos: number[] = [], idx: number[] = [], C = sides + 1;
+  for (const q of rings) for (let i = 0; i <= sides; i++) {
+    const a = (i % sides) / sides * Math.PI * 2, rib = flutes ? Math.pow(Math.max(0, Math.cos(flutes * a + phase)), 3) : 0, r = q.r * (1 + q.f * q.f * (flutes ? rib * 0.55 - 0.18 : 0));
+    pos.push(q.x + Math.cos(a) * r, q.y, q.z + Math.sin(a) * r);
+  }
+  for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < sides; i++) { const a = k * C + i, b = a + 1, c = a + C, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  g.setIndex(idx);
+  tubeNormals(g, sides);
+  return finalize(g, 0, up[up.length - 1][0], (q) => { const s = shade(q); return [s, s, s]; });
+}
+
 /**
  * Fluted buttress: a flared cylinder whose radius swells into `flutes` ribs
  * at the ground and relaxes to a round bole at the top.
@@ -1162,7 +1192,7 @@ function makeButtress(h: number, r0: number, r1: number, flutes: number, sides: 
     const k = 1 + f * f * (rib * 0.55 - 0.18);
     p.setXYZ(i, x * k, y, z * k);
   }
-  g.computeVertexNormals();
+  tubeNormals(g, sides);
   return finalize(g, 0, new THREE.Vector3(0, h, 0), (q) => { const s = shade(q); return [s, s, s]; });
 }
 
