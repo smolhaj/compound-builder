@@ -14,7 +14,8 @@ import { pinSeed } from './lotSeed';
 import { APPROACH, findCountyGaps, fromTheRim, deckY, heldBy, keepAtGrade, type CountyGap } from './countyCrossings';
 import { countyProfile, countyBedOf, type CountyProfile, COUNTY_HALF, COUNTY_REACH, COUNTY_Z0, COUNTY_Z1 } from './countyBed';
 import { RoadBed } from './roadBed';
-import { planRoad, type RoadGround, type RoadInput, type RoadPlan } from './roadPlan';
+import { ROAD_STYLE } from './roadStyle';
+import { mouthGrade, planRoad, type RoadGround, type RoadInput, type RoadPlan } from './roadPlan';
 import type { Site } from './site';
 import type { GameState } from './state';
 
@@ -127,11 +128,12 @@ export function roadPlanFor(site: SiteKey, gameSeed: number, parcel?: ParcelTerr
   plan = lay(roadGroundOf(p, long === now ? p.county : countyBedWith(p, county, long, false).bed), open);
   if (!causeway && (long !== now || !openMouth(p, now, plan.gate.z))) {
     const steps = openSteps(plan.gate.z, zLo, zHi, z => openMouth(p, now, z)), ground = roadGroundOf(p), was = plan.phase;
-    // (a gate the ground lets no road through behind is no gate: the next ones, a little farther apart each time)
+    // (a gate the ground lets no road through behind is no gate, nor one that a slab or a bridge just inside makes a ramp of: the next ones, a little farther apart each time)
+    const steepest = ROAD_STYLE[site.region].gradeHard + 0.01, fault = (q: RoadPlan): number => Math.max(0, q.phase - was) + Math.max(0, mouthGrade(q.pts) - steepest);
     let best: RoadPlan | null = null;
-    for (let i = 0, k = 0; i < steps.length && k < GATE_TRIES && !(best && best.phase <= was); k++, i += k) {
+    for (let i = 0, k = 0; i < steps.length && k < GATE_TRIES && !(best && fault(best) === 0); k++, i += k) {
       const at = steps[i], q = lay(ground, { x: fx, zMin: at - 0.5, zMax: at + 0.5, band: [at - 0.5, at + 0.5], was: open });
-      if (!best || q.phase < best.phase) best = q;
+      if (!best || fault(q) < fault(best)) best = q;
     }
     plan = best!;
   }

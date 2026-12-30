@@ -861,6 +861,13 @@ export function spanIndices(p: RoadPlan, sx: RoadStructure): [number, number] {
   return [a, b];
 }
 
+/** The steepest grade of the first `run` units, over spans of about a truck (1.2 units). */
+export function mouthGrade(pts: readonly RoadPt[], run = 4, span = 1.2): number {
+  let g = 0;
+  for (let a = 0; a < pts.length && pts[a].s < run; a++) for (let b = a + 1; b < pts.length; b++) if (pts[b].s - pts[a].s >= span) { g = Math.max(g, Math.abs(pts[b].y - pts[a].y) / (pts[b].s - pts[a].s)); break; }
+  return g;
+}
+
 /** The road bed the world cuts into the ground for a built drive (the same bench the price counts). */
 export function roadBedOf(p: RoadPlan): RoadBed {
   const skip = new Array<boolean>(p.pts.length).fill(false);
