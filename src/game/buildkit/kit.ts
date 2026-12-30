@@ -34,7 +34,7 @@ export interface KitPieceDef {
   /** Steepest ground (rise / run) under the footprint before it needs a bigger pad. */
   maxSlope: number;
   /** Build-menu group and one-line description. */
-  category: 'home' | 'work' | 'food' | 'comfort' | 'sanitation' | 'water' | 'power' | 'bunker' | 'defense' | 'enclosure';
+  category: 'home' | 'work' | 'legacy' | 'food' | 'comfort' | 'sanitation' | 'water' | 'power' | 'bunker' | 'defense' | 'enclosure';
   blurb: string;
   /** Floor height above the pad (walking height inside) and porch depth in front of the +z wall (world units). */
   floorY: number;
@@ -183,6 +183,28 @@ export const CLINIC: KitPieceDef = {
   parts: { foundation: 'fieldstone', walls: 'lap_white', roof: 'metal_roof' },
   maxSlope: 0.2, floorY: 0.08, porch: 0.2, sleeps: 0, light: [0, 0.3, 0.1],
 };
+
+/** The legacy works (sim/legacyWorks.ts): each opens only once the place is Established. */
+export const LEGACY_KIT: readonly KitPieceDef[] = [{
+  id: 'stone_chapel', name: 'Stone chapel', category: 'legacy',
+  blurb: 'A 30 × 50 ft stone chapel with a 38 ft bell tower: lancet windows, oak pews, a rose window over the altar end. For weddings, funerals and votes. Grief weighs 15 percent less, and the bell carries over the whole place as an alarm (+4 warning). A legacy work: about $290,000 to the masons, paid stage by stage, and about two years.',
+  cellsX: 3, cellsZ: 5, frontCells: 1,
+  parts: { foundation: 'fieldstone', walls: 'fieldstone', roof: 'shingle' },
+  maxSlope: 0.2, floorY: 0.06, porch: 0, sleeps: 0, light: [0.22, 0.3, 0],
+}, {
+  id: 'county_library', name: 'County library', category: 'legacy',
+  blurb: 'A 40 × 50 ft stone library: a reading room with tall windows and long tables, shelves to the eaves, and a vault at the back with heirloom seed in numbered drawers. Children learn 8 percent faster, and the vault makes up two seasons of heirloom seed every spring. A legacy work: about $380,000 to the masons, paid stage by stage, and about two and a half years.',
+  cellsX: 4, cellsZ: 5, frontCells: 1,
+  parts: { foundation: 'fieldstone', walls: 'fieldstone', roof: 'shingle' },
+  maxSlope: 0.2, floorY: 0.08, porch: 0, sleeps: 0, light: [0, 0.3, 0.3],
+}, {
+  id: 'observatory', name: 'Hilltop observatory', category: 'legacy',
+  blurb: 'A 30 × 50 ft observatory: a round stone tower under an 18 ft copper dome, a brass telescope on its own pier, a small study with the charts, and a gallery with a rail. The family\'s own forecast is right more often, and the gallery sees over the trees (+3 warning). It looks its best on high ground. A legacy work: about $420,000 to the masons, paid stage by stage, and a little over two years.',
+  cellsX: 3, cellsZ: 5, frontCells: 1,
+  parts: { foundation: 'fieldstone', walls: 'fieldstone', roof: 'copper' },
+  maxSlope: 0.3, floorY: 0.06, porch: 0, sleeps: 0, light: [0, 0.26, 0.55],
+}];
+export const LEGACY_ORDER: readonly string[] = LEGACY_KIT.map(d => d.id);
 
 export const APIARY: KitPieceDef = {
   id: 'apiary', name: 'Apiary', category: 'food',
@@ -654,7 +676,7 @@ export const DOME_KIT: KitPieceDef[] = [
 /** The Enclosure menu order. */
 export const DOME_ORDER: readonly string[] = DOME_KIT.map(d => d.id);
 
-const KIT_BASE: Record<string, KitPieceDef> = Object.fromEntries([...DOME_KIT, ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SAWMILL, SCHOOLROOM, GRAIN_MILL, TRADE_POST, MEETING_HALL, CLINIC, SUGAR_SHACK, BARNYARD, FIRE_PIT, PLAY_AREA, PORCH, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
+const KIT_BASE: Record<string, KitPieceDef> = Object.fromEntries([...DOME_KIT, ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SAWMILL, SCHOOLROOM, GRAIN_MILL, TRADE_POST, MEETING_HALL, CLINIC, ...LEGACY_KIT, SUGAR_SHACK, BARNYARD, FIRE_PIT, PLAY_AREA, PORCH, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
 // houses and wooden outbuildings take a look (sim/finishes.ts): say so on their menu cards
 for (const k of Object.keys(FINISHABLE)) if (KIT_BASE[k] && !KIT_BASE[k].blurb.includes('walls and roof')) KIT_BASE[k] = { ...KIT_BASE[k], blurb: `${KIT_BASE[k].blurb} Pick its walls and roof look when you place it.` };
 /** The kit, and the domes the player sized (`dome_geodesic_9`: the same piece 9 cells across; see sim/dome/tiers.ts). */
@@ -663,7 +685,7 @@ export const KIT: Record<string, KitPieceDef> = withSizedDomes(KIT_BASE, (b, p) 
 /** Rigs a joiner brought (sim/joinerHome.ts): in the build menu only while one is waiting for a pad. */
 export const RIG_ORDER: readonly string[] = ['travel_trailer', 'rv_camper'];
 export const COMFORT_ORDER: readonly string[] = ['fire_pit', 'play_area', 'porch'];
-export const KIT_ORDER: readonly string[] = ['timber_cabin', 'log_house', 'lodge', 'lodge_plinth', 'lodge_solar', 'stone_house', 'timber_frame', 'container_house', 'adobe_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard', 'workshop', 'sawmill', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina', ...COMFORT_ORDER];
+export const KIT_ORDER: readonly string[] = ['timber_cabin', 'log_house', 'lodge', 'lodge_plinth', 'lodge_solar', 'stone_house', 'timber_frame', 'container_house', 'adobe_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard', 'workshop', 'sawmill', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina', ...COMFORT_ORDER, ...LEGACY_ORDER];
 /** Water & power menu order. */
 export const UTILITY_ORDER: readonly string[] = ['well_hand', 'well_drilled', 'cistern', 'water_tower', 'filtration_shed', 'septic', 'solar_array', 'solar_farm', 'garage_solar', 'battery_shed', 'battery_bank', 'generator_shed', 'micro_hydro', 'wind_turbine', 'reservoir'];
 

@@ -13,6 +13,7 @@ import { permitHold } from './paperwork';
 import { calendarOf, type GameState, type Structure } from './state';
 import { pluralize } from './words';
 import { sentenceName } from './kindName';
+import { atTheRoad } from './economy';
 
 export interface HomeEta {
   id: string;
@@ -86,7 +87,7 @@ function stageWaits(s: GameState, st: Structure): StageWait[] {
 
 /** A wait shorter than this is in the date but not worth a line of its own. */
 const NOTE_WAIT_DAYS = 5;
-const goods = (m: MaterialId): string => MATERIALS[m].name.toLowerCase();
+const goods = (m: MaterialId): string => (m === 'hardware' ? 'door and window kits' : MATERIALS[m].name.toLowerCase());
 
 /** The estimate for one home. Null when it cannot be told: nobody free to build and no crew. */
 export function etaFor(s: GameState, st: Structure): HomeEta | null {
@@ -112,10 +113,12 @@ export function etaFor(s: GameState, st: Structure): HomeEta | null {
   at += Math.max(0, left) * perHour;   // (repairs still owed on it)
   const days = Math.max(1, Math.ceil(at - 1e-6));
   const short = [...new Set(waits.flatMap(w => w.short))], dueOf = heldFor ? Math.ceil(Math.max(...waits.filter(w => w.what === heldFor).map(w => w.due))) : 0;
-  const notes = [...(heldFor && held >= NOTE_WAIT_DAYS ? [`Work waits for the ${goods(heldFor)}, due about ${dateAfter(s, dueOf)}`] : []), ...(short.length ? [`Still to get: ${short.map(goods).join(', ')}`] : [])];
+  // (bought and dropped at the road is not "to get": the family is carrying it in)
+  const carry = short.filter(m => atTheRoad(s, m)), owed = short.filter(m => !carry.includes(m));
+  const notes = [...(heldFor && held >= NOTE_WAIT_DAYS ? [`Work waits for the ${goods(heldFor)}, due about ${dateAfter(s, dueOf)}`] : []), ...(owed.length ? [`Still to get: ${owed.map(goods).join(', ')}`] : []), ...(carry.length ? [`Still to carry in from the road: ${carry.map(goods).join(', ')}`] : [])];
   const date = dateAfter(s, days);
   return { id: st.id, name: sentenceName(st.kind), permitDays, deliveryDays, hoursLeft: Math.round(hours), perWeek: Math.round(perWeek), crewed, days, date,
-    line: `Your house is ready about ${date} (${pluralize(days, 'day')})`, ...(notes.length ? { note: `${notes.join('. ')}.` } : {}) };
+    line: `${st.roofLost ? 'The new roof is on' : 'Your house is ready'} about ${date} (${pluralize(days, 'day')})`, ...(notes.length ? { note: `${notes.join('. ')}.` } : {}) };
 }
 
 /** The home the player has set going that finishes soonest. Null when none is going up. */

@@ -12,6 +12,7 @@
  * Repair stages: while a job is open the damage shows (tarp, boards); while it is being worked the tarp shrinks and fresh pale patch boards grow;
  * once done the fresh patch stays (fading to weathered) for `PATCH_DAYS`, and a flood's waterline stain stays for `STAIN_DAYS`.
  */
+import { isLegacyKind } from './legacyDefs';
 import type { GameState, Structure } from './state';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
@@ -78,6 +79,7 @@ export function lookOf(s: GameState, st: Structure, rawOpen = openDamage(s)): Da
   const look: DamageLook = { ...NO_LOOK };
   const age = rec ? Math.max(0, now - Math.max(rec.t, st.finishedAt ?? rec.t)) : 0;
   const fire = rec?.hazard === 'fire' || rec?.hazard === 'blast';
+  if (!fin && st.roofLost && isLegacyKind(st.kind)) return look;   // (its walls stand: the burned shell is drawn on the building itself, game/buildkit/legacyRuin.ts)
   if (st.lost && !fin) { look.wreck = fire ? 'burned' : 'rubble'; if (fire) look.embers = clamp01(1 - Math.max(0, now - (rec?.t ?? now)) / EMBER_DAYS); return look; }
   if (!fin) return look;
 

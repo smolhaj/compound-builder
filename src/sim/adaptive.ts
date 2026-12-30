@@ -26,7 +26,8 @@
  */
 import { diffOf } from './difficulty';
 import type { GameState } from './state';
-import { pluralize } from './words';
+import { pluralize, materialCount } from './words';
+import { MATERIALS } from './materials';
 
 export const ADAPT = {
   /** Days after the hit when crews start to read the place, and when they know it. */
@@ -230,7 +231,7 @@ function winterWindowDay(s: GameState, w: Winter, k: number, day: number, first:
   if (day === w.thaw) {
     const lose = (key: 'fresh' | 'frozen' | 'canned' | 'staples', share: number) => { const n = Math.floor((s.stock[key] ?? 0) * share * k); if (n > 0) s.stock[key] -= n; return n; };
     const f = lose('fresh', WINTER.SPOIL_FRESH), z = lose('frozen', WINTER.SPOIL_FROZEN), c = lose('canned', WINTER.SPOIL_CANNED), m = lose('staples', WINTER.SPOIL_STAPLES);
-    const parts = [f && `${f} fresh`, z && `${z} frozen`, c && `${c} canned`, m && `${m} staples`].filter(Boolean);
+    const parts = ([['fresh', f], ['frozen', z], ['canned', c], ['staples', m]] as const).map(([k, n]) => n && materialCount(k, n, MATERIALS[k].name)).filter(Boolean);
     out.push(parts.length ? `The thaw: with the power out, the cellar frozen and the cold in the pantry, ${parts.join(', ')} went to waste or burst.` : 'The thaw came, and there was little in the house to spoil.');
   }
   return out;

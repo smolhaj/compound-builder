@@ -34,7 +34,7 @@ import { caloriesShort, caloriesText, tempText } from '../sim/units';
 
 type Sub = 'season' | 'fields' | 'kitchen' | 'animals' | 'plan';
 const k = (n: number) => caloriesShort(n);
-const days = (d: number) => (!isFinite(d) ? '—' : d >= 365 ? `${(d / 365).toFixed(1)} yr` : d >= 60 ? `${Math.round(d / 30)} mo` : `${Math.round(d)} d`);
+const days = (d: number) => (!isFinite(d) ? '—' : d >= 365 ? `${(d / 365).toFixed(1)} yr` : d >= 60 ? `${Math.round(d / 30)} mo` : `${Math.floor(d)} d`);
 const GROUP_COLOR: Record<CalGroup, string> = { fields: '#c8b060', garden: '#78b060', preserve: '#d08a58', animals: '#b08ad0', wild: '#6aa8c8' };
 const GROUP_NAME: Record<CalGroup, string> = { fields: 'Fields', garden: 'Garden & orchard', preserve: 'Kitchen', animals: 'Animals', wild: 'Wild' };
 

@@ -16,6 +16,9 @@ const SHEETS = {
   close: [K.flatMap(kind => DAYS.map(day => ({ kind, region: R[kind], day, d: kind.length > 5 ? 3 : 5 }))), 5, 380, 330, 1],
   summer: [K.flatMap(kind => ['summer', 'turn'].map(day => ({ kind, region: R[kind], day, d: kind.length > 5 ? 3 : 5 }))), 4, 480, 400, 1],
   eye: [['early', 'winter'].flatMap(day => ['broad', 'oval'].map(kind => ({ kind, region: R[kind], day, d: 2.2, look: 1.05 }))), 2, 900, 640, 1],
+  // from the air at the far version's distance: a crown must not be a clean ball
+  above: [['broad', 'oval'].flatMap(kind => ['late', 'summer', 'turn', 'winter'].map(day => ({ kind, region: R[kind], day, d: 62, up: 50, fov: 7 }))), 4, 300, 240, 1.5],
+  bloom: [['broad', 'oval'].flatMap(kind => ['late', 'summer'].map(day => ({ kind, region: R[kind], day, d: 4.2, look: 1 }))), 2, 900, 640, 1],
   // true pixel scale of the game at fov 45 and 800 px, enlarged 3 times: the pairs must match
   swap: [['broad', 'oval'].flatMap(kind => DAYS.flatMap(day => [21.5, 26].map(d => ({ kind, region: R[kind], day, d, up: 3, fov: 10.6 * 21.5 / d })))), 10, 128, 180, 1.5],
   far: [['broad', 'oval'].flatMap(kind => DAYS.flatMap(day => [55, 65].map(d => ({ kind, region: R[kind], day, d, up: 6, fov: 6.15 * 55 / d })))), 10, 72, 104, 2.5],

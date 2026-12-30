@@ -378,9 +378,9 @@ export function resolveStray(s: GameState, i: number, r: () => number): Outcome 
     stock.canned -= 1;
     if (r() < 0.5) {
       const c = adoptCat(s, { stray: true, home: 'barn' });
-      if (c) return out('It stayed', `${c.name} came back at dusk, and the next day. By the end of the week it owns the hay loft.`, 'good', ['Gave: 1 canned.', `${c.name} is unvaccinated and unwormed: a vet visit is due.`]);
+      if (c) return out('It stayed', `${c.name} came back at dusk, and the next day. By the end of the week it owns the hay loft.`, 'good', ['Gave: 1 case of canned food.', `${c.name} is unvaccinated and unwormed: a vet visit is due.`]);
     }
-    return out('A saucer for a night', 'It ate every scrap, looked the barn over, and was gone by morning.', 'mixed', ['Gave: 1 canned.']);
+    return out('A saucer for a night', 'It ate every scrap, looked the barn over, and was gone by morning.', 'mixed', ['Gave: 1 case of canned food.']);
   }
   return out('Shooed off', 'It stands at the end of the drive for a while, then goes.', 'mixed');
 }
