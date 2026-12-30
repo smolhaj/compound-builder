@@ -631,7 +631,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float rg = rTriN(vRPos, tw, 1.3) * 0.6 + rTriN(vRPos, tw, 4.1) * 0.4;
           float sR = slope + (nb - 0.5) * 0.1 + (rg - 0.5) * 0.34 - uRockSlope + 0.12 * alpine;
           rk = mix(rk, smoothstep(0.0, 0.3, sR), closeK);
-          col = mix(col, mix(col * 0.72, uRock * vec3(0.62, 0.54, 0.42), 0.55) * (0.8 + 0.4 * rg), closeK * 0.7 * smoothstep(-0.2, 0.06, sR));
+          // (firstlook174: the bare earth is the rock's own tone, dulled, except in red-rock country: at full color it was a rust-orange smear on every steep Mountain West bank)
+          vec3 soilC = mix(vec3(dot(uRock, vec3(0.3, 0.55, 0.15))) * vec3(1.08, 1.0, 0.88), uRock, 0.35 + 0.65 * smoothstep(0.85, 0.95, uDry));
+          col = mix(col, mix(col * 0.72, soilC * vec3(0.62, 0.56, 0.48), 0.55) * (0.8 + 0.4 * rg), closeK * 0.7 * smoothstep(-0.2, 0.06, sR));
         }
         // rock: mottled, with faint bedding following the altitude
         float nearK = 1.0 - smoothstep(250.0, 500.0, camDc);   // fine detail only where it resolves
@@ -652,19 +654,19 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float sheer = smoothstep(0.3, 0.55, slope);
           // (across the face, whichever way it looks: along x + z the flutes ran at 45 degrees over the plan, and a cliff facing one way read from the air as a slanting smear; they also break up down the face)
           vec2 fw = vec2(tw.x, tw.z) / max(1e-3, tw.x + tw.z);
-          float flY = vRPos.y * 0.7 + 1.3 * rNoise(vRPos.xz * 0.8);
+          float flY = vRPos.y * 1.7 + 1.3 * rNoise(vRPos.xz * 0.8);
           float col1 = rNoise(vec2(vRPos.z * 3.4, flY + 3.0)) * fw.x + rNoise(vec2(vRPos.x * 3.4, flY + 3.0)) * fw.y, col2 = rNoise(vec2(vRPos.z * 11.0, flY * 1.4)) * fw.x + rNoise(vec2(vRPos.x * 11.0, flY * 1.4)) * fw.y;
-          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.5)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.6 * (col1 - 0.5) - 0.32 * smoothstep(0.58, 0.78, col2)));
-          rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(0.98, 0.97, 1.0), 0.4 * sheer);   // (a sheer face is grey-brown rock, not warm clay)
+          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.5)) * (0.72 + 0.56 * grain) * (1.0 + sheer * (0.6 * (col1 - 0.5) - 0.32 * smoothstep(0.58, 0.78, col2)));
+          rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(1.0, 0.98, 0.95), max(0.4 * sheer, 0.55 * (1.0 - smoothstep(0.85, 0.95, uDry))));   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
           // vertical streaks where water runs
-          float stY = alt * 0.45 + rNoise(vRPos.xz * 0.7) * 0.8, streak = rNoise(vec2(vRPos.z * 2.6, stY)) * fw.x + rNoise(vec2(vRPos.x * 2.6, stY)) * fw.y;
+          float stY = alt * 1.1 + rNoise(vRPos.xz * 0.7) * 0.8, streak = rNoise(vec2(vRPos.z * 2.6, stY)) * fw.x + rNoise(vec2(vRPos.x * 2.6, stY)) * fw.y;
           rockC *= 1.0 - 0.32 * smoothstep(0.55, 0.85, streak) * fineK * smoothstep(0.1, 0.35, slope);
           // lichen: yellow-green crust on the flatter ledges, patchy
           float lich = smoothstep(0.58, 0.74, rNoise(vRPos.xz * 1.1 + vRPos.y * 1.4) * 0.65 + rNoise(vRPos.xz * 4.0 + vRPos.y * 3.0) * 0.35);
           lich *= (1.0 - smoothstep(0.35, 0.8, slope)) * 0.8 + 0.2 * smoothstep(0.55, 0.7, grain);
           lich *= 1.0 - 0.8 * smoothstep(0.3, 0.55, slope);   // (no pale crust on a sheer face)
-          rockC = mix(rockC, vec3(0.36, 0.40, 0.17) * (0.8 + 0.4 * grain), lich * 0.55 * fineK);
+          rockC = mix(rockC, vec3(0.30, 0.32, 0.20) * (0.8 + 0.4 * grain), lich * 0.35 * fineK);   // (gray-green: the yellow of it stood out as streaks at sunrise)
           // a little lift so a shaded face keeps its colour in grey light
           rockC = rockC * 1.3 + vec3(0.02, 0.019, 0.02);
         }
@@ -844,7 +846,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v12_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v13_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }

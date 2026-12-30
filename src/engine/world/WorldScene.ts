@@ -483,6 +483,8 @@ export class WorldScene {
       hemiSky: new THREE.Color(0.92, 0.70, 0.58), hemiGround: new THREE.Color(0.44, 0.31, 0.18),
       fillColor: new THREE.Color(0.60, 0.46, 0.88), rimColor: new THREE.Color(1.0, 0.62, 0.36),
     },
+    /** The morning's gold takes the evening's rig with a clearer, brighter sky: a spring meadow at sunrise is green, not olive-brown. */
+    dawn: { hemi: 0.92, hemiSky: new THREE.Color(0.80, 0.78, 0.76), hemiGround: new THREE.Color(0.38, 0.34, 0.20) },
     night: {
       sun: 0.78, hemi: WorldScene.LIGHT.NIGHT_SKY, fill: WorldScene.LIGHT.NIGHT_FILL, rim: 0.0,
       hemiSky: new THREE.Color(0.38, 0.52, 0.92), hemiGround: new THREE.Color(0.11, 0.13, 0.20),
@@ -580,9 +582,10 @@ export class WorldScene {
 
     const blend = (out: THREE.Color, a: THREE.Color, b: THREE.Color, c: THREE.Color) =>
       out.setRGB(0, 0, 0).add(tmp.copy(a).multiplyScalar(wd)).add(tmp.copy(b).multiplyScalar(wg)).add(tmp.copy(c).multiplyScalar(wn));
-    this._hemiLight.intensity = R.day.hemi * wd + R.golden.hemi * wg + R.night.hemi * wn;
-    blend(this._hemiLight.color, R.day.hemiSky, R.golden.hemiSky, R.night.hemiSky);
-    blend(this._hemiLight.groundColor, R.day.hemiGround, R.golden.hemiGround, R.night.hemiGround);
+    const gold = isMorning ? R.dawn : R.golden;
+    this._hemiLight.intensity = R.day.hemi * wd + gold.hemi * wg + R.night.hemi * wn;
+    blend(this._hemiLight.color, R.day.hemiSky, gold.hemiSky, R.night.hemiSky);
+    blend(this._hemiLight.groundColor, R.day.hemiGround, gold.hemiGround, R.night.hemiGround);
     this._fillLight.intensity = R.day.fill * wd + R.golden.fill * wg + R.night.fill * wn;
     blend(this._fillLight.color, R.day.fillColor, R.golden.fillColor, R.night.fillColor);
     this._rimLight.intensity = R.day.rim * wd + R.golden.rim * wg + R.night.rim * wn;
