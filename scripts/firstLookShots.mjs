@@ -4,6 +4,7 @@
  *   flock /tmp/cb.lock timeout 900 node scripts/firstLookShots.mjs <outDir> [port]
  * env: REGIONS=mountain_west.0,ozarks.1 (region.listing)  TIERS=low,medium,high  VIEWS=open,eye,above,yard,closeup  VP=1280x800  SEED=2
  *      HOURS=6,7.5 (default: the clock's own hour, untouched)  REAL=1 (also the page a player gets, drawing by itself, no ?lowrender)
+ *      INSIDE=log_house,farmhouse (only this: those homes stood on the camp, seen from inside at noon)
  *      ROOT=<another checkout> (before / after)  COVER=0 (no ground cover)
  */
 import { spawn } from 'node:child_process';
@@ -33,7 +34,7 @@ const open = async (tier, extra) => {
   return { ctx, page };
 };
 try {
-  for (const place of list('REGIONS', 'mountain_west.0')) {
+  for (const place of list('REGIONS', 'mountain_west.1')) {
     if (E.REAL) for (const tier of list('TIERS', 'low,medium,high')) {
       const { ctx, page } = await open(tier, `listing=${place}`);
       await page.evaluate(() => window.__cb.game.getState().setSpeed(0));
@@ -43,11 +44,27 @@ try {
       await ctx.close();
     }
     if (E.REAL === 'only') continue;
-    const { ctx, page } = await open('medium', `listing=${place}&lowrender`);
+    for (const tier of list('TIERS', 'low,medium,high')) {   // (a page per tier: a world built for another tier has no ground cover in the one frame lifted to this one)
+    const { ctx, page } = await open(tier, `listing=${place}&lowrender=1&looktier=${tier}`);
     await page.evaluate(() => { window.__cb.game.getState().setSpeed(0); window.__cb.qa.weather = true; });
     if (E.COVER === '0') await page.evaluate(() => { window.__cb.world.groundCover && (window.__cb.world.groundCover.visible = false); });
-    for (let i = 0; i < 30; i++) await page.evaluate(() => window.__cb.qa.renderNow());
+    for (let i = 0; i < 12; i++) await page.evaluate(() => window.__cb.qa.renderNow());
     log(place, await numbers(page));
+    if (E.INSIDE) {
+      for (const kind of E.INSIDE.split(',')) {
+        await page.evaluate(kind => {
+          const cb = window.__cb, c = cb.world.camp, g = structuredClone(cb.game.getState().game);
+          g.structures = [{ id: 'in' + kind, kind, x: c.x - 3, z: c.z - 4, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }];
+          cb.game.setState({ game: g }); cb.store.getState().setTimeOfDay(12); cb.store.getState().setBuildingView('full');
+          const x = c.x - 3, z = c.z - 4, y = cb.world.groundAt(x, z) + 0.42;
+          cb.qa.pose = { x: x + 0.1, y, z: z + 0.1, lx: x - 1, ly: y - 0.05, lz: z - 0.7, fov: 70 };
+        }, kind);
+        for (let i = 0; i < 12; i++) await page.evaluate(() => window.__cb.qa.renderNow());
+        await page.evaluate(q => window.__cb.qa.renderFull(q), tier);
+        const f = `${out}/inside-${kind}-${tier}.png`; await page.screenshot({ path: f }); log(f);
+      }
+      await ctx.close(); continue;
+    }
     for (const hour of list('HOURS', 'clock')) {
       if (hour !== 'clock') await page.evaluate(h => window.__cb.store.getState().setTimeOfDay(h), +hour);
       for (const view of list('VIEWS', 'open,eye,above')) {
@@ -62,13 +79,13 @@ try {
           else if (v === 'yard') { const p = at(3, 0.32), x = h.x + ux * 3, z = h.z + uz * 3; qa.pose = { ...p, x, z, lx: x + ux * 20, lz: z + uz * 20, ly: p.y - 0.4 }; }
           else if (v === 'above') qa.pose = at(24, 55, 0);
         }, view);
-        for (const tier of list('TIERS', 'low,medium,high')) {
-          await page.evaluate(q => window.__cb.qa.renderFull(q), tier);
-          const f = `${out}/${place}-${view}-${tier}${hour === 'clock' ? '' : `-h${hour}`}.png`;
-          await page.screenshot({ path: f }); log(f);
-        }
+        for (let i = 0; i < 3; i++) await page.evaluate(() => window.__cb.qa.renderNow());   // (the cover and the shadows follow the lens)
+        await page.evaluate(q => window.__cb.qa.renderFull(q), tier);
+        const f = `${out}/${place}-${view}-${tier}${hour === 'clock' ? '' : `-h${hour}`}.png`;
+        await page.screenshot({ path: f }); log(f);
       }
     }
     await ctx.close();
+    }
   }
 } finally { await browser.close(); vite.kill(); }

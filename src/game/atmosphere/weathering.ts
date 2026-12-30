@@ -104,9 +104,10 @@ const FRAG = /* glsl */`
       float wFade = wPeel * ( 1.0 - wFresh );
       wC = mix( wC, mix( vec3( wLum ), wC, 0.5 ) * 1.05 + 0.012, wFade * 0.65 );
 #ifdef WEAR_PAINT
-      // a fully weathered wall still keeps most of its paint: peeling tops out near a fifth of the surface
-      float wPeelM = smoothstep( 0.8 - wPeel * 0.22, 0.86 - wPeel * 0.22, wPn ) * smoothstep( 0.2, 0.4, wPeel ) * ( 1.0 - wFresh ) * 0.85;
-      wC = mix( wC, vec3( 0.2, 0.19, 0.17 ) * ( 0.8 + 0.4 * wPn ), wPeelM );
+      // a fully weathered wall still keeps most of its paint: peeling tops out near a fifth of the surface (firstlook174: it was over a quarter, near-black on
+      // white lap, and the farmhouse a new game opens on read as camouflage; the bare board under the paint is a lighter weathered gray now)
+      float wPeelM = smoothstep( 0.84 - wPeel * 0.22, 0.9 - wPeel * 0.22, wPn ) * smoothstep( 0.2, 0.4, wPeel ) * ( 1.0 - wFresh ) * 0.85;
+      wC = mix( wC, vec3( 0.27, 0.25, 0.22 ) * ( 0.8 + 0.4 * wPn ), wPeelM );
 #endif
       wC = mix( wC, wC * vec3( 1.08, 1.08, 1.12 ), wFresh * 0.5 );
       roughnessFactor = mix( roughnessFactor, 0.93, wFade * 0.5 );

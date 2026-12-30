@@ -2707,6 +2707,15 @@ export class HomesteadWorld {
     return false;
   }
 
+  /** Is this point (the camera's) in the rooms of a finished home? */
+  private _eyeIndoors(p: { x: number; y: number; z: number }): boolean {
+    for (const b of this._built.values()) {
+      const r = b.fpBody;
+      if (p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1 && b.finished && !b.under && !b.cover && KIT[b.placed.kind].sleeps > 0 && p.y > b.padY && p.y < b.padY + 0.95) return true;   // (two floors)
+    }
+    return false;
+  }
+
   /** Is (x, z) within `pad` of a built footprint (porch included)? */
   onBuilding(x: number, z: number, pad = 0, withPorch = true, domes = false): boolean {
     for (const b of this._built.values()) {
@@ -4710,6 +4719,7 @@ export class HomesteadWorld {
     const cam = this._ws.camera.position;
     const below = cam.y < this.groundAt(cam.x, cam.z) - 0.12;
     this._ws.outdoorLight += ((below ? 0.04 : 1) - this._ws.outdoorLight) * Math.min(1, dt * 6);
+    this._ws.indoorEye += ((!below && this._eyeIndoors(cam) ? 1 : 0) - this._ws.indoorEye) * Math.min(1, Math.max(0.1, dt * 3));
     const p = this.seasons.update({ locationId: this.climate, doy, totalDays, mode, dt, overlay });
     writeSeasonUniforms(p, climateFor(this.climate));
     writeWaterLock(waterLock);
