@@ -693,6 +693,13 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
     for (let i = 1; i < n; i++) if (!anchor[i]) { const ds = s[i] - s[i - 1], g = lim[i] * ds; y[i] = clamp(y[i], y[i - 1] - g, y[i - 1] + g); }
     for (let i = n - 2; i >= 0; i--) if (!anchor[i]) { const ds = s[i + 1] - s[i], g = lim[i] * ds; y[i] = clamp(y[i], y[i + 1] - g, y[i + 1] + g); }
   }
+  // (a bridge or a slab farther in may stand too high or too low to be reached at the limit from the county road, and the whole of what was missing was left as one step at the
+  // road's edge, up to 25 ft of it: it is spread over the way there, so the drive leaves the road on the grade the ground makes it take)
+  if (anchor[0] && Math.abs(y[1] - y[0]) > lim[1] * (s[1] - s[0]) + 1e-3) {
+    let G = lim[1];
+    for (let i = 1; i < n; i++) if (anchor[i]) G = Math.max(G, Math.abs(y[i] - y[0]) / s[i]);
+    for (let i = 1; i < n; i++) if (!anchor[i]) y[i] = clamp(y[i], y[0] - G * s[i], y[0] + G * s[i]);
+  }
   // superelevation: the outside of a curve stands higher, up to 5 % (the heading change per unit, smoothed over ±1 unit)
   const bank = new Float64Array(n);
   for (let i = 1; i < n - 1; i++) {

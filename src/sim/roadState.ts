@@ -61,7 +61,8 @@ export function roadGroundOf(p: ParcelTerrain, gaps: readonly CountyGap[] = []):
     still: p.pond ? (x, z) => p.pondOff(x, z) < 1.0 : undefined,
     rock: lot ? (x, z) => lot.rock(x, z) : undefined,
     cover: (x, z) => p.natural(x, z).forest,
-    noGate: z => gaps.some(g => z > g.z0 - MOUTH_CLEAR && z < g.z1 + MOUTH_CLEAR),
+    // (nor in the bed of a dry wash, where the drive would begin on a slab under the road's own level)
+    noGate: z => gaps.some(g => z > g.z0 - MOUTH_CLEAR && z < g.z1 + MOUTH_CLEAR) || (!!p.wash && [0, 1.5, 3].some(d => Math.abs(z - p.wash!(PARCEL_SIZE + d)) < 1.0 + 0.1 + MOUTH_CLEAR)),
   };
 }
 
@@ -83,6 +84,14 @@ export function habitualEntrance(site: SiteKey, gameSeed: number, parcel?: Parce
 /** Half the width of the band the planner may put the gate in. The habitual entrance is tried first with a wide one; a chosen entrance is held to a narrow one. */
 const HABIT_HALF = 8, CHOSEN_HALF = 1.6;
 
+/** The gate a family marked where a bridge of the county road stands is hung at the nearest place on the line where the road is on the ground. */
+function openGate(z: number, zLo: number, zHi: number, ground: RoadGround): number {
+  const ok = (v: number): boolean => v >= Math.ceil(zLo) && v <= Math.floor(zHi) && !ground.noGate!(v);
+  for (let v = Math.ceil(z - CHOSEN_HALF); v <= z + CHOSEN_HALF; v++) if (ok(v)) return z;
+  for (let d = 1; d < zHi - zLo; d++) for (const v of [Math.round(z) - d, Math.round(z) + d]) if (ok(v)) return v;
+  return z;
+}
+
 /**
  * Plan the road of a place: from the county road, through a gate on the east line, to the yard beside the camp. The gate is where
  * the family chose (`site.entrance`, once they have), else the habitual entrance.
@@ -98,9 +107,10 @@ export function roadPlanFor(site: SiteKey, gameSeed: number, parcel?: ParcelTerr
   const fx = Math.min(h.x1, PARCEL_SIZE);
   const [zLo, zHi] = entranceRange(site), causeway = !!p.lot?.causeway;
   const chosen = !causeway && site.entrance != null ? Math.max(zLo, Math.min(zHi, site.entrance)) : null;
-  const zc = chosen ?? habitualEntrance(site, seed, p), half = chosen != null ? CHOSEN_HALF : HABIT_HALF;
+  const ground = roadGroundOf(p, countyGapsFor(p, county));
+  const zc = chosen != null ? openGate(chosen, zLo, zHi, ground) : habitualEntrance(site, seed, p), half = chosen != null ? CHOSEN_HALF : HABIT_HALF;
   plan = planRoad({
-    region: site.region, seed, ground: roadGroundOf(p, countyGapsFor(p, county)),
+    region: site.region, seed, ground,
     rect: { x0: h.x0, z0: h.z0, x1: fx, z1: h.z1 },
     frontage: chosen != null ? { x: fx, zMin: Math.max(zLo, zc - half), zMax: Math.min(zHi, zc + half), band: [zc - half, zc + half] } : { x: fx, zMin: zLo, zMax: zHi, band: [zc - half, zc + half] },
     county: county.x, roadHalf: ROAD_W / 2, yard, ...(site.layout?.drive === 'easy' ? { easy: true } : {}),

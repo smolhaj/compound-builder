@@ -57,6 +57,25 @@ export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
   return out;
 }
 
+/**
+ * Coming in at the mouth of the drive: every step from the road's crown onto the drive, as each mover sees the ground (the traffic and whoever turns in from it on foot, a
+ * raid's crew, the delivery truck). `step` is the most any of them drops or climbs over `d` units (a car's wheelbase), `apart` the most two of them stand at different heights on one spot.
+ */
+export function mouthSteps(w: HomesteadWorld, d = 0.5): { step: number; apart: number } {
+  const c = w.county, line = w.access.drive, [gx, gz] = line[0], way: Array<[number, number]> = [];
+  for (let x = c.x(gz) + LANE; x > gx + 0.1; x -= 0.1) way.push([x, gz]);
+  for (let i = 1; i < line.length && Math.hypot(line[i][0] - gx, line[i][1] - gz) < 5; i++) { const a = line[i - 1], b = line[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1)); for (let k = 0; k < n; k++) way.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+  const eyes: Array<(x: number, z: number) => number> = [(x, z) => (Math.abs(x - c.x(z)) < ROAD_W / 2 ? w.countyY(x, z) : w.groundAt(x, z)), w.roadTopAt, (x, z) => w.truck.surfaceAt(x, z)];
+  let step = 0, apart = 0;
+  const lag = Math.round(d / 0.1);
+  way.forEach(([x, z], i) => {
+    const y = eyes.map(f => f(x, z));
+    apart = Math.max(apart, Math.max(...y) - Math.min(...y));
+    if (i >= lag) { const [px, pz] = way[i - lag]; eyes.forEach((f, k) => { step = Math.max(step, Math.abs(y[k] - f(px, pz))); }); }
+  });
+  return { step, apart };
+}
+
 /** The worst gap (u) under a wheel of a 60 ft rig and of a car taking the corner of a T, on the ground as drawn. */
 export function teeWheelGap(w: HomesteadWorld, length: number): number {
   const c = w.county, T = c.end!;
