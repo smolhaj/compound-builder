@@ -3934,6 +3934,13 @@ export class HomesteadWorld {
   private _cars: CarBox[] = [];
   /** The vehicles standing in the open yard, as boxes (the cutscene camera keeps out of them). */
   parkedCars(): readonly CarBox[] { return this._cars; }
+  /** The objects whose boxes the cutscene camera has from the game itself (buildings and their batch, wall and fence runs) or that show nothing above the ground. */
+  solidsKnown(): Set<THREE.Object3D> {
+    const own = new Set<THREE.Object3D>([this._batch.group]);
+    for (const b of this._built.values()) own.add(b.group);
+    for (const g of [...this._buried.values(), ...[...this._runGroups.values()].map(r => r.group), this._earth, this._pins]) if (g) own.add(g);
+    return own;
+  }
   private _carKey = '';
 
   /** Life on the county road: ambient traffic by the collapse clock, and the parties that are real encounters on their way (game/RoadTraffic.ts). */

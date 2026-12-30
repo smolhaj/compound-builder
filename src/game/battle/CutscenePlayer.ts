@@ -19,6 +19,7 @@ import type { BattleRenderer } from './BattleRenderer';
 import type { Battle } from '../../sim/battleTypes';
 import { interiorShot, type CrewPos, type DoorBeat } from './interiorShot';
 import { breachShot } from './breachShot';
+import { freeEye, lensIn } from './eyeGuard';
 import { liveBreach } from './liveBreach';
 import { setViewPeel } from '../../engine/world/trees/viewPeel';
 import { lockPose, type LockPlan, type LockPose } from '../../sim/lockdown';
@@ -171,7 +172,7 @@ export class CutscenePlayer {
       const house = this.d.house(), k = c.offer;
       if (this._lastKind !== `offer${k}`) { this._dir.variant = 2 * (k + 1) + 1; this._dir.establish(this._time, house, this._road, this.d.ground, { x: house.x, y: 0, z: house.z }, 2 * (k + 1) + 1); this._lastKind = `offer${k}`; }
       this._publish(true);
-      return poseAt(this._dir.shot!, this._time);
+      return this._freed(this._dir.shot!);
     }
     this._time += dt;
     const { battle } = this.d;
@@ -276,8 +277,28 @@ export class CutscenePlayer {
     battle.quiet = this._dir.quiet;
     this._publish(shot !== this._drawn);   // (the words change with the picture, on the same frame)
     this._drawn = shot;
+    return this._freed(shot, inner?.kind === 'house' ? battle.battle?.invasion?.house : undefined);
+  }
+
+  /**
+   * The pose of a shot, with the lens out of everything solid (`eyeGuard.ts`): whatever chose the shot, the picture is never the inside of a tent or a stack. The
+   * shot itself is moved, so it stands still where it was put. `open`: the house drawn with its roof off, which the camera looks into.
+   */
+  private _freed(shot: Shot, open?: { x0: number; x1: number; z0: number; z1: number }): { eye: V3; look: V3; fov: number } {
+    const p = poseAt(shot, this._time), g = this.d.ground;
+    const at = lensIn(p.eye, this._boxes, g);
+    if (!at) return p;
+    const boxes = open ? this._boxes.filter(b => b.what !== undefined || !(b.kind === 'building' && b.x0 <= open.x1 + 0.05 && b.x1 >= open.x0 - 0.05 && b.z0 <= open.z1 + 0.05 && b.z1 >= open.z0 - 0.05)) : this._boxes;
+    const e = freeEye(p.eye, p.look, boxes, g);
+    if (e === p.eye) return p;
+    this.freed.push(`${shot.kind}@${this._time.toFixed(1)}: ${at.what ?? at.id ?? at.kind}`);
+    shot.eye = { x: shot.eye.x + e.x - p.eye.x, y: shot.eye.y + e.y - p.eye.y, z: shot.eye.z + e.z - p.eye.z };
     return poseAt(shot, this._time);
   }
+  /** Is the picture the inside of the house (its roof off)? */
+  get indoors(): boolean { return this._inside; }
+  /** QA: the shots whose lens stood in something and were moved out of it. */
+  freed: string[] = [];
 
   private _said: { key: string; line: string } = { key: '', line: '' };
   /** The scene's own line for a part of it (worked out once: it is the same for as long as the part lasts). */

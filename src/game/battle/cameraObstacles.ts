@@ -14,7 +14,7 @@ import { yardGeometry, yardRunData, yardWallHeight, yardPoint } from '../../sim/
 /** An airlock module on a dome's shell: a block about 5 m across and 4 m tall that the camera may not fly into (a shot inside one is black). */
 export const AIRLOCK_HALF = 0.55, AIRLOCK_H = 0.75;
 
-export interface Box { x0: number; z0: number; x1: number; z1: number; h: number; kind: 'building' | 'wall' | 'tree' | 'brush'; /** The structure's kind id (a crate, a well, a truck), for the buildings. */ id?: string; /** Height of the underside above the ground (a tree's crown; default 0). */ y0?: number }
+export interface Box { x0: number; z0: number; x1: number; z1: number; h: number; kind: 'building' | 'wall' | 'tree' | 'brush'; /** The structure's kind id (a crate, a well, a truck), for the buildings. */ id?: string; /** Height of the underside above the ground (a tree's crown; default 0). */ y0?: number; /** The object of the scene a box was read from (sceneSolids.ts), for the audits. */ what?: string }
 
 /** Roof line above the pad for a building (storey 0.65 plus the roof); towers are 1 unit (6 m) and a bit. */
 const buildingHeight = (id: string, floorY: number): number => id.startsWith('watchtower') ? 1.25 : floorY + 1.3;

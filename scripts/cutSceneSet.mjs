@@ -4,7 +4,7 @@
 //   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|ram|inhouse|door|probe|fires|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
 //   prompt.jpg is the gate card with the crew at the road behind it (--prompt-only stops there)
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -51,7 +51,14 @@ try {
   if (quality) await page.evaluate(q => window.__cb.store.getState().setQuality(q), quality);
   console.log('quality', await page.evaluate(() => window.__cb.store.getState().quality));
   const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
-  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall, side]) => {
+  // --save FILE: a saved game with its raid prompt still open, played as it stands (nothing staged; --stance picks the answer)
+  const saveFile = opt('--save', '');
+  if (saveFile) {
+    await page.evaluate(async txt => { const { importJson } = await import('/src/sim/save/migrations.ts'); window.__old = window.__cb.world; window.__cb.game.getState().load(importJson(txt)); }, readFileSync(saveFile, 'utf8'));
+    await page.waitForFunction(() => window.__cb?.world?.camp && window.__cb.world !== window.__old, null, { timeout: 240000, polling: 500 });
+    await page.evaluate(() => { if (!window.__cb.game.getState().cutscene) window.__cb.game.getState().advance(0.001); });
+  }
+  const info = saveFile ? await page.evaluate(() => { const s = window.__cb.game.getState(); return { day: s.game.clock.t, pending: s.game.gate.pending?.kind, cutscene: s.cutscene?.phase }; }) : await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall, side]) => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp;
     const { stageRaid } = await import('/src/sim/raidCutscene.ts');
     const sp = cb.tool.findSpot('timber_cabin', c.x, c.z, 0);
