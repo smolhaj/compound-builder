@@ -12,7 +12,7 @@ for (let seed = 1; seed <= 100; seed++) for (const wall of ['log_palisade', 'cha
   const g = game(seed, seed % 2 ? 2 : 13, wall);
   if (seed % 3 === 0) g.armory.guns = g.armory.guns.slice(0, 1);
   g.gate.pending = { id: 'e1', kind, day: 40 + seed, title: 'A crew', dossier: [], size, armed: true, strength: size * 11, wants: { canned: 3 }, stances: ['defend'], temper: (['hard', 'desperate', 'savage'] as const)[Math.floor(seed / 3) % 3] } as never;
-  const st = stageRaid(g, 'defend'), r = st.staged.gate.battle?.result;
+  const st = stageRaid(g, 'defend'), r = st.staged.gate.battle?.raid?.result;
   if (r === 'breached' || r === 'overrun') lost.push({ name: `seed ${seed} ${wall} ${kind}`, g, st });
 }
 const last = (st: StagedRaid) => st.battles[st.battles.length - 1];
@@ -21,19 +21,19 @@ const deep = (e: { x: number; z: number }) => e.x > HOUSE.x0 + 0.05 && e.x < HOU
 
 describe('did the crew get into the house: one answer for the picture and the words', () => {
   it('the seeds hold every case: the houses fell, somebody found in the rooms, the door held', () => {
-    expect(lost.filter(l => l.st.staged.gate.battle!.result === 'overrun').length).toBeGreaterThan(5);
-    expect(lost.filter(l => l.st.staged.gate.battle!.result === 'breached' && l.st.report.entered).length).toBeGreaterThan(5);
-    expect(lost.filter(l => l.st.staged.gate.battle!.result === 'breached' && !l.st.report.entered).length).toBeGreaterThan(1);
+    expect(lost.filter(l => l.st.staged.gate.battle!.raid!.result === 'overrun').length).toBeGreaterThan(5);
+    expect(lost.filter(l => l.st.staged.gate.battle!.raid!.result === 'breached' && l.st.report.entered).length).toBeGreaterThan(5);
+    expect(lost.filter(l => l.st.staged.gate.battle!.raid!.result === 'breached' && !l.st.report.entered).length).toBeGreaterThan(1);
   });
   it('a child is found, killed or taken only where they were in; where everybody in the rooms stayed hidden they were not', () => {
     for (const { name, g, st } of lost) {
       const b = st.staged.gate.battle!, kids = kidsOf(g), of = (b.fates ?? []).filter(f => kids.has(b.units.find(u => u.id === f.unit)?.personId ?? ''));
       const entered = houseEntered(b, { x: 0, z: 0 }, kids);
       expect(entered, name).toBe(!!st.report.entered);
-      if (b.result === 'overrun') expect(entered, name).toBe(true);
+      if (b.raid!.result === 'overrun') expect(entered, name).toBe(true);
       if (b.raid!.reached !== 'house') expect(entered, name).toBe(false);
       if (of.some(f => f.fate !== 'hid')) expect(entered, name).toBe(true);
-      if (b.result === 'breached' && (b.fates ?? []).every(f => f.fate === 'hid')) expect(entered, name).toBe(false);
+      if (b.raid!.result === 'breached' && (b.fates ?? []).every(f => f.fate === 'hid')) expect(entered, name).toBe(false);
     }
   });
   it('the report says what the picture shows', () => {
