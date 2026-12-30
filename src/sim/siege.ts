@@ -392,35 +392,36 @@ const pickOf = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() *
 /** One exchange of a parley: [seconds after the start, speaker key, line]. Gaps are pauses; two lines a second apart are people talking over each other. */
 type Beat = readonly [number, 'f' | 'o' | 'e' | 'm' | 'x', string];
 
-/** One line for the Watch prompt: what you can see and hear from the porch. */
-export function promptNarration(s: GameState, e: Pick<Encounter, 'kind' | 'size' | 'id'>, hour: number): string {
+/** What the picture behind the gate card has to show for the line under it (sim/promptScene.ts draws it): where the crew has got to and what it came in. Null: nothing out on the road (a break-in). */
+export interface PromptPicture { stop: 'mailbox' | 'drive' | 'gate'; trucks: 0 | 1 | 2 }
+/** The line for the Watch prompt with the picture it speaks of. */
+export function promptView(s: GameState, e: Pick<Encounter, 'kind' | 'size' | 'id'>, hour: number): { line: string; picture: PromptPicture | null } {
   const r = mulberry32(s.seed * 41 + e.size * 3 + e.id.length);
   const night = isNight(hour);
   const dog = (s.stock.dog ?? 0) >= 1;
   const few = e.size <= 3, many = e.size >= 8;
-  if (e.kind === 'horde') return night
+  const see = (line: string, stop: PromptPicture['stop'], trucks: PromptPicture['trucks']): { line: string; picture: PromptPicture | null } => ({ line, picture: { stop, trucks } });
+  if (e.kind === 'horde') return see(night
     ? pickOf(r, ['A low moan from the road, and the dog will not stop. Something is dragging itself up the drive.', 'Figures on the county road, a lot of them, walking slowly. You can hear them from the porch.'])
-    : pickOf(r, ['A crowd shuffles along the county road toward the noise of the house.', 'Dozens of them, coming up the road in the heat.']);
-  if (e.kind === 'break_in') return pickOf(r, [
+    : pickOf(r, ['A crowd shuffles along the county road toward the noise of the house.', 'Dozens of them, coming up the road in the heat.']), 'mailbox', 0);
+  if (e.kind === 'break_in') return { picture: null, line: pickOf(r, [
     dog ? 'The dog barks downstairs, and then glass breaks.' : 'A floorboard creaks downstairs. Someone is in the kitchen.',
     'Footsteps in the hall, then a drawer pulled out. The bedroom door is shut.',
-  ]);
-  const put = (l: string): string => trueToLand(l, landSeen(s), unfenced);
-  if (night) {
-    const lines = [
-      dog ? 'The dog is at the window, hackles up. Headlights turn off the county road and slow at the mailbox.' : 'Headlights cross the ceiling. An engine idles at the end of the drive.',
-      few ? 'One truck, lights off, rolls up the gravel with the window down.' : many ? 'Headlights at the end of the road. More than one truck.' : 'Two vehicles at the end of the drive. Doors shut, men talking low.',
-      dog ? 'The dog barks at the end of the drive, then a man shouts from the road: "Hey! Anybody home?"' : 'A man shouts from the road: "Hey! We know somebody\'s in there!"',
-    ];
-    return put(pickOf(r, lines));
-  }
-  const lines = [
-    few ? 'A pickup turns in at the mailbox and rolls up the drive. The men in it are watching the house.' : 'Trucks at the mailbox. Men get out and spread along the fence.',
-    dog ? 'The dog is barking at the gate. A truck is coming up the drive, trailing dust.' : 'A vehicle turns into the drive, trailing dust.',
-    'A man at the gate shouts for whoever lives here to come out where he can see them.',
+  ]) };
+  const lines = night ? [
+    see(dog ? 'The dog is at the window, hackles up. Headlights turn off the county road and slow at the mailbox.' : 'Headlights cross the ceiling. An engine idles at the end of the drive.', 'mailbox', 1),
+    few ? see('One truck, lights off, rolls up the gravel with the window down.', 'drive', 1) : many ? see('Headlights at the end of the road. More than one truck.', 'mailbox', 2) : see('Two vehicles at the end of the drive. Doors shut, men talking low.', 'mailbox', 2),
+    see(dog ? 'The dog barks at the end of the drive, then a man shouts from the road: "Hey! Anybody home?"' : 'A man shouts from the road: "Hey! We know somebody\'s in there!"', 'mailbox', 1),
+  ] : [
+    few ? see('A pickup turns in at the mailbox and rolls up the drive. The men in it are watching the house.', 'mailbox', 1) : see('Trucks at the mailbox. Men get out and spread along the fence.', 'mailbox', 2),
+    see(dog ? 'The dog is barking at the gate. A truck is coming up the drive, trailing dust.' : 'A vehicle turns into the drive, trailing dust.', 'drive', 1),
+    see('A man at the gate shouts for whoever lives here to come out where he can see them.', 'gate', 1),
   ];
-  return put(pickOf(r, lines));
+  const v = pickOf(r, lines);
+  return { ...v, line: trueToLand(v.line, landSeen(s), unfenced) };
 }
+/** One line for the Watch prompt: what you can see and hear from the porch. */
+export const promptNarration = (s: GameState, e: Pick<Encounter, 'kind' | 'size' | 'id'>, hour: number): string => promptView(s, e, hour).line;
 
 /** Captions for the time-lapsed lead-in and tail of a scene. */
 export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 'gap' | 'fight', seed: number): string {
@@ -455,7 +456,8 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
   }
   if (plan.crew !== 'break_in' && scene.style) {
     const sl = styleCaption(scene.style, scene.tactic ?? 'rushing', part, night, seed * 53 + scene.index, scene.index, seed * 53);
-    if (sl) return sl;
+    // (a crew that broke the line is on the place: its style's lines about going home are for the one that did not)
+    if (sl && !(part === 'tail' && (scene.ending === 'breached' || scene.ending === 'overrun'))) return sl;
   }
   if (part === 'fight') {
     // (the one line under the picture while nobody in the fight is speaking)
@@ -468,7 +470,7 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
       case 'harass': return pickOf(r, night
         ? ['Shots from the treeline, none of them aimed. The family stays low.', 'A shout from the treeline, then one muzzle flash. Nobody gets a shot off.']
         : ['Single shots from the treeline, one every few seconds.', 'Fire from the ditch, then nothing for a minute.']);
-      case 'fires': return pickOf(r, ['A fire in the ditch, smoke across the drive. The watch cannot see the road.', 'Flames behind the barn, on the side away from the road.', 'Smoke from the ditch drifts over the fence.']);
+      case 'fires': return pickOf(r, ['A fire in the ditch, smoke across the drive. The watch cannot see the road.', 'Flames out by the road, and somebody moving behind them.', 'Smoke from a fire in the ditch drifts over the field.']);
       default: return pickOf(r, night
         ? ['The crew reaches the fence all at once.', 'Muzzle flashes along the whole treeline.']
         : ['The crew rushes the fence, firing as they come.', 'Men break from the treeline and run for the wall.']);
@@ -487,7 +489,7 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
         ? ['Two men at the edge of the field, crouched, looking at the line.', 'Something moves along the far fence and stops.']
         : ['A man walks the road ditch with binoculars.', 'Two of them go to look at the fence.', 'A man stops at the corner post and shakes it.']);
       case 'harass': return pickOf(r, ['Single shots from the treeline, none of them aimed.', 'A voice from the treeline calls names and tells someone to come out.', 'A shot into the air from the road, then another.']);
-      case 'fires': return pickOf(r, ['Orange light behind the barn. Something is burning on the side away from the road.', 'A fire in the ditch, then a second one. Smoke drifts across the drive.', 'Something burns at the far end of the field.']);
+      case 'fires': return pickOf(r, ['Orange light out by the road. Somebody has lit a fire.', 'A fire in the ditch, then a second one. Smoke drifts across the drive.', 'Something burns at the far end of the field.']);
       default: return pickOf(r, night
         ? ['Engines cut off, one after another. The men stop talking.', 'Every dog down the road has stopped barking. Then something moves along the treeline.']
         : ['The men stop talking and fan out along the fence.', 'One whistle from the road, and the crew moves.', 'The men check their rifles and spread out along the ditch.']);
@@ -556,7 +558,12 @@ export function probeBattle(s: GameState, kind: SceneKind, size: number, seed: n
   const units = kind === 'probe' ? b.units.map(u => (u.side === 'raider' ? { ...u, low: true } : u)) : b.units;
   const spent: PlannedSpent = {};
   for (const [cal, k] of Object.entries(b.spent) as Array<[string, number]>) spent[cal] = Math.round(k * (end / Math.max(1, b.duration)));
-  return { night: b.night, units, events, duration: end, spent };
+  // (the fire they came to light: on the ground a few steps from where they start, on the house side, so the captions' smoke and flames are there to see)
+  const men = units.filter(u => u.side === 'raider'), home = units.filter(u => u.side === 'home');
+  const mean = (l: readonly BattleUnit[]) => ({ x: l.reduce((a, u) => a + u.x, 0) / l.length, z: l.reduce((a, u) => a + u.z, 0) / l.length });
+  let burn: Battle['burn'];
+  if (kind === 'fires' && men.length && home.length) { const m = mean(men), h = mean(home), d = Math.hypot(h.x - m.x, h.z - m.z) || 1, ux = (h.x - m.x) / d, uz = (h.z - m.z) / d; burn = [{ x: r2(m.x + ux * 1.1 - uz * 0.7), z: r2(m.z + uz * 1.1 + ux * 0.7) }]; }
+  return { night: b.night, units, events, duration: end, spent, ...(burn ? { burn } : {}) };
 }
 export type PlannedSpent = Record<string, number>;
 

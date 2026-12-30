@@ -103,6 +103,9 @@ export class SceneProps {
     }
   }
 
+  /** A small fire on open ground, lit when the scene opens (a night of fires: `Battle.burn`). */
+  burnAt(x: number, z: number): void { if (this._fires.length < MAX_FIRES) this._fires.push({ x, z, big: false, age: 2, acc: 0 }); }
+
   /**
    * Flames: ONE instanced mesh for every fire (a tapered tongue, additive, unlit), FLAMES tongues and EMBERS sparks per fire, so a fire reads from the moment
    * it is lit (the puffs alone were a dim blob for the first seconds). Each tongue flickers in height and leans; embers rise, shrink and start again.

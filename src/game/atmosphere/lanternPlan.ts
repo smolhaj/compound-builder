@@ -1,6 +1,7 @@
 /**
- * Where the wall lanterns hang (pure): one on a post beside each gate, a bigger lamp over the gate itself, and one every `spacing` units
- * along the finished, closed wall rings. Lit only at dusk and night and only while the household lights are allowed (not under a blackout).
+ * Where the wall lanterns stand (pure): the gate lamp on a pole beside the opening, a lantern on its other side, and one every `spacing` units
+ * along the finished, closed wall rings. Each stands on its own iron pole, which runs down behind or beside the wall to the ground (WallLanterns.ts `BODY`), so
+ * none hangs in the air over a dip in the wall top, a wire strand or an opening. Lit only at dusk and night and only while the household lights are allowed (not under a blackout).
  */
 import { PERIMETER, runFinished, type PerimeterRun, type Pt } from '../../sim/perimeter';
 import { headingAt, lineLen, pointAtArc } from '../perimeter/gateKitLayout';
@@ -28,14 +29,16 @@ export function lanternPlan(runs: readonly RunLike[], spacing = WALL_SPACING): L
     const outward = (s: number, p: Pt): [number, number] => { const n = normal(s); if (rings.has(r.pts as Pt[]) && cen) { const k = (p[0] - cen[0]) * n[0] + (p[1] - cen[1]) * n[1]; return k < 0 ? [-n[0], -n[1]] : n; } return n; };
     for (const g of r.gates) {
       if (g.garage || g.breach) continue;
-      for (const side of [-1, 1]) {
-        const s = g.at + side * (g.w / 2 + 0.15);
+      // (a stone gatehouse has piers wider than the wall: past them)
+      const off = g.w / 2 + (r.kind === 'stone_wall' && g.w >= 0.35 ? 0.27 : 0.15);
+      let lamp = false;   // (the big lamp takes the first side there is wall on; the other side has a lantern)
+      for (const side of [1, -1]) {
+        const s = g.at + side * off;
         if (s <= 0 || s >= len) continue;
         const p = pointAtArc(r.pts, s), o = outward(s, p);
-        out.push({ x: p[0], z: p[1], y: top + 0.1, size: 0.55, gate: false, ox: o[0], oz: o[1] });
+        out.push({ x: p[0], z: p[1], y: top + (lamp ? 0.04 : 0.12), size: lamp ? 0.55 : 1, gate: !lamp, ox: o[0], oz: o[1] });
+        lamp = true;
       }
-      const p = pointAtArc(r.pts, g.at), o = outward(g.at, p);
-      out.push({ x: p[0], z: p[1], y: top + 0.32, size: 1, gate: true, ox: o[0], oz: o[1] });
     }
     if (!rings.has(r.pts as Pt[])) continue;
     const n = Math.max(0, Math.floor(len / spacing));
@@ -43,7 +46,7 @@ export function lanternPlan(runs: readonly RunLike[], spacing = WALL_SPACING): L
       const s = (i + 0.5) * (len / n);
       if (r.gates.some(g => Math.abs(g.at - s) < g.w / 2 + 1.6)) continue;
       const p = pointAtArc(r.pts, s), o = outward(s, p);
-      out.push({ x: p[0], z: p[1], y: top + 0.08, size: 0.55, gate: false, ox: o[0], oz: o[1] });
+      out.push({ x: p[0], z: p[1], y: top + 0.04, size: 0.55, gate: false, ox: o[0], oz: o[1] });
     }
   }
   return out.slice(0, MAX_LANTERNS);

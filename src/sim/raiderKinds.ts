@@ -160,7 +160,7 @@ export function styleCaption(style: CrewStyle, tactic: Tactic, part: 'lead' | 'f
     opportunists: {
       lead: ['A pickup rolls up the drive, a couple of men in the bed.', 'A truck idles at the mailbox. Two men get out with a flashlight and a duffel bag.', 'A truck stops short of the mailbox and two men walk the rest of the way.'],
       fight: ['They work the fence line near the truck, grabbing for anything they can carry.', 'Two men go for the nearest shed. The truck is running.', 'A man drags a gas can toward the truck while another watches the house.'],
-      tail: ['Doors slam and the truck pulls out onto the road.', 'The pickup bounces off the drive and is gone.', 'One man jumps into the bed as the truck pulls away.'],
+      tail: ['They drop what they were carrying and run for the road.', 'They scatter toward the road. Nobody stops to help the last one.', 'One man runs, and then all of them do.'],
     },
   };
   void tactic;

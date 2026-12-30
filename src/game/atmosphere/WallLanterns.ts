@@ -10,8 +10,12 @@ import * as THREE from 'three';
 import type { PerimeterRun } from '../../sim/perimeter';
 import { lanternPlan, lanternLevel, type Lantern } from './lanternPlan';
 
+/** How far the pole runs down below the lantern's foot (body units; a lantern is drawn at 0.94 to 2.2 times this). */
+export const POLE = 1.05;
+
 const BODY = (() => {
-  const post = new THREE.BoxGeometry(0.012, 0.06, 0.012).translate(0, 0.03, 0);
+  // (the pole goes on down past the wall top and into the ground: `POLE` at a wall lantern's size is taller than the tallest wall)
+  const post = new THREE.BoxGeometry(0.012, 0.06 + POLE, 0.012).translate(0, (0.06 - POLE) / 2, 0);
   const glass = new THREE.BoxGeometry(0.03, 0.042, 0.03).translate(0, 0.078, 0);
   const cap = new THREE.ConeGeometry(0.026, 0.016, 4).rotateY(Math.PI / 4).translate(0, 0.108, 0);
   const g = new THREE.BufferGeometry();

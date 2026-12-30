@@ -21,6 +21,9 @@ function hash(a: number, b: number): number {
   return n - Math.floor(n);
 }
 
+/** A raid is filmed out on the road too, among these: nearer to that camera than this (units, 180 ft) a plain shape is left out (game/battle, viewPeel). */
+const LENS_CUT = 9;
+
 const TREES: Record<Quality, number> = { high: 7500, medium: 4800, low: 1400 };
 
 /** Far-tree geometries: [near, far] for conifers and broadleaves (unit height, base at y=0). */
@@ -295,7 +298,7 @@ export class FarTreeRenderer {
       const l = lists.get(sp);
       if (!l || l.m.length === 0) continue;
       const set = new InstancedLodSet(this._scene, [{ geometry: near, maxDist: 110 }, { geometry: far, maxDist: Infinity }], sp === 'poplar' ? popMat : SPECIES_DECIDUOUS[sp] ? brMat : conMat, l.m, {
-        name: 'regional_trees', userData: { type: 'regional_trees', species: sp, noSSAO: true }, noSSAOFromLevel: 0, maxDrawDist: 1400,
+        name: 'regional_trees', userData: { type: 'regional_trees', species: sp, noSSAO: true }, noSSAOFromLevel: 0, maxDrawDist: 1400, peelable: LENS_CUT,
       });
       l.c.forEach((c, i) => set.setColorAt(i, c));
       this._sets.push(set);

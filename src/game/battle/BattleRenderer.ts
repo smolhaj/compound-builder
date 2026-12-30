@@ -338,6 +338,8 @@ export class BattleRenderer {
   holdNext = false;
   /** While held, a unit sent with `walkTo` still walks (the lock-it-down beat: someone runs to the gate control while the crew stays frozen in place). */
   holdWalk = false;
+  /** The scene is over and its quiet is still on screen: the picture plays on (the crew walks off, the family stays at its posts) until the player takes it away. */
+  linger = false;
   /** Send one unit walking (speed in units per second); during the hold it is the only one that moves. */
   walkTo(id: string, x: number, z: number, speed: number): void { const u = this._units.get(id); if (u && !u.dead) { u.tx = x; u.tz = z; u.speed = speed; } }
   /** Put a unit down at (x, z) at once (the lock beat starts the runner within a few steps of the control). */
@@ -402,6 +404,7 @@ export class BattleRenderer {
     const home = b.units.filter(u => u.side === 'home' && !u.bystander);
     const src = home.length ? home : b.units;
     this._center.set(src.reduce((a, u) => a + u.x, 0) / Math.max(1, src.length), 0, src.reduce((a, u) => a + u.z, 0) / Math.max(1, src.length));
+    if (b.waiting) this._center.set(b.waiting.toward.x, 0, b.waiting.toward.z);   // (they look at the house)
     for (const def of b.units) {
       const r = rnd(hashStr(def.personId ?? def.id));
       let wear: Wear, scale = 1;
@@ -442,15 +445,19 @@ export class BattleRenderer {
         // (the scouts' night lead-in captions say they lie in the ditch, the day ones that they crouch: the figure rig's prone pose, held for the first seconds, then they get up and work the fence)
         ...(def.side === 'raider' && def.look?.style === 'scouts' && def.look.role === 'scout' && !b.scene && b.night ? { proneUntil: SCOUT_PRONE_SECS } : {}) });
     }
-    if (b.vehicle) {
-      // (the opportunists' pickup: one small group of merged parts, only while this scene plays)
-      const v = buildVehicle(b.vehicle.kind);
-      const c = this._clearOfCover(b.vehicle.x, b.vehicle.z);
-      v.position.set(c.x, this._ground(c.x, c.z), c.z); v.rotation.y = b.vehicle.rot;
-      this._group.add(v); this._vehicle = v;
+    for (const q of [...(b.vehicle ? [b.vehicle] : []), ...(b.waiting?.trucks ?? [])]) {
+      // (the opportunists' pickup, or the trucks at the mailbox: small groups of merged parts, only while this scene plays)
+      const v = buildVehicle(q.kind);
+      const c = this._clearOfCover(q.x, q.z);
+      v.position.set(c.x, this._ground(c.x, c.z), c.z); v.rotation.y = q.rot;
+      // (nose and tail on the ground of the drive, not level across a grade)
+      const fx = Math.sin(q.rot) * 0.3, fz = Math.cos(q.rot) * 0.3, ya = this._ground(c.x + fx, c.z + fz), yb = this._ground(c.x - fx, c.z - fz);
+      v.rotation.order = 'YXZ'; v.rotation.x = -Math.atan2(ya - yb, 0.6); v.position.y = (ya + yb) / 2;
+      this._group.add(v); this._vehicles.push(v);
     }
     this.invasion.begin(b); this.shellFx.begin();
     this.props.end();
+    for (const q of b.burn ?? []) this.props.burnAt(q.x, q.z);
     this._floodsOutAt = -1; this._floodBase = []; this._lightsSparked = false;
     this._leaseLights();
     this._alarm?.position.set(this._center.x, this._ground(this._center.x, this._center.z) + 0.8, this._center.z);
@@ -469,12 +476,15 @@ export class BattleRenderer {
     this.onEnd?.();
   }
 
-  private _vehicle: THREE.Group | null = null;
+  private _vehicles: THREE.Group[] = [];
+  /** Where the scene's parked trucks stand (the camera frames them when the caption names them). */
+  get trucks(): Array<{ x: number; z: number }> { return this._vehicles.map(v => ({ x: v.position.x, z: v.position.z })); }
 
   stop(): void {
     this.invasion.end(); this.shellFx.end(); this.heavy.end();
     this.props.end();
-    if (this._vehicle) { this._group.remove(this._vehicle); this._vehicle.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); }); this._vehicle = null; }
+    for (const v of this._vehicles) { this._group.remove(v); v.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); }); }
+    this._vehicles = [];
     for (const m of this._marks) { this._group.remove(m.sprite); m.sprite.material.dispose(); }
     this._marks.length = 0;
     this.battle = null;
@@ -501,13 +511,18 @@ export class BattleRenderer {
   update(dt: number): void {
     const b = this.battle;
     if (!b) return;
-    if (this.hold) { this._moveUnits(this.holdWalk ? dt : 0); return; }
+    if (this.hold) {
+      this._moveUnits(this.holdWalk ? dt : 0);
+      // (the crew stands still, a fire they have lit does not)
+      if (b.burn?.length) { this.props.update(dt, () => null, [], this._solidNow()); this._tickFx(dt); }
+      return;
+    }
     if (this.time < this._slowUntil) dt *= this._rate;
     this.time += dt;
     while (this._cursor < b.events.length && b.events[this._cursor].t <= this.time) this._apply(b.events[this._cursor++]);
     for (let i = this._pending.length - 1; i >= 0; i--) if (this._pending[i].at <= this.time) { this._apply(this._pending[i].ev); this._pending.splice(i, 1); }
     if (this._endAt < 0 && this.time > b.duration + 1) this._endAt = this.time;
-    if (this._endAt >= 0 && this.time - this._endAt > END_HOLD) { this.stop(); this.onEnd?.(); return; }
+    if (this._endAt >= 0 && !this.linger && this.time - this._endAt > END_HOLD) { this.stop(); this.onEnd?.(); return; }
     this._moveUnits(dt);
     this.invasion.update(dt);
     this.heavy.update(dt);

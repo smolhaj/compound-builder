@@ -12,9 +12,9 @@ import { useBattleStore } from '../../store/battleStore';
 import { useCutsceneView } from '../../store/cutsceneStore';
 import type { CutsceneState } from '../../store/gameStore';
 import { captionForPoses } from '../../sim/captionPose';
-import { hourAfter, locate, segments, sceneCaption, sceneTitle, sceneWindow } from '../../sim/siege';
+import { hourAfter, locate, segments, sceneCaption, sceneTitle, sceneWindow, type SiegePlan } from '../../sim/siege';
 import { lightLabel } from './lightLabel';
-import { Director, auditPose, chestOf, poseAt, type PoseAudit, type V3, type Box, type Shot } from './director';
+import { Director, auditPose, chestOf, poseAt, seenIn, type PoseAudit, type V3, type Box, type Shot } from './director';
 import type { BattleRenderer } from './BattleRenderer';
 import type { Battle } from '../../sim/battleTypes';
 import { interiorShot, type CrewPos, type DoorBeat } from './interiorShot';
@@ -23,6 +23,7 @@ import { liveBreach } from './liveBreach';
 import { setViewPeel } from '../../engine/world/trees/viewPeel';
 import { lockPose, type LockPlan, type LockPose } from '../../sim/lockdown';
 import { lockShot, type GateSpot } from './lockShot';
+import { captionFor, namedIn, shownIn } from '../../sim/captionShows';
 
 export interface PlayerDeps {
   battle: BattleRenderer;
@@ -177,6 +178,7 @@ export class CutscenePlayer {
       useBattleStore.getState().playBattle(this._ready(c.battles[seg.scene]));
     }
     battle.hold = !loc.done && seg.kind === 'lead';
+    battle.linger = !loc.done && seg.kind === 'tail';
     const envoyNow = !loc.done && !!plan.scenes[seg.scene]?.envoy;
     if (this._dir.envoy !== envoyNow) { this._dir.envoy = envoyNow; this._dir.shot = null; }
     if (this._dir.leadIn !== battle.hold) { this._dir.leadIn = battle.hold; this._dir.shot = null; }
@@ -239,6 +241,10 @@ export class CutscenePlayer {
     }
     this._dir.night = lightLabel(hourAfter(plan, loc.game)) === 'Night'; this._dir.variant = loc.segment.scene; this._dir.sealed = !!b.sealed;
     { const gs = this.d.gates?.stage() ?? null; this._dir.gate = gs?.kind === 'wall' ? gs : null; }
+    // the words on screen and what they name: the operator shows that
+    { const part = loc.segment.kind, checked = this._checked(plan, loc.segment);
+      this._dir.tail = checked && part === 'tail'; this._dir.about = checked && (part === 'lead' || part === 'tail') ? namedIn(this._lineOf(plan, loc.segment.scene, part)) : null;
+      this._dir.marks = { trucks: battle.trucks ?? [], fires: b.burn ?? [] }; }
     let shot;
     if (battle.playing !== this._wasPlaying) { this._wasPlaying = battle.playing; this._dir.shot = null; this._lastKind = ''; }
     const inner = battle.playing ? (interiorShot(battle.battle?.invasion, battle.time, ground, this._boxes, this._focusOf(battle), this._doorBeats(battle), this._crewOf(battle), battle.actors().filter(a => !a.gone).map(a => ({ x: a.x, y: ground(a.x, a.z) + a.y + 0.14, z: a.z }))) ?? breachShot(battle.battle?.invasion, battle.time, ground, this._boxes)) : null;
@@ -261,6 +267,30 @@ export class CutscenePlayer {
     battle.quiet = this._dir.quiet;
     this._publish(false);
     return poseAt(shot, this._time);
+  }
+
+  private _said: { key: string; line: string } = { key: '', line: '' };
+  /** The scene's own line for a part of it (worked out once: it is the same for as long as the part lasts). */
+  private _lineOf(plan: SiegePlan, scene: number, part: 'lead' | 'fight' | 'tail'): string {
+    const key = `${scene}|${part}|${plan.totalGame}|${plan.scenes[scene].ending ?? ''}`;
+    if (this._said.key !== key) this._said = { key, line: sceneCaption(plan, plan.scenes[scene], part, this.d.seed) };
+    return this._said.line;
+  }
+  /** Are this part's words checked against the picture? (The wake, the envoy, a break-in in the house and the gate being shut have pictures of their own.) */
+  private _checked(plan: SiegePlan, sg: { kind: string; scene: number }): boolean {
+    const sc = plan.scenes[sg.scene];
+    return sg.kind !== 'gap' && plan.crew !== 'break_in' && !sc.envoy && !(sg.kind === 'tail' && sc.wake) && !this._dir.quiet;
+  }
+  /** A shot that has shown what its line names keeps the line to its end: the words do not flicker when a man steps behind a post. */
+  private _trueFor: { shot: Shot; line: string } | null = null;
+  private _caption(plan: SiegePlan, sg: { kind: 'lead' | 'fight' | 'tail'; scene: number }, line: string): string {
+    const shot = this._dir.shot, { battle } = this.d;
+    if (!line || !shot || !this._checked(plan, sg) || this._inside || (sg.kind === 'lead' && (this.lastLock?.beatT ?? -1) >= 0)) return line;
+    if (this._trueFor?.shot === shot && this._trueFor.line === line) return line;
+    const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], this._dir.marks, this._boxes, this.d.ground);
+    if (shownIn(namedIn(line), seen)) { this._trueFor = { shot, line }; return line; }
+    const end = plan.scenes[sg.scene].ending;
+    return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun');
   }
 
   /** QA: the gate's pose the last frame (sim/lockdown.ts lockPose). */
@@ -365,9 +395,9 @@ export class CutscenePlayer {
     if (!force && this._view % 6 !== 0) return;
     const plan = c.plan, loc = locate(plan, this._real), sc = plan.scenes[loc.segment.scene];
     const kind = loc.segment.kind;
-    const part = kind === 'gap' ? 'gap' : kind === 'tail' ? 'tail' : 'lead';
     // (the lead-in holds the crew still: its line says how they are drawn; the frame before they are, it says nothing)
-    const crew = kind === 'lead' ? this.d.battle.crewPostures() : [], line = sceneCaption(plan, sc, kind === 'fight' ? 'fight' : part, this.d.seed), caption = crew ? captionForPoses(line, crew) : '';
+    const crew = kind === 'lead' ? this.d.battle.crewPostures() : [], spoken = kind === 'gap' ? '' : this._lineOf(plan, loc.segment.scene, kind);
+    const line = kind === 'gap' ? sceneCaption(plan, sc, 'gap', this.d.seed) : this._caption(plan, { kind, scene: loc.segment.scene }, spoken), caption = crew ? captionForPoses(line, crew) : '';
     useCutsceneView.getState().set({
       scene: sc.index, scenes: plan.scenes.length, sceneLabel: sceneTitle(sc, kind), seg: kind,
       hour: hourAfter(plan, kind === 'gap' && c.offer == null ? loc.segment.game0 + loc.segment.gameLen : loc.game), game: loc.game, caption,
