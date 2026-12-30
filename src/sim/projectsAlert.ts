@@ -4,6 +4,7 @@ import { onOrder } from './economy';
 import { shortfall, type Stock } from './materials';
 import { permitHold } from './paperwork';
 import type { GameState, Structure } from './state';
+import { isPaceHold } from './legacyDefs';
 
 /**
  * A project the player has to do something about: held for a reason that is not simply the county's permit clock
@@ -12,7 +13,8 @@ import type { GameState, Structure } from './state';
  */
 export function projectNeedsYou(s: GameState, st: Structure): boolean {
   if (isFinished(st) || permitHold(s, st)) return false;
-  if (!holdReason(s, st)) return false;
+  const why = holdReason(s, st);
+  if (!why || isPaceHold(why)) return false;   // (a legacy work at its masons' pace: only the calendar is awaited)
   if (!st.supplied && !orderHold(s, st)) {
     const miss = shortfall(s.stock, blueprintOf(st).stages[st.stage].materials);
     const keys = Object.keys(miss) as Array<keyof Stock>;

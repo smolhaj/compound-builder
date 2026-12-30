@@ -157,6 +157,46 @@ export const CLINIC_BLUEPRINT: Blueprint = {
   ],
 };
 
+/**
+ * The legacy works (sim/legacyWorks.ts): the hours here are the family's own and the materials are what the family lays in; the masons, the quarry, the glass, the bell and the
+ * copper are the stage's price (sim/legacyDefs.ts), and the masons' days set the pace.
+ */
+/** A stone chapel: a buttressed nave with lancet windows, a timber roof, a corner bell tower, oak pews. */
+export const STONE_CHAPEL_BLUEPRINT: Blueprint = {
+  kind: 'stone_chapel',
+  stages: [
+    { id: 'site', name: 'Stake out and turn the first sod', hours: 24, materials: {} },
+    { id: 'foundation', name: 'Trench footings and the stone floor', hours: 170, materials: { concrete: 18, fieldstone: 16 } },
+    { id: 'frame', name: 'Lay the walls, buttresses and tower', hours: 330, materials: { fieldstone: 46, concrete: 14, lumber: 8 } },
+    { id: 'roof', name: 'Oak trusses, slate-gray roof and the spire', hours: 190, materials: { lumber: 20, roofing: 14, hardware: 5 } },
+    { id: 'finish', name: 'Hang the bell, glaze the lancets, build the pews', hours: 200, materials: { lumber: 12, hardware: 8 } },
+  ],
+};
+
+/** The county library: a stone reading room with tall windows, galleried shelves and a vault of seed behind an iron door. */
+export const COUNTY_LIBRARY_BLUEPRINT: Blueprint = {
+  kind: 'county_library',
+  stages: [
+    { id: 'site', name: 'Stake out and test the ground', hours: 24, materials: {} },
+    { id: 'foundation', name: 'Footings, a dry floor and the vault\'s slab', hours: 200, materials: { concrete: 24, fieldstone: 16, membrane: 4 } },
+    { id: 'frame', name: 'Lay the walls and turn the vault', hours: 360, materials: { fieldstone: 52, concrete: 18, lumber: 10 } },
+    { id: 'roof', name: 'Trusses, slate-gray roof and the clerestory', hours: 190, materials: { lumber: 22, roofing: 18, hardware: 5 } },
+    { id: 'finish', name: 'Shelves, tables, the iron door, the seed drawers', hours: 240, materials: { lumber: 24, hardware: 10 } },
+  ],
+};
+
+/** A hilltop observatory: a round stone tower under a copper dome that turns, a brass telescope, a small study beside it. */
+export const OBSERVATORY_BLUEPRINT: Blueprint = {
+  kind: 'observatory',
+  stages: [
+    { id: 'site', name: 'Stake out and sight the pole star', hours: 20, materials: {} },
+    { id: 'foundation', name: 'Footings and the telescope\'s own pier', hours: 160, materials: { concrete: 22, fieldstone: 14 } },
+    { id: 'frame', name: 'Lay the round tower and the study', hours: 310, materials: { fieldstone: 42, concrete: 14, lumber: 8 } },
+    { id: 'roof', name: 'The dome\'s ring, ribs and copper', hours: 180, materials: { lumber: 12, roofing: 8, hardware: 10 } },
+    { id: 'finish', name: 'Set the glass, the stair, the gallery rail', hours: 180, materials: { lumber: 10, hardware: 10 } },
+  ],
+};
+
 /** A roadside trade post: a plank store with a deep porch and a counter, a hanging sign, barrels and crates. */
 export const TRADE_POST_BLUEPRINT: Blueprint = {
   kind: 'trade_post',
@@ -806,7 +846,7 @@ export const ORCHARD_TERRACED_BLUEPRINT: Blueprint = bp('orchard_terraced', [
 ]);
 
 const BLUEPRINT_BASE: Record<string, Blueprint> = Object.fromEntries(
-  [...DOME_BLUEPRINTS, VEHICLE_YARD_BLUEPRINT, ORCHARD_TERRACED_BLUEPRINT, CABIN_VILLAGE_BLUEPRINT, HELIPAD_BLUEPRINT, TOWER_POD_BLUEPRINT, STILTED_HOUSE_BLUEPRINT, BOAT_DOCK_BLUEPRINT, MARINA_BLUEPRINT, POLYTUNNEL_BLUEPRINT, HIGH_TUNNEL_BLUEPRINT, AQUAPONICS_BLUEPRINT, MICRO_HYDRO_BLUEPRINT, WIND_TURBINE_BLUEPRINT, CABIN_BLUEPRINT, OUTHOUSE_BLUEPRINT, WORKSHOP_BLUEPRINT, ROOT_CELLAR_BLUEPRINT, WOOD_OVEN_BLUEPRINT, FORGE_BLUEPRINT, SAWMILL_BLUEPRINT, SCHOOLROOM_BLUEPRINT, GRAIN_MILL_BLUEPRINT, TRADE_POST_BLUEPRINT, MEETING_HALL_BLUEPRINT, CLINIC_BLUEPRINT, APIARY_BLUEPRINT, SUGAR_SHACK_BLUEPRINT, BARNYARD_BLUEPRINT, FIRE_PIT_BLUEPRINT, PLAY_AREA_BLUEPRINT, PORCH_BLUEPRINT, COOP_BLUEPRINT, GARDEN_BLUEPRINT, FIELD_BLUEPRINT, GREENHOUSE_BLUEPRINT, ORCHARD_BLUEPRINT, LOG_HOUSE_BLUEPRINT, FARMHOUSE_BLUEPRINT, TRAILER_BLUEPRINT, TRAVEL_TRAILER_BLUEPRINT, RV_BLUEPRINT, MODULAR_HOME_BLUEPRINT, BARN_BLUEPRINT, COTTAGE_BLUEPRINT, GUEST_HOUSE_BLUEPRINT, MOMS_HOUSE_BLUEPRINT, LODGE_BLUEPRINT, LODGE_PLINTH_BLUEPRINT, LODGE_SOLAR_BLUEPRINT, STONE_HOUSE_BLUEPRINT, TIMBER_FRAME_BLUEPRINT, CONTAINER_HOUSE_BLUEPRINT, ADOBE_HOUSE_BLUEPRINT, METAL_GARAGE_BLUEPRINT, GARAGE_SOLAR_BLUEPRINT, ...UTILITY_BLUEPRINTS, GREENHOUSE_HEATED_BLUEPRINT, ORCHARD_GROVE_BLUEPRINT, SOLAR_FARM_BLUEPRINT, BATTERY_BANK_BLUEPRINT, POND_BLUEPRINT, RESERVOIR_BLUEPRINT, SHEEP_BARN_BLUEPRINT, EQUIPMENT_YARD_BLUEPRINT, ...BUNKER_BLUEPRINTS, ...TOWER_BLUEPRINTS, GATE_GARAGE_BLUEPRINT, MOTOR_COURT_BLUEPRINT, TERRACE_STAIR_BLUEPRINT, TERRACE_RAMP_BLUEPRINT].map(b => [b.kind, b]));
+  [...DOME_BLUEPRINTS, VEHICLE_YARD_BLUEPRINT, ORCHARD_TERRACED_BLUEPRINT, CABIN_VILLAGE_BLUEPRINT, HELIPAD_BLUEPRINT, TOWER_POD_BLUEPRINT, STILTED_HOUSE_BLUEPRINT, BOAT_DOCK_BLUEPRINT, MARINA_BLUEPRINT, POLYTUNNEL_BLUEPRINT, HIGH_TUNNEL_BLUEPRINT, AQUAPONICS_BLUEPRINT, MICRO_HYDRO_BLUEPRINT, WIND_TURBINE_BLUEPRINT, CABIN_BLUEPRINT, OUTHOUSE_BLUEPRINT, WORKSHOP_BLUEPRINT, ROOT_CELLAR_BLUEPRINT, WOOD_OVEN_BLUEPRINT, FORGE_BLUEPRINT, SAWMILL_BLUEPRINT, SCHOOLROOM_BLUEPRINT, GRAIN_MILL_BLUEPRINT, TRADE_POST_BLUEPRINT, MEETING_HALL_BLUEPRINT, STONE_CHAPEL_BLUEPRINT, COUNTY_LIBRARY_BLUEPRINT, OBSERVATORY_BLUEPRINT, CLINIC_BLUEPRINT, APIARY_BLUEPRINT, SUGAR_SHACK_BLUEPRINT, BARNYARD_BLUEPRINT, FIRE_PIT_BLUEPRINT, PLAY_AREA_BLUEPRINT, PORCH_BLUEPRINT, COOP_BLUEPRINT, GARDEN_BLUEPRINT, FIELD_BLUEPRINT, GREENHOUSE_BLUEPRINT, ORCHARD_BLUEPRINT, LOG_HOUSE_BLUEPRINT, FARMHOUSE_BLUEPRINT, TRAILER_BLUEPRINT, TRAVEL_TRAILER_BLUEPRINT, RV_BLUEPRINT, MODULAR_HOME_BLUEPRINT, BARN_BLUEPRINT, COTTAGE_BLUEPRINT, GUEST_HOUSE_BLUEPRINT, MOMS_HOUSE_BLUEPRINT, LODGE_BLUEPRINT, LODGE_PLINTH_BLUEPRINT, LODGE_SOLAR_BLUEPRINT, STONE_HOUSE_BLUEPRINT, TIMBER_FRAME_BLUEPRINT, CONTAINER_HOUSE_BLUEPRINT, ADOBE_HOUSE_BLUEPRINT, METAL_GARAGE_BLUEPRINT, GARAGE_SOLAR_BLUEPRINT, ...UTILITY_BLUEPRINTS, GREENHOUSE_HEATED_BLUEPRINT, ORCHARD_GROVE_BLUEPRINT, SOLAR_FARM_BLUEPRINT, BATTERY_BANK_BLUEPRINT, POND_BLUEPRINT, RESERVOIR_BLUEPRINT, SHEEP_BARN_BLUEPRINT, EQUIPMENT_YARD_BLUEPRINT, ...BUNKER_BLUEPRINTS, ...TOWER_BLUEPRINTS, GATE_GARAGE_BLUEPRINT, MOTOR_COURT_BLUEPRINT, TERRACE_STAIR_BLUEPRINT, TERRACE_RAMP_BLUEPRINT].map(b => [b.kind, b]));
 
 /** The blueprints, and the sized domes' (`dome_geodesic_9`: the same five stages priced at that diameter, sim/dome/blueprints.ts). */
 export const BLUEPRINTS: Record<string, Blueprint> = withSizedDomes(BLUEPRINT_BASE, (_b, p, kind) => domeBlueprint(p.tier, p.cells, kind));

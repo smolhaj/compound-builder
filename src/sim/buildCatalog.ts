@@ -13,13 +13,14 @@ import { countyWorks, needsPermit, permitFee, reviewDays } from './paperwork';
 import { buildOff, perimeterNote, perimeterOff, perimeterTiers, suggestions } from './guidance';
 import { PERIMETER, UTILITY_LINES, runBill, runHours, type PerimeterKind } from './perimeter';
 import { FT_PER_M, lengthText } from './units';
+import { isLegacyKind, masonsUsd } from './legacyDefs';
 import { pluralize } from './words';
 import type { GameState } from './state';
 import { cellsOfKind, tierOfKind } from './dome/tiers';
 import { domeFacts } from './dome/facts';
-import { BUNKER_ORDER, COMFORT_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, POD_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../game/buildkit/kit';
+import { BUNKER_ORDER, COMFORT_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, LEGACY_ORDER, POD_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../game/buildkit/kit';
 
-export type CatId = 'shelter' | 'work' | 'food' | 'comfort' | 'water' | 'power' | 'defense' | 'underground' | 'enclosure' | 'walls' | 'lines';
+export type CatId = 'shelter' | 'work' | 'food' | 'comfort' | 'water' | 'power' | 'defense' | 'underground' | 'enclosure' | 'legacy' | 'walls' | 'lines';
 export interface CatDef { id: CatId; label: string; /** Extra search words. */ words: string }
 export const CATS: readonly CatDef[] = [
   { id: 'shelter', label: 'Shelter', words: 'home house cabin sleep bed room live dwelling' },
@@ -31,10 +32,11 @@ export const CATS: readonly CatDef[] = [
   { id: 'defense', label: 'Defense', words: 'guard watch tower gate security raid' },
   { id: 'underground', label: 'Bunker', words: 'underground bunker shelter hatch tunnel basement' },
   { id: 'enclosure', label: 'Enclosure', words: 'dome glass greenhouse climate shell cover air weather fallout arcology geodesic earthen conservatory biosphere' },
+  { id: 'legacy', label: 'Legacy', words: 'chapel church bell library seed vault observatory telescope stone great work late' },
   { id: 'walls', label: 'Walls', words: 'fence wall hedge perimeter line gate' },
   { id: 'lines', label: 'Lines', words: 'pipe cable wire drain utility' },
 ];
-const CAT_OF_KIT: Record<string, CatId> = { home: 'shelter', work: 'work', food: 'food', comfort: 'comfort', sanitation: 'water', water: 'water', power: 'power', bunker: 'underground', defense: 'defense', enclosure: 'enclosure' };
+const CAT_OF_KIT: Record<string, CatId> = { home: 'shelter', work: 'work', food: 'food', comfort: 'comfort', sanitation: 'water', water: 'water', power: 'power', bunker: 'underground', defense: 'defense', enclosure: 'enclosure', legacy: 'legacy' };
 
 export interface CatalogEntry {
   /** Stable key (the tool id). */
@@ -54,6 +56,7 @@ export const KIT_LISTS: ReadonlyArray<readonly [string, string, readonly string[
   ['comfort', 'Comfort', COMFORT_ORDER],
   ['water', 'Water & power', UTILITY_ORDER],
   ['defense', 'Watch towers & gatehouse', [...TOWER_ORDER, ...POD_ORDER, ...GATEHOUSE_ORDER]],
+  ['legacy', 'Legacy works', LEGACY_ORDER],
 ];
 
 const per100 = (): number => 100 / FT_PER_M / 6;   // world units in 100 ft (the Build tab's "per 100 ft")
@@ -139,7 +142,7 @@ export function adviceCtx(s: GameState): AdviceCtx {
 /** What a card shows for one entry in this game. */
 export function cardState(s: GameState, e: CatalogEntry, ctx: AdviceCtx = adviceCtx(s)): CardState {
   const buy = toBuy(kindBill(e));
-  const extra = e.key === 'well_drilled' ? drillExtra(s.site) : 0;
+  const extra = e.key === 'well_drilled' ? drillExtra(s.site) : isLegacyKind(e.key) ? masonsUsd(e.key) : 0;   // (a legacy work's price is the masons and the materials, not the materials alone)
   const price = buy.length ? orderCost(buy) + extra : e.run ? null : extra;
   const hours = hoursText(kindHours(e));
   if (e.run) {
@@ -210,6 +213,7 @@ export function billFor(s: GameState, e: CatalogEntry, ctx: AdviceCtx = adviceCt
   if (delivery) other.push({ label: 'Delivery', usd: delivery });
   const extra = e.key === 'well_drilled' ? drillExtra(s.site) : 0;
   if (extra) other.push({ label: `Drilling to ${lengthText(s.site.gwDepth)} (contractor)`, usd: extra });
+  if (isLegacyKind(e.key)) other.push({ label: 'The masons, in five payments', usd: masonsUsd(e.key) });
   const permit = permitOn(s, e) ? permitFee(s, e.key) : 0;
   if (permit) other.push({ label: 'County permit', usd: permit });
   const ownerUsd = materials.reduce((a, l) => a + l.usd, 0) + other.reduce((a, l) => a + l.usd, 0);

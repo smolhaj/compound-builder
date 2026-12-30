@@ -24,6 +24,7 @@ import { roadNote } from './stalls';
 import { longMendLine } from './longInjury';
 import { activeTier, freshCurrent, isTierHeading } from './goalAge';
 import { foundedClose, foundedRow } from './founded';
+import { legacyRow } from './legacyWorks';
 import { pantryLow, spendItPlan, spendItText } from './spendIt';
 import { foodDaysAhead } from './foodAhead';
 import { homeEta } from './homeEta';
@@ -290,6 +291,8 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   }
   { const mend = longMendLine(s); if (mend) nextRows.push({ row: { id: 'next:mending', kind: 'next', tone: 'info', title: mend, act: { label: 'Open People', act: { type: 'open', right: 'family' } } }, urgency: 30 }); }
   { const fr = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedRow(s) : null; if (fr && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fr.title, sub: fr.sub }, urgency: 35 }); }
+  // the legacy works (sim/legacyWorks.ts): a choice or a stage waits, or a first work is open and the cash idle. It opens the Works page; it never buys
+  { const lr = legacyRow(s); if (lr) nextRows.push({ row: { id: 'next:legacy', kind: 'next', tone: 'info', title: lr.title, sub: lr.sub, act: { label: 'Open the works (Years)', act: { type: 'open', right: 'chronicle', page: 'works' } } }, urgency: 34 }); }
   // the county fair, in its last week (sim/countyFair.ts): what is on the sheet, and the way back to it
   { const f = s.fair, left = f?.at !== undefined && !f.out && f.plan?.go ? f.at - dayIndex(s.clock.t) : -1;
     if (f && left >= 0 && left <= 7) nextRows.push({ urgency: 34, row: { id: 'next:fair', kind: 'next', tone: 'info', title: left === 0 ? 'The county fair is today' : `County fair in ${pluralize(left, 'day')}`, sub: f.plan!.entries.length ? `${pluralize(f.plan!.entries.length, 'thing')} on the entry sheet.` : 'Nothing on the entry sheet yet.', act: { label: 'Open Supplies, Season', act: { type: 'open', right: 'supplies', supplies: 'farm', page: 'season' } } } }); }
@@ -356,6 +359,6 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
  */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  const clicks = `${fitSig(s)}.${s.forestry.jobs.length}.${s.courses?.enrolled.length ?? 0}.${s.courses?.drills.perWeek ?? 0}.${s.medical?.epidemic ? (s.medical.epidemic.quarantine ? 2 : 1) : 0}.${s.mind?.restDay ?? ''}.${fireKey(s)}.${s.fair?.plan?.go ? `f${s.fair.plan.entries.length}` : ''}`;
+  const clicks = `${fitSig(s)}.${s.forestry.jobs.length}.${s.courses?.enrolled.length ?? 0}.${s.courses?.drills.perWeek ?? 0}.${s.medical?.epidemic ? (s.medical.epidemic.quarantine ? 2 : 1) : 0}.${s.mind?.restDay ?? ''}.${fireKey(s)}.${s.fair?.plan?.go ? `f${s.fair.plan.entries.length}` : ''}${s.legacy ? `.${s.legacy.works.map(w => `${w.paid}${w.stone ? 1 : 0}${w.names ? 1 : 0}${w.door ? 1 : 0}`).join('_')}` : ''}${s.lineage.established ? 'e' : ''}`;
   return `${s.seed}|${clicks}|${hurtSig(s)}|${Math.floor((s.stock.meds ?? 0) * 10)}.${s.stock.antibiotics ?? 0}${s.medical?.policy ?? ''}|${s.guards?.staff.length ?? 0}${s.guards?.wage ?? ''}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.map(gateSig).join(';')}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }

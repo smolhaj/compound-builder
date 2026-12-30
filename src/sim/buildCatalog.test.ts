@@ -83,7 +83,7 @@ describe('buildCatalog', () => {
   it('the owner cost of a piece equals the price on its card', () => {
     const g = newGame(3);
     g.paper.permits = false;
-    for (const k of ['timber_cabin', 'garden', 'solar_array']) { const e = all.find(x => x.key === k)!; expect(billFor(g, e).ownerUsd).toBe(cardState(g, e).price); }
+    for (const k of ['timber_cabin', 'garden', 'solar_array', 'stone_chapel']) { const e = all.find(x => x.key === k)!; expect(billFor(g, e).ownerUsd).toBe(cardState(g, e).price); }
   });
   it('shortGives cuts at a sentence and never mid-word', () => {
     expect(shortGives('A short one.')).toBe('A short one.');

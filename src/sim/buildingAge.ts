@@ -10,6 +10,7 @@ import { isFinished } from './construction';
 import { isFinishable } from './finishes';
 import { takesSets } from './furnishSets';
 import { isHome } from './blueprints';
+import { isLegacyKind } from './legacyDefs';
 import { calendarOf, type GameState, type Structure } from './state';
 
 export type AgeState = 'new' | 'lived_in' | 'worn';
@@ -19,7 +20,7 @@ export interface AgeInfo { state: AgeState; tier: 0 | 1 | 2; years: number; behi
 export const LIVED_IN_YEARS = 2, WORN_YEARS = 8;
 
 /** Pieces whose drawing takes the geometry of age (sagging trim, patched roof panels): the gabled shells. */
-export const agesLook = (kind: string): boolean => takesSets(kind) || isFinishable(kind) || kind === 'workshop' || kind === 'metal_garage';
+export const agesLook = (kind: string): boolean => takesSets(kind) || isFinishable(kind) || isLegacyKind(kind) || kind === 'workshop' || kind === 'metal_garage';
 
 /** Years of weather on the walls: since it was finished, plus the years a piece that came with the land had behind it. */
 export function wallYears(s: Pick<GameState, 'clock' | 'site'>, st: Pick<Structure, 'finishedAt' | 'pre' | 'kind'>): number {
