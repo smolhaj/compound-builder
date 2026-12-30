@@ -14,7 +14,7 @@ export const FIRE_UNIFORMS = { uFireA: { value: A }, uFireB: { value: B } } as c
 /** How far the line runs ahead on higher ground (units per unit of height), how fast its wings fall back, where they stop doing so, and how far from its head flames stand. */
 export const FIRE_CLIMB = 0.8, FIRE_WING = 0.0026, FIRE_WING_MAX = 60, FIRE_HALF = 58;
 /** The line's own unevenness: amplitude, frequency and phase (times the seed's) of each wave. */
-const WAVES = [[2.6, 0.093, 1], [1.7, 0.214, 2.3], [0.9, 0.51, 3.7], [0.42, 1.27, 5.1], [0.16, 3.1, 7.9]] as const;
+const WAVES = [[2.6, 0.093, 1], [1.7, 0.214, 2.3], [0.9, 0.51, 3.7], [0.4, 1.27, 5.1], [0.16, 2.33, 7.9], [0.1, 4.1, 9.7], [0.05, 6.7, 11.3]] as const;
 
 export interface FireLine { dx: number; dz: number; /** The head's distance along the bearing from the camp, camp height included. */ c: number; u0: number; ph: number }
 

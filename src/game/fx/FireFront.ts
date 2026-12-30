@@ -40,9 +40,9 @@ export function fireFrontPlan(seed: number, az: number, cx: number, cz: number, 
   for (let i = 0; i < n; i++) {
     const du = ((i + 0.5 + (r(i) - 0.5) * 0.9) / n - 0.5) * 2 * FIRE_HALF, fuel = fuelAt(seed, du);
     // the low running flames that make the line one line
-    put(du, (r(i + 300) - 0.4) * 0.7, 1.1 + 0.8 * r(i + 600), 0.55 + (0.8 + 1.7 * fuel) * fuel * (0.6 + 0.8 * r(i + 900)), i, false, r(i + 1200) * (0.4 + 0.6 * fuel));
+    put(du, (r(i + 300) - 0.4) * 0.7, 1.5 + 1 * r(i + 600), 0.55 + (0.8 + 1.7 * fuel) * fuel * (0.6 + 0.8 * r(i + 900)), i, false, r(i + 1200) * (0.4 + 0.6 * fuel));
     // the tall ones where there is brush or a tree in it
-    if (fuel > 0.42 && r(i + 1500) < 0.6 * fuel) put(du + (r(i + 1800) - 0.5) * 0.7, 0.2 + r(i + 2100) * 0.7, 1.3 + 1.1 * r(i + 2400), (2 + 2.8 * fuel * fuel) * (0.6 + 0.75 * r(i + 2700)), i + 5000, true, r(i + 3000) * fuel);
+    if (fuel > 0.42 && r(i + 1500) < 0.6 * fuel) put(du + (r(i + 1800) - 0.5) * 0.7, 0.2 + r(i + 2100) * 0.7, 1.7 + 1.2 * r(i + 2400), (2 + 2.8 * fuel * fuel) * (0.6 + 0.75 * r(i + 2700)), i + 5000, true, r(i + 3000) * fuel);
   }
   for (let i = 0; i < 9; i++) put((r(i + 3300) - 0.5) * 1.3 * FIRE_HALF, -1.5 - 4.5 * r(i + 3400), 0.6 + 0.5 * r(i + 3500), 0.3 + 0.5 * r(i + 3600), i + 7000, false, 0.5 * r(i + 3700), 0.9);
   for (let i = 0; i < 22; i++) put((r(i + 3800) - 0.5) * 1.6 * FIRE_HALF, 1 + 8 * r(i + 3900) ** 1.6, 0.45 + 0.4 * r(i + 4000), 0.2 + 0.4 * r(i + 4100), i + 8000, false, 0.55 + 0.45 * r(i + 4200), 0.7);
@@ -130,7 +130,7 @@ export function frontPassed(g: Pick<GameState, 'disaster' | 'clock'>, seen: numb
 }
 
 /** The hottest colors a flame may take, core to rim (linear). The layer is drawn over, never summed, so this is also the brightest the front gets however many tongues overlap. */
-export const FLAME_RAMP = { core: [1, 0.58, 0.05], body: [0.95, 0.23, 0.01], rim: [0.42, 0.03, 0.004] } as const;
+export const FLAME_RAMP = { core: [1, 0.47, 0.03], body: [0.95, 0.23, 0.01], rim: [0.42, 0.03, 0.004] } as const;
 const v3 = (c: readonly number[]): string => `vec3( ${c.map(v => v.toFixed(4)).join(', ')} )`;
 const NOISE = /* glsl */`
   float h2( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5 ); }
@@ -163,14 +163,14 @@ const FLAME_FRAG = /* glsl */`
     float sd = vSeed * 91.0, v = vQ.y, X = vQ.x * vW + sd, Y = v * vH;
     X += ( vn( vec2( X * 1.1, Y * 0.9 - uTime * 1.4 ) ) - 0.5 ) * 0.9 * min( 1.0, Y );
     float n = 0.5 * vn( vec2( X * 1.9, Y * 0.95 - uTime * 1.7 ) ) + 0.32 * vn( vec2( X * 4.6, Y * 2.1 - uTime * 3.1 ) + 7.0 ) + 0.18 * vn( vec2( X * 10.0, Y * 4.4 - uTime * 4.6 ) + 3.0 );
-    float side = abs( vQ.x * 2.0 - 1.0 ), env = ( 1.0 - v ) * ( vTongue > 0.5 ? 1.0 - pow( side, 1.6 ) * ( 0.35 + 0.65 * v ) : 1.0 ) - smoothstep( 0.55, 1.0, side ) * 0.75;
-    float t = env * 1.15 + ( n - 0.5 ) * 1.9 * ( 0.35 + 0.65 * v ) - 0.12, a;
+    float side = abs( vQ.x * 2.0 - 1.0 ), env = ( 1.0 - v ) * ( vTongue > 0.5 ? 1.0 - pow( side, 1.6 ) * ( 0.35 + 0.65 * v ) : 1.0 ) - smoothstep( 0.35, 1.0, side ) * 1.5;
+    float t = env * 1.15 + ( n - 0.5 ) * 1.9 * ( 0.35 + 0.65 * v ) - 0.12 - 0.95 * smoothstep( 0.55, 1.0, v ), a;   // (nothing of it reaches the card's own edge: that was a slab with a flat top)
     float heat = clamp( t * ( 0.75 + 0.2 * vHeat ) + ( n - 0.5 ) * 0.5, 0.0, 1.0 );
     vec3 col = mix( ${v3(FLAME_RAMP.rim)}, ${v3(FLAME_RAMP.body)}, smoothstep( 0.08, 0.5, heat ) );
     col = mix( col, ${v3(FLAME_RAMP.core)}, smoothstep( 0.55, 1.05, heat ) );
-    a = smoothstep( 0.0, 0.42, t ) * ( 1.0 - 0.35 * v ) * 0.94;
+    a = smoothstep( 0.0, 0.42, t ) * ( 1.0 - 0.35 * v ) * 0.94 * smoothstep( 0.0, min( 0.3, 0.14 / max( vH, 0.1 ) ), v );
     if ( a < 0.004 ) discard;
-    col *= mix( vec3( 1.0 ), vec3( 1.35, 1.35, 0.5 ), uNight );   // (the night grade cools and flattens: brighter and more yellow going in, it comes out as fire and not as pink paper)
+    col *= mix( vec3( 1.0 ), vec3( 1.2, 1.15, 0.4 ), uNight );   // (the night grade cools and flattens: brighter and more yellow going in, it comes out as fire and not as pink paper)
     gl_FragColor = vec4( col, a );
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -188,12 +188,12 @@ const SMOKE_VERT = /* glsl */`
     vec3 p = position + vec3( uWind.x, 0.0, uWind.y ) * ( ${SMOKE_REACH.toFixed(1)} * pow( life, 1.3 ) * ( 1.0 - aBank ) + 0.5 * sway * ( life + 0.3 * aBank ) ); p.y += rise;
     vRot = aPuff.w; vFoot = 1.0 - 0.65 * smoothstep( 0.1, 0.5, life );
     vK = mix( smoothstep( 0.0, 0.05, life ) * ( 1.0 - life ) * ( 1.0 - 0.35 * life ), 0.5, aBank );
-    vec3 day = mix( vec3( 0.05, 0.042, 0.037 ), vec3( 0.40, 0.355, 0.315 ), smoothstep( 0.04, 0.7, life ) ), dark = mix( vec3( 0.03, 0.021, 0.016 ), vec3( 0.075, 0.05, 0.04 ), life );
+    vec3 day = mix( vec3( 0.115, 0.1, 0.088 ), vec3( 0.40, 0.355, 0.315 ), smoothstep( 0.04, 0.7, life ) ), dark = mix( vec3( 0.03, 0.021, 0.016 ), vec3( 0.075, 0.05, 0.04 ), life );
     float under = pow( 1.0 - life, 5.0 ) * mix( 0.13, 0.5 * ( 1.0 - 0.55 * aBank ), uNight ) * uLevel;
     vC = mix( day, dark, uNight ) * lump + vec3( 1.0, 0.38, 0.06 ) * under + vec3( 1.0, 0.4, 0.13 ) * 0.09 * uNight * uLevel * exp( -3.0 * life );
     vec4 mv = modelViewMatrix * vec4( p, 1.0 );
     vK *= smoothstep( 3.0, 16.0, -mv.z );   // (a puff in the lens is a smear: it thins out before it gets there)
-    gl_PointSize = min( 620.0, aPuff.z * mix( 8.5 + 17.0 * life, 1.15, aBank ) * uScale * 1.15 / max( 0.5, -mv.z ) );
+    gl_PointSize = min( 620.0, aPuff.z * mix( 12.0 + 14.0 * life, 1.6, aBank ) * uScale * 1.15 / max( 0.5, -mv.z ) );
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -213,7 +213,7 @@ const SMOKE_FRAG = /* glsl */`
     // a torn edge: two octaves of per-puff value noise erode the sprite's alpha (the outline breaks into wisps and the body is mottled), so the billows are ragged, not soft discs
     float nz = 0.62 * vn( r * 4.0 + vec2( vRot * 3.7, vRot * 1.9 ) ) + 0.38 * vn( r * 11.0 + vec2( vRot * 5.3, vRot * 2.3 ) );
     t *= smoothstep( 1.0, 0.25, length( q ) * 2.0 );   // (from above the puffs at the foot stand apart: with the sprite's own rim they read as balls)
-    t *= mix( 0.38 + 1.05 * nz, 1.5 * smoothstep( 0.15, 0.8, nz ), vFoot * 0.45 );   // (multiplied, not thresholded: a hard cut printed the disc rims)
+    t *= mix( 0.38 + 1.05 * nz, 1.5 * smoothstep( 0.15, 0.8, nz ), vFoot * 0.25 );   // (multiplied, not thresholded: a hard cut printed the disc rims)
     float a = pow( t, 1.5 ) * uOp * vK;   // (soft edges and heavy overlap: the billows merge into one rising column that thins with height)
     if ( a < 0.01 ) discard;
     // lit from above: the top of each billow is lighter, its underside and thick middle darker
