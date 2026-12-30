@@ -5,7 +5,8 @@
  *
  * Only an order marks a project (`stalls.claimOrder` writes `bought` on its entry in `GameState.stalls`), and a mark holds nothing by itself:
  * the claim is worked out from the shelf and the road each time, and lapses when they no longer cover the project (a load was lost, the
- * stage was knocked back), so the row comes back instead of goods lying idle. Pure, but for `takeBill`.
+ * stage was knocked back), so the row comes back instead of goods lying idle. A home that lost its roof comes before every claim: nobody
+ * freezes beside roofing bought for a shed. Pure, but for `takeBill`.
  */
 import { shortfall, hasAll, waitingFor, MATERIALS, type MaterialId, type Stock } from './materials';
 import { onOrder } from './economy';
@@ -26,18 +27,18 @@ const nameOf = (kind: string) => (KIT[kind]?.name ?? sentenceName(kind));
 const EPS = 1e-9;
 
 /** A project whose current step has not had its materials yet. */
-export interface OpenProject { key: string; label: string; home: boolean; bill: Bill; /** The building to select (null: a wall run). */ at: string | null }
+export interface OpenProject { key: string; label: string; home: boolean; bill: Bill; /** The building to select (null: a wall run). */ at: string | null; /** Nobody can work on it yet (a patch for a roof that is gone): goods are not held for it. */ idle?: true }
 
 /** Every project that has still to be given the materials of its current step, whether or not they are on the shelf. */
 export function openProjects(s: GameState): OpenProject[] {
   const out: OpenProject[] = [];
-  const push = (key: string, label: string, home: boolean, bill: Bill, at: string | null) => { out.push({ key, label, home, bill, at }); };
+  const push = (key: string, label: string, home: boolean, bill: Bill, at: string | null, idle = false) => { out.push({ key, label, home, bill, at, ...(idle ? { idle: true as const } : {}) }); };
   for (const st of s.structures) {
     if (!isFinished(st) && !st.supplied && !legacyIdle(s, st)) {   // (a legacy work whose next stage is unpaid wants nothing yet)
       const stage = blueprintOf(st).stages[st.stage];
       if (stage) push(`s:${st.id}`, nameOf(st.kind), isHome(st.kind), stage.materials, st.id);
     }
-    for (const f of pendingFixes(st)) if (!f.supplied) push(`f:${st.id}:${f.part}`, `${nameOf(st.kind)} (${f.part} repair)`, isHome(st.kind), fixBill(f), st.id);
+    for (const f of pendingFixes(st)) if (!f.supplied) push(`f:${st.id}:${f.part}`, `${nameOf(st.kind)} (${f.part} repair)`, isHome(st.kind), fixBill(f), st.id, !isFinished(st));
   }
   for (const d of openDamage(s)) if (!d.supplied) push(`d:${d.id}`, damageNoun(d), false, d.bill, null);
   for (const r of s.perimeter) if (!runFinished(r) && !r.supplied) push(`r:${r.id}`, 'the wall', false, runBill(r.kind, wallLength(r)), null);
@@ -53,6 +54,8 @@ export function openProjects(s: GameState): OpenProject[] {
 }
 
 export interface Claim { key: string; label: string; /** Off the shelf, and off what is on the way. */ shelf: Bill; due: Bill }
+/** A home that lost its roof and is not under one again. */
+export const roofless = (s: GameState, key: string): boolean => key.startsWith('s:') && s.structures.some(st => st.roofLost && !isFinished(st) && isHome(st.kind) && `s:${st.id}` === key);
 const NONE: readonly Claim[] = [];
 const anyBought = (s: GameState): boolean => { for (const k in s.stalls) if (s.stalls[k].bought !== undefined) return true; return false; };
 
@@ -60,7 +63,7 @@ const anyBought = (s: GameState): boolean => { for (const k in s.stalls) if (s.s
 export function claims(s: GameState): readonly Claim[] {
   if (!anyBought(s)) return NONE;
   const marks = s.stalls!, shelf = { ...s.stock }, road = onOrder(s), out: Claim[] = [];
-  const ps = openProjects(s).filter(p => marks[p.key]?.bought !== undefined).sort((a, b) => marks[a.key].bought! - marks[b.key].bought! || marks[a.key].since - marks[b.key].since);
+  const ps = openProjects(s).filter(p => !p.idle && marks[p.key]?.bought !== undefined).sort((a, b) => Number(roofless(s, b.key)) - Number(roofless(s, a.key)) || marks[a.key].bought! - marks[b.key].bought! || marks[a.key].since - marks[b.key].since);
   for (const p of ps) {
     const c: Claim = { key: p.key, label: p.label, shelf: {}, due: {} };
     let covered = true;
@@ -79,7 +82,8 @@ export function claims(s: GameState): readonly Claim[] {
 }
 
 /** Take off `from` what is set aside for projects other than `key` (for a project with a claim of its own: only the claims bought before it). */
-function less(from: Bill, key: string, cs: readonly Claim[], part: 'shelf' | 'due'): Bill {
+function less(s: GameState, from: Bill, key: string, cs: readonly Claim[], part: 'shelf' | 'due'): Bill {
+  if (roofless(s, key)) return from;
   const out = { ...from };
   for (const c of cs) {
     if (c.key === key) break;
@@ -88,9 +92,9 @@ function less(from: Bill, key: string, cs: readonly Claim[], part: 'shelf' | 'du
   return out;
 }
 /** The stockpile as this project may use it ('' for a use that is no project). */
-export const freeStock = (s: GameState, key: string, cs = claims(s)): Stock => (cs.length ? less(s.stock, key, cs, 'shelf') as Stock : s.stock);
+export const freeStock = (s: GameState, key: string, cs = claims(s)): Stock => (cs.length ? less(s, s.stock, key, cs, 'shelf') as Stock : s.stock);
 /** What is on the way for this project, or for anybody. */
-export const freeDue = (s: GameState, key: string, cs = claims(s), due: Bill = onOrder(s)): Bill => (cs.length ? less(due, key, cs, 'due') : due);
+export const freeDue = (s: GameState, key: string, cs = claims(s), due: Bill = onOrder(s)): Bill => (cs.length ? less(s, due, key, cs, 'due') : due);
 
 /** May this project take its materials off the shelf now? (The engine asks every quarter-hour: the plain check first.) */
 export const canTake = (s: GameState, key: string, bill: Bill): boolean => hasAll(s.stock, bill) && (!anyBought(s) || hasAll(freeStock(s, key), bill));

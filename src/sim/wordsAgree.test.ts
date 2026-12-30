@@ -11,6 +11,7 @@ import { hasFarmPond } from './farmPond';
 import { KCAL, needOf, peopleHere, wholeFoodDays } from './needs';
 import { familyTies } from './kin';
 import { labelOf, lookVsStrength } from './reputation';
+import { whatToDo } from './whatToDo';
 import { hasBarn, ownBarn } from './barnWords';
 import { answerCard, cardsFor, pendingCard } from './felt/cards';
 import { FELT_KINDS, feltSpec } from './felt/registry';
@@ -84,6 +85,23 @@ describe('the barn is offered only where one stands', () => {
     const st = planStructure(g, 'barn', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
     expect(cards(g).length).toBeGreaterThan(3);
     expect(ownBarn(g, 'A supper and a night in the barn')).toBe('A supper and a night in the barn');
+  });
+});
+
+describe('a well with nothing to run it is said once on the opening card', () => {
+  const start = (): GameState => {
+    const g = newGame(11); g.structures = []; g.perimeter = []; g.utilities.grid = false; g.utilities.lit = [];
+    for (const [k, x] of [['farmhouse', 0], ['well_drilled', 6]] as const) { const st = planStructure(g, k, x, 0, 0); st.stage = 99; st.finishedAt = 0; }
+    g.utilities.fittings = (['wire', 'plumb'] as const).map(kind => ({ building: g.structures[0].id, kind, done: 1, hours: 1, supplied: true, finishedAt: 0 }));
+    return g;
+  };
+  it('no row for the well under a goal that says the pump has no power; else a row that says so itself', () => {
+    const g = start(), rows = whatToDo(g).rows, says = rows.filter(r => /pump has no power/i.test(`${r.title} ${r.sub ?? ''}`));
+    expect(rows.some(r => /^Well drilled/.test(r.title))).toBe(false);
+    expect(says).toHaveLength(1);
+    expect(says[0].act).toBeTruthy();   // (whichever says it has the button)
+    if (says[0].kind !== 'goal') expect(says[0].title).toBe('The well pump has no power');
+    expect(says[0].kind).toBe('goal');
   });
 });
 

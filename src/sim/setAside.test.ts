@@ -1,11 +1,11 @@
 /** Goods ordered for a stalled project are that project's until it takes them (sim/setAside.ts; words175: the rain cistern asked for the same cubic yard of concrete for two years). */
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState, type Structure } from './state';
-import { addWork, blockedReason, planStructure } from './construction';
+import { addWork, blockedReason, blueprintOf, planStructure } from './construction';
 import { BLUEPRINTS } from './blueprints';
 import { emptyStock } from './materials';
 import { placeOrder } from './economy';
-import { groupStuckRows, noteStalls, stuckProject, stuckRows, waiters, GENTLE_DAYS, STALL_DAYS } from './stalls';
+import { groupKeys, groupStuckRows, missLines, noteStalls, stuckProject, stuckRows, waiters, GENTLE_DAYS, STALL_DAYS } from './stalls';
 import { claims, freeStock } from './setAside';
 
 const fresh = (): GameState => { const g = newGame(3); g.structures = []; g.perimeter = []; g.hardenJobs = []; g.utilities.fittings = []; g.stock = emptyStock(); g.orders = []; g.money = 400_000; return g; };
@@ -66,7 +66,7 @@ describe('goods bought for a stalled project', () => {
     const group = groupStuckRows(g, stuckRows(g))[0];
     expect(group.count).toBe(3);
     expect(group.lines).toEqual([{ material: 'fieldstone', qty: 2 * each + 1 }]);
-    placeOrder(g, group.lines!, { for: group.keys });
+    placeOrder(g, group.lines!, { for: groupKeys(group, stuckRows(g)) });
     expect(claims(g)).toHaveLength(3);
     land(g);
     for (const st of all) expect(addWork(g, st, 4)).toBe(4);
@@ -83,6 +83,28 @@ describe('goods bought for a stalled project', () => {
     g.structures = g.structures.filter(x => x !== rain);
     expect(claims(g)).toEqual([]);
     expect(addWork(g, b, 4)).toBe(4);
+  });
+  it('a home that lost its roof comes before every claim, and a patch for a roof that is gone holds nothing', () => {
+    const g = fresh(), house = planStructure(g, 'farmhouse', 0, 0, 0), roof = BLUEPRINTS.farmhouse.stages.findIndex(x => x.id === 'roof'), bill = blueprintOf(house).stages[roof].materials;
+    delete house.permit; house.stage = BLUEPRINTS.farmhouse.stages.length; house.finishedAt = 0; house.supplied = false;
+    house.fixes = [{ part: 'roof', cond: 'poor', done: 0, hours: 160, supplied: false }];
+    wait(g, 100);
+    placeOrder(g, stuckRows(g)[0].lines!, { for: [stuckRows(g)[0].key] });
+    expect(claims(g).map(c => c.key)).toEqual([`f:${house.id}:roof`]);
+    house.finishedAt = null; house.stage = roof; house.roofLost = true;   // the snow takes the roof the patch was bought for
+    expect(claims(g)).toEqual([]);
+    const shed = cistern(g, 9); noteStalls(g); g.clock.t += 10; noteStalls(g);
+    g.stock.concrete = 0; for (const [k, n] of Object.entries(bill)) g.stock[k as 'lumber'] += n as number;
+    placeOrder(g, missLines(g, waiters(g).find(w => w.at === shed.id)!.miss), { for: ['s:' + shed.id] });
+    expect(addWork(g, house, 4)).toBe(4);
+  });
+  it('an order for a project staked this morning is not carried off by an older one', () => {
+    const g = fresh(), cabin = (x: number) => { const st = planStructure(g, 'timber_cabin', x, 0, 0); delete st.permit; st.stage = 1; return st; }, old = cabin(0);
+    wait(g, 60);
+    const young = cabin(12);
+    placeOrder(g, [{ material: 'fieldstone', qty: BLUEPRINTS.timber_cabin.stages[1].materials.fieldstone! }], { for: ['s:' + young.id] });
+    expect(claims(g).map(c => c.key)).toEqual(['s:' + young.id]);
+    expect(missing(g, old)).not.toEqual({});
   });
   it('property: whatever is waiting, the order on the card ends the wait it names', () => {
     const kinds = ['cistern', 'shed', 'barn', 'septic', 'root_cellar', 'well_hand', 'watchtower_wood', 'timber_cabin'].filter(k => BLUEPRINTS[k]);

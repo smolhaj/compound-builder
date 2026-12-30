@@ -30,7 +30,7 @@ import { CREW_DAY_USD, crewIdea, nextLongStay, nextStageOrder, weekendBudget, we
 import { dayIndex } from '../../sim/state';
 import { permitHold } from '../../sim/paperwork';
 import { clearPlan } from '../../sim/clearStuck';
-import { groupStuckRows, stuckRows, stuckSectionTitle, stuckShort } from '../../sim/stalls';
+import { groupKeys, groupStuckRows, stuckRows, stuckSectionTitle, stuckShort } from '../../sim/stalls';
 import { Clamp, Note, Row, Section } from './common';
 import { DrillsCard } from './DrillsCard';
 import { TONE, DIM, LINE, btn, usd } from './style';
@@ -104,7 +104,7 @@ export function ProjectsTab() {
         {stuckGroups.slice(0, 6).map(x => <div key={x.key} data-testid="stuck-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, overflowWrap: 'anywhere' }}>
           <div><b>{x.label}</b>{x.count > 1 && <b> ×{x.count}</b>} <span style={{ color: TONE.warn }}>{x.count > 1 ? `have waited ${x.minDays === x.days ? pluralize(x.days, 'day') : `${x.minDays} to ${pluralize(x.days, 'day')}`} for ${x.what} each` : `has waited ${pluralize(x.days, 'day')} for ${x.what}`}</span></div>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
-            {x.lines && <button style={{ ...btn(true), whiteSpace: 'normal', textAlign: 'left' }} onClick={() => g.order(x.lines!, { for: x.keys })}>{x.count > 1 ? `Order all ${x.count}, ${usd(x.cost)}` : stuckShort({ ...x, lines: x.lines, escalated: false, others: 0 })}</button>}
+            {x.lines && <button style={{ ...btn(true), whiteSpace: 'normal', textAlign: 'left' }} onClick={() => g.order(x.lines!, { for: groupKeys(x, stuck) })}>{x.count > 1 ? `Order all ${x.count}, ${usd(x.cost)}` : stuckShort({ ...x, lines: x.lines, escalated: false, others: 0 })}</button>}
             {x.at && <button style={btn()} onClick={() => g.select(x.at!)}>Open{x.count > 1 ? ' the oldest' : ''}</button>}
           </div>
         </div>)}

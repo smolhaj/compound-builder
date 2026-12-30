@@ -12,7 +12,7 @@ import { shortfall, MATERIALS, MATERIAL_IDS, shortText, type MaterialId } from '
 import { onOrder, orderProblem, placeOrder, orderPrice } from './economy';
 import { FOOD_NAG_KEY } from './foodNagKey';
 import { roadWaiting } from './construction';
-import { claims, freeDue, freeStock, openProjects } from './setAside';
+import { claims, freeDue, freeStock, openProjects, roofless } from './setAside';
 import type { GameState, OrderLine } from './state';
 import { pluralize } from './words';
 import { queuedLogs } from './forestry';
@@ -97,6 +97,7 @@ export const GENTLE_DAYS = 45;
 /** Staked, never ordered for, and still inside the calm window. */
 const isGentle = (w: Waiter, days: number, pending: Miss): boolean => days < GENTLE_DAYS && (Object.keys(w.miss) as MaterialId[]).every(k => (pending[k] ?? 0) <= 0);
 
+const mergeLines = (all: OrderLine[][]): OrderLine[] => { const m = new Map<MaterialId, number>(); for (const ls of all) for (const l of ls) m.set(l.material, (m.get(l.material) ?? 0) + l.qty); return [...m].map(([material, qty]) => ({ material, qty })); };
 /** One order for several waiting projects: what they want together, less what is free on the shelf and on the road (each project alone would count the same shelf again). */
 export function jointLines(s: GameState, keys: readonly string[]): OrderLine[] {
   const cs = claims(s), want: Miss = {}, held = new Set(cs.map(c => c.key));
@@ -128,27 +129,28 @@ export function stuckProject(s: GameState): Stuck | null {
   return { gentle: true, gentleCount: calm.length, escalated: false, key: f.w.key, at: f.w.at, label: f.w.label, days: Math.floor(f.days), lines: merged, cost: orderPrice(s, merged), others: calm.length - 1 };
 }
 
-/** The stalled projects this order would end the wait of, asked before it is placed: the ones the player pressed, else the one it matches exactly, else in the card's order. */
+/**
+ * The projects this order would end the wait of, asked before it is placed: the ones it was pressed for and a home without its roof, then the one it matches exactly
+ * (these however short their wait), then the stalled ones in the card's order.
+ */
 export function stalledFor(s: GameState, lines: readonly OrderLine[], pressed: readonly string[] = []): string[] {
   const marks = s.stalls ?? {};
-  const rows = waiters(s).map(w => ({ w, since: marks[w.key]?.since ?? s.clock.t })).filter(x => s.clock.t - x.since >= STALL_DAYS)
-    .map(x => ({ ...x, lines: missLines(s, x.w.miss, x.w.due) }))
+  const rows = waiters(s).map(w => ({ w, since: marks[w.key]?.since ?? s.clock.t })).map(x => ({ ...x, lines: missLines(s, x.w.miss, x.w.due) }))
     .filter(x => x.lines.some(l => lines.some(o => o.material === l.material)));
   const same = (a: readonly OrderLine[]): boolean => a.length === lines.length && a.every(l => lines.some(o => o.material === l.material && o.qty === l.qty));
-  const rank = (x: typeof rows[number]): number => (pressed.includes(x.w.key) ? 0 : same(x.lines) ? 1 : cameWithLand(s, x.w) ? 3 : 2);
-  return rows.sort((a, b) => rank(a) - rank(b) || Number(b.w.home) - Number(a.w.home) || a.since - b.since).map(x => x.w.key);
+  const rank = (x: typeof rows[number]): number => (pressed.includes(x.w.key) ? 0 : roofless(s, x.w.key) ? 0.5 : same(x.lines) ? 1 : cameWithLand(s, x.w) ? 3 : 2);
+  return rows.filter(x => rank(x) <= 1 || s.clock.t - x.since >= STALL_DAYS).sort((a, b) => rank(a) - rank(b) || Number(b.w.home) - Number(a.w.home) || a.since - b.since).map(x => x.w.key);
 }
 
 /** The order is placed: set its goods aside for the stalled projects it covers (sim/setAside.ts). A project it does not cover keeps its row. */
 export function claimOrder(s: GameState, keys: readonly string[]): void {
   for (const k of keys) {
-    const m = s.stalls?.[k];
-    if (!m) continue;
+    const table = s.stalls ??= {}, fresh = !table[k], m = table[k] ??= { since: s.clock.t, seen: s.clock.t };
     const was = m.bought, held = claims(s).map(c => c.key);
     m.bought = s.clock.t;
     const now = new Set(claims(s).map(c => c.key));
     if (!now.has(k) || held.some(x => !now.has(x))) {   // (never at the cost of a project that has its goods)
-      if (was === undefined) delete m.bought; else m.bought = was; }
+      if (fresh) delete table[k]; else if (was === undefined) delete m.bought; else m.bought = was; }
   }
 }
 
@@ -182,9 +184,10 @@ export interface StuckGroup extends StuckRow {
   minDays: number;
   /** Where each one is (the first is the longest wait). */
   ats: string[];
-  /** The projects it stands for. */
-  keys: string[];
 }
+
+/** The projects a folded row stands for (its order is set aside for them). */
+export const groupKeys = (x: StuckGroup, rows: readonly StuckRow[]): string[] => rows.filter(r => r.label === x.label && r.what === x.what).map(r => r.key);
 
 /**
  * Folds identical stalled rows ("Timber cabin (plumbing repair) has waited N days for 1 coil of PEX pipe" six times) into one row with a count and one
@@ -201,14 +204,14 @@ export function groupStuckRows(s: GameState, rows: readonly StuckRow[]): StuckGr
   const out: StuckGroup[] = [];
   for (const g of groups.values()) {
     const first = g[0];
-    if (g.length === 1) { out.push({ ...first, count: 1, minDays: first.days, ats: first.at ? [first.at] : [], keys: [first.key] }); continue; }
+    if (g.length === 1) { out.push({ ...first, count: 1, minDays: first.days, ats: first.at ? [first.at] : [] }); continue; }
     let lines: OrderLine[] | null = null, cost = 0;
     if (g.every(r => r.lines)) {
-      const all = jointLines(s, g.map(r => r.key));
+      const joint = jointLines(s, g.map(r => r.key)), all = joint.length ? joint : mergeLines(g.map(r => r.lines!));
       if (!orderProblem(s, all)) { lines = all; cost = orderPrice(s, all); }
     }
     if (!lines && first.lines) { lines = first.lines; cost = first.cost; }
-    out.push({ ...first, lines, cost, count: g.length, minDays: Math.min(...g.map(r => r.days)), ats: g.flatMap(r => (r.at ? [r.at] : [])), keys: g.map(r => r.key) });
+    out.push({ ...first, lines, cost, count: g.length, minDays: Math.min(...g.map(r => r.days)), ats: g.flatMap(r => (r.at ? [r.at] : [])) });
   }
   return out;
 }
