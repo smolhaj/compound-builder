@@ -49,7 +49,7 @@ describe('what drives the county road', () => {
       expect(plantedOnWays(w).slice(0, 4)).toEqual([]);
     });
   // (a mesquite grew on the turn into the drive of the first desert listing: trunks were kept off the road, crowns were not)
-  for (const [name, site, seed] of [real('desert', 1, 0), real('desert', 7, 0), real('hill_country', 5, 1), real('north_woods', 3, 2), real('pnw', 2, 0), real('mountain_west', 4, 2), real('ozarks', 6, 3), ['a corner lot', flat('desert', { facing: 'S', road: 'cornerL' }), 5] as [string, Site, number]])
+  for (const [name, site, seed] of [real('desert', 2, 0), real('desert', 1, 0), real('desert', 7, 0), real('hill_country', 5, 1), real('north_woods', 3, 2), real('pnw', 2, 0), real('mountain_west', 4, 2), real('ozarks', 6, 3), ['a corner lot', flat('desert', { facing: 'S', road: 'cornerL' }), 5] as [string, Site, number]])
     it(`${name}: nothing planted stands on the road, the drive or where they meet`, { timeout: LONG_TEST_MS }, () => {
       expect(plantedOnWays(buildAuditWorld(site, seed, 'bare').world).slice(0, 6)).toEqual([]);
     });
