@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { VEG_WIND } from '../trees/treeGeometry';
 import { SEASON_UNIFORMS } from '../season/seasonShader';
+import { FIRE_DECL } from '../season/fireMask';
 import { DOME_DECL, seaLocalGlsl, seaLocalize } from '../season/domeMask';
 import { seasonState } from '../season/seasonState';
 import type { Quality } from '../WorldScene';
@@ -44,6 +45,7 @@ uniform vec4 uSeaC;
 uniform vec4 uSeaD;
 uniform vec4 uRuinG;
 ${DOME_DECL}
+${FIRE_DECL}
 `;
 
 const COMMON_PARS = /* glsl */`
@@ -81,7 +83,8 @@ const CARD_RAW = /* glsl */`
 vec4 gcBase = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float gcD = length(gcBase.xz - uGcCenter);
 float gcFade = 1.0 - smoothstep(uGcFade.x, uGcFade.y, gcD);
-float gcSnowB = max( uSeaB.x, uWx.y );   // (the season's snow, or the weather's own lying snow: cover that fell on bare ground buries the litter and bends the blades too)
+float gcSnowB = max( uSeaB.x, uFireA.w > 0.5 ? 0.0 : uWx.y );   // (a wildfire's fall is char, not snow: it whitened the live grass ahead of the line)
+// (the season's snow, or the weather's own lying snow: cover that fell on bare ground buries the litter and bends the blades too)
 float gcDor = uSeaB.y;
 float gcFall = uSeaA.x;
 float gcVis = 1.0, gcHy = 1.0;
@@ -129,7 +132,7 @@ else if (gcIs(10.0)) gcT = mix(gcG * 0.9, vec3(0.17, 0.055, 0.032) * (0.7 + 0.7 
 else if (gcIs(11.0)) gcT = mix(gcG * vec3(0.75, 0.9, 0.7), vec3(0.28, 0.1, 0.05), gcFall * 0.55);
 // morning frost / winter rime on the blades, snow lying on the tips
 gcT = mix(gcT, vec3(0.6, 0.64, 0.7), clamp(uSeaD.y * 0.55 + uSeaD.w * 0.4, 0.0, 0.7) * smoothstep(0.1, 0.9, position.y));
-gcT = mix(gcT, uRuinG.xyz * (aRand < 0.22 ? 0.45 : aRand > 0.9 ? 1.7 : 0.7 + 0.6 * aRand), uRuinG.w * ( 1.0 - seDk ) * 0.9);   // (charred stalks darker, the odd ash-pale one)
+gcT = mix(gcT, uRuinG.xyz * (aRand < 0.22 ? 0.45 : aRand > 0.9 ? 1.7 : 0.7 + 0.6 * aRand), uRuinG.w * ( 1.0 - seDk ) * seaBurntK( gcBase.xyz ) * 0.9);   // (charred stalks darker, the odd ash-pale one)
 // under a dome: the blades take the lawn's own depth of green, and every plant is dark at its foot (they were flat bright cut-outs on it)
 gcT *= mix(1.0, (gcGrassy ? 0.62 : 0.8) * (0.45 + 0.75 * position.y), seDk);
 vGcTint = gcT;
@@ -155,17 +158,17 @@ else if (gcIs(4.0)) gcT = uGcStone * (0.8 + 0.4 * aRand) * 1.25;
 else if (gcIs(5.0)) { gcT = aCol * mix(1.0, 0.5, uSeaD.z); }
 else if (gcIs(6.0)) gcT = vec3(0.2, 0.12, 0.06);
 else if (gcIs(7.0)) { gcVis = clamp(0.35 + gcDry * 0.8 - aRand * 0.5, 0.0, 1.0); gcT = vec3(0.36, 0.28, 0.14) * (0.8 + 0.4 * aRand); }
-vGcSnow = clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95);
+vGcSnow = clamp(max(uSeaB.x, uFireA.w > 0.5 ? 0.0 : uWx.y) * 1.2, 0.0, 0.95);
 // lying snow buries most of the litter (the decals that stay are mostly snow-colored): leaf, thatch and gravel silhouettes in gray-blue on white read as dark puddles and footprints across the snow
 gcVis *= 1.0 - 0.99 * vGcSnow;
 // a burned yard keeps its ash flakes, scorched twigs and scuffs on show whatever the season would have dropped
-if (gcIs(0.0) || gcIs(1.0) || gcIs(3.0) || gcIs(5.0)) gcVis = max(gcVis, uRuinG.w * ( aRand < 0.55 ? 0.9 : 0.0 ));
+if (gcIs(0.0) || gcIs(1.0) || gcIs(3.0) || gcIs(5.0)) gcVis = max(gcVis, uRuinG.w * seaBurntK( gcBase.xyz ) * ( aRand < 0.55 ? 0.9 : 0.0 ));
 gcVis *= gcThin(gcD, aRand);
 vec3 transformed = vec3(position) * gcFade * gcVis;
 vGcUv = (vec2(mod(aTile, uGcGrid), floor(aTile / uGcGrid)) + 0.02 + vec2(uv.x, 1.0 - uv.y) * 0.96) / uGcGrid;
 vGcUv.y = 1.0 - vGcUv.y;
 // the dead world's litter: char flakes, grey ash and pale burnt wood, not one dead colour
-{ float gcRk = uRuinG.w * ( 1.0 - seDk ); float gcRv = aRand < 0.3 ? 0.4 : aRand > 0.84 ? 2.1 : 0.7 + 0.6 * aRand; gcT = mix(gcT, uRuinG.xyz * gcRv, gcRk * 0.85); }
+{ float gcRk = uRuinG.w * ( 1.0 - seDk ) * seaBurntK( gcBase.xyz ); float gcRv = aRand < 0.3 ? 0.4 : aRand > 0.84 ? 2.1 : 0.7 + 0.6 * aRand; gcT = mix(gcT, uRuinG.xyz * gcRv, gcRk * 0.85); }
 vGcTint = gcT; vGcFlag = 0.0; vGcFlower = vec3(0.0);
 `;
 
