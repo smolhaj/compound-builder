@@ -6,7 +6,7 @@
  */
 import type * as THREE from 'three';
 import { BreathFx, breathAmount, type Mouth } from '../../engine/world/fx/BreathFx';
-import { FigureLayer, FIG_POSE, stridePhase, type FigurePose } from '../../engine/world/people/figureKit';
+import { FigureLayer, FIG_POSE, seatLift, stridePhase, type FigurePose } from '../../engine/world/people/figureKit';
 import type { Wear, WearSeason } from '../../engine/world/people/crowdWear';
 import { wearForRole, dressForTask, roleOfPerson, seedOf, climateOfCold } from '../../engine/world/people/roleWear';
 import type { Person } from '../../sim/family';
@@ -64,14 +64,14 @@ export class FamilyRenderer {
   setSight(fn: ((x0: number, z0: number, x1: number, z1: number) => boolean) | null): void { this._sight = fn; this._layer.sightBlocked = fn; }
 
   constructor(scene: THREE.Scene) {
-    this._layer = new FigureLayer(scene, 28, 'family');
+    this._layer = new FigureLayer(scene, 104, 'family');
     this._breath = new BreathFx(scene);
   }
 
   /** Ids of the people drawn outdoors this frame (not hidden indoors / asleep). */
   readonly shown = new Set<string>();
 
-  /** Scenery figures that are not the household (the control block's staff, people/DomeStaff): appended after the household each frame; capacity left over from the household's 16. */
+  /** Scenery figures that are not the household (the control block's staff, people/DomeStaff): the hired crews, the people on the road: appended after the household each frame, as many as the layer has room for (its capacity less the household; the world sends the nearest). */
   private _extras: ((t: number) => ReadonlyArray<{ wear: Wear; pose: FigurePose }>) | null = null;
   setExtras(fn: ((t: number) => ReadonlyArray<{ wear: Wear; pose: FigurePose }>) | null): void { this._extras = fn; }
 
@@ -217,6 +217,7 @@ export class FamilyRenderer {
         pose, phase: a.phase, amp: moving ? 0.5 : 0,
         tool: goal.tool ?? 0,
       };
+      if (pose === FIG_POSE.BENCH) fp.y += seatLift(fsc);
       a.px = a.x; a.pz = a.z;
       this._layer.setPose(n, fp);
       // standing or sitting people breathe visibly in the cold (the mouth: a head's height up, a little ahead)

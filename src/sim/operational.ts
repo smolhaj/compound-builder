@@ -6,7 +6,7 @@
  */
 import { runFinished, type Pt } from './perimeter';
 import { homeBeds, isHome } from './blueprints';
-import { daysOfFood, wholeFoodDays } from './needs';
+import { daysOfFood, peopleHere, wholeFoodDays } from './needs';
 import { foodNudge } from './spendGuard';
 import { isFinished } from './construction';
 import { defenseReport, type DefenseReport } from './defenseReport';
@@ -59,7 +59,7 @@ function operationalNow(s: GameState, drive?: readonly Pt[], report?: DefenseRep
   const out: OpItem[] = [];
 
   // shelter: a finished home with a bed for everyone
-  const people = s.people.length, beds = homeBeds(s), homes = s.structures.filter(st => isHome(st.kind));
+  const people = peopleHere(s), beds = homeBeds(s), homes = s.structures.filter(st => isHome(st.kind));
   const stuck = stuckProject(s), nudge = crewNudge(s), adv = homeAdvice(s);
   const shelterDone = homes.some(isFinished) && beds >= people;
   out.push({ id: 'shelter', label: 'Shelter', done: shelterDone,

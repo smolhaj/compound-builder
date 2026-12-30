@@ -16,7 +16,7 @@ import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { KIT } from '../game/buildkit/kit';
 import { homeBeds, isHome } from './blueprints';
 import { foodNudge, foodUrgency } from './spendGuard';
-import { daysOfFood, wholeFoodDays } from './needs';
+import { daysOfFood, peopleHere, wholeFoodDays } from './needs';
 import { enclosure } from './enclosure';
 import { hardenCost } from './hardening';
 import { blueprintOf, isFinished, planProblem } from './construction';
@@ -135,7 +135,7 @@ export function bunkerChecklist(s: GameState): BunkerCheck[] {
   const going = (...kinds: string[]) => !has(...kinds) && staked.some(r => kinds.includes(r.kind));
   const beds = rooms.reduce((a, r) => a + (KIT[r.kind]?.shelters ?? 0), 0);
   const bedsStaked = staked.reduce((a, r) => a + (KIT[r.kind]?.shelters ?? 0), 0);
-  const people = Math.max(1, s.people.length);
+  const people = Math.max(1, peopleHere(s));
   const note = (b: boolean, d: string) => (b ? `staked out, still being built: ${d}` : d);
   return [
     { id: 'entrance', label: 'A way down', done: has(...BUNKER_ENTRANCES), building: going(...BUNKER_ENTRANCES), kind: 'bunker_hatch', detail: note(going(...BUNKER_ENTRANCES), 'a hatch, a stairwell, or a hatch in the house floor; every room grows from it') },
@@ -307,7 +307,7 @@ export const suggestions = (s: GameState, limit = 3, skip?: ReadonlySet<string>)
 /** Every suggestion there is now, most urgent first (`suggestions` picks from it). */
 function everySuggestion(s: GameState): Suggestion[] {
   if (nobodyHome(s)) return [];   // children fostered, nobody on the place: nothing to suggest (the HUD says so: orphans.fosterNote)
-  const people = s.people.length;
+  const people = peopleHere(s);
   const homes = s.structures.filter(st => isHome(st.kind));
   const beds = homeBeds(s);
   const out: Suggestion[] = [];
@@ -693,7 +693,7 @@ export function movingIn(s: GameState): Goal {
   const homes = s.structures.filter(st => isHome(st.kind) && isFinished(st)).length;
   return { id: 'moving', title: 'Move in full time', steps: [
     { label: 'A caretaker for the weekdays', done: !!w.caretaker, detail: w.caretaker ? CARETAKER[w.caretaker.kind].name.toLowerCase() : 'the animals, the garden and the doors, five days a week' },
-    { label: 'A finished home with a bed for everyone', done: homes > 0 && homeBeds(s) >= s.people.length, detail: homes ? `${homeBeds(s)} of ${pluralize(s.people.length, 'bed')}` : 'a roof you can live under all week' },
+    { label: 'A finished home with a bed for everyone', done: homes > 0 && homeBeds(s) >= peopleHere(s), detail: homes ? `${homeBeds(s)} of ${pluralize(peopleHere(s), 'bed')}` : 'a roof you can live under all week' },
     { label: 'Food stored for 90 days', done: daysOfFood(s) >= 90, detail: `${pluralize(wholeFoodDays(s), 'day')} of food on hand` },
     { label: 'Water and power that run themselves', done: hasKind(s, 'well_drilled', 'well_hand', 'cistern', 'water_tower') && hasPower(s), detail: 'the pump and the freezers keep running while you are away' },
     { label: 'Decide about the town house', done: w.town.status === 'sold', detail: w.town.status === 'sold' ? 'sold' : `worth ${usd(w.town.value * marketFactor(s))} now, with ${usd(w.town.mortgage)} owed; it sells for less every week the signs grow` },
