@@ -9,12 +9,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorldStore } from '../../store/worldStore';
 import { LONG_PRESS_MS, PRESS_SLOP, cardStyle, placeCard, titled } from './cardLayout';
+import { dialogsUp, watchDialogs } from './dialogWatch';
 
 const DELAY = 600;   // (a card opens only when the cursor rests: sweeping over a list does not flash cards over the rows)
 export function TitleCards() {
   const scale = useWorldStore(w => w.uiScale);
   const [tip, setTip] = useState<{ el: HTMLElement; text: string } | null>(null);
-  const box = useRef<HTMLDivElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined), cur = useRef<HTMLElement | null>(null);
+  const box = useRef<HTMLDivElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined), cur = useRef<HTMLElement | null>(null), shut = useRef<() => void>(() => {});
   const touch = useRef<{ x: number; y: number; t?: ReturnType<typeof setTimeout>; swallow: boolean; touched: boolean }>({ x: 0, y: 0, swallow: false, touched: false });
 
   useEffect(() => {
@@ -23,16 +24,18 @@ export function TitleCards() {
     const open = (el: HTMLElement) => {
       if (cur.current === el) return;
       unpark(cur.current);
-      const text = (el.getAttribute('title') ?? el.getAttribute('data-title') ?? '').trim(); if (!text) return;
+      const text = (el.getAttribute('title') ?? el.getAttribute('data-title') ?? '').trim(); if (!text || (text === el.textContent?.trim() && el.scrollWidth <= el.clientWidth)) return;   // (a button's own words again, right under it, tell nobody anything)
       park(el); cur.current = el; setTip({ el, text });
     };
     const close = () => { clearTimeout(timer.current); unpark(cur.current); cur.current = null; touch.current.touched = false; setTip(null); };
+    shut.current = close;
     const over = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       const el = titled(e.target); clearTimeout(timer.current);
       if (!el) { if (cur.current && !cur.current.contains(e.target as Node)) close(); return; }
       if (el === cur.current) return;
-      close(); timer.current = setTimeout(() => open(el), DELAY);
+      const n = dialogsUp();
+      close(); timer.current = setTimeout(() => { if (dialogsUp() <= n) open(el); }, DELAY);
     };
     const out = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const to = e.relatedTarget as Node | null; if (cur.current && (!to || !cur.current.contains(to))) close(); else clearTimeout(timer.current); };
     const focus = (e: FocusEvent) => { const el = titled(e.target); if (el && (e.target as HTMLElement).matches?.(':focus-visible')) open(el); };
@@ -70,6 +73,7 @@ export function TitleCards() {
     };
   }, []);
 
+  useEffect(() => (tip ? watchDialogs(() => tip.el, () => shut.current()) : undefined), [tip]);
   useLayoutEffect(() => { if (tip && box.current && tip.el.isConnected) placeCard(tip.el, box.current); }, [tip, scale]);
 
   if (!tip) return null;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { LONG_PRESS_MS, PRESS_SLOP } from './cardLayout';
+import { dialogsUp, watchDialogs } from './dialogWatch';
 
 /** Open / close behavior shared by the hover cards: hover, keyboard focus, touch long press, tap-away, Esc. */
 export function useCardOpen(delay: number, hostRef: React.RefObject<HTMLElement | null>, cardRef: React.RefObject<HTMLElement | null>, touch = true) {
@@ -7,9 +8,10 @@ export function useCardOpen(delay: number, hostRef: React.RefObject<HTMLElement 
   const on = useRef<ReturnType<typeof setTimeout>>(undefined), off = useRef<ReturnType<typeof setTimeout>>(undefined), press = useRef<ReturnType<typeof setTimeout>>(undefined);
   const down = useRef<{ x: number; y: number } | null>(null), swallow = useRef(false), touched = useRef(false);
   const clear = () => { clearTimeout(on.current); clearTimeout(off.current); };
-  const show = useCallback(() => { clearTimeout(off.current); clearTimeout(on.current); on.current = setTimeout(() => setOpen(true), delay); }, [delay]);
+  const show = useCallback(() => { clearTimeout(off.current); clearTimeout(on.current); const n = dialogsUp(); on.current = setTimeout(() => { if (dialogsUp() <= n) setOpen(true); }, delay); }, [delay]);
   const hide = useCallback((now = false) => { clearTimeout(on.current); clearTimeout(off.current); off.current = setTimeout(() => setOpen(false), now ? 0 : 160); }, []);
   useEffect(() => () => { clearTimeout(on.current); clearTimeout(off.current); clearTimeout(press.current); }, []);
+  useEffect(() => (open ? watchDialogs(() => hostRef.current, () => { touched.current = false; setOpen(false); }) : undefined), [open, hostRef]);
   // a tap outside closes a card opened by touch
   useEffect(() => {
     if (!open || !touched.current) return;

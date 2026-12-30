@@ -12,6 +12,11 @@ import { KCAL, needOf, peopleHere, wholeFoodDays } from './needs';
 import { familyTies } from './kin';
 import { labelOf, lookVsStrength } from './reputation';
 import { hasBarn, ownBarn } from './barnWords';
+import { answerCard, cardsFor, pendingCard } from './felt/cards';
+import { FELT_KINDS, feltSpec } from './felt/registry';
+import { ensureFelt } from './felt/state';
+import { foodPlan } from './farmPlan';
+import { kitchenOf } from './kitchen';
 import { buildFolk, folkOpts, FOLK_IDS } from './folkChains';
 import { planStructure } from './construction';
 import { passerRumor, roadOf, RETOLD_DAYS } from './roadPassers';
@@ -80,6 +85,39 @@ describe('the barn is offered only where one stands', () => {
     const st = planStructure(g, 'barn', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
     expect(cards(g).length).toBeGreaterThan(3);
     expect(ownBarn(g, 'A supper and a night in the barn')).toBe('A supper and a night in the barn');
+  });
+});
+
+describe('the disaster cards and the food plan say what is there (words175)', () => {
+  it('no decision card names a barn on a place with none; with one they do', () => {
+    const g = newGame(11); g.structures = [];
+    const words = (): string[] => FELT_KINDS.flatMap(k => {
+      g.disaster.kind = k;
+      return cardsFor(k, feltSpec(k)).flatMap(c => {
+        ensureFelt(g).cards.pending = { id: c.id, since: 0 };
+        const p = pendingCard(g)!;
+        const own = [p.title(g), p.text(g), ...p.options.flatMap(o => [o.label, o.hint(g), o.odds?.(g).good ?? '', o.odds?.(g).bad ?? ''])];
+        return own.filter(t => /\bbarn\b|hay loft|[Ww]arm hay|the hay\b/.test(t)).map(t => `${c.id}: ${t}`);
+      });
+    });
+    expect(words().filter(t => !/A barn full of boys/.test(t))).toEqual([]);
+    const st = planStructure(g, 'barn', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
+    expect(words().length).toBeGreaterThan(12);
+  });
+  it('the answer is told in the same words as the card', () => {
+    const g = newGame(11); g.structures = []; g.disaster.kind = 'mass_exodus'; g.stock.firewood = 9;
+    ensureFelt(g).cards.pending = { id: 'mass_exodus:host', since: 0 };
+    const r = answerCard(g, 'mass_exodus:host', 'barn');
+    expect('lines' in r && r.lines[0]).toBe('You put them up in the yard.');
+  });
+  it('the food plan does not say there is nothing to preserve with while the screens dry the harvest', () => {
+    const g = newGame(11), h = planStructure(g, 'farmhouse', 0, 0, 0); h.stage = 99; h.finishedAt = 0;
+    const f = planStructure(g, 'garden', 6, 0, 0); f.stage = 99; f.finishedAt = 0;
+    g.stock.lids = 0; g.stock.crocks = 0; g.stock.dehydrator = 0;
+    const line = () => foodPlan(g).find(a => /harvest (by|in)/.test(a.text))?.text ?? '';
+    expect(line()).toMatch(/^Only the sun to put the harvest by: about 2 baskets on a dry summer day/);
+    kitchenOf(g).off = ['drying'];
+    expect(line()).toMatch(/^Nothing to preserve the harvest in/);
   });
 });
 

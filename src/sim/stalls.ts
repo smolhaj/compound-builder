@@ -5,63 +5,37 @@
  * so loudly: a Next-steps card at the top, a board line, a log/ticker line, each with a one-click order.
  *
  * Pure. `waiters` is also the test oracle for `guidance.plansNeedLines` (the order button must cover every
- * material any waiting project lacks). The only saved state is `GameState.stalls` (project key -> first day seen waiting).
+ * material any waiting project lacks). The only saved state is `GameState.stalls` (project key -> first day
+ * seen waiting, and when goods were bought for it: sim/setAside.ts).
  */
-import { shortfall, MATERIALS, MATERIAL_IDS, shortText, type MaterialId, type Stock } from './materials';
+import { shortfall, MATERIALS, MATERIAL_IDS, shortText, type MaterialId } from './materials';
 import { onOrder, orderProblem, placeOrder, orderPrice } from './economy';
 import { FOOD_NAG_KEY } from './foodNagKey';
-import { blueprintOf, isFinished, roadWaiting } from './construction';
-import { runFinished, runBill, wallLength } from './perimeter';
-import { fixBill, pendingFixes } from './improvements';
-import { FIT } from './utilities';
-import { hardenCost } from './hardening';
-import { isHome } from './blueprints';
-import { KIT } from '../game/buildkit/kit';
+import { roadWaiting } from './construction';
+import { claims, freeDue, freeStock, openProjects } from './setAside';
 import type { GameState, OrderLine } from './state';
 import { pluralize } from './words';
 import { queuedLogs } from './forestry';
-import { damageNoun, openDamage } from './raidDamage';
 import { NEED_KEYS, activeNeeds, needDays, type NeedKey } from './needsStuck';
-import { sentenceName } from './kindName';
-import { legacyIdle } from './legacyDefs';
 
 /** Days a project waits for materials, with the cash to buy them, before the game makes noise about it. */
 export const STALL_DAYS = 3;
 /** A stall this old, with the cash in hand, is escalated: red card at the top, red board line, a second log line. */
 export const ESCALATE_DAYS = 7;
 
-type Miss = Partial<Record<MaterialId, number>>;
 /** "the Timber cabin" for a building, "the wall" for a wall run (its label already starts with "the"): never "the the wall". */
 export const theLabel = (label: string, capital = false): string => { const t = /^the\s/i.test(label) ? label : `the ${/^Mom/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1)}`;   /* (a building's name in a sentence: "the root cellar") */ return capital ? t.charAt(0).toUpperCase() + t.slice(1) : t.charAt(0).toLowerCase() + t.slice(1); };
-export interface Waiter { key: string; label: string; home: boolean; miss: Miss; /** The building to select (null: a wall run). */ at: string | null }
-
-const nameOf = (kind: string) => (KIT[kind]?.name ?? sentenceName(kind));
+type Miss = Partial<Record<MaterialId, number>>;
+/** A project that cannot go on for want of materials. */
+export interface Waiter { key: string; label: string; home: boolean; /** What it lacks: the stockpile less what was bought for another project. */ miss: Miss; /** What is on the way and not bought for another project. */ due: Miss; /** The building to select (null: a wall run). */ at: string | null }
 
 /** Every project that cannot go on for want of materials, with what it lacks right now (the stockpile only; orders on the way are not counted). */
 export function waiters(s: GameState): Waiter[] {
-  const out: Waiter[] = [];
-  const push = (key: string, label: string, home: boolean, bill: Partial<Stock>, at: string | null) => {
-    const miss = shortfall(s.stock, bill);
-    if (Object.keys(miss).length) out.push({ key, label, home, miss, at });
-  };
-  for (const st of s.structures) {
-    if (!isFinished(st) && !st.supplied && !legacyIdle(s, st)) {   // (a legacy work whose next stage is unpaid wants nothing yet)
-      const stage = blueprintOf(st).stages[st.stage];
-      if (stage) push(`s:${st.id}`, nameOf(st.kind), isHome(st.kind), stage.materials, st.id);
-    }
-    for (const f of pendingFixes(st)) if (!f.supplied) push(`f:${st.id}:${f.part}`, `${nameOf(st.kind)} (${f.part} repair)`, isHome(st.kind), fixBill(f), st.id);
-  }
-  for (const d of openDamage(s)) if (!d.supplied) push(`d:${d.id}`, damageNoun(d), false, d.bill, null);
-  for (const r of s.perimeter) if (!runFinished(r) && !r.supplied) push(`r:${r.id}`, 'the wall', false, runBill(r.kind, wallLength(r)), null);
-  for (const j of s.hardenJobs) {
-    const st = s.structures.find(x => x.id === j.building);
-    if (j.finishedAt === null && !j.supplied && st) push(`h:${j.id}`, `${nameOf(st.kind)} hardening`, false, hardenCost(st.kind, j.upgrade, j.tier).materials, st.id);
-  }
-  for (const f of s.utilities.fittings) if (f.finishedAt === null && !f.supplied) {
-    const st = s.structures.find(x => x.id === f.building);
-    push(`u:${f.building}:${f.kind}`, `${st ? nameOf(st.kind) : 'the building'} ${f.kind === 'plumb' ? 'plumbing' : 'wiring'}`, !!st && isHome(st.kind), FIT[f.kind].materials, st?.id ?? null);
-  }
-  return out;
+  const cs = claims(s), due = onOrder(s);
+  return openProjects(s).flatMap(({ key, label, home, bill, at }) => {
+    const miss = shortfall(freeStock(s, key, cs), bill);
+    return Object.keys(miss).length ? [{ key, label, home, miss, due: freeDue(s, key, cs, due), at }] : [];
+  });
 }
 
 /** The materials some waiting project lacks right now (the family carries those loads in from the road first). */
@@ -97,6 +71,8 @@ export function noteStalls(s: GameState): Array<{ w: Waiter; days: number }> {
   }
   // a wait that broke for a moment (a unit came in from the road and went straight into a neighbor project) is the same wait: keep it two days
   for (const [k, m] of Object.entries(old)) if (!next[k] && !(NEED_KEYS as readonly string[]).includes(k) && now - (m.seen ?? m.since) < 2 && m.seen !== undefined) next[k] = m;
+  // goods were bought for it and nobody has had time for it yet: they stay set aside (sim/setAside.ts)
+  for (const p of openProjects(s)) if (!next[p.key] && old[p.key]?.bought !== undefined) next[p.key] = old[p.key];
   // food, beds and medicine are tracked in the same table once they are short (sim/needsStuck.ts)
   for (const k of activeNeeds(s)) next[k] = old[k] ?? { since: now };
   // the calm "only N days of food put by" line keeps its own entry (written daily by sim/nagSnooze.ts foodNagDay)
@@ -120,7 +96,13 @@ export const cameWithLand = (s: GameState, w: Waiter): boolean => w.key.startsWi
 export const GENTLE_DAYS = 45;
 /** Staked, never ordered for, and still inside the calm window. */
 const isGentle = (w: Waiter, days: number, pending: Miss): boolean => days < GENTLE_DAYS && (Object.keys(w.miss) as MaterialId[]).every(k => (pending[k] ?? 0) <= 0);
-const mergeLines = (all: OrderLine[][]): OrderLine[] => { const m = new Map<MaterialId, number>(); for (const ls of all) for (const l of ls) m.set(l.material, (m.get(l.material) ?? 0) + l.qty); return [...m].map(([material, qty]) => ({ material, qty })); };
+
+/** One order for several waiting projects: what they want together, less what is free on the shelf and on the road (each project alone would count the same shelf again). */
+export function jointLines(s: GameState, keys: readonly string[]): OrderLine[] {
+  const cs = claims(s), want: Miss = {}, held = new Set(cs.map(c => c.key));
+  for (const p of openProjects(s)) if (keys.includes(p.key) && !held.has(p.key)) for (const [k, n] of Object.entries(p.bill) as Array<[MaterialId, number]>) want[k] = (want[k] ?? 0) + n;
+  return missLines(s, shortfall(freeStock(s, '', cs), want), freeDue(s, '', cs));
+}
 
 export interface Stuck { /** Staked but not ordered, inside the calm window: `gentleCount` projects wait on `lines` (all of them merged); never escalated. */ gentle?: boolean; gentleCount?: number; /** Waited ESCALATE_DAYS or more with the cash to fix it. */ escalated: boolean; key: string; at: string | null; label: string; days: number; lines: OrderLine[]; cost: number; others: number }
 
@@ -131,20 +113,41 @@ export function stuckProject(s: GameState): Stuck | null {
     .map(w => ({ w, days: s.clock.t - (marks[w.key]?.since ?? s.clock.t) }))
     .filter(x => x.days >= STALL_DAYS)
     .sort((a, b) => Number(b.w.home) - Number(a.w.home) || b.days - a.days);
-  const pending = onOrder(s);
   const calm: Array<{ c: typeof cands[number]; lines: OrderLine[] }> = [];
   for (const c of cands) {
     if (cameWithLand(s, c.w)) continue;   // a repair on a building that came with the land is not a project the player made: no nag (the Projects tab still lists it)
-    const lines = missLines(s, c.w.miss, pending);
+    const lines = missLines(s, c.w.miss, c.w.due);
     if (!lines.length || orderProblem(s, lines)) continue;
-    if (isGentle(c.w, c.days, pending)) { calm.push({ c, lines }); continue; }
+    if (isGentle(c.w, c.days, c.w.due)) { calm.push({ c, lines }); continue; }
     return { escalated: c.days >= ESCALATE_DAYS, key: c.w.key, at: c.w.at, label: c.w.label, days: Math.min(Math.floor(c.days), STUCK_DAYS_SHOWN), lines, cost: orderPrice(s, lines), others: cands.length - 1 };
   }
   if (!calm.length) return null;
-  const merged = mergeLines(calm.map(x => x.lines));
+  const merged = jointLines(s, calm.map(x => x.c.w.key));
   if (orderProblem(s, merged)) return null;   // (the one button must work: the cash does not cover all of them at once)
   const f = calm[0].c;
   return { gentle: true, gentleCount: calm.length, escalated: false, key: f.w.key, at: f.w.at, label: f.w.label, days: Math.floor(f.days), lines: merged, cost: orderPrice(s, merged), others: calm.length - 1 };
+}
+
+/** The stalled projects this order would end the wait of, asked before it is placed: the ones the player pressed, else the one it matches exactly, else in the card's order. */
+export function stalledFor(s: GameState, lines: readonly OrderLine[], pressed: readonly string[] = []): string[] {
+  const marks = s.stalls ?? {};
+  const rows = waiters(s).map(w => ({ w, since: marks[w.key]?.since ?? s.clock.t })).filter(x => s.clock.t - x.since >= STALL_DAYS)
+    .map(x => ({ ...x, lines: missLines(s, x.w.miss, x.w.due) }))
+    .filter(x => x.lines.some(l => lines.some(o => o.material === l.material)));
+  const same = (a: readonly OrderLine[]): boolean => a.length === lines.length && a.every(l => lines.some(o => o.material === l.material && o.qty === l.qty));
+  const rank = (x: typeof rows[number]): number => (pressed.includes(x.w.key) ? 0 : same(x.lines) ? 1 : cameWithLand(s, x.w) ? 3 : 2);
+  return rows.sort((a, b) => rank(a) - rank(b) || Number(b.w.home) - Number(a.w.home) || a.since - b.since).map(x => x.w.key);
+}
+
+/** The order is placed: set its goods aside for the stalled projects it covers (sim/setAside.ts). A project it does not cover keeps its row. */
+export function claimOrder(s: GameState, keys: readonly string[]): void {
+  for (const k of keys) {
+    const m = s.stalls?.[k];
+    if (!m) continue;
+    const was = m.bought;
+    m.bought = s.clock.t;
+    if (!claims(s).some(c => c.key === k)) { if (was === undefined) delete m.bought; else m.bought = was; }
+  }
 }
 
 /** "3 projects are waiting on you to order materials". */
@@ -158,13 +161,13 @@ export interface StuckRow { key: string; at: string | null; label: string; days:
  * cannot be fixed with an order (the logs are not for sale, the cash is short).
  */
 export function stuckRows(s: GameState): StuckRow[] {
-  const marks = s.stalls ?? {}, pending = onOrder(s);
+  const marks = s.stalls ?? {};
   return waiters(s)
     .map(w => ({ w, days: Math.floor(s.clock.t - (marks[w.key]?.since ?? s.clock.t)) }))
     .filter(x => x.days >= STALL_DAYS)
     .sort((a, b) => Number(b.w.home) - Number(a.w.home) || b.days - a.days)
     .map(({ w, days }) => {
-      const lines = missLines(s, w.miss, pending), ok = lines.length > 0 && !orderProblem(s, lines);
+      const lines = missLines(s, w.miss, w.due), ok = lines.length > 0 && !orderProblem(s, lines);
       return { key: w.key, at: w.at, label: w.label, days, what: shortText(w.miss), lines: ok ? lines : null, cost: ok ? orderPrice(s, lines) : 0 };
     });
 }
@@ -177,11 +180,13 @@ export interface StuckGroup extends StuckRow {
   minDays: number;
   /** Where each one is (the first is the longest wait). */
   ats: string[];
+  /** The projects it stands for. */
+  keys: string[];
 }
 
 /**
  * Folds identical stalled rows ("Timber cabin (plumbing repair) has waited N days for 1 coil of PEX pipe" six times) into one row with a count and one
- * order for all of them. Rows keep their first-seen order (homes first, longest wait first); a group's order is the sum of its lines, offered only
+ * order for all of them. Rows keep their first-seen order (homes first, longest wait first); a group's order is what they want together, offered only
  * while the whole sum can be paid (else the longest wait's own order, if that can). Pure (tested).
  */
 export function groupStuckRows(s: GameState, rows: readonly StuckRow[]): StuckGroup[] {
@@ -194,16 +199,14 @@ export function groupStuckRows(s: GameState, rows: readonly StuckRow[]): StuckGr
   const out: StuckGroup[] = [];
   for (const g of groups.values()) {
     const first = g[0];
-    if (g.length === 1) { out.push({ ...first, count: 1, minDays: first.days, ats: first.at ? [first.at] : [] }); continue; }
+    if (g.length === 1) { out.push({ ...first, count: 1, minDays: first.days, ats: first.at ? [first.at] : [], keys: [first.key] }); continue; }
     let lines: OrderLine[] | null = null, cost = 0;
     if (g.every(r => r.lines)) {
-      const sum = new Map<OrderLine['material'], number>();
-      for (const r of g) for (const l of r.lines!) sum.set(l.material, (sum.get(l.material) ?? 0) + l.qty);
-      const all = [...sum].map(([material, qty]) => ({ material, qty }));
+      const all = jointLines(s, g.map(r => r.key));
       if (!orderProblem(s, all)) { lines = all; cost = orderPrice(s, all); }
     }
     if (!lines && first.lines) { lines = first.lines; cost = first.cost; }
-    out.push({ ...first, lines, cost, count: g.length, minDays: Math.min(...g.map(r => r.days)), ats: g.flatMap(r => (r.at ? [r.at] : [])) });
+    out.push({ ...first, lines, cost, count: g.length, minDays: Math.min(...g.map(r => r.days)), ats: g.flatMap(r => (r.at ? [r.at] : [])), keys: g.map(r => r.key) });
   }
   return out;
 }
@@ -254,11 +257,11 @@ export const stuckShort = (x: Stuck): string => `Order it, ${usd(x.cost)}`;
 
 /** Once a day: log (and ticker) a line the first time a project has waited past the limit while the order is affordable. Returns the lines. */
 export function stallsDay(s: GameState): string[] {
-  const fresh = noteStalls(s), pending = onOrder(s), out: string[] = [];
+  const fresh = noteStalls(s), out: string[] = [];
   for (const { w, days } of fresh) {
-    const lines = missLines(s, w.miss, pending);
+    const lines = missLines(s, w.miss, w.due);
     if (!lines.length || orderProblem(s, lines)) continue;
-    if (isGentle(w, days, pending)) continue;   // the calm window: one gentle row on the card, no loud log line (said stays unset, so the line comes if it turns real)
+    if (isGentle(w, days, w.due)) continue;   // the calm window: one gentle row on the card, no loud log line (said stays unset, so the line comes if it turns real)
     s.stalls![w.key].said = true;
     out.push(`${theLabel(w.label, true)} has been stuck for ${pluralize(Math.floor(days), 'day')} waiting on ${linesText(lines)}. Order it (${usd(orderPrice(s, lines))}) so work can continue.`);
   }
@@ -286,8 +289,8 @@ export function stallsDay(s: GameState): string[] {
   for (const w of waiters(s)) {
     const days = Math.floor(s.clock.t - (s.stalls?.[w.key]?.since ?? s.clock.t));
     if (days !== ESCALATE_DAYS) continue;
-    const lines = missLines(s, w.miss, pending);
-    if (!lines.length || orderProblem(s, lines) || isGentle(w, days, pending)) continue;
+    const lines = missLines(s, w.miss, w.due);
+    if (!lines.length || orderProblem(s, lines) || isGentle(w, days, w.due)) continue;
     out.push(`STILL STUCK: ${theLabel(w.label)} has waited ${pluralize(days, 'day')} and you have ${usd(s.money)}. Order ${linesText(lines)} (${usd(orderPrice(s, lines))}) or the work cannot go on.`);
   }
   return out;
@@ -304,11 +307,11 @@ export const AUTO_PARTS_DAYS = 2;
  * new building stage, a wall or a hardening job (those are the player's to decide). Mutates the draft; returns one log line, or none.
  */
 export function autoOrderParts(s: GameState): string[] {
-  const marks = s.stalls ?? {}, pending = onOrder(s), want = new Map<OrderLine['material'], number>();
+  const marks = s.stalls ?? {}, want = new Map<OrderLine['material'], number>();
   for (const w of waiters(s)) {
     if (!/^(f|d|u):/.test(w.key)) continue;
     if (s.clock.t - (marks[w.key]?.since ?? s.clock.t) < AUTO_PARTS_DAYS) continue;
-    for (const l of missLines(s, w.miss, pending)) want.set(l.material, Math.max(want.get(l.material) ?? 0, l.qty));
+    for (const l of missLines(s, w.miss, w.due)) want.set(l.material, Math.max(want.get(l.material) ?? 0, l.qty));
   }
   const lines = [...want].map(([material, qty]) => ({ material, qty }));
   if (!lines.length || orderProblem(s, lines)) return [];

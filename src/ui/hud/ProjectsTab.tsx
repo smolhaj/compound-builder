@@ -104,7 +104,7 @@ export function ProjectsTab() {
         {stuckGroups.slice(0, 6).map(x => <div key={x.key} data-testid="stuck-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, overflowWrap: 'anywhere' }}>
           <div><b>{x.label}</b>{x.count > 1 && <b> ×{x.count}</b>} <span style={{ color: TONE.warn }}>{x.count > 1 ? `have waited ${x.minDays === x.days ? pluralize(x.days, 'day') : `${x.minDays} to ${pluralize(x.days, 'day')}`} for ${x.what} each` : `has waited ${pluralize(x.days, 'day')} for ${x.what}`}</span></div>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
-            {x.lines && <button style={{ ...btn(true), whiteSpace: 'normal', textAlign: 'left' }} onClick={() => g.order(x.lines!)}>{x.count > 1 ? `Order all ${x.count}, ${usd(x.cost)}` : stuckShort({ ...x, lines: x.lines, escalated: false, others: 0 })}</button>}
+            {x.lines && <button style={{ ...btn(true), whiteSpace: 'normal', textAlign: 'left' }} onClick={() => g.order(x.lines!, { for: x.keys })}>{x.count > 1 ? `Order all ${x.count}, ${usd(x.cost)}` : stuckShort({ ...x, lines: x.lines, escalated: false, others: 0 })}</button>}
             {x.at && <button style={btn()} onClick={() => g.select(x.at!)}>Open{x.count > 1 ? ' the oldest' : ''}</button>}
           </div>
         </div>)}
@@ -142,9 +142,9 @@ export function ProjectsTab() {
           {(sel.fixes ?? []).length > 0 && <>
             {(sel.fixes ?? []).map(f => <div key={f.part} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, marginTop: 3 }}>
               <span style={{ color: DIM }} title={billText(fixBill(f))}>{fixDef(f).name} <span style={{ fontSize: 12 }}>({f.cond}, {f.hours} h)</span></span>
-              <span style={{ color: f.done >= f.hours ? TONE.good : f.done > 0 ? '#eee' : f.cond === 'poor' ? TONE.bad : TONE.warn }}>{f.done >= f.hours ? 'done' : f.done > 0 ? `${Math.round(f.done / f.hours * 100)}%` : fixBlocked(game, f) ? 'needs materials' : 'next up'}</span>
+              <span style={{ color: f.done >= f.hours ? TONE.good : f.done > 0 ? '#eee' : f.cond === 'poor' ? TONE.bad : TONE.warn }}>{f.done >= f.hours ? 'done' : f.done > 0 ? `${Math.round(f.done / f.hours * 100)}%` : fixBlocked(game, sel, f) ? 'needs materials' : 'next up'}</span>
             </div>)}
-            {pendingFixes(sel).some(f => fixBlocked(game, f)) && (() => {
+            {pendingFixes(sel).some(f => fixBlocked(game, sel, f)) && (() => {
               const need: Partial<Record<MaterialId, number>> = {};
               for (const f of pendingFixes(sel)) if (!f.supplied) for (const [m, q] of Object.entries(fixBill(f)) as Array<[MaterialId, number]>) need[m] = (need[m] ?? 0) + q;
               const lines = (Object.entries(need) as Array<[MaterialId, number]>).map(([material, q]) => ({ material, qty: Math.max(0, q - game.stock[material]) })).filter(l => l.qty > 0);

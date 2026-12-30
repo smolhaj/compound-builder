@@ -12,6 +12,7 @@
  */
 import { hasAll, shortfall, waitingFor, type MaterialId, type Stock } from './materials';
 import { log } from './economy';
+import { takeBill, waitText } from './setAside';
 import { chronicleUpkeep } from './lineage';
 import { payUpkeep, wearTools, workSpeed } from './tools';
 import { handFactor } from './hands';
@@ -446,10 +447,7 @@ export function runBlocked(s: GameState, r: PerimeterRun): string | null {
   }
   if (r.permitAt !== undefined && s.clock.t < r.permitAt) return `Waiting on the county permit (${pluralize(Math.ceil(r.permitAt - s.clock.t), 'day')})`;
   if (r.supplied) return null;
-  const bill = runBill(r.kind, wallLength(r));
-  if (hasAll(s.stock, bill)) return null;
-  const miss = shortfall(s.stock, bill);
-  return waitingFor(miss);
+  return waitText(s, `r:${r.id}`, runBill(r.kind, wallLength(r)))?.text ?? null;
 }
 
 /**
@@ -459,9 +457,7 @@ export function runBlocked(s: GameState, r: PerimeterRun): string | null {
 export function addRunWork(s: GameState, r: PerimeterRun, hours: number, crew = false): number {
   if (runFinished(r)) return 0;
   if (!r.supplied) {
-    const bill = runBill(r.kind, wallLength(r));
-    if (!hasAll(s.stock, bill)) return 0;
-    for (const [k, n] of Object.entries(bill) as Array<[MaterialId, number]>) s.stock[k] -= n;
+    if (!takeBill(s, `r:${r.id}`, runBill(r.kind, wallLength(r)))) return 0;
     r.supplied = true;
     // a berm takes what it can from the spoil pile (bunker digs, ditches): much less shovel work
     if (r.kind === 'earth_berm' && s.stock.spoil > 0) {
