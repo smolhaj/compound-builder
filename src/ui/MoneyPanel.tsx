@@ -11,6 +11,7 @@ import { openCaptives } from '../sim/rescue';
 import { fuelIndex, ammoIndex } from '../sim/priceDrift';
 import { Hint, Note, Row } from './hud/common';
 import { DIM, TONE, btn } from './hud/style';
+import { pluralize } from '../sim/words';
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
@@ -73,7 +74,7 @@ export function SeasonWork() {
         ? <Row label="Last repair bill" value={`${usd(k.last.parts)} (${usd(k.last.paid)} paid)`} title="Parts for roofs, siding, systems and vehicles, and fence lines on land beyond the home forty, billed at the start of each season from the second year. Capped at a tenth of the savings; the rest is done by hand." />
         : <Hint more="From the second year, the place wants parts at the start of each season: roofs, siding and systems, vehicle parts, and fence lines on land beyond the home forty. It also leaves hours of work on the roster. Pay for the work to be hired out, or do it yourselves.">Repair bills start in the second year.</Hint>}
       {k.owed > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
-        <span style={{ color: DIM }}>Season work owed: about {Math.round(k.owed)} hours</span>
+        <span style={{ color: DIM }}>Season work owed: about {pluralize(Math.round(k.owed), 'hour')}</span>
         <button style={btn(!why)} disabled={!!why} title={why ?? `A contractor takes it off the roster: ${usd(hireCost(game))}`} onClick={() => g.hireHelp()}>Hire help ({usd(hireCost(game))})</button>
       </div>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>

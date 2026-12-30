@@ -27,6 +27,7 @@ import { gallonsText } from './units';
 import { domeWellHousehold } from './dome/live';
 import { DRINK_L, JUG_L, waterDaysStored } from './water';
 import { isAuto, METHOD_LABEL, waterCareOf, waterMethod, WATER_METHODS, type WaterCare, type WaterMethod } from './waterTreat';
+import { pluralize } from './words';
 
 export const EFFECT = { boil: 0.97, filter: 0.9, ro: 0.95, bleach: 0.85, bleachCreek: 0.7, sun: 0.75, shed: 0.99 } as const;
 /** Face cord a person's day of boiled water takes (0.003 ≈ 2.4 lb of seasoned wood), filter wear a person-day (the old rate), bleach a person-day (a gallon bottle = 5,000). */
@@ -174,7 +175,7 @@ export function waterPlanLines(s: GameState): string[] {
     }
   }
   const liters = s.utilities.storedL + (s.stock.water_jugs ?? 0) * JUG_L;
-  if (liters > 0) out.push(`Stored water: ${gallonsText(liters)}, ${Math.floor(waterDaysStored(s))} days of everything, ${Math.floor(liters / (n * DRINK_L))} days of drinking and cooking only.`);
+  if (liters > 0) out.push(`Stored water: ${gallonsText(liters)}, ${pluralize(Math.floor(waterDaysStored(s)), 'day')} of everything, ${pluralize(Math.floor(liters / (n * DRINK_L)), 'day')} of drinking and cooking only.`);
   return out;
 }
 export { WATER_METHODS };

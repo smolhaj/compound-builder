@@ -228,6 +228,9 @@ export function daysOfFood(s: GameState): number {
   return need > 0 ? have / need : Infinity;
 }
 
+/** How many people the place has to house and feed: not the dead, those who moved away or those who were taken (they stay on the roll of `people`). */
+export const peopleHere = (s: Pick<GameState, 'people' | 'personState'>): number => s.people.filter((_, i) => { const n = s.personState[i]?.needs; return !n || (n.died == null && !n.left && !n.taken); }).length;
+
 /** The same as a whole number of days for a label: only full days count, so every readout says the same (1.5 days is "1 day" everywhere). */
 export const wholeFoodDays = (s: GameState, cap = 999): number => Math.floor(Math.min(daysOfFood(s), cap));
 

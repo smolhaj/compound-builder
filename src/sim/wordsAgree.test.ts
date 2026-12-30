@@ -6,7 +6,9 @@ import { compoundBoard, heldText } from './compoundBoard';
 import { planRun } from './perimeter';
 import { toastText } from './feedbackDiff';
 import { foldChronicle } from './chronicleFold';
-import { KCAL, needOf, wholeFoodDays } from './needs';
+import { runway } from './runway';
+import { hasFarmPond } from './farmPond';
+import { KCAL, needOf, peopleHere, wholeFoodDays } from './needs';
 import { familyTies } from './kin';
 import { labelOf, lookVsStrength } from './reputation';
 import { hasBarn, ownBarn } from './barnWords';
@@ -78,6 +80,28 @@ describe('the barn is offered only where one stands', () => {
     const st = planStructure(g, 'barn', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
     expect(cards(g).length).toBeGreaterThan(3);
     expect(ownBarn(g, 'A supper and a night in the barn')).toBe('A supper and a night in the barn');
+  });
+});
+
+describe('year 3 of a played game (words178)', () => {
+  it('the dead and those who moved away need no bed', () => {
+    const g = newGame(11); g.structures = [];
+    const st = planStructure(g, 'cottage', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
+    const n = g.people.length; expect(peopleHere(g)).toBe(n);
+    g.personState[n - 1].needs.died = 5; g.personState[n - 2].needs.left = 6 as never;
+    expect(peopleHere(g)).toBe(n - 2);
+    expect(operational(g).find(o => o.id === 'shelter')!.line).toMatch(new RegExp(`for ${n - 2}$`));
+  });
+  it('a woodpile of nothing is never read as months of heat', () => {
+    const g = newGame(11, 120); g.stock.firewood = 0;
+    expect(runway(g).find(r => r.id === 'heat')!.value).toMatch(/^no wood|day/);
+    expect(runway(g).find(r => r.id === 'heat')!.value).not.toMatch(/^[1-9]\d+ days/);
+  });
+  it('nobody is told to park by a pond that is not there', () => {
+    const g = newGame(11); g.structures = [];
+    if (!hasFarmPond(g)) expect(ownBarn(g, 'Let them park by the pond')).toBe('Let them park on the back corner');
+    const p = planStructure(g, 'pond', 0, 0, 0); p.stage = 99; p.finishedAt = 0;
+    expect(ownBarn(g, 'Let them park by the pond')).toBe('Let them park by the pond');
   });
 });
 
