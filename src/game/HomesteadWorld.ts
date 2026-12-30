@@ -4485,6 +4485,17 @@ export class HomesteadWorld {
     return false;
   }
 
+  /** The finished buildings with a floor raised a step or two off the ground (a house on its foundation, not a tower's cab), as circles that hold the footprint, the porch and its steps: where the people of a raid stand on boards (`walkHeight`). Read once per scene. */
+  raisedFloors(): Array<{ x: number; z: number; r: number }> {
+    const out: Array<{ x: number; z: number; r: number }> = [];
+    for (const b of this._built.values()) {
+      const def = KIT[b.placed.kind];
+      if (!b.finished || b.cover || b.under || def.climbs || def.floorY <= 0.02 || def.floorY > 0.35) continue;
+      out.push({ x: b.placed.x, z: b.placed.z, r: Math.hypot(def.cellsX * CELL / 2, def.cellsZ * CELL / 2 + def.porch + 0.9) });
+    }
+    return out;
+  }
+
   /**
    * Walking height: the floor inside (and on the porch of) a finished
    * building, the ground elsewhere.

@@ -511,8 +511,8 @@ export function markShot(time: number, hold: number, who: readonly Actor[], mark
   return null;
 }
 
-/** The talk frame (both sides of a gate in one picture): how far apart the two may stand, how long it holds, by how much each new line keeps it, the longest it stays, how tall they are at least (px), how long nobody has fired, and how old the shot before it is. */
-const TALK_REACH = 7, TALK_HOLD = 6, TALK_MORE = 3.6, TALK_MAX = 14, TALK_PX = 34, TALK_CALM = 12, TALK_CUT = 1;
+/** The talk frame (both sides of a gate in one picture): how far apart the two may stand, how long it holds, by how much each new line keeps it, the longest it stays, how tall they are at least (px), how long nobody has fired, the share of the frame a wall may fill, and how old the shot before it is. */
+const TALK_REACH = 7, TALK_HOLD = 6, TALK_MORE = 3.6, TALK_MAX = 14, TALK_PX = 34, TALK_CALM = 12, TALK_WALL = 0.12, TALK_CUT = 1;
 /** Somebody this near the lens and this far from the middle of the picture (a share of its half width) is a slab across a corner. */
 const CORNER_NEAR = 1.7, CORNER_SIDE = 0.55;
 export function crowdsCorner(eye: V3, look: V3, fov: number, p: V3): boolean {
@@ -809,7 +809,8 @@ export class Director {
         // (heard again within a few seconds he is only cut to when he is out of the picture: his words are not said over somebody else's back)
         const c0 = this.shot, inPic = (a: Actor): boolean => { if (!c0) return false; const p = poseAt(c0, time), c = chestOf(a, ground); return inFrame(p.eye, p.look, p.fov, c) && !blockedBetween(p.eye, c, this._shotBoxes(), ground); };
         // talk across the gate, nobody shooting: the two sides are one picture for as long as it goes on (a line every second and a half, a cut every three: his words ran over the back of the one before)
-        if (c0?.talk && u && inPic(u)) { c0.hold = Math.min(TALK_MAX, Math.max(c0.hold, time - c0.since + TALK_MORE)); continue; }
+        // (the man beside the one who talks puts in a word: he is part of it, in the picture or a step out of it)
+        if (c0?.talk && u && !u.dead && !u.gone && (inPic(u) || (c0.subjects ?? []).some(id => { const m = byId.get(id); return !!m && m.side === u.side && !m.dead && !m.gone && Math.hypot(m.x - u.x, m.z - u.z) < TALK_REACH / 2; }))) { c0.hold = Math.min(TALK_MAX, Math.max(c0.hold, time - c0.since + TALK_MORE)); continue; }
         if (u && live.includes(u) && !this.leadIn && !this.sealed && !this._quiet && time - this._shotAt > TALK_CALM && (!c0 || (time - c0.since >= TALK_CUT && !(c0.pinUntil !== undefined && time < c0.pinUntil)))) {
           const mate = [...(u.side === 'home' ? raiders : home)].sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0];
           if (mate && Math.hypot(mate.x - u.x, mate.z - u.z) < TALK_REACH) {
@@ -1245,10 +1246,12 @@ export class Director {
   private _talkShot(u: Actor, mate: Actor, base: { since: number; hold: number }, ctx: ShotCtx): Shot | null {
     const g = ctx.ground, c = chestOf(u, g), m = chestOf(mate, g), sep = Math.hypot(m.x - c.x, m.z - c.z) || 1e-3, nx = -(m.z - c.z) / sep, nz = (m.x - c.x) / sep;
     const mid = { x: (c.x + m.x) / 2, y: (c.y + m.y) / 2, z: (c.z + m.z) / 2 }, fov = 46, d0 = sep / 2 / (Math.tan(fov * Math.PI / 360) * FRAME.aspect * FRAME.h) + 0.7;
+    const slabs = ctx.boxes.filter(b => b.kind === 'wall' || b.kind === 'building').map(b => ({ ...b, kind: 'building' as const }));
     for (const k of [1, 1.3, 1.7]) for (const h of [0.34, 0.6, 0.95, 1.4, 1.9]) for (const a of [0, 0.4, -0.4, 0.8, -0.8]) for (const sd of [1, -1]) {
       const o = rotate({ x: nx * sd * d0, z: nz * sd * d0 }, a, k), ex = mid.x + o.x, ez = mid.z + o.z;
       const s: Shot = { ...base, kind: 'close', subject: u.id, subjects: [u.id, mate.id], need: 1, minPx: TALK_PX, talk: true, eye: { x: ex, y: g(ex, ez) + h, z: ez }, look: mid, fov, drift: { x: 0, y: 0, z: 0 } };
-      if (!shotProblems(s, ctx).length) return s;
+      // (nor along the top of a container wall that fills the picture)
+      if (!shotProblems(s, ctx).length && wallCover(s.eye, s.look, s.fov, slabs, g) <= TALK_WALL) return s;
     }
     return null;
   }

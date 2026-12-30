@@ -28,8 +28,8 @@ export const shownIn = (n: Named, s: Seen): boolean => (!n.crew || s.crew > 0) &
 
 const PLAIN = {
   crewLead: ['They are out there, watching the house.', 'They have stopped, and they are looking this way.', 'Nobody out there is saying anything.'],
-  // (a crew that stands off is most of a scene: many plain ones, all of them as true of a rush as of a wait, so none comes round twice in a minute)
-  crewFight: ['They are still out there.', 'It is not over yet.', 'They have not given up.', 'They are still in sight.', 'Nobody has called them off.', 'None of them has gone home.', 'They are not gone yet.', 'They did not come this far to turn round.'],
+  // (a crew that stands off is most of a scene: many plain ones, all of them as true of a rush, a wait and men on their way off, so none comes round twice in a minute)
+  crewFight: ['They are still out there.', 'It is not over yet.', 'There is still somebody out there.', 'They are still in sight.', 'Nobody looks away from them.', 'They are out there in plain sight.', 'They are not gone yet.', 'They can still be seen from the house.'],
   crewTail: ['They go back the way they came.'],
   crewHouse: ['They are in the house.', 'They go through the house, room by room.', 'Boots on the floorboards, from one room to the next.', 'The walls are thin. Every step is heard.'],
   crewIn: ['They are still on the place, and nobody is stopping them.'],
