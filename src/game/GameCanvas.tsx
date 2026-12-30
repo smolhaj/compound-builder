@@ -33,9 +33,9 @@ import { getHitLive } from './felt/hitLive';
 import { useEffect, useRef } from 'react';
 import type { GameState, FellJob } from '../sim/state';
 import { MushroomCloud } from './fx/MushroomCloud';
-import { FireFront, fireFrontLevel } from './fx/FireFront';
+import { FireFront } from './fx/FireFront';
 import { collapseLook, withWeather } from '../sim/collapseLook';
-import { applyRuinSky, ruinOf, ruinOverlay, ruinUniforms, type RuinKind } from './fx/ruinedWorld';
+import { applyRuinSky, ruinOf, ruinOverlay, ruinUniforms, scorchBehind, type RuinKind } from './fx/ruinedWorld';
 import { shellBleachOf, shellFrostOf, shimmerOf, waterLockOf } from '../sim/climateLook';
 import { domeOf, stateOf } from '../sim/dome/live';
 import { setShellClimate } from './fx/DomeShell';
@@ -44,6 +44,7 @@ import { DomeInteriorLook } from './fx/DomeInteriorLook';
 import { breachOf } from '../sim/dome/interiorClimate';
 import { clearDomeMask, writeDomeDaylight } from '../engine/world/season/domeMask';
 import { writeRuinUniforms } from '../engine/world/season/seasonShader';
+import { writeFireMask } from '../engine/world/season/fireMask';
 import { setFigureCamera } from '../engine/world/people/figureKit';
 import type { ClimateOverlay } from '../engine/world/season/seasonState';
 import { OasisState } from './atmosphere/OasisState';
@@ -80,6 +81,11 @@ import { useGameStore } from '../store/gameStore';
 import { useBattleStore } from '../store/battleStore';
 import { BattleRenderer } from './battle/BattleRenderer';
 import { demoBattle } from './battle/demoBattle';
+import { promptOrbit, type Orbit } from './battle/promptView';
+import { nearLine, ranchGateBoxes } from './battle/nearLine';
+import { DRIVE_W } from './region/access';
+import { promptScene } from '../sim/promptScene';
+import { setViewPeel } from '../engine/world/trees/viewPeel';
 import { CutscenePlayer } from './battle/CutscenePlayer';
 import { NameLabelLayer } from './battle/NameLabelLayer';
 import { QuestionCam } from './battle/QuestionCam';
@@ -88,7 +94,7 @@ import { questioningBattle } from '../sim/questioningScene';
 import { useQuestionStore } from '../store/questionStore';
 import { useDrawerStore } from '../store/drawerStore';
 import { RaidDamageRenderer, type GlassHome } from './props/RaidDamageRenderer';
-import { carBoxes, coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './battle/cameraObstacles';
+import { carBoxes, coverBoxes, eyeOutOfTrees, obstaclesOf, plankLeafBoxes, treeBoxes, yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './battle/cameraObstacles';
 import { YARD, YARD_CORDS, YARD_LIGHT_H } from './props/yardGeometry';
 import { shellsOf } from './battle/domeStruts';
 import { detailTier } from './buildkit/buildingDetail';
@@ -565,8 +571,8 @@ export function GameCanvas() {
       if (!navSolidCache || navSolidCache.sig !== sig || now - navSolidCache.at > 60000) navSolidCache = { sig, at: now, fn: (x: number, z: number) => world.walkBlocked(x, z, 0.04) };
       return navSolidCache.fn;
     };
-    const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...carBoxes(world.parkedCars()), ...world.roadBridgeBoxes(), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
-    const player = new CutscenePlayer({ battle, ground: world.roadTopAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles ,
+    const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...carBoxes(world.parkedCars()), ...ranchGateBoxes(useGameStore.getState().game, DRIVE_W), ...world.roadBridgeBoxes(), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
+    const player = new CutscenePlayer({ battle, ground: world.roadTopAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles, leaves: () => plankLeafBoxes(useGameStore.getState().game), near: nearLine(() => useGameStore.getState().game),
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
         // 1. the invasion look (cinematic; the sim's result is kept); 2. the movement rule: every leg goes through a real opening (sim/cutNav.ts).
@@ -619,7 +625,8 @@ export function GameCanvas() {
     /** Where the player's own camera stood before the raid prompt, and the glide back to it once the cutscene is over (yaw eased by hand: the glide has none). */
     let camBefore: { x: number; y: number; z: number; radius: number; pitch: number; yaw: number } | null = null, camBack = false;
     let prevPhase: string | null = null;
-    let promptAt = -1, skipScene = useCutsceneView.getState().skipScene, skipAll = useCutsceneView.getState().skipAll;
+    let promptGoal: Orbit | null = null;
+    let promptAt = -1, promptT = 0, skipScene = useCutsceneView.getState().skipScene, skipAll = useCutsceneView.getState().skipAll;
     let battleView: { x: number; z: number; radius: number; pitch: number } | null = null;
     const oasis = new OasisState();
     const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a severe-weather look (ice glaze, blizzard, heat) as sim/weatherThreats would draw it. */ threat?: ThreatLook; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
@@ -713,6 +720,7 @@ export function GameCanvas() {
       if (cs?.phase === 'playing' && !player.active) {
         cineSaved = { fov: ws.camera.fov, near: ws.camera.near };
         cam.enabled = false;
+        if (battle.battle?.waiting) { useBattleStore.getState().endBattle(); battle.stop(); }   // (the crew at the road goes before the first shot is picked: it was framed where the scene's own men are not)
         player.start(cs);
       } else if (cs?.phase !== 'playing' && player.active) {
         player.stop();
@@ -746,15 +754,31 @@ export function GameCanvas() {
       }
       // the prompt: the camera settles low in the yard, looking down the drive; you can still orbit
       if (cs?.phase === 'prompt') {
-        if (promptAt < 0) promptAt = now;
-        if (now - promptAt < 2600) {
-          const h = homeSpot(), k = Math.min(1, dt * 2);
-          cam.target.x += (h.x + 0 - cam.target.x) * k; cam.target.z += (h.z + 7 - cam.target.z) * k;
-          cam.target.y += (world.groundAt(cam.target.x, cam.target.z) + 0.15 - cam.target.y) * k;
-          cam.radius += (6.5 - cam.radius) * k; cam.pitch += (0.16 - cam.pitch) * k;
-          let dy = Math.PI - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cam.yaw += dy * k;
+        if (promptAt < 0) {
+          promptAt = now; promptT = 0; promptGoal = null;
+          // the crew the line speaks of stands at the road while the player reads and chooses (sim/promptScene.ts), and the camera settles on it
+          try {
+            const e = game.gate.pending, w = e && !useBattleStore.getState().battle ? promptScene(game, e, cs.hour) : null;
+            if (w) {
+              const m = w.units[0], boxes = [...cutObstacles(), ...treeBoxes(world.treeSpecs, m, 25)];
+              battle.holdNext = true; useBattleStore.getState().playBattle(w);
+              promptGoal = promptOrbit(w, boxes, world.roadTopAt, ws.camera.fov);
+              setViewPeel({ targets: w.units.map(u => ({ x: u.x, y: world.roadTopAt(u.x, u.z) + 0.17, z: u.z })) });
+            }
+          } catch (err) { console.warn('the picture behind the gate card failed; the card stands', err); }
         }
-      } else promptAt = -1;
+        promptT += dt;   // (the eased time, not the wall clock: a slow machine draws few frames and stopped halfway there)
+        if (promptT < 2.6) {
+          const h = homeSpot(), k = Math.min(1, dt * 2), v = promptGoal ?? { x: h.x, z: h.z + 7, radius: 6.5, pitch: 0.16, yaw: Math.PI };
+          cam.target.x += (v.x - cam.target.x) * k; cam.target.z += (v.z - cam.target.z) * k;
+          cam.target.y += (world.groundAt(cam.target.x, cam.target.z) + 0.15 - cam.target.y) * k;
+          cam.radius += (v.radius - cam.radius) * k; cam.pitch += (v.pitch - cam.pitch) * k;
+          let dy = v.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cam.yaw += dy * k;
+        }
+      } else if (promptAt >= 0) {
+        promptAt = -1; promptGoal = null;
+        if (useBattleStore.getState().battle?.waiting) { useBattleStore.getState().endBattle(); setViewPeel(null); }
+      }
       world.setSensors(game.stock.ground_sensor ?? 0);
       world.syncProgress(game.structures, siteHandsOf(game));
       world.syncFood(game);
@@ -785,12 +809,13 @@ export function GameCanvas() {
       const ruinRaw = collapseLook(game);
       const ruin = ruinOf(game.disaster.kind, ruinRaw, qa.ruin ?? null);
       const lookRaw = applyRuinSky(ruinRaw, ruin);
-      { const ru = ruinUniforms(ruin); writeRuinUniforms(ru.tree, ru.ground, ru.snowKill); }   // (once a frame: the night sky, the ground's climate bend and the weather-adjusted look below all read it)
+      const front = fireFront.pose(game), burntOver = game.disaster.kind === 'wildfire' && !qa.ruin ? front.over : 1;   // (a wildfire: the land is black behind its line and alive ahead of it)
+      { const ru = ruinUniforms(qa.ruin ? ruin : scorchBehind(ruin, front)); writeRuinUniforms(ru.tree, ru.ground, ru.snowKill); }   // (once a frame: the night sky, the ground's climate bend and the weather-adjusted look below all read it)
       ws.setNightSky(moonPhase(dayOfYear + t / 24), (d0 => d0 + (1 - d0) * lookRaw.blackout)(skyDarkness(world.climate, false)));
       writeDomeDaylight(1 - ws.nightFactor);   // (the dome's warm self-light and lawn glow are daylight only)
       Object.assign(world.air, { hour: t, wind: weather.outputs.wind, daylight: 1 - ws.nightFactor * 0.85, dim: Math.max(0, Math.min(1, lookRaw.dim)), ash: Math.max(0, Math.min(1, Math.max(lookRaw.ash, lookRaw.scorch, (1 - lookRaw.dim) * 1.5, lookRaw.smoke * 0.5, lookRaw.fireGlow * 0.7))), viewportH: canvas.clientHeight || 800 });
       // the slow climate kinds bend the ground (scorched lawns, a lying snow pack, frozen still water) and the dome glass (frost, bleach)
-      climOverlay.scorch = lookRaw.scorch; climOverlay.snow = lookRaw.snowCover; climOverlay.freeze = lookRaw.freeze; climOverlay.dead = ruinOverlay(ruin).dead;
+      climOverlay.scorch = lookRaw.scorch; climOverlay.snow = lookRaw.snowCover; climOverlay.freeze = lookRaw.freeze; climOverlay.dead = ruinOverlay(ruin).dead * burntOver;
       world.tick(dt, dayOfYear, totalDays, seasonMode, climOverlay, waterLockOf(lookRaw.freeze));
       // (every sixth frame: cheap, and a paused or lowrender QA clock, whose dt is tiny, still reaches it)
       if (++shellAcc >= 6) {
@@ -854,8 +879,9 @@ export function GameCanvas() {
         mushroom.update((gs.clock.t - gs.disaster.hitAt) * 24);
       } else if (mushroom) { ws.scene.remove(mushroom.group); mushroom.dispose(); mushroom = null; }
       // a wildfire: the front on the hills toward the sky's fire glow, day and night (view layer, fx/FireFront.ts)
-      const burnLevel = gs.disaster.kind === 'wildfire' ? fireFrontLevel(gs.clock.t - gs.disaster.hitAt, Math.max(1, gs.disaster.hitAt - gs.disaster.warnAt)) : 0;
-      fireFront.update(gs.seed, look.az.fire, world.camp.x, world.camp.z, burnLevel, now / 1000, world.groundAt, ws.nightFactor);
+      const burnLevel = front.level;
+      if (gs.disaster.kind === 'wildfire' && !qa.ruin) fireFront.update(gs.seed, look.az.fire, world.camp.x, world.camp.z, front, now / 1000, world.groundAt, ws.nightFactor, ruin ? ruin.amt : 0);
+      else { fireFront.group.visible = false; writeFireMask(null); }
       // the collapse's look (sim/collapseLook.ts): ash and smoke thicken the sky, the sun dims, the grade takes a cast
       if (weatherMode !== 'off') {
         wx.cloud = Math.max(wx.cloud, look.cloud);
@@ -875,7 +901,7 @@ export function GameCanvas() {
       setWindowGlow(Math.max(0, Math.min(1, (ws.nightFactor - 0.25) / 0.4)), now / 1000, world.atmos.warmth, world.atmos.hearthFire, ws.farGlow);
       world.updateAtmosphere({
         dt, time: now / 1000, hour: t, night: ws.nightFactor, daylight: 1 - ws.nightFactor * 0.85, wind: wx.wind, rain: wx.rain, cloud: wx.cloud,
-        snow: Math.max(sp.snow, wx.snowCover * seasonState.weatherSnow) * (wx.rain > 0.3 ? 0.4 : 1), viewportH: canvas.clientHeight || 800, battle: battle.playing, fov: ws.camera.fov,
+        snow: Math.max(sp.snow, wx.snowCover * seasonState.weatherSnow) * (wx.rain > 0.3 ? 0.4 : 1), viewportH: canvas.clientHeight || 800, battle: battle.playing && !battle.battle?.waiting, fov: ws.camera.fov,
       }, gs, seasonState.doy);
       // FL2: the persistent marks (about once a second; at once when a QA shot asks for a full-quality frame)
       feltAcc += dt;
@@ -959,10 +985,11 @@ export function GameCanvas() {
       }
       // battle playback: start / skip / tick, camera shake, overlay progress
       const bs = useBattleStore.getState();
-      if (bs.battle && bs.battle !== battle.battle) { battle.play(bs.battle); battleView ??= { x: cam.target.x, z: cam.target.z, radius: cam.radius, pitch: cam.pitch }; }
+      if (bs.battle && bs.battle !== battle.battle) { battle.play(bs.battle); if (!bs.battle.waiting) battleView ??= { x: cam.target.x, z: cam.target.z, radius: cam.radius, pitch: cam.pitch }; }
       else if (!bs.battle && battle.playing) battle.stop();
       // the camera follows the fight (eased), and goes back where it was afterwards
-      const f = battle.playing ? battle.focus() : null;
+      const fighting = battle.playing && !battle.battle?.waiting;   // (a crew that waits at the road while the gate card is up is not a fight yet)
+      const f = fighting ? battle.focus() : null;
       if (f && !player.active) {
         const k = Math.min(1, dt * 1.5);
         cam.target.x += (f.x - cam.target.x) * k; cam.target.z += (f.z - cam.target.z) * k; cam.target.y += (world.groundAt(cam.target.x, cam.target.z) - cam.target.y) * k;
@@ -973,7 +1000,7 @@ export function GameCanvas() {
         battleView = null;
       }
       if (bs.skipReq !== battleSkip) { battleSkip = bs.skipReq; battle.skip(); }
-      world.doorLock = battle.playing ? true : null;      // (the alarm is up: the tunnel doors are shut for the fight)
+      world.doorLock = fighting ? true : null;      // (the alarm is up: the tunnel doors are shut for the fight)
       if (battle.playing) {
         battle.viewer = ws.camera.position;
         try { battle.update(dt); } catch (err) {
@@ -986,7 +1013,7 @@ export function GameCanvas() {
       }
       ws.tick(dt);
       // the oasis contrast: warm inside the held walls, cold and ashy outside, dimmed by a breach or a raid (atmosphere/OasisState.ts)
-      { const o = oasis.update(dt, gs, ws.camera.position, cam.target, world.groundAt(ws.camera.position.x, ws.camera.position.z), battle.playing ? 'attack' : gs.gate.pending ? 'knock' : 'none'); ws.setOasis(o.collapse, o.safety, o.inside); }
+      { const o = oasis.update(dt, gs, ws.camera.position, cam.target, world.groundAt(ws.camera.position.x, ws.camera.position.z), fighting ? 'attack' : gs.gate.pending ? 'knock' : 'none'); ws.setOasis(o.collapse, o.safety, o.inside); }
       ws.updateDayNight(t);
       blueprintOv.update(performance.now());
       if (!lowRender.on) {

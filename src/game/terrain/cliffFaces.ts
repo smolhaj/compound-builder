@@ -103,3 +103,23 @@ export function cliffFaces(slopeH: HeightFn, ground: HeightFn, rect: CliffRect, 
 
 /** Total foot length of a set of faces (u). */
 export const cliffLength = (f: readonly CliffSeg[]): number => f.reduce((a, s) => a + Math.hypot(s.bx - s.ax, s.bz - s.az), 0);
+
+/** Least length of a face (u; 6 is 120 ft) that gets a wall, and how far apart two pieces of its foot line may be and still be one face. */
+export const MIN_FACE = 6, FACE_GAP = 1.5;
+/**
+ * The segments that belong to a face at least `min` long. A short line on its own never stands up between its two tapered ends and shows as a loose shard on
+ * a grassy bank; the pieces of a long face that comes and goes stay.
+ */
+export function standingFaces(segs: readonly CliffSeg[], min = MIN_FACE, gap = FACE_GAP): CliffSeg[] {
+  const n = segs.length, up = segs.map((_, i) => i);
+  const root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  const mx = segs.map(s => (s.ax + s.bx) / 2), mz = segs.map(s => (s.az + s.bz) / 2);
+  const cells = new Map<string, number[]>(), key = (i: number, dx = 0, dz = 0) => `${Math.floor(mx[i] / gap) + dx},${Math.floor(mz[i] / gap) + dz}`;
+  for (let i = 0; i < n; i++) {
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const j of cells.get(key(i, dx, dz)) ?? []) if (Math.hypot(mx[i] - mx[j], mz[i] - mz[j]) <= gap) up[root(i)] = root(j);
+    const k = key(i); (cells.get(k) ?? cells.set(k, []).get(k)!).push(i);
+  }
+  const len = new Array<number>(n).fill(0);
+  segs.forEach((s, i) => { len[root(i)] += Math.hypot(s.bx - s.ax, s.bz - s.az); });
+  return segs.filter((_, i) => len[root(i)] >= min);
+}

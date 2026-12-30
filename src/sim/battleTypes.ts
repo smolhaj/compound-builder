@@ -310,6 +310,10 @@ export interface Aftermath {
 export interface Battle {
   /** A short scene that is not a raid (sim/questioningScene.ts): the overlay and the camera read it. Absent for every raid. */
   scene?: { kind: 'questioning'; approach: 'kind' | 'harsh'; prisoner: string; name: string };
+  /** Nobody is fighting yet: the crew stands at the road while the gate card is up (sim/promptScene.ts), drawn held on its first frame, every man turned toward `toward`. Absent for every raid. */
+  waiting?: { toward: { x: number; z: number }; trucks: BattleVehicle[] };
+  /** A small fire on the ground for the whole scene (a night of fires, sim/siege.ts): where. */
+  burn?: Array<{ x: number; z: number }>;
   /** Crew temper toward the people it finds (see MercyData): a fixture override; the live sim's is `raid.disposition`. */
   mercy?: MercyData;
   /** The scene's ending beats. */

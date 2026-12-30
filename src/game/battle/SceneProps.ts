@@ -103,6 +103,9 @@ export class SceneProps {
     }
   }
 
+  /** A small fire on open ground, lit when the scene opens (a night of fires: `Battle.burn`). */
+  burnAt(x: number, z: number): void { if (this._fires.length < MAX_FIRES) this._fires.push({ x, z, big: false, age: 2, acc: 0 }); }
+
   /**
    * Flames: ONE instanced mesh for every fire (a tapered tongue, additive, unlit), FLAMES tongues and EMBERS sparks per fire, so a fire reads from the moment
    * it is lit (the puffs alone were a dim blob for the first seconds). Each tongue flickers in height and leans; embers rise, shrink and start again.
@@ -406,7 +409,7 @@ export class SceneProps {
     for (const f of this._fires) {
       f.age += dt; f.acc += dt;
       // the fire spreads: a few seconds on, a second one takes along the wall (at most MAX_FIRES burning), and the smoke piles up thick enough to hide the yard behind it
-      if (!f.spread && f.age > 7 && this._fires.length < MAX_FIRES) { f.spread = true; const a = f.x * 12.9898 + f.z * 78.233, bx = this.boxAt(f.x, f.z), cl = (v: number, lo: number, hi: number) => Math.min(hi - 0.05, Math.max(lo + 0.05, v)); this._fires.push({ x: bx ? cl(f.x + Math.cos(a) * 0.5, bx.x0, bx.x1) : f.x + Math.cos(a) * 0.5, z: bx ? cl(f.z + Math.sin(a) * 0.5, bx.z0, bx.z1) : f.z + Math.sin(a) * 0.5, big: f.big, age: 0, acc: 0 }); }
+      if (!f.spread && f.age > 7 && this._fires.length < (f.big ? MAX_FIRES : 2)) { f.spread = true; const a = f.x * 12.9898 + f.z * 78.233, bx = this.boxAt(f.x, f.z), cl = (v: number, lo: number, hi: number) => Math.min(hi - 0.05, Math.max(lo + 0.05, v)); this._fires.push({ x: bx ? cl(f.x + Math.cos(a) * 0.5, bx.x0, bx.x1) : f.x + Math.cos(a) * 0.5, z: bx ? cl(f.z + Math.sin(a) * 0.5, bx.z0, bx.z1) : f.z + Math.sin(a) * 0.5, big: f.big, age: 0, acc: 0 }); }
       // the firelight: ONE steady light per fire, brightening over the first seconds and then only breathing (two slow sines, under 10 % either way): a fire
       // lights a room evenly, it does not strobe (the old on-off flash every half second made the interior flicker between red and dark)
       { const i = this._fires.indexOf(f), grow0 = Math.min(1, 0.5 + f.age / 4), target = (4 * grow0 + 1.2) * (1 + 0.06 * Math.sin(f.age * 1.9 + i) + 0.04 * Math.sin(f.age * 3.1 + i * 2));

@@ -12,9 +12,9 @@ import { useBattleStore } from '../../store/battleStore';
 import { useCutsceneView } from '../../store/cutsceneStore';
 import type { CutsceneState } from '../../store/gameStore';
 import { captionForPoses } from '../../sim/captionPose';
-import { hourAfter, locate, segments, sceneCaption, sceneTitle, sceneWindow } from '../../sim/siege';
+import { hourAfter, locate, segments, sceneCaption, sceneTitle, sceneWindow, type SiegePlan } from '../../sim/siege';
 import { lightLabel } from './lightLabel';
-import { Director, auditPose, chestOf, poseAt, type PoseAudit, type V3, type Box, type Shot } from './director';
+import { Director, auditPose, chestOf, poseAt, seenIn, type PoseAudit, type V3, type Box, type Shot } from './director';
 import type { BattleRenderer } from './BattleRenderer';
 import type { Battle } from '../../sim/battleTypes';
 import { interiorShot, type CrewPos, type DoorBeat } from './interiorShot';
@@ -23,6 +23,7 @@ import { liveBreach } from './liveBreach';
 import { setViewPeel } from '../../engine/world/trees/viewPeel';
 import { lockPose, type LockPlan, type LockPose } from '../../sim/lockdown';
 import { lockShot, type GateSpot } from './lockShot';
+import { captionFor, namedIn, shownIn, trueToCount } from '../../sim/captionShows';
 
 export interface PlayerDeps {
   battle: BattleRenderer;
@@ -33,6 +34,10 @@ export interface PlayerDeps {
   seed: number;
   /** Buildings and walls the camera must keep out of (read once per cutscene; the game stands still). */
   obstacles?: () => Box[];
+  /** The shut leaves of the plank gates: they hide who stands behind them (the captions ask). */
+  leaves?: () => Box[];
+  /** Is a spot by a gate, or by the fence or wall (a caption that puts the crew there is only true then)? */
+  near?: { gate: (x: number, z: number) => boolean; wall: (x: number, z: number) => boolean };
   /** Domes on the place: the shot camera stays above the embankment under their feet. */
   domes?: () => DomeFloor[];
   /** The frame ribs of the domes standing (cameraObstacles / domeStruts): the camera keeps off them. */
@@ -47,6 +52,8 @@ export interface PlayerDeps {
   gates?: { begin(): void; end(): void; set(closed: number, latched: boolean): void; stage(): GateSpot | null };
 }
 
+/** Seconds after a battle's last moment at which its scene goes on to the quiet after it. */
+const FIGHT_OVER = 4.5;
 /** The height of a cabin's walls (a storey of a residential building is about 0.5): where flames burn while the roof is cut away. */
 const EAVES = 0.5;
 
@@ -67,6 +74,9 @@ export class CutscenePlayer {
   private _done = false;
   private _lastKind = '';
   private _boxes: Box[] = [];
+  /** The same with the plank gates' leaves shut. */
+  private _shut: Box[] = [];
+  private _drawn: Shot | null = null;
   private _roofs: Array<{ x0: number; z0: number; x1: number; z1: number; top: number }> = [];
   private _prepared = new WeakMap<Battle, Battle>();
   private _inside = false;
@@ -97,7 +107,7 @@ export class CutscenePlayer {
     this.clockGame = 0; this._offered.clear();
     this._real = 0; this._startedScene = -1; this._done = false; this._time = 0; this._lastKind = '';
     this._dir = new Director(this.d.seed);
-    this._boxes = this.d.obstacles?.() ?? []; this._roofs = this.d.roofTops?.() ?? [];
+    this._boxes = this.d.obstacles?.() ?? []; this._roofs = this.d.roofTops?.() ?? []; this._shut = [...this._boxes, ...(this.d.leaves?.() ?? [])];
     this._dir.setObstacles(this._boxes, this.d.shells?.() ?? []);
     this.active = true;
     this._lockRunner = null; this._lockLine = '';
@@ -177,6 +187,7 @@ export class CutscenePlayer {
       useBattleStore.getState().playBattle(this._ready(c.battles[seg.scene]));
     }
     battle.hold = !loc.done && seg.kind === 'lead';
+    battle.linger = !loc.done && (seg.kind === 'fight' || seg.kind === 'tail');   // (the picture runs from the fight into the quiet after it: no empty frame in between)
     const envoyNow = !loc.done && !!plan.scenes[seg.scene]?.envoy;
     if (this._dir.envoy !== envoyNow) { this._dir.envoy = envoyNow; this._dir.shot = null; }
     if (this._dir.leadIn !== battle.hold) { this._dir.leadIn = battle.hold; this._dir.shot = null; }
@@ -204,7 +215,7 @@ export class CutscenePlayer {
       if (battle.playing) this._seen = true;
       const bt = battle.playing ? battle.time : this._seen ? seg.realLen : 0;
       this._real = Math.max(this._real, seg.real0 + Math.min(seg.realLen, bt));
-      if ((this._seen && !battle.playing) || bt >= seg.realLen) this._real = Math.max(this._real, seg.real0 + seg.realLen + 1e-6);
+      if ((this._seen && !battle.playing) || bt >= Math.min(seg.realLen, (battle.battle?.duration ?? Infinity) + FIGHT_OVER)) this._real = Math.max(this._real, seg.real0 + seg.realLen + 1e-6);
     } else {
       if (!loc.done) this._real += dt;
     }
@@ -239,6 +250,10 @@ export class CutscenePlayer {
     }
     this._dir.night = lightLabel(hourAfter(plan, loc.game)) === 'Night'; this._dir.variant = loc.segment.scene; this._dir.sealed = !!b.sealed;
     { const gs = this.d.gates?.stage() ?? null; this._dir.gate = gs?.kind === 'wall' ? gs : null; }
+    // the words on screen and what they name: the operator shows that
+    { const part = loc.segment.kind, checked = this._checked(plan, loc.segment);
+      this._dir.tail = checked && part === 'tail'; this._dir.about = checked && (part === 'lead' || part === 'tail') ? namedIn(this._lineOf(plan, loc.segment.scene, part)) : null;
+      this._dir.marks = { trucks: battle.trucks ?? [], fires: b.burn ?? [] }; }
     let shot;
     if (battle.playing !== this._wasPlaying) { this._wasPlaying = battle.playing; this._dir.shot = null; this._lastKind = ''; }
     const inner = battle.playing ? (interiorShot(battle.battle?.invasion, battle.time, ground, this._boxes, this._focusOf(battle), this._doorBeats(battle), this._crewOf(battle), battle.actors().filter(a => !a.gone).map(a => ({ x: a.x, y: ground(a.x, a.z) + a.y + 0.14, z: a.z }))) ?? breachShot(battle.battle?.invasion, battle.time, ground, this._boxes)) : null;
@@ -259,8 +274,35 @@ export class CutscenePlayer {
       shot = this._dir.shot!;
     }
     battle.quiet = this._dir.quiet;
-    this._publish(false);
+    this._publish(shot !== this._drawn);   // (the words change with the picture, on the same frame)
+    this._drawn = shot;
     return poseAt(shot, this._time);
+  }
+
+  private _said: { key: string; line: string } = { key: '', line: '' };
+  /** The scene's own line for a part of it (worked out once: it is the same for as long as the part lasts). */
+  private _lineOf(plan: SiegePlan, scene: number, part: 'lead' | 'fight' | 'tail'): string {
+    const key = `${scene}|${part}|${plan.totalGame}|${plan.scenes[scene].ending ?? ''}`;
+    if (this._said.key !== key) this._said = { key, line: trueToCount(sceneCaption(plan, plan.scenes[scene], part, this.d.seed), this._c?.battles?.[scene]?.units.filter(u => u.side === 'raider' && !u.machine).length ?? 0) };
+    return this._said.line;
+  }
+  /** Are this part's words checked against the picture? (The wake, the envoy, a break-in in the house and the gate being shut have pictures of their own.) */
+  private _checked(plan: SiegePlan, sg: { kind: string; scene: number }): boolean {
+    const sc = plan.scenes[sg.scene];
+    return sg.kind !== 'gap' && plan.crew !== 'break_in' && !sc.envoy && !(sg.kind === 'tail' && sc.wake) && !this._dir.quiet;
+  }
+  /** A shot that has shown what its line names keeps the line to its end: the words do not flicker when a man steps behind a post. */
+  private _trueFor: { shot: Shot; line: string } | null = null;
+  private _caption(plan: SiegePlan, sg: { kind: 'lead' | 'fight' | 'tail'; scene: number }, line: string): string {
+    const shot = this._dir.shot, { battle } = this.d;
+    if (sg.kind === 'lead' && (this.lastLock?.beatT ?? -1) >= 0) return '';   // (the gate is being shut: the family's own lines are the words)
+    if (!line || !this._checked(plan, sg) || this._inside) return line;
+    if (!shot) return '';
+    if (this._trueFor?.shot === shot && this._trueFor.line === line) return line;
+    const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], { ...this._dir.marks, near: this.d.near }, (this.lastLock?.closed ?? 1) > 0.9 && !battle.battle?.invasion?.breach ? this._shut : this._boxes, this.d.ground);
+    if (shownIn(namedIn(line), seen)) { this._trueFor = { shot, line }; return line; }
+    const end = plan.scenes[sg.scene].ending;
+    return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun', sg.kind === 'fight' ? Math.floor(shot.since) : sg.scene + Math.floor(shot.since / 7));   // (a long approach has its words turn over every second shot or so)
   }
 
   /** QA: the gate's pose the last frame (sim/lockdown.ts lockPose). */
@@ -365,9 +407,9 @@ export class CutscenePlayer {
     if (!force && this._view % 6 !== 0) return;
     const plan = c.plan, loc = locate(plan, this._real), sc = plan.scenes[loc.segment.scene];
     const kind = loc.segment.kind;
-    const part = kind === 'gap' ? 'gap' : kind === 'tail' ? 'tail' : 'lead';
     // (the lead-in holds the crew still: its line says how they are drawn; the frame before they are, it says nothing)
-    const crew = kind === 'lead' ? this.d.battle.crewPostures() : [], line = sceneCaption(plan, sc, kind === 'fight' ? 'fight' : part, this.d.seed), caption = crew ? captionForPoses(line, crew) : '';
+    const crew = kind === 'lead' ? this.d.battle.crewPostures() : [], spoken = kind === 'gap' ? '' : this._lineOf(plan, loc.segment.scene, kind);
+    const line = kind === 'gap' ? sceneCaption(plan, sc, 'gap', this.d.seed) : this._caption(plan, { kind, scene: loc.segment.scene }, spoken), caption = crew ? captionForPoses(line, crew) : '';
     useCutsceneView.getState().set({
       scene: sc.index, scenes: plan.scenes.length, sceneLabel: sceneTitle(sc, kind), seg: kind,
       hour: hourAfter(plan, kind === 'gap' && c.offer == null ? loc.segment.game0 + loc.segment.gameLen : loc.game), game: loc.game, caption,
