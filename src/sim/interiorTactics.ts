@@ -31,7 +31,7 @@ export interface InteriorArgs {
   pos: ReadonlyMap<string, Pt>;
   /** Sim wounds on the family (first time) and on the crew; the sim's kills with their times (events kept where they are). */
   hurtT: ReadonlyMap<string, number>; wounds: ReadonlyArray<Extract<BattleEvent, { kind: 'wound' }>>; deaths: ReadonlyMap<string, number>; takenIds: ReadonlySet<string>;
-  style?: CrewStyle; mercy: MercyData; /** The battle carries its own mercy data (a fixture, or the sim later): fates not in the sim's events follow it. */ explicitMercy?: boolean; /** Units the sim already led off (its own `hostage` events): the scene adds none. */ realHostage?: ReadonlySet<string>; seed: number; rng: () => number;
+  style?: CrewStyle; mercy: MercyData; /** The battle carries its own mercy data (a fixture, or the sim later): fates not in the sim's events follow it. */ explicitMercy?: boolean; /** Units the sim already led off (its own `hostage` events): the scene adds none. */ realHostage?: ReadonlySet<string>; /** Hiding people the sim's crew never found: nobody finds them in the scene, and no room with one of them in it is called clear. */ hid?: ReadonlySet<string>; seed: number; rng: () => number;
   say: (t: number, role: 'raider' | 'defender', c: Ctx, who?: BattleUnit, vars?: Record<string, string>) => void;
   nameOf: (id: string) => string | undefined;
   ev: BattleEvent[];
@@ -232,8 +232,8 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     const leaveBy = k + 1 < m ? fbT + 2.3 + Math.max(1, Math.ceil(fitN / 2)) * 0.4 + 1.3 : 0;
     const holdersGone = Math.max(sk + (disc ? 3.6 : 2.4), k + 1 < m ? leaveBy + 0.6 : 0);
     const hidersHere = hiders.filter(x => x.room === room || (k === m - 1 && !stages.some(s2 => s2.room === x.room)));
-    let lastGone = holdersGone;
-    hidersHere.forEach((h, n) => {
+    let lastGone = hidersHere.some(h => a.hid?.has(h.u.id)) ? Infinity : holdersGone;
+    hidersHere.filter(h => !a.hid?.has(h.u.id)).forEach((h, n) => {
       const i = hiders.indexOf(h), searcher = insideCrew[(i + 1) % insideCrew.length];
       const deathT = a.deaths.get(h.u.id);
       const tf = deathT !== undefined ? Math.max(holdersGone + 0.6, deathT - 2.2) : holdersGone + 0.8 + n * 1.1;

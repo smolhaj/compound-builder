@@ -329,6 +329,8 @@ export interface Battle {
   surrendered?: { raiders: string[]; defenders: string[] };
   /** Every defender still on the ground when a breach ended, and what became of them (sim/breachFates.ts): never standing unhurt among raiders. */
   fates?: Array<{ unit: string; fate: BreachFateKind }>;
+  /** (staged copies only, never saved) Did the crew get into the house (sim/houseAssault.ts `houseEntered`)? False with the line broken: the yard was theirs and the door held. */
+  inHouse?: boolean;
   /** A parked vehicle (sim/raiderKinds.ts). */
   vehicle?: BattleVehicle;
   units: BattleUnit[];

@@ -1028,7 +1028,8 @@ export class BattleRenderer {
       else if (carriers.has(u.def.id)) pose = FIG_POSE.CARRYP;
       else if (u.sling && !u.dead) pose = FIG_POSE.CROSS;
       else if (u.armed && !u.dead && !u.def.civilian) { pose = FIG_POSE.RIFLE; tool = FIG_TOOL.RIFLE; }
-      const slope = (this._ground(u.x + Math.sin(u.rot) * 0.1, u.z + Math.cos(u.rot) * 0.1) - this._ground(u.x - Math.sin(u.rot) * 0.1, u.z - Math.cos(u.rot) * 0.1)) / 0.2;
+      // (up on a deck his feet are on planks, whatever the ground does under it; beside a bridge edge the far point is another surface)
+      const rise = u.y > 0.06 ? 0 : (this._ground(u.x + Math.sin(u.rot) * 0.1, u.z + Math.cos(u.rot) * 0.1) - this._ground(u.x - Math.sin(u.rot) * 0.1, u.z - Math.cos(u.rot) * 0.1)) / 0.2, slope = Math.abs(rise) > 1.5 ? 0 : rise;
       // (the questioning's staging: a harsh question turns the prisoner's face away for a moment; the one who stands over him leans in)
       let look: number | undefined, pitch: number | undefined;
       if (u.flinchAt != null && !moving) { const k = this.time - u.flinchAt; if (k >= 0 && k < 2.6) look = -0.75 * Math.min(1, k / 0.2) * (1 - Math.max(0, Math.min(1, (k - 1.5) / 1.1))); }
@@ -1051,8 +1052,8 @@ export class BattleRenderer {
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
         this._m.toArray(this._layer.stagedMatrix(n), 0);
-      } else if (u.lean && !(u.duckUntil != null && this.time < u.duckUntil) && !u.dead && u.layAt == null && !u.carriedBy && !moving) {
-        // standing back from something tall and leaning out around the edge of it to fire
+      } else if (u.lean && u.y < 0.06 && !(u.duckUntil != null && this.time < u.duckUntil) && !u.dead && u.layAt == null && !u.carriedBy && !moving) {
+        // standing back from something tall and leaning out around the edge of it to fire (not up on a wall walk or a ladder's top: there he fires over the wall, and a body tipped 24 degrees reads as a man falling)
         this._e.set(0, u.rot, -u.lean * 0.42, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x + Math.cos(u.rot) * u.lean * 0.04, gy, u.z - Math.sin(u.rot) * u.lean * 0.04), this._q, this._s.setScalar(FIG_SCALE * gs));
@@ -1065,7 +1066,7 @@ export class BattleRenderer {
         this._m.toArray(this._layer.stagedMatrix(n), 0);
       } else if (pose === FIG_POSE.CROUCH || pose === FIG_POSE.CROUCH_AIM) {
         // (nothing to add: the pose has the feet on the ground)
-      } else if ((u.crouch || (u.duckUntil != null && this.time < u.duckUntil)) && !moving && !u.hands && !u.dead && u.layAt == null && !u.carriedBy && !(u.lean && !(u.duckUntil != null && this.time < u.duckUntil))) {
+      } else if ((u.crouch || (u.duckUntil != null && this.time < u.duckUntil)) && !moving && !u.hands && !u.dead && u.layAt == null && !u.carriedBy && !(u.lean && u.y < 0.06 && !(u.duckUntil != null && this.time < u.duckUntil))) {
         // down on a knee, hunched forward behind the cover (the figure rig's own knee pose only drops the hips; this reads from across a yard)
         this._e.set(0.5, u.rot, 0, 'YXZ');
         this._q.setFromEuler(this._e);

@@ -23,7 +23,7 @@ import { liveBreach } from './liveBreach';
 import { setViewPeel } from '../../engine/world/trees/viewPeel';
 import { lockPose, type LockPlan, type LockPose } from '../../sim/lockdown';
 import { lockShot, type GateSpot } from './lockShot';
-import { captionFor, namedIn, shownIn, trueToCount } from '../../sim/captionShows';
+import { captionFor, houseCaption, namedIn, shownIn, trueToCount } from '../../sim/captionShows';
 
 export interface PlayerDeps {
   battle: BattleRenderer;
@@ -292,17 +292,21 @@ export class CutscenePlayer {
     return sg.kind !== 'gap' && plan.crew !== 'break_in' && !sc.envoy && !(sg.kind === 'tail' && sc.wake) && !this._dir.quiet;
   }
   /** A shot that has shown what its line names keeps the line to its end: the words do not flicker when a man steps behind a post. */
+  /** Counts the shots with checked words: a plain line is a new one at every cut, in turn. */
+  private _plainFor: Shot | null = null; private _plainK = 0;
   private _trueFor: { shot: Shot; line: string } | null = null;
   private _caption(plan: SiegePlan, sg: { kind: 'lead' | 'fight' | 'tail'; scene: number }, line: string): string {
     const shot = this._dir.shot, { battle } = this.d;
     if (sg.kind === 'lead' && (this.lastLock?.beatT ?? -1) >= 0) return '';   // (the gate is being shut: the family's own lines are the words)
+    if (this._inside && sg.kind === 'fight' && plan.crew !== 'break_in') return houseCaption(Math.floor(battle.time / 9));
     if (!line || !this._checked(plan, sg) || this._inside) return line;
     if (!shot) return '';
+    if (this._plainFor !== shot) { this._plainFor = shot; this._plainK++; }
     if (this._trueFor?.shot === shot && this._trueFor.line === line) return line;
     const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], { ...this._dir.marks, near: this.d.near }, (this.lastLock?.closed ?? 1) > 0.9 && !battle.battle?.invasion?.breach ? this._shut : this._boxes, this.d.ground);
     if (shownIn(namedIn(line), seen)) { this._trueFor = { shot, line }; return line; }
     const end = plan.scenes[sg.scene].ending;
-    return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun', sg.kind === 'fight' ? Math.floor(shot.since) : sg.scene + Math.floor(shot.since / 7));   // (a long approach has its words turn over every second shot or so)
+    return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun', sg.kind === 'fight' ? this._plainK : sg.scene + Math.floor(shot.since / 7));   // (a long approach has its words turn over every second shot or so)
   }
 
   /** QA: the gate's pose the last frame (sim/lockdown.ts lockPose). */
