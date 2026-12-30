@@ -15,7 +15,7 @@ export type { Box } from './cameraObstacles';
 export interface Actor { id: string; side: 'home' | 'raider'; post?: string; x: number; y: number; z: number; dead: boolean; gone: boolean }
 export interface V3 { x: number; y: number; z: number }
 export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'close' | 'gate' | 'vigil' | 'strike' | 'fire' | 'shoulder';
-export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean; /** The lens walks with the tracked one (a captive led off): it never falls further than `d` units behind, `h` above the ground. */ follow?: { d: number; h: number } }
+export interface Shot { /** The crew walking off after the fight: held and followed as long as they go. */ retreat?: boolean; /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean; /** The lens walks with the tracked one (a captive led off): it never falls further than `d` units behind, `h` above the ground. */ follow?: { d: number; h: number } }
 
 const MIN_HOLD = 3.2;
 /** How long a spoken line stays worth a cut to the one who says it (battle seconds). */
@@ -472,6 +472,11 @@ export class Director {
   private _lastCheck = -99;
   /** Somebody spoke while the last cut was still too fresh to leave: the lens goes to him as soon as it may, while the line is still on. */
   private _said: { who: string; until: number } | null = null;
+  /** The fight is over and the line held (or the crew was let go): what is left of it goes back the way it came. */
+  private _over = false;
+  /** The raiders on their way off now, and how far from the house each was on the last call. */
+  private _away: Actor[] = [];
+  private readonly _farOut = new Map<string, number>();
   /** The latest heavy-weapon strike on a dome's shell (sim/dome/heavyFire.ts): the next cut is to it. */
   private _strike: Extract<BattleEvent, { kind: 'heavy' }> | null = null;
   /** The arson being shown (its place): the camera cuts to the burning building a moment after it is lit. */
@@ -516,7 +521,7 @@ export class Director {
   constructor(seed: number) { this._r = mulberry32(seed * 3119 + 11); }
 
   /** The buildings and walls the camera must keep out of. */
-  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; this._grave = null; this._pend = null; }
+  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._over = false; this._away = []; this._farOut.clear(); this._fireCut = false; this._grave = null; this._pend = null; }
   /** The quiet after the fight: ground cover counts at night too (a bush in front of the people being shown hides them). */
   private _quiet = false;
   get quiet(): boolean { return this._quiet; }
@@ -673,7 +678,10 @@ export class Director {
     // something happened that the camera should see
     let want: { kind: ShotKind; subject?: string; hold: number; force?: boolean; with?: string[]; pair?: boolean; loose?: boolean; seize?: boolean } | null = null;
     this._byId = byId;
+    // the crew leaving: the ones who are going away from the house now (not the hurt, nor those with their hands up)
+    this._away = raiders.filter(a => { const d = Math.hypot(a.x - house.x, a.z - house.z), was = this._farOut.get(a.id); this._farOut.set(a.id, d); return was !== undefined ? d > was + 1e-4 || (d === was && this._away.some(q => q.id === a.id)) : false; });
     for (const e of fresh) {
+      if (e.kind === 'end' && (e.result === 'fled' || e.result === 'repelled')) this._over = true;
       if (e.kind === 'grave') this._grave = { x: e.x, z: e.z, until: time + e.secs + (e.stage === 'lower' ? 1.2 : 0.6) };
       if (e.kind === 'beat' && e.unit) {
         // the death scene and the wake (sim/raidDrama.ts): the camera is told where to look, and holds there
@@ -718,7 +726,9 @@ export class Director {
         if (u && !u.dead && !u.gone && time - lastSaid > 9 && (this.shot?.subject !== e.who)) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
       }
     }
-    const cur = this.shot;
+    const cur = this.shot, leaving = this._over && !this._quiet && !this.sealed && !this.envoy && this._away.length > 0;
+    // the fight is over and they are walking off: that is the picture, and the lens goes with them (it stood on the field they had left)
+    if (leaving && !want?.force && !(cur?.retreat && this._away.some(a => a.id === cur.track))) want = { kind: 'raiders', hold: 6 };
     if (want) this._said = !want.force && want.kind === 'close' && want.subject && cur && time - cur.since < MIN_HOLD && fresh.some(e => e.kind === 'say' && e.who === want!.subject) ? { who: want.subject, until: time + SAID } : null;
     else if (this._said && (time > this._said.until || cur?.subject === this._said.who)) this._said = null;
     else if (this._said && cur && time - cur.since >= MIN_HOLD) {
@@ -753,7 +763,7 @@ export class Director {
     }
     this._t = time;
     const held = cur ? time - cur.since : 99;
-    let due = !cur || held >= cur.hold || (cur.kind === 'close' && cur.subject !== undefined && (byId.get(cur.subject)?.gone || false));
+    let due = !cur || (held >= cur.hold && !(leaving && cur.retreat)) || (cur.kind === 'close' && cur.subject !== undefined && (byId.get(cur.subject)?.gone || false));
     // the subject walked behind a wall or out of the picture: cut early
     if (cur?.pinUntil !== undefined && time < cur.pinUntil) due = false;
     if (!due && cur && held >= 1.2 && time - this._lastCheck >= 0.5 && !(cur.pinUntil !== undefined && time < cur.pinUntil)) {
@@ -1010,6 +1020,19 @@ export class Director {
       // (no angle shows anybody of the family, they are indoors: the crew coming on, not an empty yard)
       if (shot || !raiders.length) return this._set(shot);
       kind = 'raiders';
+    }
+    if (kind === 'raiders' && this._over && this._away.length && !this.envoy && !this.sealed) {
+      // the crew going back: from behind them on the house's side, a little to one side, the way they go ahead of them; the lens walks along
+      const near = (a: Actor) => this._away.filter(b => Math.hypot(a.x - b.x, a.z - b.z) < 3).length, far = (a: Actor) => Math.hypot(a.x - house.x, a.z - house.z);
+      const order = [...this._away].sort((a, b) => near(b) - near(a) || far(a) - far(b) || (a.id < b.id ? -1 : 1));
+      for (const u of order.slice(0, 4)) {
+        const l = far(u) || 1, ox = (u.x - house.x) / l, oz = (u.z - house.z) / l, who = this._away.filter(b => Math.hypot(u.x - b.x, u.z - b.z) < 3).slice(0, 5);
+        const s = this._search((rot, k, hb) => {
+          const o = rotate({ x: -ox * 1.7 - oz * 0.8, z: -oz * 1.7 + ox * 0.8 }, rot, k), h = 0.42 + hb;
+          return { ...base, kind: 'raiders', subject: u.id, track: u.id, retreat: true, subjects: who.map(a => a.id), need: 0.5, minPx: minSubjectPx('raiders', this.night), eye: at(u.x + o.x, u.z + o.z, h), look: chest(u), fov: 52, drift: { x: 0, y: 0, z: 0 }, follow: { d: Math.hypot(o.x, o.z), h } };
+        }, ctx, true);
+        if (s) return this._set(s);
+      }
     }
     if (kind === 'raiders' && raiders.length) {
       // from the side of the approach, low: the crew coming on with the compound beyond

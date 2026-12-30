@@ -28,6 +28,7 @@ import { familyLabel } from './words';
 import { diffOf } from './difficulty';
 import { readKit } from './tools';
 import { CATS, resolveLetGo, resolveStray, strayWelcome } from './catCare';
+import { answerApprentice, answerCourtship } from './familyChoices';
 import { buildFolk, folkOpts, folkWeights, isFolk, resolveFolk, type FolkId } from './folkChains';
 
 export type SeasonalId =
@@ -39,6 +40,8 @@ export type SeasonalId =
   | 'stray_heifer' | 'canning_bee' | 'woodcutters' | 'first_frost' | 'road_fiddlers' | 'stuck_truck'
   // cats (2026-12-09): a stray at the barn, and the hard card for a pet that is suffering (sim/catCare.ts)
   | 'stray_cat' | 'pet_letgo'
+  // the quiet years (2026-12-29): a say in a grown child's courtship, and what a child of 14 learns (sim/familyChoices.ts)
+  | 'courtship' | 'apprentice'
   // neighbor and stranger chains (2026-12-08, sim/folkChains.ts, Standard only)
   | FolkId;
 
@@ -56,6 +59,8 @@ export interface SeasonalCard {
   mood?: 'good' | 'bad';
   /** A goods trade the card offers (peddler). */
   deal?: { brings: Partial<Stock>; wants: Partial<Stock> };
+  /** What each answer of the apprentice card stands for, in the order of the buttons (the last, leave it, has none). */
+  picks?: import('./familyChoices').CallingPick[];
 }
 
 export interface ChainEntry { id: SeasonalId; due: number; nid?: string; who?: string; mood: 'good' | 'bad'; deal?: SeasonalCard['deal'] }
@@ -111,7 +116,7 @@ export const PEACE_SAFE: ReadonlySet<SeasonalId> = new Set<SeasonalId>([
 export const peaceRoadOpen = (s: GameState): boolean =>
   s.disaster.phase === 'peace' && s.disaster.tracks.law >= 0.5 && dayIndex(s.clock.t) >= SEASONAL.PEACE_FROM && !quietBetweenEras(s);
 
-export const STANCE_OF_OPT: readonly Stance[] = ['opt_a', 'opt_b', 'opt_c'];
+export const STANCE_OF_OPT: readonly Stance[] = ['opt_a', 'opt_b', 'opt_c', 'opt_d'];
 /** The answer an encounter's stance picks (the last answer is `turn_away`). */
 export const optIndex = (e: Pick<Encounter, 'seasonal'>, stance: Stance): number => {
   const n = e.seasonal?.opts.length ?? 0;
@@ -327,6 +332,7 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
         ],
       });
     }
+    case 'courtship': case 'apprentice': throw new Error('the family cards are made by sim/familyChoices.familyCard, not rolled');
     case 'pet_letgo': throw new Error('the let-go card is made by sim/catCare.letGoCard, not rolled');
     case 'stray_cat': {
       return base('A thin cat in the barn', ['A gray-and-white cat is sitting on a hay bale watching the door, ribs showing under the fur, one ear notched. It has been here a while; there are tracks in the dust.', 'It is not asking for much. It will not be vaccinated, wormed or fixed, and nobody will tell you what it has had.'], 1, {
@@ -666,6 +672,8 @@ const ANSWERS: Record<Exclude<SeasonalId, FolkId>, Answer[]> = {
     (s, _e, c, r) => resolveLetGo(s, c.who ?? '', 1, r),
     (s, _e, c, r) => resolveLetGo(s, c.who ?? '', 2, r),
   ],
+  courtship: [0, 1, 2, 3].map(i => (s: GameState, _e: Encounter, c: SeasonalCard) => answerCourtship(s, c.who ?? '', i)),
+  apprentice: [0, 1, 2, 3, 4].map(i => (s: GameState, _e: Encounter, c: SeasonalCard) => answerApprentice(s, c.who ?? '', c.picks?.[i] ?? null)),
   stray_heifer: [
     (s, _e, c, r) => {
       disp(s, c.nid, 9); if (c.nid) recordFavor(s, c.nid, 60);
@@ -928,6 +936,8 @@ export const SEASONAL_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['A strange heifer in the pasture', 'Spring, most often on plains and farm country, if a neighbor is home.', 'Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes around), or let her wander. A neighbor remembers it later.'],
   ['A thin cat in the barn', 'Any season, Standard only, while the place keeps fewer than four cats.', 'Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off.'],
   ['A pet that is suffering', 'Standard only, after five days of a dog or a cat (not old) badly sick or hurt.', 'Let it go (a vet\'s bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier).'],
+  ['A son or daughter is seeing someone', 'Any quiet stretch of peace, once for each courtship; both of them grown.', 'Have them to supper, give it time, warn them off, or leave it to them. The card states each chance. See Courtship and children.'],
+  ['A child wants to learn a trade', 'Once, from the 14th birthday, in a quiet stretch of peace.', 'A year beside a grown hand of the place, two afternoons a week with a neighbor ($120 of favors), a season away ($900), or let it come as it comes. See An apprentice year.'],
   ['A canning bee on the porch', 'Late summer, most often in the hills and the South.', 'Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck.'],
   ['Woodcutters with a splitter', 'Fall, most often in timber country.', 'Buy a cord, work the splitter for a share, trade 2 hardware for two cords, or wave them on.'],
   ['Frost tonight', 'Fall, before the first hard freeze.', 'Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come.'],

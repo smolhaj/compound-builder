@@ -188,6 +188,13 @@ export function bondsRift(s: GameState, a: string, b: string): void {
   p.strife = r2(clamp(p.strife + BONDS.riftStrife));
   retag(s, a, b, p, day);
 }
+/** Strife of a given weight between two people (a marriage the family stood against, sim/courtship.ts). */
+export function bondsStrife(s: GameState, a: string, b: string, v: number): void {
+  const B = bondsOf(s), day = dayIndex(s.clock.t);
+  const p = get(B, a, b, day);
+  p.strife = r2(clamp(p.strife + v));
+  retag(s, a, b, p, day);
+}
 
 /**
  * Once a day, at midnight (sim/people.ts): the hours each pair spent on the same duty today make them closer, or

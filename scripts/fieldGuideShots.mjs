@@ -40,6 +40,7 @@ try {
   await page.keyboard.press('KeyI'); await page.waitForTimeout(600);
   console.log('open after I:', await open());
   await shot('guide-welcome');
+  await page.getByText(/^All \d+ sections/).click(); // the chips fold away until asked for
   await page.getByTestId('guide-chip-pillars').click(); await shot('guide-pillars');
   await page.getByTestId('guide-chip-shop').click(); await page.waitForTimeout(300); await shot('guide-shop-tables');
   await page.getByTestId('guide-chip-raids').click(); await shot('guide-raids');

@@ -250,8 +250,9 @@ const DEFS: Record<FolkId, FolkDef> = {
   },
 
   // 4. the county fair ----------------------------------------------------
+  // (the fair is a planned day of its own now, sim/countyFair.ts: this card is never rolled again and stays only so a save with one at the gate can answer it; the two
+  // cards after it are queued by the fair, `queueFolk`)
   fair_notice: {
-    roll: { days: [215, 262], w: 1, regions: { plains: 1.3, upper_midwest: 1.3, appalachia: 1.2, desert: 0.5, rust_belt: 0.6 } },
     make: () => ({
       title: 'A flyer from the feed store', kicker: 'The county fair', size: 8,
       dossier: ['A xeroxed page on the feed-store board: the county fair at the grange hall, Saturday and Sunday. Pie auction, horse pull, a trade lot behind the hall, a table for canning entries.', 'Somebody has written in pencil at the bottom: "Bring what you have. People are buying."'],
@@ -585,6 +586,12 @@ const queue = (s: GameState, c: SeasonalCard, spec: ChainSpec, day: number, r: (
   st.chains.push({ id: spec.id as SeasonalId, due: day + spec.min + Math.floor(r() * (spec.max - spec.min)), mood: spec.mood ?? 'good', ...(c.nid ? { nid: c.nid } : {}), ...(c.who ? { who: c.who } : {}) });
 };
 
+/** A later card queued by another system (the county fair's two): due on `due`, once at a time. */
+export function queueFolk(s: GameState, id: FolkId, due: number): void {
+  const st = (s.gate.seasonal ??= { next: -1, chains: [], seen: {} });
+  if (!st.chains.some(x => x.id === id)) st.chains.push({ id: id as SeasonalId, due, mood: 'good' });
+}
+
 const flu = (s: GameState, r: () => number, lines: string[]): void => {
   const pool = alive(s).filter(i => !s.people[i].kid && !s.personState[i].needs.hurt.some(h => h.med?.kind === 'flu'));
   if (!pool.length) return;
@@ -651,7 +658,7 @@ export const FOLK_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['Three people asking for work', 'Spring to fall, Standard only.', 'A week on trial, one night in the barn, food at the gate, or send them on. If the week goes well the man asks to stay the season, and then the winter; sent away, they may come back for the tool shed.'],
   ['A car at the end of the lane', 'Spring to fall, Standard only.', 'Let them park by the pond (3 canned, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them.'],
   ['A sick traveler on the road', 'Fall and winter, Standard only.', 'The barn with soup and meds (small risk of the flu in the house), the house itself (real risk), food at the fence, or send her on. She returns on her feet, or word comes that she did not make it.'],
-  ['The county fair', 'Late summer, Standard only.', 'A table of goods (cash, morale, a rumor), the jar contest (a chance at a ribbon), the trade lot, or stay home. Later: a standing order, and what got said about your cellar.'],
+  ['After the county fair', 'Some weeks after a blue ribbon for food or a table sold out, on Cozy, Standard and Hardcore.', 'A standing order for six cases, a boy who wants winter work, or what got said about your cellar. The fair itself is a day of its own: see The county fair.'],
   ['The church supper', 'Winter, Standard only, with a neighbor home.', 'The whole family with a pot (canned, morale, the neighbors), one adult with a dish, regrets and ten dollars, or stay home. Then the minister asks each house for a cord of firewood for the widows.'],
   ['A neighbor\'s barn fire', 'Summer and fall, Standard only, with a neighbor home.', 'Every bucket and the truck, the water tank, call the fire department, or stay on the ridge. A neighbor remembers who came, helps you at the raising, and brings a steer in thanks.'],
   ['A line and water dispute', 'Summer, Standard only, with a neighbor home.', 'Walk the line and talk (your best talker decides it), pay a surveyor, move the fence and clear the ditch, or hold the line. A written easement or a county letter follows.'],

@@ -13,6 +13,7 @@
 import { parkBehind } from './roadSide';
 import { raidBreakdown, raidHeadline, type RaidBreakdown } from './raidBreakdown';
 import { hasFence, withKnownWalls } from './perimeter';
+import { landSeen } from './captionLand';
 import type { Battle, RaidFacts } from './battleTypes';
 import type { RaidOrder } from './raidOrders';
 import type { ScoutPlan } from './scoutPlans';
@@ -130,7 +131,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
   const deco = (b: Battle, sc: Scene): Battle => {
     const style = sc.style ?? fresh.style;
     if (e.kind === 'break_in') return b;
-    const d = style ? decorateRaiders(b, style, sc.tactic ?? 'rushing', b.night, seed + sc.index * 53, style === 'opportunists' ? parkBehind(game, b.units.filter(u => u.side === 'raider' && !u.machine)) : null) : b;
+    const d = style ? decorateRaiders(b, style, sc.tactic ?? 'rushing', b.night, seed + sc.index * 53, style === 'opportunists' || style === 'crowd' ? parkBehind(game, b.units.filter(u => u.side === 'raider' && !u.machine)) : null) : b;
     return decorateDefenders(d, game, played, seed + sc.index, sc.index);
   };
   const finalBattle = (): Battle => {
@@ -201,7 +202,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
     scenes = scenes.map((sc, i) => (i === 0 ? { ...sc, lock: planLockdown(lockFacts(game, { hour, seed, fight }), crew) } : sc));
   }
   scenes = withPace(scenes, raidClass({ scenes: scenes.length, crew: e.size, broke }));
-  const plan = { ...finishPlan(e.kind, hour, scenes, fresh.style), ...(fresh.fenced === false ? { fenced: false } : {}) };
+  const plan = { ...finishPlan(e.kind, hour, scenes, fresh.style), ...(fresh.fenced === false ? { fenced: false } : {}), land: { ...landSeen(game), truck: battles.some(b => !!b.vehicle || b.events.some(ev => ev.kind === 'ram')) } };
   // the scenes before the assault are cosmetic fights that cost rounds, never blood
   let rounds = 0;
   for (const sp of spent) for (const [cal, n] of Object.entries(sp)) {

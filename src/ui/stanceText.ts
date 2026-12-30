@@ -39,6 +39,7 @@ export const STANCE: Record<Stance, [string, string]> = {
   opt_a: ['First answer', 'The top button on a seasonal card. Its name and cost are written on the card itself.'],
   opt_b: ['Second answer', 'The second button on a seasonal card, with its cost.'],
   opt_c: ['Third answer', 'The third button on a seasonal card, with its cost.'],
+  opt_d: ['Fourth answer', 'The fourth button on a card with five answers, with its cost.'],
   neg_toll: TALK_TEXT.neg_toll,
   neg_aid: TALK_TEXT.neg_aid,
   neg_redirect: TALK_TEXT.neg_redirect,
