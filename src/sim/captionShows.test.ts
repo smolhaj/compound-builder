@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captionFor, namedIn, plainCaption, shownIn, type Seen } from './captionShows';
+import { trueToCount, captionFor, namedIn, plainCaption, shownIn, type Seen } from './captionShows';
 import { planSiege, sceneCaption, type SceneKind } from './siege';
 import type { EncounterKind } from './encounters';
 
@@ -38,5 +38,17 @@ describe('what a raid caption names', () => {
     expect(captionFor(l, { ...none, crew: 1, truck: true }, 'tail')).toBe(l);
     expect(captionFor(l, { ...none, crew: 1 }, 'tail')).toBe('They go back the way they came.');
     expect(captionFor(l, none, 'tail')).toBe('Nobody is left in sight.');
+  });
+  it('nobody is said to be at the gate or along the wall who is out in the field', () => {
+    const l = 'A man at the gate calls for the owner by name.', far = { ...none, crew: 5, gate: false, wall: false };
+    expect(namedIn(l).gate).toBe(true);
+    expect(captionFor(l, far, 'fight')).not.toBe(l); expect(captionFor(l, { ...far, gate: true }, 'fight')).toBe(l);
+    expect(captionFor('Each man stops at a set spot along the fence.', far, 'lead')).toBe('They are out there, watching the house.');
+    expect(namedIn('Men break from the treeline and run for the wall.').wall).toBeUndefined();
+  });
+  it('the head count is that of the crew', () => {
+    const l = 'A truck idles at the mailbox. Two men get out with a flashlight and a duffel bag.';
+    expect(trueToCount(l, 2)).toBe(l); expect(trueToCount(l, 8)).toBe('A truck idles at the mailbox. men get out with a flashlight and a duffel bag.'.replace('. men', '. Men'));
+    for (const part of ['lead', 'fight', 'tail'] as const) for (const q of lines(part)) { const t = trueToCount(q, 7); expect(t, q).toMatch(/^[A-Z]/); if (!/two more|last two/i.test(t)) expect(t, q).not.toMatch(/\btwo (men|of them)|pair of scouts/i); }
   });
 });

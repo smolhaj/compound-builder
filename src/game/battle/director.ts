@@ -471,12 +471,14 @@ export function auditPose(eye: V3, look: V3, fov: number, boxes: readonly Box[],
 /** The fewest pixels tall (720-line picture) a figure is before the picture shows it at all. */
 const SEEN_PX = 8;
 /** What a frame shows of what a caption can name (sim/captionShows.ts): people large enough and not hidden, the crew's trucks, the fires they lit. Pure. */
-export function seenIn(pose: { eye: V3; look: V3; fov: number }, actors: readonly Actor[], marks: { trucks: readonly { x: number; z: number }[]; fires: readonly { x: number; z: number }[] }, boxes: readonly Box[], ground: Ground): Seen {
+export function seenIn(pose: { eye: V3; look: V3; fov: number }, actors: readonly Actor[], marks: { trucks: readonly { x: number; z: number }[]; fires: readonly { x: number; z: number }[]; near?: { gate: (x: number, z: number) => boolean; wall: (x: number, z: number) => boolean } }, boxes: readonly Box[], ground: Ground): Seen {
   const { eye, look, fov } = pose, solid = boxes.filter(b => b.kind !== 'brush');
   const clear = (p: V3): boolean => inFrame(eye, look, fov, p) && !blockedBetween(eye, p, solid, ground);
-  const count = (side: Actor['side']): number => { let n = 0; for (const a of actors) { if (a.side !== side || a.gone || (a.dead && side === 'raider')) continue; const c = chestOf(a, ground), d = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z); if (figurePx(eye, c, fov) * Math.min(2.4, Math.max(1, d / 16)) >= SEEN_PX && clear(c)) n++;   /* (far figures are drawn larger: BattleRenderer) */ } return n; };
+  // (far figures are drawn larger: BattleRenderer)
+  const shown = (side: Actor['side']): Actor[] => actors.filter(a => { if (a.side !== side || a.gone || (a.dead && side === 'raider')) return false; const c = chestOf(a, ground), d = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z); return figurePx(eye, c, fov) * Math.min(2.4, Math.max(1, d / 16)) >= SEEN_PX && clear(c); });
   const place = (l: readonly { x: number; z: number }[], h: number): boolean => l.some(p => clear({ x: p.x, y: ground(p.x, p.z) + h, z: p.z }));
-  return { crew: count('raider'), family: count('home'), truck: place(marks.trucks, MARK_H), fire: place(marks.fires, MARK_H) };
+  const crew = shown('raider'), near = marks.near;
+  return { crew: crew.length, family: shown('home').length, truck: place(marks.trucks, MARK_H), fire: place(marks.fires, MARK_H), ...(near ? { gate: crew.some(a => near.gate(a.x, a.z)), wall: crew.some(a => near.wall(a.x, a.z)) } : {}) };
 }
 /** Where a truck or a small fire is looked for: about hood height. */
 const MARK_H = 0.22;
@@ -775,7 +777,9 @@ export class Director {
       else if (e.kind === 'alarm' && !this.shot && !this.leadIn && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
         const u = byId.get(e.who); const lastSaid = this._last.get(e.who) ?? -99;
-        if (u && !u.dead && !u.gone && time - lastSaid > 9 && (this.shot?.subject !== e.who)) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
+        // (heard again within a few seconds he is only cut to when he is out of the picture: his words are not said over somebody else's back)
+        const c0 = this.shot, inPic = (a: Actor): boolean => { if (!c0) return false; const p = poseAt(c0, time), c = chestOf(a, ground); return inFrame(p.eye, p.look, p.fov, c) && !blockedBetween(p.eye, c, this._shotBoxes(), ground); };
+        if (u && !u.dead && !u.gone && this.shot?.subject !== e.who && (time - lastSaid > 9 || (u.side === 'raider' && !inPic(u)))) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
       }
     }
     const cur = this.shot, leaving = this._over && !this._quiet && !this.sealed && !this.envoy && this._away.length > 0 && !(this.tail && this.about?.family && home.length > 0);

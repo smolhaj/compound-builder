@@ -816,3 +816,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (fair168, by reading) No quilt exists in the game: the entry is a woven wool blanket. A quilt from worn clothes would give a family with no sheep a craft entry.
 - [S] (fair168) Homes not built by `buildGabled` (yurt, container, dome) hang no ribbons; the Farm Season page still lists them.
 - [S] (fair168, `home-log_house-day` frame) By day the log house's inside walls are nearly black with bright chinking between the logs: the daytime interior light is low in the walls-up view.
+
+## Raid lens 176 (2026-12-30)
+- [S] (raidlens176, `a1-day-plains/f00001`) The dog of a raid is seven plain boxes (`game/battle/SceneProps.ts`, `_dog`), standing beside well-modeled deer. `game/wildlife/models/dogs.ts` has a real one: build the battle's dog from it.

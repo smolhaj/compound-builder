@@ -23,7 +23,7 @@ import { liveBreach } from './liveBreach';
 import { setViewPeel } from '../../engine/world/trees/viewPeel';
 import { lockPose, type LockPlan, type LockPose } from '../../sim/lockdown';
 import { lockShot, type GateSpot } from './lockShot';
-import { captionFor, namedIn, shownIn } from '../../sim/captionShows';
+import { captionFor, namedIn, shownIn, trueToCount } from '../../sim/captionShows';
 
 export interface PlayerDeps {
   battle: BattleRenderer;
@@ -36,6 +36,8 @@ export interface PlayerDeps {
   obstacles?: () => Box[];
   /** The shut leaves of the plank gates: they hide who stands behind them (the captions ask). */
   leaves?: () => Box[];
+  /** Is a spot by a gate, or by the fence or wall (a caption that puts the crew there is only true then)? */
+  near?: { gate: (x: number, z: number) => boolean; wall: (x: number, z: number) => boolean };
   /** Domes on the place: the shot camera stays above the embankment under their feet. */
   domes?: () => DomeFloor[];
   /** The frame ribs of the domes standing (cameraObstacles / domeStruts): the camera keeps off them. */
@@ -281,7 +283,7 @@ export class CutscenePlayer {
   /** The scene's own line for a part of it (worked out once: it is the same for as long as the part lasts). */
   private _lineOf(plan: SiegePlan, scene: number, part: 'lead' | 'fight' | 'tail'): string {
     const key = `${scene}|${part}|${plan.totalGame}|${plan.scenes[scene].ending ?? ''}`;
-    if (this._said.key !== key) this._said = { key, line: sceneCaption(plan, plan.scenes[scene], part, this.d.seed) };
+    if (this._said.key !== key) this._said = { key, line: trueToCount(sceneCaption(plan, plan.scenes[scene], part, this.d.seed), this._c?.battles?.[scene]?.units.filter(u => u.side === 'raider' && !u.machine).length ?? 0) };
     return this._said.line;
   }
   /** Are this part's words checked against the picture? (The wake, the envoy, a break-in in the house and the gate being shut have pictures of their own.) */
@@ -297,7 +299,7 @@ export class CutscenePlayer {
     if (!line || !this._checked(plan, sg) || this._inside) return line;
     if (!shot) return '';
     if (this._trueFor?.shot === shot && this._trueFor.line === line) return line;
-    const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], this._dir.marks, (this.lastLock?.closed ?? 1) > 0.9 && !battle.battle?.invasion?.breach ? this._shut : this._boxes, this.d.ground);
+    const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], { ...this._dir.marks, near: this.d.near }, (this.lastLock?.closed ?? 1) > 0.9 && !battle.battle?.invasion?.breach ? this._shut : this._boxes, this.d.ground);
     if (shownIn(namedIn(line), seen)) { this._trueFor = { shot, line }; return line; }
     const end = plan.scenes[sg.scene].ending;
     return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun', Math.floor(shot.since));

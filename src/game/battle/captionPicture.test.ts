@@ -9,13 +9,14 @@ import { game } from '../../sim/cutFixtures';
 import { hourOf } from '../../sim/state';
 import { stageRaid } from '../../sim/raidCutscene';
 import { sceneCaption } from '../../sim/siege';
-import { namedIn, shownIn } from '../../sim/captionShows';
+import { namedIn, shownIn, trueToCount } from '../../sim/captionShows';
 import { captionForPoses } from '../../sim/captionPose';
 import { useGameStore } from '../../store/gameStore';
 import { useBattleStore } from '../../store/battleStore';
 import { useCutsceneView } from '../../store/cutsceneStore';
 import { obstaclesOf } from './cameraObstacles';
 import { seenIn } from './director';
+import { nearLine } from './nearLine';
 import type { Encounter } from '../../sim/encounters';
 import { LONG_TEST_MS } from '../../testTime';
 
@@ -23,7 +24,7 @@ const ctx2d = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createRadia
 beforeAll(() => { vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: ctx2d }) }); vi.spyOn(THREE.Texture.prototype, 'needsUpdate', 'set').mockImplementation(() => {}); });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-interface Row { scene: number; seg: string; caption: string; line: string; kind: string; ok: boolean; t: number }
+interface Row { scene: number; seg: string; caption: string; line: string; kind: string; ok: boolean; about: boolean; t: number }
 async function playRaid(seed: number, hour: number, kind: Encounter['kind'], size: number, stance: 'defend' | 'hide' | 'parley', wall: string): Promise<{ rows: Row[] }> {
   const { BattleRenderer } = await import('./BattleRenderer');
   const { CutscenePlayer } = await import('./CutscenePlayer');
@@ -33,9 +34,9 @@ async function playRaid(seed: number, hour: number, kind: Encounter['kind'], siz
   g.gate.pending = { id: 'e1', kind, day: 40 + seed, title: 'A crew', dossier: [], size, armed: true, strength: size * 11, wants: { canned: 3 }, stances: ['hide', 'parley', 'defend'], temper: 'hard' } as never;
   const st = stageRaid(g, stance);
   useGameStore.setState({ game: g, cutscene: { phase: 'playing', hour: hourOf(g.clock.t), narration: 'x', stance, plan: st.plan, battles: st.battles, staged: st.staged, report: st.report, t0: st.t0, raid: st } as never, tool: null });
-  const battle = new BattleRenderer(new THREE.Scene(), () => 0, () => g.people as never), boxes = obstaclesOf(g);
+  const battle = new BattleRenderer(new THREE.Scene(), () => 0, () => g.people as never), boxes = obstaclesOf(g), near = nearLine(() => g);
   battle.onEnd = () => useBattleStore.getState().endBattle();
-  const player = new CutscenePlayer({ battle, ground: () => 0, house: () => ({ x: 0, y: 0, z: 0 }), commit: () => { useGameStore.setState({ cutscene: null }); }, seed: g.seed, obstacles: () => boxes });
+  const player = new CutscenePlayer({ battle, ground: () => 0, house: () => ({ x: 0, y: 0, z: 0 }), commit: () => { useGameStore.setState({ cutscene: null }); }, seed: g.seed, obstacles: () => boxes, near });
   player.start(useGameStore.getState().cutscene!);
   const rows: Row[] = [], lines = new Map<string, string>();
   for (let i = 0; i < 12_000 && useGameStore.getState().cutscene; i++) {
@@ -48,10 +49,10 @@ async function playRaid(seed: number, hour: number, kind: Encounter['kind'], siz
     const v = useCutsceneView.getState().view;
     if (!v?.caption || v.seg === 'gap' || v.wake || v.lock || battle.quiet || player.audit()?.kind === undefined) continue;
     const part = v.seg as 'lead' | 'fight' | 'tail', key = `${v.scene}|${part}`;
-    if (!lines.has(key)) lines.set(key, sceneCaption(st.plan, st.plan.scenes[v.scene], part, g.seed));
-    const marks = { trucks: battle.trucks, fires: battle.battle?.burn ?? [] };
+    if (!lines.has(key)) lines.set(key, trueToCount(sceneCaption(st.plan, st.plan.scenes[v.scene], part, g.seed), st.battles[v.scene].units.filter(u => u.side === 'raider' && !u.machine).length));
+    const marks = { trucks: battle.trucks, fires: battle.battle?.burn ?? [], near };
     const seen = seenIn(pose, battle.actors(), marks, boxes, () => 0);
-    rows.push({ scene: v.scene, seg: part, caption: v.caption, line: captionForPoses(lines.get(key)!, battle.crewPostures()), kind: player.audit()!.kind, ok: shownIn(namedIn(v.caption), seen), t: i / 15 });
+    rows.push({ scene: v.scene, seg: part, caption: v.caption, line: captionForPoses(lines.get(key)!, battle.crewPostures()), kind: player.audit()!.kind, ok: shownIn(namedIn(v.caption), seen), about: namedIn(lines.get(key)!).crew ? seen.crew > 0 : seen.family > 0, t: i / 15 });
   }
   player.stop(); battle.dispose();
   return { rows };
@@ -65,7 +66,8 @@ describe('the picture and the words of a whole raid agree', () => {
     expect(rows.length, log).toBeGreaterThan(3);
     // (a man may step behind a post in the second a line is up: the words stay for the shot, so a small share is allowed)
     expect(rows.filter(r => !r.ok).length / rows.length, log).toBeLessThan(0.25);
+    // the approach and the quiet after show whom the scene's line is about, whether or not the line itself can stand
     const quiet = rows.filter(r => r.seg !== 'fight');
-    if (quiet.length) expect(quiet.filter(r => r.caption === r.line).length / quiet.length, log).toBeGreaterThan(0.6);
+    if (quiet.length) expect(quiet.filter(r => r.about).length / quiet.length, log).toBeGreaterThan(0.6);
   });
 });
