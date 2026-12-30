@@ -633,7 +633,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     if (!LAZY(strat) && calendarOf(s.clock).doy === 260) sweepChimney(s);
     // wire and plumb the house once it can be; order what its repairs need
     const cabin = s.structures.find(x => isHome(x.kind) && isFinished(x));
-    if (cabin && !LAPSED && day % 5 === 0) for (const f of pendingFixes(cabin)) if (fixBlocked(s, f) && !orderProblem(s, Object.entries(fixBill(f)).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number })))) { placeOrder(s, Object.entries(fixBill(f)).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number }))); break; }
+    if (cabin && !LAPSED && day % 5 === 0) for (const f of pendingFixes(cabin)) if (fixBlocked(s, cabin, f) && !orderProblem(s, Object.entries(fixBill(f)).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number })))) { placeOrder(s, Object.entries(fixBill(f)).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number }))); break; }
     if (cabin && !LAPSED && day % 10 === 0) { const p = plant(s); for (const k of ['wire', 'plumb'] as const) if (!fitProblem(s, p, cabin, k)) orderFit(s, cabin.id, k); }
     s = step(s, 1);
     // the day's log, with the numbers taken out, tallied: what keeps happening

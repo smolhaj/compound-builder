@@ -48,19 +48,43 @@ export function planLeaves(xs: ArrayLike<number>, zs: ArrayLike<number>, focus: 
 /** The snapped nodes, packed in parallel typed arrays (an array of objects cost about 48 bytes a snap): vertex `v[k]` takes the height on the line between vertices `a[k]` and `b[k]`, `t[k]` of the way from a to b. */
 export interface Snaps { v: Int32Array; a: Int32Array; b: Int32Array; t: Float64Array }
 
+/** What the drawn mesh needs after it is built: the height function and `refresh` read these. (A vertex of a leaf is read off the index, `leafCorners`.) */
 export interface AdaptiveMesh {
-  /** Vertex -> grid node (i, j packed as j * NX + i). */
-  nodeOf: Int32Array;
-  /** Grid node -> vertex, -1 when no leaf uses the node. */
-  vertexOf: Int32Array;
   /** The leaves packed four to a leaf (i0, i1, j0, j1): an array of objects held about 32 bytes a leaf, 8 MB for the High terrain. */
   leaf: Uint16Array | Uint32Array;
   /** Grid cell (j * (NX - 1) + i) -> leaf index. */
-  cellLeaf: Int32Array;
+  cellLeaf: Uint16Array | Uint32Array;
   snaps: Snaps;
   /** Triangle indices (two per leaf). */
   index: Uint32Array | Uint16Array;
 }
+/** The tables of the build itself: let go once the geometry is filled (0.6 MB at Low, several times that at High). */
+export interface AdaptiveBuild extends AdaptiveMesh {
+  /** Vertex -> grid node (i, j packed as j * NX + i). */
+  nodeOf: Int32Array;
+  /** Grid node -> vertex, -1 when no leaf uses the node. */
+  vertexOf: Int32Array;
+}
+
+/** The corners of leaf `k` (a, b = same row, c = next row, d), read back off its two triangles (`setLeafTriangles` writes a c d, a d b or a c b, b c d). */
+export function leafCorners(index: ArrayLike<number>, k: number, out: number[]): number[] {
+  const q = k * 6, a = index[q];
+  out[0] = a; out[2] = index[q + 1];
+  if (index[q + 3] === a) { out[3] = index[q + 2]; out[1] = index[q + 5]; } else { out[1] = index[q + 2]; out[3] = index[q + 5]; }
+  return out;
+}
+
+/** The vertex at grid node (i, j), -1 when no leaf has a corner there: every leaf with a corner there covers one of the four cells round the node. */
+export function vertexAt(m: AdaptiveMesh, i: number, j: number, NX: number, NZ: number): number {
+  const lf = m.leaf;
+  for (let cj = j - 1; cj <= j; cj++) for (let ci = i - 1; ci <= i; ci++) {
+    if (ci < 0 || cj < 0 || ci >= NX - 1 || cj >= NZ - 1) continue;
+    const k = m.cellLeaf[cj * (NX - 1) + ci], q = k * 4, right = lf[q + 1] === i, low = lf[q + 3] === j;
+    if ((right || lf[q] === i) && (low || lf[q + 2] === j)) return leafCorners(m.index, k, corner)[(low ? 2 : 0) + (right ? 1 : 0)];
+  }
+  return -1;
+}
+const corner = [0, 0, 0, 0];
 
 /** Heights of the vertices after snapping. */
 export function applySnaps(h: Float32Array, snaps: Snaps): void {
@@ -82,14 +106,14 @@ function setLeafTriangles(index: Uint32Array | Uint16Array, q: number, a: number
  * (a retaining wall at a pad corner then stands in the air over the drawn ground). Returns whether any leaf changed;
  * `corners` (one byte a vertex) is set to 1 at the corners of those that did.
  */
-export function retriangulate(m: AdaptiveMesh, hv: ArrayLike<number>, i0: number, i1: number, j0: number, j1: number, NX: number, corners?: Uint8Array): boolean {
+export function retriangulate(m: AdaptiveMesh, hv: ArrayLike<number>, i0: number, i1: number, j0: number, j1: number, _NX: number, corners?: Uint8Array): boolean {
   let changed = false;
   const was = new Uint32Array(6);
   const lf = m.leaf;
   for (let k = 0, n = lf.length >> 2; k < n; k++) {
     const li0 = lf[k * 4], li1 = lf[k * 4 + 1], lj0 = lf[k * 4 + 2], lj1 = lf[k * 4 + 3];
     if (li1 < i0 - 1 || li0 > i1 + 1 || lj1 < j0 - 1 || lj0 > j1 + 1) continue;
-    const a = m.vertexOf[lj0 * NX + li0], b = m.vertexOf[lj0 * NX + li1], c = m.vertexOf[lj1 * NX + li0], d = m.vertexOf[lj1 * NX + li1];
+    const [a, b, c, d] = leafCorners(m.index, k, corner);
     for (let t = 0; t < 6; t++) was[t] = m.index[k * 6 + t];
     setLeafTriangles(m.index, k * 6, a, b, c, d, hv);
     let flip = false;
@@ -125,7 +149,7 @@ export function refreshNormals(index: ArrayLike<number>, pos: ArrayLike<number>,
 }
 
 /** Build the vertex set, the snaps and the triangles for `leaves`; `h` receives the (snapped) vertex heights from `nodeH` (grid heights). */
-export function buildAdaptiveMesh(xs: ArrayLike<number>, zs: ArrayLike<number>, leaves: Leaf[], nodeH: ArrayLike<number>, h: { out: Float32Array | null }): AdaptiveMesh {
+export function buildAdaptiveMesh(xs: ArrayLike<number>, zs: ArrayLike<number>, leaves: Leaf[], nodeH: ArrayLike<number>, h: { out: Float32Array | null }): AdaptiveBuild {
   const NX = xs.length, NZ = zs.length;
   const vertexOf = new Int32Array(NX * NZ).fill(-1);
   const nodes: number[] = [];
@@ -166,7 +190,7 @@ export function buildAdaptiveMesh(xs: ArrayLike<number>, zs: ArrayLike<number>, 
   h.out = hv;
 
   const index = new Uint32Array(leaves.length * 6);
-  const cellLeaf = new Int32Array(Math.max(0, (NX - 1) * (NZ - 1)));
+  const cells = Math.max(0, (NX - 1) * (NZ - 1)), cellLeaf = leaves.length < 65536 ? new Uint16Array(cells) : new Uint32Array(cells);
   let q = 0;
   leaves.forEach((l, k) => {
     const a = vertexOf[l.j0 * NX + l.i0], b = vertexOf[l.j0 * NX + l.i1], c = vertexOf[l.j1 * NX + l.i0], d = vertexOf[l.j1 * NX + l.i1];
@@ -193,7 +217,8 @@ export function leafSurface(xs: ArrayLike<number>, zs: ArrayLike<number>, m: Ada
   const q = m.cellLeaf[cj * (NX - 1) + ci] * 4, li0 = m.leaf[q], li1 = m.leaf[q + 1], lj0 = m.leaf[q + 2], lj1 = m.leaf[q + 3];
   const u = Math.max(0, Math.min(1, (x - xs[li0]) / (xs[li1] - xs[li0])));
   const v = Math.max(0, Math.min(1, (z - zs[lj0]) / (zs[lj1] - zs[lj0])));
-  const ya = vh(m.vertexOf[lj0 * NX + li0]), yb = vh(m.vertexOf[lj0 * NX + li1]), yc = vh(m.vertexOf[lj1 * NX + li0]), yd = vh(m.vertexOf[lj1 * NX + li1]);
+  leafCorners(m.index, q >> 2, corner);
+  const ya = vh(corner[0]), yb = vh(corner[1]), yc = vh(corner[2]), yd = vh(corner[3]);
   if (Math.abs(ya - yd) <= Math.abs(yb - yc)) {
     return v >= u ? ya + v * (yc - ya) + u * (yd - yc) : ya + u * (yb - ya) + v * (yd - yb);
   }

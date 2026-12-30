@@ -73,18 +73,6 @@ export class FeltWorld {
     scene.add(this._plume);
   }
   private _plumeSev = 0;
-  private _zoom = 1;
-  /**
-   * The camera's distance to the camp sets how big the roadside set is drawn: 1 up close, twice that from the diorama's orbit (a prop is 2 px at the default
-   * zoom otherwise; at 3.5 times a jersey barrier was longer than the barn). Bucketed to halves so the merged mesh is rebuilt only when the view really changes.
-   */
-  setViewDistance(d: number): void {
-    const k = Math.round(Math.max(1, Math.min(2, d / 9)) * 2) / 2;
-    if (k === this._zoom) return;
-    this._zoom = k;
-    if (this._last) this.props.set(this._last.props, k);
-  }
-
   /** Recompute the marks and rebuild what changed. `now` skips the rise and the fade (a loaded game, a QA jump). */
   update(game: GameState, host: PlaceHost, tier: MarkTier, now = false): void {
     const active = marksActive(game);
@@ -98,7 +86,7 @@ export class FeltWorld {
       this.stats.rebuilds++;
       // Low keeps the decals (one instanced draw call, no shadows): the cracks, scars and dry mud are the cheapest readable cue; fewer of them
       this.decals.set(tier === 'low' ? placed.decals.slice(0, 48) : placed.decals, !now);
-      this.props.set(placed.props, this._zoom);
+      this.props.set(placed.props);
       setFeltFires(placed.fires as FireSource[]);
     }
     // the flood follows the marks every time (it rises and drains between rebuilds); feet to units
@@ -141,7 +129,7 @@ export class FeltWorld {
   /** Per frame: uniforms only. `night` is 0 (day) to 1 (dark). */
   frame(dt: number, night: number): void {
     const fog = this._scene.fog; if (fog && this.flood.mesh.visible) this.flood.setSky(fog.color);
-    this.flood.frame(dt); this.decals.frame(dt);
+    this.flood.frame(dt); this.decals.frame(dt); this.props.frame(dt);
     const pm = this._plume.material as THREE.MeshBasicMaterial;
     pm.opacity += (0.62 * this._plumeSev - pm.opacity) * Math.min(1, dt * 2);
     pm.color.setScalar(1 - 0.85 * night);

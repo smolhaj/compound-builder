@@ -89,6 +89,20 @@ export class RoadBed {
     return out;
   }
 
+  /** True when `new RoadBed(pts, skip)` would be this very bed. */
+  madeFrom(pts: readonly BedStation[], skip: ReadonlyArray<boolean> = []): boolean {
+    if (this._seg.length + this._void.length !== Math.max(0, pts.length - 1)) return false;
+    let s = 0, v = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (skip[i - 1] || skip[i]) { const q = this._void[v++]; if (!q || q.ax !== a.x || q.az !== a.z || q.bx !== b.x || q.bz !== b.z) return false; continue; }
+      const q = this._seg[s++];
+      if (!q || q.ax !== a.x || q.az !== a.z || q.bx !== b.x || q.bz !== b.z || q.ay !== a.y || q.by !== b.y || q.ka !== (a.bank ?? 0) || q.kb !== (b.bank ?? 0) || q.ha !== (a.half ?? BED.halfW) || q.hb !== (b.half ?? BED.halfW)
+        || q.ca !== (a.cut ?? BED.cutRatio) || q.cb !== (b.cut ?? BED.cutRatio) || q.fa !== (a.fill ?? BED.fillRatio) || q.fb !== (b.fill ?? BED.fillRatio) || q.ra !== (a.reach ?? BED.reach) || q.rb !== (b.reach ?? BED.reach)) return false;
+    }
+    return true;
+  }
+
   get empty(): boolean { return this._seg.length === 0; }
 
   /** Nearest bed segment to (x, z): its signed offset (left of the heading positive), the road's height and bank there; null beyond the reach. */

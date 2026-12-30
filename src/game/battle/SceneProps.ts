@@ -10,6 +10,9 @@ import { ladderGone, newLadder, stepLadder, tipOf, type LadderLife } from './lad
 import { bodySeg, ladderFall, LADDER_R, BODY_R, segGap, type P2, type Seg, type Solid } from './lieClear';
 import type { BattleEvent } from '../../sim/battleTypes';
 import { AftermathProps } from './AftermathProps';
+import { AnimalBatches } from '../livestock/animalBatches';
+import { easeLean } from '../livestock/standLean';
+import { wildModelOf } from '../wildlife/wildModels';
 
 export interface PropHooks {
   ground: (x: number, z: number) => number;
@@ -41,7 +44,7 @@ export class SceneProps {
   private _packOf: Array<{ unit: string; color: number }> = [];
   private _fires: Fire[] = [];
   private _flagOf: string[] = [];
-  private _dog: { mesh: THREE.Group; head: THREE.Mesh; x: number; z: number; age: number } | null = null;
+  private _dog: { draw: AnimalBatches; id: string; breed: number; x: number; z: number; age: number; lean: [number, number] } | null = null;
   private _flagMesh: THREE.InstancedMesh | null = null;
   private _flares: Array<{ x: number; z: number; age: number; secs: number; acc: number }> = [];
   private _ladders: { x: number; z: number; h: number; fx: number; fz: number; life: LadderLife; /** Where it is laid (null: no room, it is taken away). */ lie?: { foot: P2; dir: P2 } | null }[] = [];
@@ -83,7 +86,7 @@ export class SceneProps {
     if (this._packs) this._group.remove(this._packs);
     if (this._ladderMesh) this._group.remove(this._ladderMesh);
     this._ladderMesh = null; this._ladders = [];
-    this._door = null; this._packs = null; this._packOf = []; this._fires = []; this._flares = []; this._flagOf = []; if (this._dog) this._group.remove(this._dog.mesh); this._dog = null; if (this._flagMesh) this._group.remove(this._flagMesh); this._flagMesh = null;
+    this._door = null; this._packs = null; this._packOf = []; this._fires = []; this._flares = []; this._flagOf = []; this._dog?.draw.dispose(); this._dog = null; if (this._flagMesh) this._group.remove(this._flagMesh); this._flagMesh = null;
     if (this._flameMesh) this._group.remove(this._flameMesh); this._flameMesh = null;
     for (const g of this._geo) g.dispose();
     for (const m of this._mat) m.dispose();
@@ -289,21 +292,23 @@ export class SceneProps {
     this._flagOf.push(unit);
   }
 
-  /** The yard dog, barking at the drive from the alarm on (one small group of boxes: a body, a head that jerks with each bark, four legs, a tail). Placed beside the house. */
   centerOf: () => { x: number; z: number } = () => ({ x: 0, z: 0 });
+  /** The household's dog: its model and coat (game/wildlife/models/dogs). None: a brown mutt. */
+  dogLook: () => { id: string; breed: number } | null = () => null;
+  /** The yard dog is up and barking in this scene (the household's own dog is the one drawn: people/DogRenderer hides it meanwhile). */
+  get dogUp(): boolean { return this._dog !== null; }
+  /** The yard dog, barking at the drive from the alarm on: the same modeled dog the family's are drawn with, made here on first use and taken away by `end`. Placed beside the house. */
   private _addDog(): void {
     if (this._dog) return;
-    const c = this.centerOf(), g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.95 });
-    this._mat.push(mat);
-    const box = (w: number, h: number, d: number, x: number, y: number, z: number) => { const geo = new THREE.BoxGeometry(w, h, d); this._geo.push(geo); const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-    box(0.13, 0.055, 0.05, 0, 0.075, 0);                       // body (a dog is 0.1 tall at the shoulder: SCALE v2)
-    const head = box(0.05, 0.045, 0.04, 0.085, 0.105, 0);
-    for (const [x, z] of [[0.05, 0.018], [0.05, -0.018], [-0.05, 0.018], [-0.05, -0.018]]) box(0.014, 0.05, 0.014, x, 0.025, z);
-    const tail = box(0.05, 0.012, 0.012, -0.09, 0.1, 0); tail.rotation.z = 0.5;
-    const x = c.x + 0.7, z = c.z + 0.55;
-    g.position.set(x, this._h.ground(x, z), z);
-    this._group.add(g);
-    this._dog = { mesh: g, head, x, z, age: 0 };
+    const c = this.centerOf(), look = this.dogLook() ?? { id: 'dog_mutt', breed: 0 }, x = c.x + 0.7, z = c.z + 0.55;
+    this._dog = { draw: new AnimalBatches(this._group, 1, 'scene_dog', wildModelOf), ...look, x, z, age: 0, lean: easeLean(undefined, this._h.ground, x, z, 0.05, 1) };
+    this._drawDog(0);
+  }
+  private _drawDog(bark: number): void {
+    const d = this._dog!, c = this.centerOf();
+    d.draw.begin();
+    d.draw.put({ id: d.id, breed: d.breed, x: d.x, y: this._h.ground(d.x, d.z), z: d.z, rot: Math.atan2(d.x - c.x, d.z - c.z) + 0.4, phase: 0, gait: 0, graze: 0, seed: 0.37, tone: 0.4, size: 1, lie: 0, wag: 0, alert: 0.55 + 0.45 * bark, li: 0, lean: d.lean, nx: d.lean[0], nz: d.lean[1] });
+    d.draw.flush(d.age);
   }
 
   private _ensurePacks(): void {
@@ -392,8 +397,7 @@ export class SceneProps {
       // barking: the head jerks up and back three times a second, and he turns to face the drive
       const d = this._dog; d.age += dt;
       const bark = Math.max(0, Math.sin(d.age * 18)) * (Math.sin(d.age * 3) > 0 ? 1 : 0.2);
-      d.head.position.y = 0.105 + bark * 0.018; d.head.rotation.z = bark * 0.35;
-      d.mesh.rotation.y = Math.atan2(d.x - this.centerOf().x, d.z - this.centerOf().z) - Math.PI / 2 + 0.4;
+      this._drawDog(bark);
       if (d.age > 3 && Math.floor(d.age * 3) !== Math.floor((d.age - dt) * 3) && bark > 0.3) h.puff(new THREE.Vector3(d.x, h.ground(d.x, d.z) + 0.12, d.z), 0.01, 0.05, 0.4, 0.02, 0xdddddd, 0.15);
     }
     if (this._flagMesh) {

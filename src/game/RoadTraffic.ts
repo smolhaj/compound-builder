@@ -11,6 +11,7 @@ import { crownLift } from '../engine/world/roads/RoadRibbon';
 import { pastRoadEnd, ROAD_W, roadAt, roadStretch, type CountyRoad } from './region/countyRoad';
 import * as THREE from 'three';
 import { compactGeometry } from '../engine/world/geometry/compactGeometry';
+import { weldExact } from '../engine/world/geometry/weldExact';
 import { buildTrafficGeometries, PAINT, RAIDER_PAINT, TINTED, type VehicleKind } from './props/trafficGeometry';
 import {
   APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SHOULDER, SLOT, VERGE, WINDOW, LANE, partyForEncounter, spawnFor, stalledCars, trafficLevel,
@@ -138,16 +139,23 @@ export class RoadTraffic {
     const geos = buildTrafficGeometries();
     const kinds = Object.keys(POOL) as Kind[];
     let verts = 0;
-    for (const k of kinds) verts += geos[k].attributes.position.count;
+    let tris = 0;
+    // (welded, and the paint as 16-bit: a quarter of the memory gone and no color a step off)
+    for (const k of kinds) {
+      const g = weldExact(compactGeometry(geos[k], undefined, { keepColor: true })), c = g.getAttribute('color') as THREE.BufferAttribute;
+      if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));   // (a batch wants all of them indexed or none)
+      g.setAttribute('color', new THREE.BufferAttribute(Uint16Array.from(c.array, v => Math.round(Math.min(1, Math.max(0, v)) * 65535)), c.itemSize, true));
+      verts += g.attributes.position.count; tris += g.index!.count;
+    }
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.12 });
     const total = kinds.reduce((a, k) => a + POOL[k], 0);
-    this._batch = new THREE.BatchedMesh(total, verts + 64, 0, mat);
+    this._batch = new THREE.BatchedMesh(total, verts + 64, tris, mat);
     this._batch.frustumCulled = false; this._batch.perObjectFrustumCulled = false; this._batch.sortObjects = false;
     this._batch.castShadow = false; this._batch.receiveShadow = false;
     this._batch.name = 'road_life'; this._batch.userData = { type: 'roadLife', noSSAO: true };
     tmpM.makeScale(0, 0, 0);
     for (const k of kinds) {
-      const gid = this._batch.addGeometry(compactGeometry(geos[k], undefined, { keepColor: true }));
+      const gid = this._batch.addGeometry(geos[k]);
       const list: number[] = [];
       for (let i = 0; i < POOL[k]; i++) { const id = this._batch.addInstance(gid); this._batch.setMatrixAt(id, tmpM); this._batch.setColorAt(id, tmpC.set(0xffffff)); this._batch.setVisibleAt(id, false); list.push(id); }
       this._ids.set(k, list);

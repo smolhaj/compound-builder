@@ -94,8 +94,11 @@ export function countyBedOf(p: CountyProfile, x: (z: number) => number, gaps: re
     pts.push({ x: x(z), z, y: p.y[i], half: half(z), reach: COUNTY_REACH });
     skip.push(gaps.some(g => z >= g.z0 && z <= g.z1));
   }
-  return new RoadBed(pts, skip);
+  // (the sim's parcel and the world's grade the same road: one bed, 0.45 MB, serves both; a bed is never written after it is made)
+  if (!lastBed?.madeFrom(pts, skip)) lastBed = new RoadBed(pts, skip);
+  return lastBed;
 }
+let lastBed: RoadBed | null = null;
 
 /** The tallest bench cut or fill the bed makes against the natural ground along the road (the earthwork a player would see as a bank, u). */
 export function bedDepth(bed: RoadBed, natural: (x: number, z: number) => number, x: (z: number) => number, z0 = COUNTY_Z0, z1 = COUNTY_Z1): number {

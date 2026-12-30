@@ -108,12 +108,7 @@ export function arrivalCheck(s: GameState): Encounter | null {
 // Time words
 // ─────────────────────────────────────────────────────────────────────────
 
-/** "2:15 AM" from an hour of day (fractional hours). A minute is shown once it has begun, as on the HUD's clock (`ui/hud/dateText.ts`): rounded up, the raid report read a minute later than the clock behind the next card. */
-export function clockLabel(hour: number): string {
-  const m = Math.floor(((hour % 24) + 24) % 24 * 60 + 1e-4) % (24 * 60);
-  const h24 = Math.floor(m / 60), mm = m % 60;
-  return `${h24% 12 === 0 ? 12 : h24% 12}:${String(mm).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`;
-}
+export { clockLabel } from './clockText';
 
 /** "40 minutes later", "an hour and 10 minutes later". */
 export function gapLabel(seconds: number): string {

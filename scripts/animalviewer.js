@@ -1,10 +1,10 @@
 // Standalone turntable contact sheet for the farm animals: the real LivestockRenderer, one animal per breed row, four angles, a neutral lit ground.
 //   &hz=1.5&hy=1.1 head position in model metres, for view=headside|face
-//   &multi=dog_lab,dog_shepherd,... &cols=stand:side,sit:side,lie:side,stand:eye (pose:view per column; &person=1 stands a person beside each animal): one page, a grid of models by pose
+//   &multi=dog_lab,dog_shepherd,... &cols=stand:side,sit:side,lie:side,stand:eye (pose:view[:lod] per column, views side|front|eye|dio; livestock and wildlife ids alike; &person=1 stands a person beside each animal): one page, a grid of models by pose
 //   ?kind=cow|steer|goat|sheep|pig|rabbit|hen|deer|elk|...|dog_lab (any wildlife / dog model id)  &rooster=1  &pose=stand|walk|run|graze|alert|sit|lie  &adorn=1 (antlers, beard)  &lod=0..2  &q=high|medium|low  &ph=0.6  &cw=360  &person=1  &breeds=0,1  &view=side,front,rear,top
 import * as THREE from 'three';
 import { LivestockRenderer, UNIT } from '/src/game/livestock/LivestockRenderer.ts';
-import { modelFor, modelOf } from '/src/game/livestock/animalModels.ts';
+import { MODEL_IDS, modelFor, modelOf } from '/src/game/livestock/animalModels.ts';
 import { FigureLayer, FIG_POSE } from '/src/engine/world/people/figureKit.ts';
 import { AnimalBatches } from '/src/game/livestock/animalBatches.ts';
 import { isWildModel, wildModelOf } from '/src/game/wildlife/wildModels.ts';
@@ -59,26 +59,31 @@ const VIEWS = {
   eye: { eye: [-D * 0.5, 0.17, D * 0.7], at: [0, H * 0.5, 0], up: [0, 1, 0], fov: 38 },
 };
 if (q.get('multi')) {
-  // a grid: one row per model (its first coat), one column per pose:view; the whole sheet costs one page load
+  // a grid: one row per model (its first coat, or `model@coat`), one column per pose:view[:lod]; the whole sheet costs one page load. &night=1: moonlight
   const kinds = q.get('multi').split(','), cols = (q.get('cols') || 'stand:side,sit:side,lie:side,stand:eye').split(',').map(c => c.split(':'));
+  const STOCK = MODEL_IDS, find = id => (STOCK.includes(id) ? modelOf(id) : wildModelOf(id));
+  const mb = new AnimalBatches(scene, 8, 'multi', find); mb.setQuality(quality);
+  if (q.get('night') === '1') { scene.background = new THREE.Color(0x141b28); scene.children[0].intensity = 0.35; scene.children[0].color.set(0x8fa6cc); sun.color.set(0xa8bfe8); sun.intensity = 0.55; }
   renderer.setSize(cols.length * CW, kinds.length * CH);
   const PO = { walk: { gait: 1 }, run: { gait: 1.25 }, graze: { graze: 1 }, alert: { alert: 1 }, sit: { graze: 1 }, lie: { lie: 1 }, stand: {} };
-  kinds.forEach((k, r) => {
-    const m = wildModelOf(k), Hh = m.withers * UNIT, Ll = m.length * UNIT, Dd = Math.max(Ll * 3.0, Hh * 5);
-    cols.forEach(([pn, vn], c) => {
+  kinds.forEach((k0, r) => {
+    const [k, br] = k0.split('@'), m = find(k), Hh = m.withers * UNIT, Ll = m.length * UNIT, Dd = Math.max(Ll * 3.0, Hh * 5);
+    cols.forEach(([pn, vn, ld], c) => {
       if (fig) {
-        if (vn === 'eye') fig.setPose(0, { x: 0.42, y: 0, z: 0.05, rot: -Math.PI / 2, scale: 1, pose: FIG_POSE.STAND, phase: 0, amp: 0 }), fig.commit(1, true);
-        else fig.setPose(0, { x: 50, y: 0, z: 50, rot: 0, scale: 1, pose: FIG_POSE.STAND, phase: 0, amp: 0 }), fig.commit(1, true);
+        const at = vn === 'eye' ? [0.3 + Ll * 0.4, -0.05] : vn === 'dio' ? [0.35, 0.1] : [50, 50];
+        fig.setPose(0, { x: at[0], y: 0, z: at[1], rot: -Math.PI / 2 + 0.5, scale: 1, pose: FIG_POSE.STAND, phase: 0, amp: 0 }); fig.commit(1, true);
       }
-      wb.begin();
+      mb.begin();
       const P = PO[pn] || {};
-      wb.put({ id: k, breed: 0, x: 0, y: 0, z: 0, rot: 0, phase: ph, gait: P.gait ?? 0, graze: P.graze ?? 0, seed: 0.31, tone: 0.5, size: 1, adorn, lie: P.lie ?? 0, alert: P.alert ?? 0, wag: 0, li: lod });
-      wb.flush(0.4);
-      const V = { side: { eye: [-Dd, Hh * 0.6, 0], at: [0, Hh * 0.5, 0], fov: 24 }, front: { eye: [-Dd * 0.62, Hh * 0.9, Dd * 0.8], at: [0, Hh * 0.5, 0], fov: 24 }, eye: { eye: [-Dd * 0.8, 0.17, Dd * 1.1], at: [0.2, 0.12, 0], fov: 46 } }[vn] || null;
+      mb.put({ id: k, breed: Number(br || 0), x: 0, y: 0, z: 0, rot: vn === 'eye' || vn === 'dio' ? -0.9 : 0, phase: ph, gait: P.gait ?? 0, graze: P.graze ?? 0, seed: 0.31, tone: 0.5, size: 1, adorn, lie: P.lie ?? 0, alert: P.alert ?? 0, wag: 0, li: Number(ld ?? lod) });
+      mb.flush(0.4);
+      const V = { side: { eye: [-Dd, Hh * 0.6, 0], at: [0, Hh * 0.5, 0], fov: 24 }, front: { eye: [-Dd * 0.62, Hh * 0.9, Dd * 0.8], at: [0, Hh * 0.5, 0], fov: 24 }, eye: { eye: [0.12, 0.26, 1.35], at: [0.12, 0.13, 0], fov: 32 }, dio: { eye: [0.4, 5.2, 6.4], at: [0.15, 0.1, 0], fov: 8 } }[vn];
       cam.fov = V.fov; cam.aspect = CW / CH; cam.position.set(...V.eye); cam.up.set(0, 1, 0); cam.lookAt(...V.at); cam.updateProjectionMatrix();
       const x = c * CW, y = (kinds.length - 1 - r) * CH;
       renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
       renderer.render(scene, cam);
+      const lab = document.createElement('div'); lab.textContent = `${k0} ${pn} ${vn}${ld ? ' lod' + ld : ''}`;
+      lab.style.cssText = `position:absolute;left:${x + 4}px;top:${r * CH + 2}px;font:12px sans-serif;color:#fff;text-shadow:0 0 3px #000`; document.body.appendChild(lab);
     });
   });
   window.__done = true; window.__info = { multi: kinds };

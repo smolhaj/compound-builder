@@ -93,7 +93,7 @@ const takeable = (m: THREE.Mesh, group: THREE.Group): boolean => whyNot(m, group
 function freeArray(this: THREE.BufferAttribute): void { (this as unknown as { array: unknown }).array = null; }
 
 const wearOf = (g: THREE.BufferGeometry): number[] => { const a = g.getAttribute('aWear') as THREE.BufferAttribute | undefined; return a ? [a.array[0], a.array[1], a.array[2], a.array[3]] : [0, 0, 0, 1]; };   // (no wear set yet: the attribute is absent and the shader reads the default (0, 0, 0, 1), `w` is 1 minus the paint peel)
-const attrKey = (g: THREE.BufferGeometry): string => Object.keys(g.attributes).filter(k => k !== 'aWear').sort().map(k => { const a = g.attributes[k] as THREE.BufferAttribute; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.array.constructor.name[0]}`; }).join(',') + (g.index ? '' : '|ni');
+const attrKey = (g: THREE.BufferGeometry): string => Object.keys(g.attributes).filter(k => k !== 'aWear').sort().map(k => { const a = g.attributes[k] as THREE.BufferAttribute; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.array.constructor.name[0]}`; }).join(',');
 
 /** The batchable meshes of a building and what each one's baked copy depends on. */
 function itemsOf(group: THREE.Group): Item[] {
@@ -115,9 +115,9 @@ function itemsOf(group: THREE.Group): Item[] {
 export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }>, wear: boolean, at0 = new THREE.Vector3(), srcBase = 0): THREE.BufferGeometry {
   const first = items[0].m.geometry;
   const names = Object.keys(first.attributes).filter(k => k !== 'aWear');
-  const indexed = !!first.index;
+  const indexed = items.some(it => it.m.geometry.index);
   let n = 0, ni = 0;
-  for (const it of items) { const g = it.m.geometry; n += g.getAttribute('position').count; if (indexed) ni += g.index!.count; }
+  for (const it of items) { const g = it.m.geometry; n += g.getAttribute('position').count; if (indexed) ni += g.index ? g.index.count : g.getAttribute('position').count; }
   const out = new Map<string, { arr: Float32Array | Int8Array | Uint8Array | Uint16Array; size: number; norm: boolean }>();
   for (const k of names) { const a = first.attributes[k] as THREE.BufferAttribute; out.set(k, { arr: new (a.array.constructor as new (n: number) => Float32Array)(n * a.itemSize), size: a.itemSize, norm: a.normalized }); }
   const asrc = wear ? new Float32Array(n) : null;
@@ -147,7 +147,7 @@ export function bake(items: ReadonlyArray<{ m: THREE.Mesh; origin: THREE.Group }
         dst.set((arr as unknown as Float32Array).subarray(0, cnt * s), at * s);
       }
     }
-    if (idx) { const ix = g.index!; for (let i = 0; i < ix.count; i++) idx[ia + i] = ix.getX(i) + at; ia += ix.count; }
+    if (idx) { const ix = g.index, m = ix ? ix.count : cnt; for (let i = 0; i < m; i++) idx[ia + i] = (ix ? ix.getX(i) : i) + at; ia += m; }
     if (asrc) asrc.fill(srcBase + si, at, at + cnt);
     at += cnt; si++;
   }
