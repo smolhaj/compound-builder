@@ -96,8 +96,9 @@ describe('where the roadside set is laid (camp183)', () => {
         if (!f) return;
         const w = `${k} d${d} ${p.type}`;
         if (host.stands!(p.x, p.z, Math.min(f.w, f.d))) bad.push(`${w} in a tree`);
+        if (p.afloat) return;   // (what the creek carries)
         if (host.water(p.x, p.z)) bad.push(`${w} in the creek`);
-        if (Math.abs(p.x - host.roadX(p.z)) < host.roadHalf) bad.push(`${w} on the county road`);
+        if (Math.abs(p.x - host.roadX(p.z)) < host.roadHalf && !['barrier', 'sandbags', 'cone', 'post', 'figure'].includes(p.type)) bad.push(`${w} on the county road`);
         if (Math.abs(p.y - host.groundAt(p.x, p.z)) > 0.03) bad.push(`${w} off the ground`);
         for (let j = i + 1; j < feet.length; j++) { const o = feet[j]; if (p.type === 'flag' && o.p.type === 'flag' && Math.hypot(p.x - o.p.x, p.z - o.p.z) < 1.4) bad.push(`${w}s cloth to cloth`); if (o.f && touch(f, o.f)) bad.push(`${w} in a ${o.p.type}`); }
       });
@@ -132,7 +133,13 @@ describe('where the roadside set is laid (camp183)', () => {
     expect(q.filter(p => p.type === 'post').length).toBeGreaterThanOrEqual(2);
     expect(q.some(p => p.type === 'tape' && p.look === 'rope')).toBe(true);
   });
-  it('still lays a roadblock where the wall has pushed the marks out to the county road itself', () => {
-    expect(lay('zombies', 7, { ...host, wallX: 71.9 }).filter(p => p.type === 'barrier').length).toBeGreaterThanOrEqual(3);
+  it('a roadblock stands on the county road and closes the far lane, never the near one, and never by the gate', () => {
+    let n = 0;
+    for (const k of kinds) for (const p of lay(k, 7)) {
+      const lat = p.x - host.roadX(p.z);
+      if (p.type === 'barrier') { n++; expect(lat, k).toBeGreaterThan(0.25); expect(lat).toBeLessThan(1); expect(Math.abs(p.z - host.gateZ)).toBeGreaterThan(6.5); }
+      const f = footOf(p); if (f && Math.abs(lat) < 1.2 && lat < 0) expect(-lat - Math.min(f.w, f.d), `${k} ${p.type}`).toBeGreaterThan(0.75);   // (the near lane and its verge are clear)
+    }
+    expect(n).toBeGreaterThan(6);
   });
 });

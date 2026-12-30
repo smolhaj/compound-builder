@@ -83,10 +83,11 @@ export class CrackDecals {
   get count(): number { return this.mesh.count; }
   set(list: readonly Decal[], animate = true): void {
     const n = Math.min(MAX_DECALS, list.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tilt = new THREE.Quaternion(), nv = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       const d = list[i];
-      q.setFromEuler(e.set(0, d.rot, 0)); p.set(d.x, d.y, d.z); s.set(d.size, 1, d.size);
+      q.setFromEuler(e.set(0, d.rot, 0)); if (d.lean) q.premultiply(tilt.setFromUnitVectors(up, nv.set(-d.lean[0], 1, -d.lean[1]).normalize()));
+      p.set(d.x, d.y, d.z); s.set(d.size, 1, d.d ?? d.size);
       this.mesh.setMatrixAt(i, m.compose(p, q, s));
       this.mesh.setColorAt(i, new THREE.Color(Math.min(1, d.r), Math.min(1, d.g), Math.min(1, d.b)));
       this._cell.setX(i, d.cell); this._alpha.setX(i, d.a);

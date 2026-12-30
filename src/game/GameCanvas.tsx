@@ -27,6 +27,7 @@ import { goodsKey, houseGoods } from '../sim/evenings';
 import { blackoutNow } from '../sim/lights';
 import { burnedFarms } from '../sim/neighborLife';
 import { FeltWorld } from './felt/FeltWorld';
+import { feltHostOn } from './felt/worldHost';
 import { tracksAt, triggerDisaster, type DisasterKind } from '../sim/disaster';
 import { bearingNudge } from './felt/cameraKick';
 import { getHitLive } from './felt/hitLive';
@@ -397,7 +398,8 @@ export function GameCanvas() {
     world.feltFolk = () => felt.props.folk;
     const feltTier = (): 'low' | 'medium' | 'high' => (renderReq.quality ?? useWorldStore.getState().quality) as 'low' | 'medium' | 'high';
     const feltSync = (now: boolean): void => {
-      felt.update(useGameStore.getState().game, world.feltHost(), feltTier(), now);
+      felt.update(useGameStore.getState().game, feltHostOn(world), feltTier(), now);
+      world.roadLife.setWorks(felt.works); world.truck.setWorks(felt.works);
       world.setCropLook(felt.crop.dead, felt.crop.empty); world.stream.setDrop(felt.streamDrop);
     };
     let feltAcc = 9, hitOff = 0, hitBase = 0, hitHeld = false;

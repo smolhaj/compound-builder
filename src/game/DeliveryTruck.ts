@@ -100,6 +100,19 @@ export class DeliveryTruck {
   private _crossers: ReadonlyArray<{ z: number }> = [];
   setCrossers(list: ReadonlyArray<{ z: number }>): void { this._crossers = list; }
 
+  /** Lays the way along the county road again, round a closed far lane (game/felt/markPlacement `RoadWork`); between deliveries. */
+  private readonly _road: (works: ReadonlyArray<{ z: number; half: number }>) => void;
+  private _works: ReadonlyArray<{ z: number; half: number }> = [];
+  private _worksKey = '';
+  /** It comes by a corner lot's side road, where nothing of the kind stands. */
+  private readonly _ownRoad: boolean;
+  setWorks(list: ReadonlyArray<{ z: number; half: number }>): void {
+    const key = list.map(o => `${o.z.toFixed(1)},${o.half.toFixed(1)}`).join('|');
+    if (this._ownRoad || key === this._worksKey || this._cur || this._held) return;
+    this._worksKey = key; this._works = list;
+    this._road(this._works); this._lay();
+  }
+
   private readonly _ground: (x: number, z: number) => number;
   /** The road as it was graded, for judging whether a loaded truck can take it (the drawn facets differ by quality tier). */
   private readonly _graded: (x: number, z: number) => number;
@@ -114,16 +127,21 @@ export class DeliveryTruck {
     scene.add(this._truck);
     // in: up the county road from the south, then the driveway (and on through a tunnel when the yard is beyond one); out: back to the road and on north
     const gz = way.from ?? drive[0][1];
-    const south: Pt[] = [];
+    this._ownRoad = way.from !== undefined;
     // (`at` follows the way round a T junction where the road ends at one; the lane is taken square to it; it keeps right both ways: -x of the center line heading +z)
     const at = way.at ?? ((z: number): Pt => [roadX(z), z]);
     const lane = (z: number, o: number): Pt => { const [x, zz] = at(z); if (!way.at) return [x + o, zz]; const [ax, az] = at(z - 0.5), [bx, bz] = at(z + 0.5), n = Math.hypot(bx - ax, bz - az) || 1; return [x + o * (bz - az) / n, zz - o * (bx - ax) / n]; };
-    if (way.dead === -1) for (let z = gz + 150; z > gz; z -= 3) south.push(lane(z, 0.25));
-    else for (let z = gz - 150; z < gz; z += 3) south.push(lane(z, -0.25));
-    const north: Pt[] = [];
-    if (way.dead === 1) for (let z = gz - 1; z > gz - 150; z -= 3) north.push(lane(z, 0.25));
-    else for (let z = gz + 1; z < gz + 150; z += 3) north.push(lane(z, -0.25));
-    this._south = south; this._north = north; this._driveWay = [...drive];
+    this._road = works => {
+      const south: Pt[] = [], north: Pt[] = [], step = works.length ? 0.75 : 3;
+      // (only a truck in the far lane, on a dead-end road, has anything to go round)
+      const put = (z: number, o: number): Pt => { let f = 0; if (o > 0) for (const q of works) { const d = Math.max(0, Math.abs(z - q.z) - q.half - 0.7) / 2.2; if (d < 1) f = Math.max(f, 1 - d * d * (3 - 2 * d)); } return lane(z, o + (-0.21 - o) * f); };
+      if (way.dead === -1) for (let z = gz + 150; z > gz; z -= step) south.push(put(z, 0.25));
+      else for (let z = gz - 150; z < gz; z += step) south.push(put(z, -0.25));
+      if (way.dead === 1) for (let z = gz - 1; z > gz - 150; z -= step) north.push(put(z, 0.25));
+      else for (let z = gz + 1; z < gz + 150; z += step) north.push(put(z, -0.25));
+      this._south = south; this._north = north;
+    };
+    this._road([]); this._driveWay = [...drive];
     this.driveLength = lineLength(drive);
     this._lay();
   }

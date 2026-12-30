@@ -10,11 +10,11 @@ import * as THREE from 'three';
 import type { FireSource } from '../../engine/world/fx/FireFx';
 import { feltSpec } from '../../sim/felt/registry';
 import { FT_PER_UNIT, cropLook, feltMarks, streamDrop, farmLooks, markDay, marksActive, marksSignature, type FarmLook, type MarkTier } from '../../sim/felt/marks';
-import type { GameState } from '../../sim/state';
+import { hourOf, type GameState } from '../../sim/state';
 import { setFeltFires } from '../atmosphere/fireSources';
 import { CrackDecals } from './CrackDecals';
 import { FloodPlane } from './FloodPlane';
-import { placeMarks, type PlaceHost, type Placed } from './markPlacement';
+import { placeMarks, type PlaceHost, type Placed, type RoadWork } from './markPlacement';
 import { RoadsideProps } from './RoadsideProps';
 
 function glowSprite(): THREE.CanvasTexture {
@@ -52,6 +52,10 @@ export class FeltWorld {
   /** The home fields' look and the creek's drop, read by HomesteadWorld and the stream (GameCanvas wires them). */
   crop = { dead: 0, empty: false };
   streamDrop = 0;
+  /** What closes a lane of the county road today (the traffic and the delivery truck go round it). */
+  get works(): readonly RoadWork[] { return this._last?.works ?? []; }
+  private _afloat = false;
+  private _floatAt = 0;
   private _sig = '';
   private _farmKey = '';
   private _last: Placed | null = null;
@@ -77,7 +81,8 @@ export class FeltWorld {
   update(game: GameState, host: PlaceHost, tier: MarkTier, now = false): void {
     const active = marksActive(game);
     const marks = active ? feltMarks(game, markDay(game), feltSpec(game.disaster.kind), tier) : [];
-    const sig = `${tier}|${host.wallX?.toFixed(1) ?? ''}|${marksSignature(marks)}`;
+    // (a camp's fire burns from dusk to dawn: a rebuild twice a day)
+    const h = hourOf(game.clock.t), dark = h < 6.5 || h >= 19, sig = `${tier}|${dark ? 1 : 0}|${marksSignature(marks)}`;
     let placed = this._last;
     if (sig !== this._sig || !placed) {
       this._sig = sig;
@@ -87,7 +92,9 @@ export class FeltWorld {
       // Low keeps the decals (one instanced draw call, no shadows): the cracks, scars and dry mud are the cheapest readable cue; fewer of them
       this.decals.set(tier === 'low' ? placed.decals.slice(0, 48) : placed.decals, !now);
       this.props.set(placed.props);
-      setFeltFires(placed.fires as FireSource[]);
+      this._afloat = placed.props.some(p => p.afloat); this._floatAt = 0;
+      // (FireFx lights the one strongest fire of all; the camps' are small, and two at most take a slot)
+      setFeltFires([...placed.fires as FireSource[], ...(dark ? placed.hearths.slice(0, 2).map(([x, y, z]): FireSource => ({ x, y: y + 0.02, z, radius: 0.055, height: 0.2, intensity: 0.55, smolder: 0.1 })) : [])]);
     }
     // the flood follows the marks every time (it rises and drains between rebuilds); feet to units
     const fl = marks.find(m => m.kind === 'flood');
@@ -95,6 +102,8 @@ export class FeltWorld {
     // the fields, the creek and the plume (read from the kind and the day, not from a rebuild)
     const kind = active ? game.disaster.kind as import('../../sim/felt/types').FeltKind : null, day = markDay(game);
     this.crop = cropLook(kind, day); this.streamDrop = streamDrop(kind, day);
+    // what floats rides on the creek as it stands today: up with the flood, down with a drought
+    if (this._afloat) { const at = this.flood.level - 0.7 * this.streamDrop; if (Math.abs(at - this._floatAt) > 0.02) { this._floatAt = at; this.props.set(placed.props.map(p => (p.afloat ? { ...p, y: Math.max(p.y + at, host.groundAt(p.x, p.z)) } : p))); } }
     const pl = marks.find(m => m.kind === 'plume');
     this._plumeSev = pl ? pl.sev : 0;
     if (pl && pl.anchor.at === 'sky') {

@@ -133,6 +133,30 @@ describe('ambient traffic', () => {
       r.rl.dispose();
     }
   });
+  it('past a roadblock everybody takes the open lane, one way at a time, and nobody drives through it', { timeout: LONG_TEST_MS }, () => {
+    for (const r of rigs(['ozarks', 'plains'])) {
+      const works = [{ z: GATE - 18, half: 1.2 }, { z: GATE + 14, half: 0.6 }], cam = { x: r.c.x(GATE), z: GATE };
+      r.rl.setWorks(works); busy(r.g);
+      const through = new Set<string>();
+      let met = 0;
+      for (let i = 0; i < 2400; i++) {
+        // (busier than life: a car, a bus or a rig each way every ten seconds or so)
+        const dead = r.c.end?.kind === 'dead';
+        if (i % 110 === 0 && !dead) { const d = i % 220 ? 1 : -1; r.rl.qaDrive(i % 330 ? 'sedan' : i % 660 ? 'bus' : 'semi', GATE - d * 55, d, 2 + (i % 4) * 0.8); }
+        r.rl.update(0.1, r.g, 1, cam, 0);
+        check(r, `works, second ${i / 10}`); crashes(r, `works, second ${i / 10}`);
+        for (const o of works) for (const d of r.rl.drawnNow()) {
+          if (Math.abs(d.z - o.z) > o.half + 0.1) continue;
+          const half = afoot(d.kind) ? 0.04 : HALF_W[d.kind] ?? 0.155, lat = (d.x - r.c.x(d.z)) * Math.cos(Math.atan(r.c.x(d.z + 0.5) - r.c.x(d.z - 0.5)));
+          met++;
+          if (lat + half > 0.09) expect.fail(`${r.tag}, second ${i / 10}: ${d.kind} at ${lat.toFixed(2)} across is in the works at ${o.z}`);
+        }
+        for (const l of (r.rl as unknown as { _live: Array<{ spec: RoadParty; z: number }> })._live) if ((l.z - GATE) * l.spec.dir > 24) through.add(l.spec.id);
+      }
+      expect(met, r.tag).toBeGreaterThan(20); expect(through.size, `${r.tag}: they get through`).toBeGreaterThan(3);
+      r.rl.dispose();
+    }
+  });
   it('dead cars stand on the road or its shoulder, clear of the drive', () => {
     for (const r of rigs(['ozarks'])) {
       Object.assign(r.g.disaster, { kind: 'solar_flare', phase: 'collapse', hitAt: 0 });
@@ -223,6 +247,14 @@ describe('the delivery truck', () => {
       expect(there, `${tag} reaches the yard`).toBe(true); expect(t.busy, `${tag} gone`).toBe(false);
       for (const p of [first!, last]) { expect(Math.hypot(p[0] - way[0][0], p[1] - way[0][1]), tag).toBeGreaterThan(100); if (dead) expect(Math.sign(p[1] - GATE), `${tag}: the open end`).toBe(-dead); }
     }));
+  });
+  it('goes round a closed lane, both ways on a dead-end road', () => {
+    for (const road of ROADS) {
+      const c = countyRoad('ozarks', SEED, { facing: 'E', ...(road ? { road } : {}) }), t = truckOn(c), works = [{ z: GATE - 14, half: 1 }, { z: GATE + 14, half: 1 }];
+      t.setWorks(works); let near = 0;
+      for (const way of t.ways()) for (const [x, z] of way) for (const o of works) if (Math.abs(z - o.z) < o.half + 0.6) { near++; expect((x - c.x(z)) * Math.cos(Math.atan(c.x(z + 0.5) - c.x(z - 0.5))) + 0.2, `${road} at ${z.toFixed(1)}`).toBeLessThan(0.05); }
+      expect(near, road).toBeGreaterThan(2);
+    }
   });
   it('holds for a deer on a dead-end road, whichever way it is heading', () => {
     for (const road of ['deadL', 'deadR'] as const) {

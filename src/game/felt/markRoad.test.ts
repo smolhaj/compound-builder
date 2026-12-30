@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_ROAD_OFFSET, MARK_WALL_CLEAR, markRoadX } from './markPlacement';
+import { byMouth, markRoadX, near } from './markPlacement';
 
-describe('the road the disaster marks are drawn on (scenery162)', () => {
-  const h = { camp: { x: 30, z: 30 }, gateZ: 40, roadX: (z: number) => 64 + z * 0.01 };
-  it('is brought in toward the camp when nothing stands between', () => { expect(markRoadX(h, 40)).toBeCloseTo(30 + MARK_ROAD_OFFSET, 5); });
-  it('stays outside the family wall, and never past the real road', () => {
-    expect(markRoadX({ ...h, wallX: 48 }, 40)).toBeCloseTo(48 + MARK_WALL_CLEAR, 5);   // (a county roadblock stood inside the palisade, across the drive)
-    expect(markRoadX({ ...h, wallX: 63.9 }, 40)).toBeCloseTo(h.roadX(40), 5);
-    expect(markRoadX({ ...h, wallX: 20 }, 40)).toBeCloseTo(30 + MARK_ROAD_OFFSET, 5);
+describe('the road the disaster marks are drawn on (marks192)', () => {
+  it('is the county road itself, whatever stands on the place', () => {
+    const h = { roadX: (z: number) => 64 + Math.sin(z / 9) };
+    for (const z of [-20, 0, 40, 90]) expect(markRoadX(h, z)).toBe(h.roadX(z));   // (it was a copy 13 units from the camp, in a meadow with no road under it)
+  });
+  it('has the camps and the lines of people near the mouth of the drive, on the side the recipe says', () => {
+    for (const s of [-30, -26, -9, 24, 34, 44]) { expect(Math.sign(byMouth(s))).toBe(Math.sign(s)); expect(Math.abs(byMouth(s))).toBeGreaterThan(6); expect(Math.abs(byMouth(s))).toBeLessThan(15); }
+    expect(near(-60)).toBeLessThan(near(-20));
   });
 });
