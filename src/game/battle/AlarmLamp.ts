@@ -13,7 +13,7 @@ export const LAMP_R = 0.017;
 /** How far off the wall the light itself stands: nearer, and it burns a white-hot spot on the boards. */
 const THROW = 0.34;
 /** Peak strength and reach of the light, by day and by night. */
-export const ALARM_LIGHT = { day: { k: 0.12, far: 1.2 }, night: { k: 0.7, far: 4 } } as const;
+export const ALARM_LIGHT = { day: { k: 0.08, far: 1.2 }, night: { k: 0.7, far: 4 } } as const;
 
 export class AlarmLamp {
   private _mesh: THREE.Group | null = null;

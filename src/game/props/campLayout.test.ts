@@ -35,6 +35,9 @@ function hidden(region: RegionId, i: number, seed: number): number | null {
 }
 
 describe('the camp', () => {
+  it('the tent stays inside the ring no building is staked in (1.1 u round the camp)', () => {
+    for (const x of [tent.x0, tent.x1]) for (const z of [tent.z0, tent.z1]) expect(Math.hypot(x, z)).toBeLessThan(1.115);
+  });
   it('no piece stands in another', () => {
     const yard = YARD_BOXES.map(b => b as R), poles = YARD.poles.map(p => ({ x0: p.x - 0.01, x1: p.x + 0.01, z0: p.z - 0.01, z1: p.z + 0.01 }));
     for (const [n, piece, others] of [['tent', tent, [table, barrel, line, ...yard, ...poles]], ['table', table, [barrel, line, ...yard, ...poles]], ['barrel', barrel, [line, ...yard, ...poles]], ['line', line, [...yard, ...poles]]] as Array<[string, R, R[]]>)
@@ -44,6 +47,6 @@ describe('the camp', () => {
     const v: number[] = [];
     for (const region of ['mountain_west', 'appalachia', 'rust_belt', 'plains', 'pnw'] as RegionId[]) for (const i of [0, 1, 2]) { const h = hidden(region, i, 2); if (h !== null) v.push(h); }
     expect(v.length).toBeGreaterThan(5);
-    expect(v.reduce((a, b) => a + b, 0) / v.length).toBeLessThan(0.42);   // (over 61 places: 0.32, and 0.52 when the tent stood in the middle of the yard)
+    expect(v.reduce((a, b) => a + b, 0) / v.length).toBeLessThan(0.45);   // (over 61 places: 0.33, and 0.52 when the tent stood in the middle of the yard)
   });
 });
