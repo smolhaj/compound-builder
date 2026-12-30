@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { InstancedLodSet } from './instancedLod';
+import { setViewPeel } from './viewPeel';
 
 function setup() {
   const scene = new THREE.Scene();
@@ -51,6 +52,16 @@ describe('InstancedLodSet', () => {
     } finally {
       InstancedLodSet.setCullingEnabled(true);
     }
+  });
+
+  it('a set of plain far shapes leaves out those near a cutscene camera, and only then', () => {
+    const { scene, camera } = setup(), at = (z: number) => new THREE.Matrix4().makeTranslation(0, 5, z);
+    const set = new InstancedLodSet(scene, [{ geometry: new THREE.BoxGeometry(1, 1, 1), maxDist: Infinity }], new THREE.MeshBasicMaterial(), [at(-6), at(-30)], { peelable: 9 });
+    set.update(camera);
+    expect(set.meshes[0].count).toBe(2);
+    try { setViewPeel({ targets: [{ x: 40, y: 5, z: 0 }] }); set.update(camera); expect(set.meshes[0].count).toBe(1); } finally { setViewPeel(null); }
+    set.update(camera);
+    expect(set.meshes[0].count).toBe(2);
   });
 
   it('runs from the scene render hook and dispose() unhooks + removes meshes', () => {

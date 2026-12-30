@@ -132,7 +132,7 @@ export const MATERIAL_WORDS: Partial<Record<MaterialId, readonly [string, string
   cameras: ['security camera', 'security cameras'],
   radios: ['GMRS radio', 'GMRS radios'],
   floodlights: ['motion floodlight', 'motion floodlights'],
-  sandbags: ['sandbag', 'sandbags'],
+  sandbags: ['bundle of 100 sandbags', 'bundles of 100 sandbags'],
   window_bars: ['set of window bars', 'sets of window bars'],
   ground_sensor: ['ground sensor', 'ground sensors'],
   tripwire: ['tripwire alarm', 'tripwire alarms'],

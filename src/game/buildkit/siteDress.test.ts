@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildSiteDress, disposeSiteDress, ladderUp, runSitePlan, siteDressPlan, SITE_BOX_CAP, SITE_MESH_CAP, SITE_WORKER_HEIGHT, SITE_WORKERS_MAX, type SiteSpec } from './siteDress';
-import { siteHands, SITE_HANDS_MAX } from '../../sim/siteHands';
+import { buildSiteDress, sitesIn, disposeSiteDress, ladderUp, runSitePlan, siteDressPlan, SITE_BOX_CAP, SITE_MESH_CAP, SITE_WORKERS_MAX, type SiteSpec } from './siteDress';
+import { hiredHands, siteHands, SITE_HANDS_MAX } from '../../sim/siteHands';
 import { newGame } from '../../sim/state';
 
 const base: SiteSpec = { hx: 0.5, hz: 0.75, eave: 0.4, stage: 2, f: 0.5, supplied: true, left: 0.6, hands: 2, seed: 7 };
@@ -56,12 +56,16 @@ describe('site dressing geometry', () => {
     }
   });
 
-  it('keeps a worker at 0.28 tall (a person, for scale)', () => {
-    const g = buildSiteDress(siteDressPlan({ ...base, stage: 1, hands: 1, left: 0.5 }))!;
-    const crew = g.getObjectByName('site_crew') as THREE.Mesh;
-    const box = new THREE.Box3().setFromObject(crew);
-    expect(box.max.y - box.min.y).toBeGreaterThan(SITE_WORKER_HEIGHT * 0.9);
-    expect(box.max.y - box.min.y).toBeLessThan(SITE_WORKER_HEIGHT * 1.15);
+  it('draws no worker itself: it hands the places to the figure layer', () => {
+    const g = buildSiteDress(siteDressPlan({ ...base, stage: 1, hands: 3, left: 0.5 }), 's1', 9)!, scene = new THREE.Scene();
+    scene.add(g);
+    expect(g.getObjectByName('site_crew')).toBeUndefined();
+    const at = sitesIn(scene);
+    expect(at).toHaveLength(1);
+    expect(at[0].crew).toMatchObject({ id: 's1', seed: 9 });
+    expect(at[0].crew.workers).toHaveLength(3);
+    disposeSiteDress(g);
+    expect(sitesIn(scene)).toHaveLength(0);
   });
 });
 
@@ -77,23 +81,14 @@ describe('who is on a site', () => {
     const h = siteHands(g);
     expect(h.s2).toBe(4);
     expect(h.s1).toBeLessThanOrEqual(SITE_HANDS_MAX);
+    // the figures of the crew are the hired men alone: the household's own builders are drawn as themselves
+    expect(hiredHands(g)).toEqual({ s1: 4, s2: 4 });
     g.clock.t = Math.floor(g.clock.t / 7) * 7 + 18 / 24;   // midnight
     expect(siteHands(g).s2).toBeUndefined();
   });
 });
 
 describe('site animation and run dressing', () => {
-  it('tags the crew mesh for the GPU animation and keeps it one mesh', () => {
-    const g = buildSiteDress(siteDressPlan({ ...base, stage: 2, hands: 4, left: 1 }))!;
-    const crew = g.getObjectByName('site_crew') as THREE.Mesh;
-    for (const a of ['aLoc', 'aRoot', 'aAnim', 'aPath']) expect(crew.geometry.getAttribute(a)).toBeTruthy();
-    const modes = new Set<number>(); const am = crew.geometry.getAttribute('aAnim');
-    for (let i = 0; i < am.count; i++) modes.add(am.getX(i));
-    expect(modes.has(1)).toBe(true);   // a tool arm swings
-    expect(crew.customDepthMaterial).toBeTruthy();
-    disposeSiteDress(g);
-  });
-
   it('sends the second hand walking along the right wall from the stack toward the front, clear of the stack and the wall', () => {
     const plan = siteDressPlan({ ...base, stage: 2, hands: 4, left: 1 });
     const w = plan.find(i => i.kind === 'worker' && i.walk) as Extract<(typeof plan)[number], { kind: 'worker' }>;
