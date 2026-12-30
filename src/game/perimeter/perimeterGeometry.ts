@@ -1328,7 +1328,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       const endS = spans.length ? spans[spans.length - 1][1] : 0, at = along(run.pts, Math.max(0, endS - 1e-4));
       const y0 = ground(at.x, at.z), yaw = -Math.atan2(at.dz, at.dx), cs = Math.cos(yaw), sn = Math.sin(yaw);
       const heightAt = (lx: number, lz: number): number => ground(at.x + lx * cs + lz * sn, at.z - lx * sn + lz * cs) - y0;   // (the site frame turned to the world, as rotateY does)
-      const dress = buildSiteDress(runSitePlan({ kind: dk, left: Math.max(0, 1 - runProgress(run)), hands: 2, seed: hashStr(run.id), heightAt }));
+      const dress = buildSiteDress(runSitePlan({ kind: dk, left: Math.max(0, 1 - runProgress(run)), hands: 2, seed: hashStr(run.id), heightAt }), run.id, hashStr(run.id));
       if (dress) { dress.position.set(at.x, y0, at.z); dress.rotation.y = yaw; group.add(dress); }
     }
   }
