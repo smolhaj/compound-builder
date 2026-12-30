@@ -1,9 +1,10 @@
 /**
- * "A night in the barn" on a place with no barn. The cards about people at the gate were written for a farm with one, so on every other place
+ * "A night in the barn" on a place with no barn (or a camp by the pond on one with no pond). The cards about people at the gate were written for a farm with one, so on every other place
  * the barn is put as what is there: a dry floor, the yard, the woodpile. The words only; what a card costs and gives is the same. Pure (tested).
  * Only lines about the family's own barn pass through here; a neighbor's barn keeps its name. (Captions of a fight: sim/captionLand.ts.)
  */
 import type { GameState } from './state';
+import { hasFarmPond } from './farmPond';
 
 /** A barn of the family's own stands. */
 export const hasBarn = (s: Pick<GameState, 'structures'>): boolean => s.structures.some(st => /barn$/.test(st.kind) && st.finishedAt !== null);
@@ -30,7 +31,12 @@ const RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/night in the barn/g, 'night under your roof'], [/in the barn/g, 'under your roof'],
 ];
 
+/** A camp "by the pond" on a place with no pond. */
+const hasPond = (s: GameState): boolean => hasFarmPond(s) || s.structures.some(st => st.kind === 'pond' && st.finishedAt !== null);
+const NO_POND: ReadonlyArray<readonly [RegExp, string]> = [[/park by the pond/g, 'park on the back corner'], [/haul water from the pond/g, 'haul water from the yard'], [/man from the pond/g, 'man from the back corner']];
+
 /** The line as this place would say it: unchanged with a barn, and with the barn put another way without one. */
-export function ownBarn(s: Pick<GameState, 'structures'>, text: string): string {
+export function ownBarn(s: GameState, text0: string): string {
+  const text = /pond/.test(text0) && !hasPond(s) ? NO_POND.reduce((t, [re, to]) => t.replace(re, to), text0) : text0;
   return !/barn|hay|tack room|the dust/.test(text) || hasBarn(s) ? text : RULES.reduce((t, [re, to]) => t.replace(re, to), text);
 }

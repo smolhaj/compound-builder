@@ -816,6 +816,16 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (fair168, by reading) No quilt exists in the game: the entry is a woven wool blanket. A quilt from worn clothes would give a family with no sheep a craft entry.
 - [S] (fair168) Homes not built by `buildGabled` (yurt, container, dome) hang no ribbons; the Farm Season page still lists them.
 - [S] (fair168, `home-log_house-day` frame) By day the log house's inside walls are nearly black with bright chinking between the logs: the daytime interior light is low in the walls-up view.
+## Words 175 (2026-12-30): a new game by hand, two months and on to the hit (`scripts/playQa.words175.mjs`, Appalachia, seed 7, lot 2)
+- [S] (words175, OWNER QUESTION) The HUD clock is 24-hour ("12:06") and the raid cards are 12-hour ("12:06 PM"). Pick one for the whole game.
+- [S] (words175) The disaster cards (`sim/felt/kinds/`) still name a barn on places with none ("Offer the barn and a stove", "the old tractor in the barn"): give them `ownBarn` (`sim/barnWords.ts`) when the felt card is built.
+- [S] (words175, by reading) A stray fed on the porch always moves into "the barn" (`resolveStray`, option 2, `home: 'barn'`), barn or no barn; taking it in asks first whether one stands.
+- [S] (words175, frame `play1/90-y3-projects`) A project that waits for one good is a red alarm on What to do now for 180 days beside $450k in the bank, once its first order went by: the row could take the order itself when the steward is on.
+- [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).
+- [S] (words178, year 3 page text) The Food plan says "Nothing to preserve the harvest in: ... a dehydrator" while the Kitchen page dries 2 baskets a day in the sun; Kitchen lists "Pantry shelves: 3%" with 26 cases of cans.
+- [S] (words178, frame `play2/90-y3-hud`) The rain cistern asked for 1 cubic yard of concrete on day 506 and for that and 18 to 29 pallets of fieldstone later: what one project was sent is spent by another, so its row never ends. Reserve a delivered order for the project that asked.
+- [S] (trees171, winter aerial) Bare hardwoods from the air are opener than they were but still read as brown clumps: at 30 to 60 units the mid version is one leaf shell plus 31 cards. A true haze needs alpha or more, thinner cards; Low has under 1 MB of heap left on the mountain scene.
+- [S] (trees171, winter aerial) The round broadleaf crowns beyond the lot (`FarTreeRenderer`, 20-face blobs) have holes in winter now but keep a ball's outline.
 - [M] (legacy169, owner question) A fourth legacy work for a place with a creek: a covered stone bridge or a mill dam. Left out on purpose (a covered bridge, a grain mill and a hydro plant are already drawn); it would reuse `sim/legacyDefs.ts` as it is.
 - [S] (legacy169) When raiders fire a stone building the report says "It burned to the ground", but a stone house and the legacy works keep their walls (`encounters.ts`, `raidFire.ts`; `housingStyles.keepsWalls` knows).
 - [S] (legacy169) The library's faster lessons count only on Standard, like everything in `lessonQuality`; on Cozy and Hardcore the library gives its seed, its night and its pride.
