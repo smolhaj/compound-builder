@@ -21,6 +21,7 @@ import { animalRoute } from '../paths/groundMovers';
 import { crossesHard } from '../paths/walkRoute';
 import { AnimalBatches } from '../livestock/animalBatches';
 import { type Quality } from '../livestock/LivestockRenderer';
+import { easeLean } from '../livestock/standLean';
 import { wildModelOf } from './wildModels';
 import { antlerGrowth } from './models/hoofed';
 import { drawPlan } from './wildlifeLook';
@@ -274,10 +275,11 @@ export class WildlifeRenderer {
       const wet = b.sp === 'waterfowl' && c.creek && creekDist(c.creek, b.x, b.z) < c.creek.halfWidth;
       if (wet) gy = Math.max(gy, creekY(c.creek!, b.x, b.z)) - 0.004;
       const d = cam ? Math.hypot(b.x - cam.x, gy - (cam.y ?? gy + 8), b.z - cam.z) : 0, li = d < tier.at[0] ? 0 : d < tier.at[1] ? 1 : 2;
+      b.lean = wet || b.deck ? [0, 0] : easeLean(b.lean, c.ground, b.x, b.z, 0.09, 0.15);
       const p = drawPlan(b, this._region, this._doy, antlerGrowth(this._doy), wet ? 1 : 0);
       B.put({
         id: p.model, breed: p.breed, x: b.x, y: gy - (wet ? 0.012 : 0), z: b.z, rot: b.rot, phase: b.phase, gait: p.gait, graze: p.graze, seed: b.k, tone: b.k,
-        size: b.vis * p.size, adorn: p.adorn, alert: p.alert, li,
+        size: b.vis * p.size, adorn: p.adorn, alert: p.alert, li, lean: b.lean,
         nx: (c.ground(b.x - 0.05, b.z) - c.ground(b.x + 0.05, b.z)) / 0.1, nz: (c.ground(b.x, b.z - 0.05) - c.ground(b.x, b.z + 0.05)) / 0.1,
       });
     }

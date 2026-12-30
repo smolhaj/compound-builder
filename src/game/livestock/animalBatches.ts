@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { Lod } from './animalKit';
 import { animalMaterial } from './animalMaterial';
 import type { AnimalModel } from './animalParts';
+import { STAND_ROLL, leanTo } from './standLean';
 import { lodTier, UNIT, type Quality } from './LivestockRenderer';
 
 export interface PutAnimal {
@@ -24,6 +25,8 @@ export interface PutAnimal {
   /** Pitch the whole animal (rad, nose up positive) and roll (a dog lying on a slope, a duck on water). */
   pitch?: number;
   noShadow?: boolean;
+  /** The ground's lean under it (standLean `easeLean`): it stands with all four feet on the slope. */
+  lean?: readonly [number, number];
 }
 
 interface Batch { mesh: THREE.InstancedMesh; anim: Float32Array; coat: Float32Array; extra: Float32Array; n: number }
@@ -36,11 +39,11 @@ export class AnimalBatches {
   private _shadow: THREE.InstancedMesh | null = null;
   private _shadowN = 0;
   private _quality: Quality = 'medium';
-  private readonly _scene: THREE.Scene;
+  private readonly _scene: THREE.Object3D;
   private readonly _cap: number;
   private readonly _tag: string;
   private readonly _lookup: (id: string) => AnimalModel;
-  constructor(scene: THREE.Scene, cap: number, tag: string, lookup: (id: string) => AnimalModel) { this._scene = scene; this._cap = cap; this._tag = tag; this._lookup = lookup; }
+  constructor(scene: THREE.Object3D, cap: number, tag: string, lookup: (id: string) => AnimalModel) { this._scene = scene; this._cap = cap; this._tag = tag; this._lookup = lookup; }
 
   get quality(): Quality { return this._quality; }
   setQuality(q: Quality): void {
@@ -117,6 +120,7 @@ export class AnimalBatches {
     this._drawn++;
     const nb = model.spec.breeds.length, bi = ((a.breed % nb) + nb) % nb, sc = UNIT * a.size * (model.spec.breeds[bi].size ?? 1);
     tmpQ.setFromEuler(tmpE.set(a.pitch ?? 0, a.rot, 0, 'YXZ'));
+    if (a.lean) leanTo(tmpQ, a.rot, a.lean[0], a.lean[1], undefined, STAND_ROLL + 0.14 * (a.lie ?? 0));
     tmpM.compose(tmpV.set(a.x, a.y, a.z), tmpQ, tmpS.set(sc, sc, sc));
     b.mesh.setMatrixAt(b.n, tmpM);
     b.anim.set([a.phase, a.gait, a.graze, a.seed], b.n * 4);
@@ -152,6 +156,6 @@ export class AnimalBatches {
     for (const g of this._geos.values()) g.dispose();
     for (const m of this._mats.values()) m.material.dispose();
     this._batches.clear(); this._geos.clear(); this._mats.clear();
-    if (this._shadow) { this._scene.remove(this._shadow); this._shadow.geometry.dispose(); (this._shadow.material as THREE.Material).dispose(); this._shadow = null; }
+    if (this._shadow) { this._scene.remove(this._shadow); this._shadow.geometry.dispose(); const sm = this._shadow.material as THREE.MeshBasicMaterial; sm.alphaMap?.dispose(); sm.dispose(); this._shadow = null; }
   }
 }

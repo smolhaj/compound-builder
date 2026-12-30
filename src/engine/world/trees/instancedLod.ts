@@ -79,8 +79,8 @@ export interface InstancedLodOptions {
   instanceAttributes?: Array<{ name: string; itemSize: number; data: Float32Array }>;
   /** Whether per-instance colors are used (allocates instanceColor). */
   colors?: boolean;
-  /** Trees that shrink out of the cutscene camera's way (engine/world/trees/viewPeel). */
-  peelable?: boolean;
+  /** Trees that shrink out of the cutscene camera's way (engine/world/trees/viewPeel). A number: those nearer than this to the cutscene camera are not drawn at all (plain far shapes, never meant to be seen from up close). */
+  peelable?: boolean | number;
 }
 
 const _frustum = new THREE.Frustum();
@@ -119,6 +119,7 @@ export class InstancedLodSet {
   private _epoch = -1;
   private _lodScale = 1;
   private readonly _peelable: boolean;
+  private readonly _peelCut2: number;
   private _peelEpoch = -1;
   private _visible = true;
   private readonly _shown: boolean[] = [];
@@ -134,6 +135,7 @@ export class InstancedLodSet {
   ) {
     this._scene = scene;
     this._peelable = !!opts.peelable;
+    this._peelCut2 = typeof opts.peelable === 'number' ? opts.peelable * opts.peelable : 0;
     this._levels = levels;
     const n = matrices.length;
     this.count = n;
@@ -263,7 +265,7 @@ export class InstancedLodSet {
       if (!inside) continue;
       const dx = x - cx, dy = y - cy, dz = z - cz;
       const d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 > maxD2) continue;
+      if (d2 > maxD2 || (peel && d2 < this._peelCut2)) continue;
       let li = 0;
       while (li < L - 1 && d2 >= lim2[li]) li++;
       let ps = 1;

@@ -163,6 +163,7 @@ if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
   // seaSnowK (season patch): plowed roads / paths, bare crowns, snowbanks
   // seaDomeM (season patch): a climate-controlled dome interior keeps lying snow and ash off its ground, roofs, paths and crowns
   float wxS = uWx.y * wxPorous * smoothstep( 0.42, 0.8, wxUp ) * seaSnowK * ( 1.0 - seaDomeM );
+  if ( uAsh > 0.01 && uFireA.w > 0.5 ) wxS *= mix( 1.0, seaBurntK( wxP ), uAsh );   // (a wildfire's char lies behind its line only)
   // Plowed roads: dark, unsaturated surfaces only keep slushy patches
   float wxLum = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );
   float wxSat = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) - min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) );

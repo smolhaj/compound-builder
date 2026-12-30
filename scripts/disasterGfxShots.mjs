@@ -2,6 +2,7 @@
  * Disaster visuals QA (gfx-disaster-1): a built place (cabin, barn, palisade) with a burning building, the flood, the wildfire front, a thunderstorm
  * flash, each at eye level (the camera put where a player would stand, facing the thing) and from above, day / dusk / night.
  *   flock /tmp/cb.lock node scripts/disasterGfxShots.mjs --scenes bfire-night,flood-day --out /tmp/claude-0/gfx/dis/after [--q high] [--w 1280 --h 800]
+ * wildfire day by day: wildfire-warn-day wildfire-warn-night (2 days before the hit), wildfire-passed-day wildfire-passed-night (a day after the front ran over the place), wildfire-out-day (7 days after: nothing burns)
  * scenes: bfire-day bfire-dusk bfire-night ruin-day ruin-night flood-day flood-dusk wildfire-day wildfire-dusk wildfire-night storm-night
  * Frames are drawn on request (?lowrender, renderFull at --q), so the tier is the one you name, not the software-GL step-down.
  */
@@ -34,13 +35,16 @@ const SC = {
   'plain-dusk': ['plain', 'clear', 226, 19.6], 'plain-night': ['plain', 'clear', 226, 22], 'plain-night-storm': ['plain', 'storm', 160, 22],
   'flood-day': ['flood', 'rain', 100, 13], 'flood-dusk': ['flood', 'rain', 100, 19.4],
   'wildfire-day': ['wildfire', 'clear', 226, 15], 'wildfire-dusk': ['wildfire', 'clear', 226, 19.6], 'wildfire-night': ['wildfire', 'clear', 226, 22.5],
+  // (the fifth is days after the hit, the sixth the day the front passed over; the front has not passed in the plain wildfire scenes)
+  'wildfire-warn-day': ['wildfire', 'clear', 226, 15, null, -2], 'wildfire-warn-night': ['wildfire', 'clear', 226, 22.5, null, -2],
+  'wildfire-passed-day': ['wildfire', 'clear', 226, 15, null, 5, 4], 'wildfire-passed-night': ['wildfire', 'clear', 226, 22.5, null, 5, 4], 'wildfire-out-day': ['wildfire', 'clear', 226, 15, null, 8, 1],
   'storm-night': ['storm', 'storm', 160, 22],
   // other collapse nights (the shared night grade, sky glow and lift also act here): a flood at night, an ash winter, a grid-down night
   'flood-night': ['flood', 'rain', 100, 23], 'ashwinter-night': ['dis', 'clear', 226, 23, 'ash_winter'], 'ashwinter-day': ['dis', 'clear', 226, 13, 'ash_winter'], 'iceage-day': ['dis', 'clear', 20, 13, 'ice_age'], 'asteroid-day': ['dis', 'clear', 226, 13, 'asteroid'], 'griddown-night': ['dis', 'clear', 226, 23, 'grid_down'],
 };
 try {
   for (const name of scenes) {
-    const [kind, mode, doy, hour, dis] = SC[name];
+    const [kind, mode, doy, hour, dis, after, passed] = SC[name];
     await page.goto(`http://localhost:${port}/?lowrender&clean&seed=7&region=plains`);
     await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 300000 });
     await page.evaluate(async ([q]) => {
@@ -61,7 +65,7 @@ try {
       window.__home = { cabin: sp, barn: sp2 };
     }, [qual]);
     await page.waitForTimeout(1500);
-    await page.evaluate(async ([name, kind, mode, doy, hour, dis]) => {
+    await page.evaluate(async ([name, kind, mode, doy, hour, dis, after, passed]) => {
       const cb = window.__cb, G = cb.game, s = cb.store.getState();
       cb.qa.weather = true;
       s.setWeatherMode(mode); s.setSeasonMode(doy > 330 || doy < 80 ? 'winter' : doy < 270 ? 'summer' : 'fall'); s.setDayOfYear(doy); s.setTimeOfDay(hour);
@@ -85,13 +89,13 @@ try {
           const g = structuredClone(st.game);
           g.gate.pending = null; g.gate.incoming = null; g.clock.speed = 0;
           g.disaster.mode = 'sandbox'; g.disaster.phase = 'peace'; triggerDisaster(g.disaster, 0, dk, g.seed, 14); g.disaster.hitAt = 20; g.disaster.warnAt = 6; g.disaster.fate = 'full';
-          g.clock.t = 20 + (kind === 'wildfire' ? 5 : 1) + 0.25 + (hour - 12) / 24;   // (a wildfire five days after the hit: the ash has settled on the ground, as it does in play)
-          g.disaster.phase = 'impact'; g.disaster.tracks = tracksAt(g.disaster, g.clock.t);
+          g.clock.t = 20 + (after ?? (kind === 'wildfire' ? 5 : 1)) + 0.25 + (hour - 12) / 24;   // (a wildfire five days after the hit: the ash has settled on the ground, as it does in play)
+          g.disaster.phase = (after ?? 0) < 0 ? 'warning' : 'impact'; if (passed != null) { (g.disaster.done ??= []).push('fire_front'); (g.disaster.fx ??= {}).aftermath = { day0: 20 + passed, src: 'wildfire', lost: [], homeLost: false, covered: false, records: 'kept', claim: 'none' }; } g.disaster.tracks = tracksAt(g.disaster, g.clock.t);
           return { game: g, resumeTo: null, dayCard: null };
         });
         cb.feltSync?.(true);
       }
-    }, [name, kind, mode, doy, hour, dis]);
+    }, [name, kind, mode, doy, hour, dis, after, passed]);
     await page.waitForTimeout(1200);
     // The tier is set once for the page (so the per-frame logic, the fire's light included, runs at that tier too: renderFull alone lifts only the
     // draw, and the fire light is decided in the frame update, which would stay at the lowrender tier and leave the yard dark).
@@ -138,6 +142,16 @@ try {
       await settle(10); await shot('eye-home');
       await setPose(`const cb = window.__cb, az = window.__az; cb.qa.pose = null; const { world, cam } = cb, h = window.__home.cabin; cam.target.set(h[0] + Math.sin(az) * 10, world.groundAt(h[0], h[1]) + 1, h[1] + Math.cos(az) * 10); cam.radius = 45; cam.pitch = 0.4; cam.yaw = az + Math.PI;`);
       await settle(10); await shot('aerial');
+      if (args.includes('--more')) {
+        // the line from high above, along its length, and from a stone's throw with a person for scale (`ahead` = how far on this side of the line)
+        await setPose(`const cb = window.__cb, az = window.__az, m = (await import('/src/engine/world/season/fireMask.ts')).FIRE_UNIFORMS.uFireA.value, c = cb.world.camp, d = m.w ? m.z - c.x * m.x - c.z * m.y : 44; window.__d = d - 0.8 * cb.world.groundAt(c.x, c.z); const { world, cam } = cb; cam.target.set(c.x + Math.sin(az) * window.__d * 0.8, world.groundAt(c.x, c.z), c.z + Math.cos(az) * window.__d * 0.8); cam.radius = 60; cam.pitch = 0.85; cam.yaw = az + Math.PI;`);
+        await settle(10); await shot('high');
+        await setPose(`const cb = window.__cb, { cam } = cb; cam.pitch = 0.32; cam.radius = 42; cam.yaw = window.__az + Math.PI * 0.6;`);
+        await settle(10); await shot('along');
+        await setPose(`const cb = window.__cb, az = window.__az, gr = cb.world.groundAt, dx = Math.sin(az), dz = Math.cos(az), c = cb.world.camp, k = Math.sign(window.__d) || 1, at = (q, s) => [c.x + dx * q - dz * s, c.z + dz * q + dx * s]; const f = await import('/src/engine/world/season/fireMask.ts'), A = f.FIRE_UNIFORMS.uFireA.value; let q = window.__d - 30; if (A.w) for (let i = 0; i < 400; i++, q += 0.1) { const [x, z] = at(q, 0), B = f.FIRE_UNIFORMS.uFireB.value; if (f.fireS({ dx: A.x, dz: A.y, c: A.z, u0: B.x, ph: B.y }, x, gr(x, z), z) > 0) break; }
+          const [ex, ez] = at(q - 7, 0), [px, pz] = at(q - 4.6, 0.7), [lx, lz] = at(q + 4, 0.4); cb.world.qaFigure?.(px, pz); cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.34, z: ez, lx, ly: gr(lx, lz) + 0.7, lz, fov: 62 };`);
+        await settle(10); await shot('near');
+      }
     } else if (kind === 'dis') {
       await setPose(`const cb = window.__cb, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3, z = h[1] + 8; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3.5, ly: gr(h[0], h[1]) + 1.6, lz: h[1] - 6, fov: 70 };`);
       await settle(15); await shot('eye');

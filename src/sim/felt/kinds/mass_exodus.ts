@@ -13,7 +13,7 @@ export const felt: FeltSpec = {
         { id: 'close', label: 'Shut the gate and stand on the porch', hint: 'You keep what you have. They walk on.', cost: () => ({ humanity: 4 }), now: [{ k: 'raidDelay', days: 2 }, { k: 'respect', n: 0.04 }], risk: { p: 0.25, good: 'They passed.', bad: 'Some of them did not go on.', lose: [{ k: 'raidDelay', days: -3 }] }, line: 'You shut the gate.' },
       ] },
     { id: 'host', phase: 'hit', from: 1, to: 7, title: 'A family asks for a roof', fallback: 'barn',
-      text: 'A mother with three children and her father stand at the door. "We only. It is only for the night. The baby has a fever."',
+      text: 'A mother with three children and her father stand at the door. "It is only for the night. The baby has a fever."',
       options: [
         { id: 'house', label: 'Host the whole family in the house', hint: 'A full house, a warm one. The baby may be sick.', cost: s => ({ stock: { canned: N(s) * 2 } }), now: [{ k: 'humanity', n: 7 }, { k: 'standing', n: 5 }], risk: { p: 0.22, good: 'The baby\'s fever broke by morning.', bad: 'The fever went through the house.', lose: [{ k: 'fever' }] }, line: 'You hosted the family.' },
         { id: 'barn', label: 'Put them in the barn with a stove and blankets', hint: 'Dry and warm and apart.', cost: () => ({ hours: 3 }), now: [{ k: 'stock', id: 'firewood', n: -2 }, { k: 'humanity', n: 3 }, { k: 'standing', n: 3 }], risk: { p: 0.12, good: 'A quiet night.', bad: 'The stove smoked.', lose: [{ k: 'morale', n: -2 }] }, line: 'You put them in the barn.' },

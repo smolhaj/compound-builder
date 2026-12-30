@@ -1991,6 +1991,8 @@ Four finished buildings give their full effect only with a trained hand on the p
 
 A county truck brings a big order to the road for the $75 delivery fee. When the truck will not come, somebody goes: if the delivery service has thinned in the collapse, if the order is under $100 of goods and a truck with fuel is at hand, or if you tick "I will fetch it myself" in the Shop. A fetched order has no delivery fee. It costs the family's time (the drive, the counter, loading; a round trip on foot is about three miles an hour), fuel from the tank or the cans, a little wear on the truck, and the usual road risk: a breakdown or a deer can cost a day. The Shop shows what the trip will cost before you order. Orders placed before the run leaves ride the same run and add only a few minutes of handling. The hours come out of the work the family would otherwise do. Orders placed by a caretaker or steward under standing orders are not family trips: their service fee covers the errand.
 
+What you order for a project that has been stuck for want of materials (the button on *What to do now* or in *Projects*) is set aside for that project. Nothing else can use it, on the road or on the shelf; another project that wants the same goods says who they were bought for and asks for its own.
+
 ### Wounds, infection and medicine
 
 The Family tab's Medical section shows who tends the sick, what the sick need and every case with its stage. On Standard the rules below apply; Cozy and Hardcore keep the older, simpler ones.

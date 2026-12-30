@@ -32,7 +32,7 @@ export type DoorBeat = { t: number; x: number; z: number; nx: number; nz: number
 
 export function interiorShot(meta: InvasionMeta | undefined, t: number, ground: (x: number, z: number) => number, boxes: readonly Box[], focus?: V3, doors: readonly DoorBeat[] = [], crew: readonly CrewPos[] = [], people: readonly V3[] = []): Shot | null {
   const win = meta?.interior, h = meta?.house;
-  if (!win || !h || t < win.from || t > win.to) return null;
+  if (!win || !h || t < win.from || t > win.to || (win.away && t > win.away.from && t < win.away.to)) return null;
   // the stack, the kick and the sweep: a door-level shot that follows the crew (the raiders beside the door, then the one who is inside)
   const cx0 = (h.x0 + h.x1) / 2, cz0 = (h.z0 + h.z1) / 2;
   const lastKick = doors.length ? Math.max(...doors.map(d => d.t)) : -1;

@@ -6,7 +6,7 @@
  * their role. `setDebug` stands people in the rooms for QA shots.
  */
 import type * as THREE from 'three';
-import { FigureLayer, FIG_POSE } from '../../engine/world/people/figureKit';
+import { FigureLayer, FIG_POSE, seatLift } from '../../engine/world/people/figureKit';
 import { pickPersonaWear } from '../../engine/world/people/crowdWear';
 import type { Person } from '../../sim/family';
 import type { Occupant } from '../../sim/bunkerLife';
@@ -55,7 +55,7 @@ export class BunkerFolk {
       this._layer.setWear(idx, w);
       const lying = s.role === 'bed', sitting = !lying;
       this._layer.setPose(idx, {
-        x: s.wx, y: s.wy + (lying ? s.y ?? 0.4 / 6 : 0), z: s.wz, rot: s.face, scale: p?.kid ? 0.8 : 1,
+        x: s.wx, y: s.wy + (lying ? s.y ?? 0.4 / 6 : seatLift(p?.kid ? 0.8 : 1)), z: s.wz, rot: s.face, scale: p?.kid ? 0.8 : 1,
         pose: sitting ? FIG_POSE.BENCH : FIG_POSE.LAWN, phase: idx, amp: 0,
       });
     });

@@ -83,7 +83,9 @@ import { dayIndex, hourOf } from '../sim/state';
 import { GuardPostProp } from './people/GuardPostProp';
 import { innerPost } from './people/guardPost';
 import { postSpot } from './people/dogGoals';
+import { POND_CRAYFISH, POND_TROUT } from './buildkit/farmBuildings';
 import { LivestockRenderer } from './livestock/LivestockRenderer';
+import { placeResidents, type PlacedResident } from './livestock/residents';
 import { hostileAtGate, pastureOf, youngSeason, type Home, type Pasture } from './livestock/livestockPlan';
 import { ringsAround } from '../sim/rings';
 import { buildYard, yardBlockedLocal, yardSolidLocal, YARD, YARD_BOXES, type Yard } from './props/yardGeometry';
@@ -148,7 +150,7 @@ import { PERIMETER, hasSkirt, runGrowth, runProgress, underground, wallLength, t
 import { bankedGround, closestOnLine, earthworkReach, padMean, type Earthwork } from './parcel/parcelTerrain';
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
-import { cliffFaces } from './terrain/cliffFaces';
+import { cliffFaces, standingFaces } from './terrain/cliffFaces';
 import { CUT, CUT_FACE_DEPTH, cutFaces, cutOffsets, portalBoxes, portalCuttings, type PortalCut } from './terrain/portalCuts';
 import { cuttingBox } from './parcel/parcelTerrain';
 import { CliffWalls } from './terrain/CliffWalls';
@@ -159,7 +161,10 @@ import type { Structure } from '../sim/state';
 import { calendarOf } from '../sim/state';
 import { seasons } from '../sim/regions';
 import { blueprintOf } from '../sim/construction';
-import { buildSiteDress, disposeSiteDress, siteDressPlan } from './buildkit/siteDress';
+import { buildSiteDress, disposeSiteDress, setSiteLamps, siteDressPlan, sitesIn } from './buildkit/siteDress';
+import { crewFigures } from './people/siteCrew';
+import { outdoors } from './people/roadFolk';
+import { hiredHands } from '../sim/siteHands';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { SmokePlume } from '../engine/world/fx/SmokePlume';
 import { footOf, ruinState, syncRuin } from './buildkit/legacyRuin';
@@ -367,6 +372,8 @@ function floodPool(y: number): THREE.Group {
   return grp;
 }
 
+/** Scenery people drawn at once at the most, and how far from the camera, by quality tier. */
+const FOLK = { low: { most: 24, range: 90 }, medium: { most: 48, range: 150 }, high: { most: 72, range: 220 } } as const;
 const NO_TREES: readonly ParcelTree[] = [];
 
 export class HomesteadWorld {
@@ -547,7 +554,7 @@ export class HomesteadWorld {
     this.lakes = new RegionalWaterRenderer(ws.scene);
     this.pond = new PondRenderer(ws.scene);
     this.family = new FamilyRenderer(ws.scene);
-    this.family.setExtras(t => [...this._staffFigures(t), ...this._patrolFigures(t)]);
+    this.family.setExtras(t => this._nearFolk([...this._staffFigures(t), ...this._patrolFigures(t), ...this._hiredFigures(t), ...this.roadLife.folk, ...(this._sideLife?.folk ?? []), ...(this.feltFolk?.() ?? [])]));
     this.family.setSight((x0, z0, x1, z1) => this.sightBlocked(x0, z0, x1, z1));
     this.bunkerFolk = new BunkerFolk(ws.scene);
     this.dogs = new DogRenderer(ws.scene);
@@ -1003,6 +1010,22 @@ export class HomesteadWorld {
     P.armed = game.armory.guns.some(g => g.model !== 'ruger_1022');
     P.hostile = hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid;
     P.walkers = P.routes.length ? watchNow(game).filter(w => w.walk).length : 0;
+  }
+
+  /** People the felt layer stands at the roadside (game/felt), set by the canvas. */
+  feltFolk: (() => readonly StaffFigure[]) | null = null;
+  private _hired: Record<string, number> = {};
+  /** The hired hands on every dressed site in view (people/siteCrew.ts). */
+  private _hiredFigures(t: number): StaffFigure[] {
+    const out: StaffFigure[] = [], { season, cold } = outdoors(), ctx = { season, climate: climateOfCold(cold) };
+    for (const { group, crew } of sitesIn(this._ws.scene)) { const n = this._hired[crew.id] ?? 0; if (n > 0) out.push(...crewFigures(group, crew, n, t, ctx)); }
+    return out;
+  }
+  /** The scenery people worth drawing: the nearest ones the layer has room for beside the household, none so far off that he is a dot. */
+  private _nearFolk(l: StaffFigure[]): StaffFigure[] {
+    const c = this._ws.camera.position, d = (f: StaffFigure): number => (f.pose.x - c.x) ** 2 + (f.pose.y - c.y) ** 2 + (f.pose.z - c.z) ** 2, k = FOLK[this._quality ?? 'medium'];
+    const near = l.filter(f => d(f) < k.range * k.range);
+    return near.length <= k.most ? near : near.sort((a, b) => d(a) - d(b)).slice(0, k.most);
   }
 
   /** The control block's staff (people/DomeStaff): scenery figures at the consoles and on the footpaths of every finished arcology. */
@@ -1671,6 +1694,13 @@ export class HomesteadWorld {
       },
       blocked: (x, z) => this.onBuilding(x, z, 0.4, false, true) || this.onAccess(x, z, 0.5) || this.onCamp(x, z, 1.2) || onFarmstead(this.farms, x, z, 0.5),
       water: (x, z) => (x >= 0 && x <= PARCEL_SIZE && z >= 0 && z <= PARCEL_SIZE && this.parcel.isCreek(x, z)) || this.parcel.region.height(x, z) < wy + 0.05 || (this.parcel.lakeY !== null && this.parcel.lakeY !== undefined && this.terrain.surfaceAt(x, z) < this.parcel.lakeY + 0.1),
+      stands: (x, z, r) => {
+        // a conifer's boughs hang low; under a broadleaf a tent stands well enough beside the trunk
+        for (const t of this.treeSpecs) { const k = r + (t.kind === 'conifer' ? 0.6 : 0.24) * t.scale * t.sx + 0.03, dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz < k * k) return true; }
+        for (const o of this._lowObstacles) { const k = r + o.r * 0.85, dx = o.x - x, dz = o.z - z; if (dx * dx + dz * dz < k * k) return true; }
+        for (const w of [...this.stream.willowSpots(), ...this.lakes.willowSpots()]) if (Math.hypot(w.x - x, w.z - z) < w.r * 0.9 + r) return true;
+        return this.onPerimeterLine(x, z, r + 0.05) || this.onFrontage(x, z, r);
+      },
     };
   }
 
@@ -1754,7 +1784,7 @@ export class HomesteadWorld {
   private _lotFeatures(rocks: RockSpec[], q: Quality, blocked: (x: number, z: number) => boolean, rockColor: number): void {
     const lot = this.parcel.lot!, h = this.home, pad = 4;
     const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
-    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock);
+    this._faces ??= standingFaces(cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock));
     const faces = this._faces;
     this._cliffLook = { color: rockColor, q };
     this._buildCliffs();
@@ -3561,9 +3591,9 @@ export class HomesteadWorld {
     let did = 0;
     for (let i = 0; i < Math.min(st.stage, stages.length); i++) did += stages[i].hours;
     if (!done) did += st.supplied ? st.done : 0;
-    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
+    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, porch: Math.max(0, def.porch), eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
     if (old) disposeSiteDress(old);
-    const g = buildSiteDress(items);
+    const g = buildSiteDress(items, st.id, hashStr(st.id));
     if (g) b.group.add(g);
     this._ws.invalidateShadows();
   }
@@ -4086,9 +4116,20 @@ export class HomesteadWorld {
     return this._campBoxes.some(b => x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad);
   }
 
+  private _resKey = '';
+  /** The animals of the finished barnyards, sheep barns and coops (livestock/residents.ts), worked out again when one is built or moved. */
+  private _syncResidents(): void {
+    const homes = [...this._built.values()].filter(b => b.finished && !b.under && (b.placed.kind === 'barnyard' || b.placed.kind === 'sheep_barn' || b.placed.kind === 'chicken_coop'));
+    const key = homes.map(b => `${b.placed.id}${b.placed.x},${b.group.position.y.toFixed(3)},${b.placed.z},${b.placed.rot}`).join('|');
+    if (key === this._resKey) return;
+    this._resKey = key;
+    this.livestock.setResidents(homes.flatMap((b): PlacedResident[] => placeResidents(b.placed.id, b.placed.kind, b.placed.x, b.group.position.y, b.placed.z, b.group.rotation.y)));
+  }
+
   /** Livestock: out in the paddock by day, in the barn, coop or barnyard at night, in a storm and when the place is raided (the innermost shelter). */
   updateLivestock(dt: number, game: GameState, hour: number, speedK: number): void {
     const homes = this._animalHomes(game);
+    this._syncResidents();
     const homeB = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0];
     const house: [number, number] = homeB ? [homeB.placed.x, homeB.placed.z] : [this.camp.x, this.camp.z];
     const coops = homes.filter(h => h.kind === 'chicken_coop').length;
@@ -4171,12 +4212,14 @@ export class HomesteadWorld {
   /** People: walk the family to their tasks; tend the campfire. */
   updatePeople(dt: number, game: GameState, hour: number, speedK: number): void {
     this._syncPatrol(game);
+    this._hired = hiredHands(game);
+    setSiteLamps(hour < 12 ? (7.5 - hour) / 1.5 : (hour - 18) / 1.5);
     this._syncSpringBox(game);
     const site = (id: string): Site | null => {
       const b = this._built.get(id);
       if (!b) return null;
       const def = KIT[b.placed.kind];
-      return { x: b.placed.x, z: b.placed.z, rot: b.placed.rot * Math.PI / 2, w: def.cellsX * CELL, d: def.cellsZ * CELL, seats: b.group.userData.seats as Seat[], seatRoles: b.group.userData.seatRoles as Array<'fire' | 'table'> | undefined };
+      return { x: b.placed.x, z: b.placed.z, rot: b.placed.rot * Math.PI / 2, w: def.cellsX * CELL, d: def.cellsZ * CELL, porch: Math.max(0, def.porch), seats: b.group.userData.seats as Seat[], seatRoles: b.group.userData.seatRoles as Array<'fire' | 'table'> | undefined };
     };
     // home: the finished house that sleeps the most
     const homeB = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0];
@@ -4233,6 +4276,7 @@ export class HomesteadWorld {
       this.contact.blob(p.x, y, p.z, groundNormal(this.walkHeight, p.x, p.z, this._cN, 0.08), 0.13, 0.13, 0, 0.28, 0.9);
     }
     for (const d of this.dogs.positions()) {
+      if (!this.dogs.shows(d.id)) continue;
       const y = d.y ?? this.walkHeight(d.x, d.z);
       this.contact.blob(d.x, y, d.z, groundNormal(this.walkHeight, d.x, d.z, this._cN, 0.08), 0.07, 0.13, 0, 0.15, 0.8);
     }
@@ -4267,7 +4311,6 @@ export class HomesteadWorld {
       if (isDock(b.placed.kind)) { this._dockLife(b, game); continue; }
       if (b.placed.kind === 'micro_hydro' || b.placed.kind === 'wind_turbine') { this._renewableLife(b, game, dt); continue; }
       if (b.placed.kind === 'pond') { this._pondLife(b, game); continue; }
-      if (b.placed.kind === 'sheep_barn') { this._flock(b, game); continue; }
       if (b.placed.kind !== 'garden' && b.placed.kind !== 'field') continue;
       for (const o of b.group.children) {
         const name = ((o as THREE.Mesh).userData.baseMat as THREE.Material | undefined)?.name ?? ((o as THREE.Mesh).material as THREE.Material | undefined)?.name;
@@ -4405,22 +4448,9 @@ export class HomesteadWorld {
       if (name !== 'kit_fish' && name !== 'kit_crayfish') continue;
       const k = name === 'kit_fish' ? trout : cray, n = m.userData.vertexCount as number;
       m.visible = k > 0.001;
-      // whole fish only: each trout is 4 triangles (12 vertices), each crayfish 2 spheres, so round to a fish
-      const per = name === 'kit_fish' ? 12 : n / 14;
+      // whole fish only: 18 trout and 14 crayfish are built, so round to one
+      const per = n / (name === 'kit_fish' ? POND_TROUT : POND_CRAYFISH);
       m.geometry.setDrawRange(0, Math.max(1, Math.round(n * k / per)) * per);
-    }
-  }
-
-  /** The flock in the sheep barn's paddock: ten sheep drawn, shown by head count (1 per 3 head, a pasture sheep for each). */
-  private _flock(b: Built, game: GameState): void {
-    const head = b.finished ? Math.floor(game.stock.sheep ?? 0) : 0;
-    for (const o of b.group.children) {
-      const m = o as THREE.Mesh, name = (m.material as THREE.Material | undefined)?.name;
-      if (m.userData.layer !== 'decor' || (name !== 'kit_sheepwool' && name !== 'kit_wood_dark')) continue;
-      m.visible = head > 0;
-      const n = m.userData.vertexCount as number, shown = Math.min(10, Math.ceil(head / 3)) / 10;
-      const per = name === 'kit_sheepwool' ? n / 30 : n / 60;
-      m.geometry.setDrawRange(0, Math.max(1, Math.round(n * shown / per)) * per);
     }
   }
 

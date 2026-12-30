@@ -10,6 +10,7 @@ import { ageYears, livingDogs, type Dog } from '../../sim/pets';
 import { AnimalBatches } from '../livestock/animalBatches';
 import { UNIT } from '../livestock/LivestockRenderer';
 import { dogModelId } from '../wildlife/models/dogs';
+import { easeLean } from '../livestock/standLean';
 import { wildModelOf } from '../wildlife/wildModels';
 import { dayIndex, type GameState } from '../../sim/state';
 import type { Quality } from '../livestock/LivestockRenderer';
@@ -27,6 +28,7 @@ interface Agent {
   via?: Wp[]; viaFor?: { x: number; z: number };
   /** Deck height inside a tunnel or on a tunnel-bridge (null: on the ground). */
   y?: number | null;
+  lean?: [number, number];
   wait?: number;
   retry?: number;
 }
@@ -54,6 +56,8 @@ export class DogRenderer {
     return a ? { x: a.x, z: a.z, rot: a.rot, stance: a.stance } : null;
   }
   positions(): Array<{ id: string; x: number; z: number; y: number | null }> { return [...this._agents.entries()].map(([id, a]) => ({ id, x: a.x, z: a.z, y: a.y ?? null })); }
+  /** Is this dog drawn (not the one a raid scene has in the yard)? */
+  shows(id: string): boolean { return !this.hideFirst || this._agents.keys().next().value !== id; }
 
   update(dt: number, game: GameState, hour: number, clock: number, ctx: DogCtx, ground: (x: number, z: number) => number, speedK: number): void {
     this._time += dt;
@@ -119,7 +123,7 @@ export class DogRenderer {
       if (moving) a.phase += Math.hypot(a.x - px0, a.z - pz0) * Math.PI * 2 / (Math.max(0.05, stride(d) * UNIT * (dist > 0.5 ? 1.8 : 1)));
       a.dist = dist;
       a.moving = moving;
-      this._draw(d, a, ground, day);
+      if (!(this.hideFirst && i === 0)) this._draw(d, a, ground, day);
     });
     this._commit();
   }
@@ -141,6 +145,8 @@ export class DogRenderer {
 
   private _commit(): void { this._batches.flush(this._time); }
 
+  /** A raid scene draws the household's first dog barking in the yard (battle/SceneProps): not here as well. */
+  hideFirst = false;
   private _draw(d: Dog, a: Agent, ground: (x: number, z: number) => number, day: number): void {
     const pup = ageYears(d, day) < 0.5;
     const grow = pup ? 0.55 + 0.45 * Math.max(0, ageYears(d, day)) / 0.5 : 1;
@@ -151,7 +157,9 @@ export class DogRenderer {
     const dd = cam ? Math.hypot(a.x - cam.x, gy - cam.y, a.z - cam.z) : 0, li = dd < tier.at[0] ? 0 : dd < tier.at[1] ? 1 : 2;
     // a barking dog throws its head up; the sit is the haunches folding; the lie wins over the sit
     const bark = a.stance === 'bark' ? 0.75 + 0.25 * Math.sin(a.bark * 3) : 0;
+    a.lean = a.y === null || a.y === undefined ? easeLean(a.lean, ground, a.x, a.z, 0.05, 0.2) : [0, 0];
     this._batches.put({
+      lean: a.lean,
       id, breed: d.tone % 3, x: a.x, y: gy, z: a.z, rot: a.rot, phase: a.phase, gait: a.moving ? ((a.dist ?? 0) > 0.5 ? 1.25 : 1) : 0, graze: a.sit * (1 - a.lie), seed, tone: seed,
       size: grow, lie: a.lie, alert: Math.max(a.up * (1 - a.lie), bark), wag: d.mood < 35 ? 0 : happy, li,
       nx: (ground(a.x - 0.05, a.z) - ground(a.x + 0.05, a.z)) / 0.1, nz: (ground(a.x, a.z - 0.05) - ground(a.x, a.z + 0.05)) / 0.1,

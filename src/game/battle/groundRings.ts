@@ -4,6 +4,7 @@
  *
  *   who      the household's ring is whole; a raider's is broken into dashes, so the two are told apart by shape and not only by color
  *   width    about three pixels at any distance (`ringWidth`), with a dark hairline on both sides so it reads on snow, grass and dark ground
+ *   edges    a point past a drop (a bridge deck over the man, a bank wall) takes no height from the far side of it: the ring stays by his own feet
  *   cost     heights are sampled again only for a person who has moved or whose ring has changed size; someone standing costs nothing
  */
 import * as THREE from 'three';
@@ -21,6 +22,15 @@ export const ringWidth = (d: number): number => Math.max(0.01, d * 0.0032);
 /** Is this step of the ring drawn (a raider's has gaps)? */
 export const ringOn = (broken: boolean, i: number): boolean => !broken || ((i % RING_SEG) / RING_SEG * DASHES) % 1 < DASH_ON;
 
+/** The steepest ground a ring follows (rise over run), and the slack for a curb: past it the point is on another surface than the man. */
+const STEEP = 1.1, STEP = 0.05;
+/** The height of a ring's point `d` from a man whose feet are at `own`, where the ground there is at `there` and at `opposite` on his other side: the ground's own, or on a break in it the slope of his other side carried through (level if both sides break). */
+export function ringY(own: number, there: number, opposite: number, d: number): number {
+  const lim = d * STEEP + STEP;
+  if (Math.abs(there - own) <= lim) return there;
+  return Math.abs(opposite - own) <= lim ? 2 * own - opposite : own;
+}
+
 interface Cache { x: number; z: number; r: number; w: number; y: number }
 
 export class GroundRings {
@@ -30,6 +40,7 @@ export class GroundRings {
   private _room = 0;
   private readonly _cache: Cache[] = [];
   private readonly _c = new THREE.Color();
+  private readonly _y = new Float64Array(RING_SEG * 2);
   private _n = 0;
 
   readonly capacity: number;
@@ -76,9 +87,13 @@ export class GroundRings {
     if (Math.abs(c.x - x) < 0.004 && Math.abs(c.z - z) < 0.004 && Math.abs(c.y - lift) < 0.002 && Math.abs(c.r - r) < r * 0.03 && Math.abs(c.w - w) < w * 0.1) return;
     c.x = x; c.z = z; c.r = r; c.w = w; c.y = lift;
     const up = LIFT + d * 0.0004, flat = lift > 0.05 ? this._ground(x, z) + lift + up : null;
+    const own = flat ?? this._ground(x, z), y = this._y;
     const at = [r - w * (0.5 + EDGE), r - w * 0.5, r + w * 0.5, r + w * (0.5 + EDGE)];
+    // the inner and the outer edge of the ring, each step round it: 2 heights a step
+    if (flat === null) for (let i = 0; i < RING_SEG; i++) { const a = i / RING_SEG * Math.PI * 2; for (let e = 0; e < 2; e++) y[i * 2 + e] = this._ground(x + Math.cos(a) * at[e * 3], z + Math.sin(a) * at[e * 3]); }
     for (let i = 0; i < RING_SEG; i++) {
-      const a = i / RING_SEG * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), y0 = flat ?? this._ground(x + ca * at[0], z + sa * at[0]) + lift + up, y1 = flat ?? this._ground(x + ca * at[3], z + sa * at[3]) + lift + up;
+      const a = i / RING_SEG * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), o = (i + RING_SEG / 2) % RING_SEG;
+      const y0 = flat ?? ringY(own, y[i * 2], y[o * 2], at[0]) + lift + up, y1 = flat ?? ringY(own, y[i * 2 + 1], y[o * 2 + 1], at[3]) + lift + up;
       for (let j = 0; j < 4; j++) this._pos.setXYZ(base + i * 4 + j, x + ca * at[j], y0 + (y1 - y0) * (at[j] - at[0]) / (at[3] - at[0]), z + sa * at[j]);
     }
   }

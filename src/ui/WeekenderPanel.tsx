@@ -4,6 +4,7 @@
  * move in / sell), and what the empty place has cost.
  */
 import { useGameStore } from '../store/gameStore';
+import { clockLabel } from '../sim/clockText';
 import { dayIndex } from '../sim/state';
 import { demandNow } from '../sim/heating';
 import { fleetOf } from '../sim/vehicles';
@@ -17,7 +18,6 @@ import { btn, DIM, TONE, usd } from './hud/style';
 import { pluralize } from '../sim/words';
 
 const WEEKDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const clockText = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 
 export function WeekenderPanel() {
   const g = useGameStore();
@@ -26,7 +26,7 @@ export function WeekenderPanel() {
   const split = w.mode === 'split';
   const next = nextChange(game);
   const days = next ? next.t - game.clock.t : null;
-  const when = next ? `${WEEKDAY[((dayIndex(next.t) % 7) + 7) % 7]} ${clockText(((next.t + 0.25) % 1) * 24)}` : null;
+  const when = next ? `${WEEKDAY[((dayIndex(next.t) % 7) + 7) % 7]} ${clockLabel(((next.t + 0.25) % 1) * 24)}` : null;
   const q = saleQuote(game), block = saleBlock(game);
   const cars = w.cars.map(id => fleetOf(game).find(v => v.id === id)).filter(Boolean);
   const hours = Math.round(w.driveMiles / 55 * 10) / 10;

@@ -10,7 +10,7 @@ import { quadModel } from '../../livestock/animalQuad';
 import type { AnimalModel } from '../../livestock/animalParts';
 import { canid, hexLin, type Canid } from './predators';
 import { COATS, type Breed as DogBreed } from '../../../sim/pets';
-import { LODS, type V3 } from '../../livestock/animalKit';
+import { BONE, LODS, type V3 } from '../../livestock/animalKit';
 import { posePoint, type AnimState } from '../../livestock/animalPose';
 
 const WHITE: V3 = [0.9, 0.88, 0.84], BLACK: V3 = [0.035, 0.032, 0.032];
@@ -68,13 +68,17 @@ export const dogModelId = (b: DogBreed): string => `dog_${b}`;
  */
 function settle(m: AnimalModel): AnimalModel {
   const g = m.build(LODS[0]), pos = g.attributes.position, sk = g.attributes.aSkin, rp = (m.spec.rootPose ??= {});
-  const lowest = (st: Partial<AnimState>): number => {
+  const isTail = (b: number): boolean => b === BONE.TAIL || b === BONE.TAIL2;
+  const lowest = (st: Partial<AnimState>, tail = false): number => {
     let lo = Infinity;
-    for (let i = 0; i < pos.count; i++) lo = Math.min(lo, posePoint(m.spec, [pos.getX(i), pos.getY(i), pos.getZ(i)], sk.getX(i), { phase: 0, gait: 0, graze: 0, seed: 0.3, time: 0.01, ...st })[1]);
+    for (let i = 0; i < pos.count; i++) if (isTail(Math.round(sk.getX(i))) === tail) lo = Math.min(lo, posePoint(m.spec, [pos.getX(i), pos.getY(i), pos.getZ(i)], sk.getX(i), { phase: 0, gait: 0, graze: 0, seed: 0.3, time: 0.01, ...st })[1]);
     return lo;
   };
   rp.sitDrop = 0; rp.lieDrop = 0;
   rp.sitDrop = lowest({ graze: 1 }); rp.lieDrop = lowest({ lie: 1 });
+  // the tail is lifted till it lies on the ground behind (it hung through it, so a lab and a shepherd sat in the air on the tips of their tails)
+  const tb = m.spec.bones[BONE.TAIL];
+  if (tb) for (const [k, st] of [['graze', { graze: 1 }], ['lie', { lie: 1 }]] as const) for (let i = 0; i < 40 && lowest(st, true) < 0.004; i++) tb[k] = (tb[k] ?? 0) - 0.05;
   g.dispose();
   return m;
 }

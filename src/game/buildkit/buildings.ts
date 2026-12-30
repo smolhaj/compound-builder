@@ -178,9 +178,6 @@ function chickenCoop(def: KitPieceDef, seed = 1): THREE.Group {
   const W = 0.36, D = 0.4;
   const parts = new Parts(seed);
   parts.oz = -LD / 2 + D / 2 + 0.05;            // coop at the back of the lot, the run in front
-  const hens: Array<[number, number, number, 'paint_red' | 'linen' | 'wood_dark']> = [
-    [-0.25, 0.1, 0.4, 'paint_red'], [0.05, 0.2, 2.2, 'linen'], [0.28, 0.05, -1.2, 'wood_dark'], [-0.1, 0.32, 3.4, 'paint_red'], [0.2, 0.32, 1.0, 'linen'], [-0.32, 0.3, -0.6, 'wood_dark'],
-  ];
   const { group } = buildGabled({
     W, D, floor: 0.12, wallH: 0.24, wallT: 0.018, rise: 0.1, eave: 0.04, gableOver: 0.04, porch: 0,
     foundation: 'piers', floorMat: 'straw', outer: 'board_batten', inner: null, roof: 'metal_roof', trim: 'trim',
@@ -190,10 +187,9 @@ function chickenCoop(def: KitPieceDef, seed = 1): THREE.Group {
   }, (c: FurnishCtx) => {
     c.I({ x: -0.05, z: c.back + 0.08 }, a => Furniture.roosts(a, 1.2));
     c.I({ x: c.right - 0.03, z: -0.02, rot: -Math.PI / 2 }, a => Furniture.nestBoxes(a, 3, 0.25));
-    c.I({ x: -0.1, z: c.back + 0.1, y: c.y0 + 0.004 + 0.5 * M }, a => Furniture.hen(a, 'linen'), false);
-    c.I({ x: 0.0, z: c.back + 0.13, y: c.y0 + 0.004 + 0.8 * M }, a => Furniture.hen(a, 'wood_dark'), false);
+    // (the hens on the roosts and in the run are drawn with the flock, game/livestock/residents.ts)
   }, parts, p => {
-    // the run: posts, welded-wire walls and roof, a gate in front; feeder, ramp and hens
+    // the run: posts, welded-wire walls and roof, a gate in front; feeder and ramp
     const x0 = -LW / 2 + 0.04, x1 = LW / 2 - 0.04, z0 = -LD / 2 + 0.04, z1 = LD / 2 - 0.04, H = 0.3;
     const runZ0 = parts.oz + D / 2;
     const runs: Array<[number, number, number, number, Array<{ at: number; w: number; sill: number; h: number }>]> = [
@@ -215,7 +211,6 @@ function chickenCoop(def: KitPieceDef, seed = 1): THREE.Group {
     const place = (x: number, z: number, rot: number, fn: (a: (m: Parameters<typeof sink>[1], g: THREE.BufferGeometry) => void) => void) =>
       fn((m, g) => sink('interior', m, g.rotateY(rot).translate(x, 0.004, z)));
     place(0.1, 0.32, 0, a => Furniture.feeder(a));
-    for (const [x, z, r, col] of hens) place(x, z, r, a => Furniture.hen(a, col));
     p.add('straw', box(x1 - x0 - 0.02, 0.004, z1 - runZ0 - 0.02, 0, 0, (runZ0 + z1) / 2), 'deck');
     if (p.rnd() < 0.8) place(-0.32, 0.4, 0, a => Clutter.bucket(a));
     if (p.rnd() < 0.7) place(0.35, LD / 2 + 0.05, 0.4, a => Clutter.fruitBowl(a));

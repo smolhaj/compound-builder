@@ -57,6 +57,16 @@ export function raidText(f: Pick<RaidFacts, 'result' | 'linePassed' | 'beatenBac
   return `The crew ${how(b?.method, b?.where ?? null)} and overran the houses.${lost}${fire}${ppl}${failed}`;
 }
 
+/** How far the crew got, for the card's row: the houses fell, they were in the house, they were at its door, or only in the yard (`entered`: sim/houseAssault.ts `houseEntered`). */
+export function reachWords(f: Pick<RaidFacts, 'result' | 'reached'>, entered: boolean): string {
+  return f.result === 'overrun' ? 'the houses fell' : entered ? 'into the house' : f.reached === 'house' ? 'the house door (it held)' : 'the yard (the houses held)';
+}
+/** The card's sentence, true to what the sim did in the house: "holds the yard, the houses still stand" is not said over a crew that found people in the rooms. */
+export function enteredText(text: string, f: Pick<RaidFacts, 'result' | 'reached'>, entered: boolean): string {
+  if (f.result !== 'breached') return text;
+  return entered ? text.replace(' and holds the yard. The houses still stand.', ' and got into the house.') : f.reached === 'house' ? text.replace('The houses still stand.', 'The house door held.') : text;
+}
+
 /** What a held fence cost the place, for the card's title and text: never a clean "held" when someone on the place was killed or hurt (pure; words only). */
 export function heldCost(hurt: number, killed: number): { title: string; text: string } {
   if (hurt <= 0 && killed <= 0) return { title: '', text: '' };

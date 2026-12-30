@@ -10,7 +10,8 @@
  *   nbc     — what the air supply keeps out (fallout dust → chemical / bio).
  *   blast   — the overpressure the room rides out (psi).
  */
-import { hasAll, type Stock } from './materials';
+import type { Stock } from './materials';
+import { canTake, takeBill } from './setAside';
 import { log } from './economy';
 import type { GameState, Structure } from './state';
 
@@ -118,7 +119,7 @@ export function nextHardenJob(s: GameState): HardenJob | null {
     if (j.finishedAt !== null) continue;
     const st = s.structures.find(x => x.id === j.building);
     if (!st) continue;
-    if (j.supplied || hasAll(s.stock, hardenCost(st.kind, j.upgrade, j.tier).materials)) return j;
+    if (j.supplied || canTake(s, `h:${j.id}`, hardenCost(st.kind, j.upgrade, j.tier).materials)) return j;
   }
   return null;
 }
@@ -129,9 +130,7 @@ export function addHardenWork(s: GameState, j: HardenJob, hours: number): void {
   const st = s.structures.find(x => x.id === j.building);
   if (!st) return;
   if (!j.supplied) {
-    const need = hardenCost(st.kind, j.upgrade, j.tier).materials;
-    if (!hasAll(s.stock, need)) return;
-    for (const [k, n] of Object.entries(need) as Array<[keyof Stock, number]>) s.stock[k] -= n;
+    if (!takeBill(s, `h:${j.id}`, hardenCost(st.kind, j.upgrade, j.tier).materials)) return;
     j.supplied = true;
   }
   j.done += hours;

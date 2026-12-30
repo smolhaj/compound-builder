@@ -15,6 +15,7 @@ import { adoptDog, coatName } from './pets';
 import { receiveCat } from './catCare';
 import { addFood, CAT_KCAL, FOOD, foodCount, type FoodItemId } from './pantry';
 import { pushLog } from './logDigest';
+import { claimOrder, stalledFor } from './stalls';
 import { freightDrift } from './priceDrift';
 import { DELIVERY_FEE as FEE, fetchDue, makeRun, modeFor, type OrderOpts } from './deliveryTrips';
 
@@ -137,12 +138,13 @@ export function placeOrder(s: GameState, lines: readonly OrderLine[], opts: Orde
   if (orderProblem(s, lines, opts)) return null;
   const real = lines.filter(isReal).map(l => ({ ...l }));
   // fetched from town (sim/deliveryTrips.ts): no delivery fee, and the family makes the run
-  const fetch = modeFor(s, real, opts) === 'fetch';
+  const fetch = modeFor(s, real, opts) === 'fetch', served = opts.by === 'hired' ? [] : stalledFor(s, real, opts.for);   // (the steward's spare kits are nobody's project)
   const cost = orderPrice(s, real, opts);
   const id = `o${s.nextId++}`;
   if (payWith(s) === 'cash') s.fin.cash -= cost; else s.money -= cost;
   if (fetch) {
     s.orders.push({ id, lines: real, cost, placedAt: s.clock.t, dueAt: fetchDue(s), status: 'ordered', fetch: true });
+    claimOrder(s, served);
     log(s, `Ordered ${listCapped(real.map(lineName))} — $${cost.toLocaleString('en-US')}, to be fetched from town (no delivery fee).`);
     return id;
   }
@@ -153,11 +155,13 @@ export function placeOrder(s: GameState, lines: readonly OrderLine[], opts: Orde
     const lightCost = Math.min(cost, orderCost(mud.light, prices(s))), lightDue = lead + weatherDelay(s, mud.light.map(l => l.material)).days, heavyDue = lead + mud.days;
     s.orders.push({ id, lines: mud.light, cost: lightCost, placedAt: s.clock.t, dueAt: lightDue, status: 'ordered' });
     s.orders.push({ id: `o${s.nextId++}`, lines: mud.heavy, cost: cost - lightCost, placedAt: s.clock.t, dueAt: heavyDue, status: 'ordered' });
+    claimOrder(s, served);
     log(s, `Ordered ${listCapped(real.map(lineName))} — $${cost.toLocaleString('en-US')}. ${mudSplitText(s, mud.heavy, heavyDue, lightDue)}`);
     return id;
   }
   const wx = weatherDelay(s, real.map(l => l.material));
   s.orders.push({ id, lines: real, cost, placedAt: s.clock.t, dueAt: lead + wx.days, status: 'ordered' });
+  claimOrder(s, served);
   log(s, `Ordered ${listCapped(real.map(lineName))} — $${cost.toLocaleString('en-US')}.${wx.why ? ` It'll be ${pluralize(wx.days, 'day')} late (${wx.why}).` : ''}`);
   return id;
 }

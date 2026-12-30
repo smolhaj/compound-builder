@@ -43,10 +43,10 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'arcology'
   // the orchard's other fruit and its blossom (sim/orchard.ts: each kind blooms and ripens in its own weeks)
   | 'fruit_cherry' | 'fruit_plum' | 'blossom_apple' | 'blossom_pear' | 'blossom_cherry' | 'blossom_plum'
-  // the pond, its fish and crayfish, the flock
-  | 'pond_water' | 'moat_water' | 'fish' | 'crayfish' | 'sheepwool'
-  // the barnyard's animals and the apiary
-  | 'hide_tan' | 'hide_pink' | 'hide_black' | 'hive_white' | 'bee_gold'
+  // the pond, its fish and crayfish
+  | 'pond_water' | 'moat_water' | 'fish' | 'crayfish'
+  // pink foam board (hide_pink) and the apiary
+  | 'hide_pink' | 'hive_white' | 'bee_gold'
   // interior floors (greenhouse gravel + paver aisle, cottage boards, the garage's oil drips)
   | 'gravel' | 'pavers' | 'floorboards' | 'oil_stain' | 'age_wear'
   // not drawn: marks a shelf board / pallet where the stored food goes (interior.ts foodSlot; Parts keeps it as a slot)
@@ -1000,7 +1000,7 @@ function patchFlicker(m: THREE.MeshStandardMaterial): void {
  */
 export const NIGHT_FILL_SCALE: Partial<Record<KitMaterialId, number>> = {
   // furniture and fittings (no wall to keep the hue of): the strongest floor
-  frame: 1.5, wood_dark: 2.2, wood_mid: 1.8, iron: 3, rubber: 3, steel: 1.8, steel_galv: 1.6, scaffold: 1.6, chimney_cap: 2.4, wire_mesh: 1.6, poly_tank: 2.4, blue_tank: 1.8, hide_black: 3,
+  frame: 1.5, wood_dark: 2.2, wood_mid: 1.8, iron: 3, rubber: 3, steel: 1.8, steel_galv: 1.6, scaffold: 1.6, chimney_cap: 2.4, wire_mesh: 1.6, poly_tank: 2.4, blue_tank: 1.8,
   // walls, doors and decks: a lighter floor, since a cool fill on a red barn or a brown log wall turns it gray-lilac (the barn did at 2.7)
   timber_lap: 1.3, board_batten: 1.2, log_wall: 1.5, log_end: 1.5, deck: 1.8, door: 1.5, metal_siding: 1.4, fieldstone: 1.8, concrete: 1.4,
   // painted and colored finishes: barely more than the ground's own fill so they keep their color
@@ -1290,10 +1290,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     }
     case 'fish': m = new THREE.MeshStandardMaterial({ color: 0x9aa8a0, roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide }); break;
     case 'crayfish': m = new THREE.MeshStandardMaterial({ color: 0x8a3a24, roughness: 0.6 }); break;
-    case 'sheepwool': m = new THREE.MeshStandardMaterial({ color: 0xe9e4d4, roughness: 0.95 }); break;
-    case 'hide_tan': m = new THREE.MeshStandardMaterial({ color: 0xb98a58, roughness: 0.9 }); break;
     case 'hide_pink': m = new THREE.MeshStandardMaterial({ color: 0xe3b0a4, roughness: 0.85 }); break;
-    case 'hide_black': m = new THREE.MeshStandardMaterial({ color: 0x2a2624, roughness: 0.9 }); break;
     case 'hive_white': m = new THREE.MeshStandardMaterial({ color: 0xece8dc, roughness: 0.7 }); break;
     case 'bee_gold': m = new THREE.MeshStandardMaterial({ color: 0xd9a21c, roughness: 0.6 }); break;
     case 'gravel': m = texMat(id, paintGravel, 3.0, 0.95, 0, 1.3); break;

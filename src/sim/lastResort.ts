@@ -17,6 +17,7 @@
  *                    person, 3 in 4 (savage 3 in 5) when they are still held; if it fails the money is gone and the crew will not deal again.
  */
 import { MATERIALS } from './materials';
+import { hourLabel } from './clockText';
 import { prices, payWith } from './economy';
 import { log } from './economy';
 import { GUARD_MONTH, failed, guardCount, hireGuard, mercProblem, permanentCollapse, wageDay } from './guards';
@@ -121,7 +122,7 @@ export function hireMerc(s: GameState): string | null {
   if (hireGuard(s, { days: MERC.days })) return 'no room on the roster';
   const g = s.guards.staff[s.guards.staff.length - 1];
   s.money -= cost; const w = wealthOf(s); w.spent += cost; w.mercs++;
-  log(s, `${g.name}, an ex-contractor, took ${usd(cost)} for ${MERC.days} days on the gate (${String(g.shift).padStart(2, '0')}:00 to ${String((g.shift + 8) % 24).padStart(2, '0')}:00). Paid in full up front; he leaves when the month is out. (${before + 1} on the roster.)`);
+  log(s, `${g.name}, an ex-contractor, took ${usd(cost)} for ${MERC.days} days on the gate (${hourLabel(g.shift)} to ${hourLabel(g.shift + 8)}). Paid in full up front; he leaves when the month is out. (${before + 1} on the roster.)`);
   return null;
 }
 

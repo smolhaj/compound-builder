@@ -39,6 +39,8 @@ export interface Beast {
   y?: number;
   /** Gait amplitude for the legs: 0 standing, 1 a walk, 1.25 a run (eased; set by stepBeast, absent in tests). */
   gait?: number;
+  /** The ground's lean under it, eased (livestock/standLean). */
+  lean?: [number, number];
   /** On its way to a bridge's mouth to cross it. */
   cross?: { mouth: [number, number]; bridge: string; from: 0 | 1 };
 }
