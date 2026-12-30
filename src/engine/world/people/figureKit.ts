@@ -65,7 +65,8 @@ export const FIG_TOOL = { NONE: 0, AXE: 1, HOE: 2, RIFLE: 3, BUCKETS: 4, HAMMER:
 /** Hair styles (aGear.x bits 0-2). 0 = by the `longHair` flag. */
 export const HAIR = { DEFAULT: 0, BUZZ: 1, BUN: 2, PONYTAIL: 3, BALD: 4, CURLY: 5, LONG: 6 } as const;
 /** Headwear worn over the hair (aGear.x bits 5-7). The knit hat is `Wear.hat` alone (aWear.z). */
-export const HEADWEAR = { NONE: 0, CAP: 1, BOONIE: 2, HELMET: 3, HOOD: 4 } as const;
+export const HEADWEAR = { NONE: 0, CAP: 1, BOONIE: 2, HELMET: 3, HOOD: 4,
+  /** A builder's hard hat: the helmet's shell with a peak. */ HARD: 5 } as const;
 /** Body builds (aGear.y). */
 export const BUILD = { AVERAGE: 0, CHILD: 1, ELDER: 2, BROAD: 3, SLENDER: 4 } as const;
 /** Gear flags (bit set in aGear.x / 256). */
@@ -170,6 +171,9 @@ export function stridePhase(dist: number, scale: number, amp: number): number {
   const step = Math.max(0.02, 2 * leg * Math.sin(Math.min(1.2, Math.max(0.2, amp))));
   return dist / step * Math.PI;
 }
+
+/** How much higher a small person sits on a bench made for grown-ups: the pose's seat shrinks with the figure, the bench does not (feet off the ground). */
+export const seatLift = (scale: number): number => SEAT_Y * FIG_SCALE * Math.max(0, 1 - scale);
 
 /** The figure geometry of one LOD (a new BufferGeometry sharing the immutable base attributes: position, normal, aPL). */
 export function buildFigureGeometry(lod: FigureLod = 'near'): THREE.BufferGeometry {
@@ -546,7 +550,7 @@ ${GEAR_DECODE}
           float hairOn = step(abs(aPart - 1.0), 0.5) + step(26.5, aPart) * step(aPart, 28.5);
           // hair shell: a buzz cut hugs the skull, curls stand off it; headwear (helmet, hood) sits proud
           float hairK = 1.0 - 0.04 * step(0.5, agHairS) * step(agHairS, 1.5) + 0.22 * step(4.5, agHairS) * step(agHairS, 5.5)
-                      + 0.16 * step(2.5, agHeadW) * step(agHeadW, 3.5) + 0.13 * step(3.5, agHeadW) * step(agHeadW, 4.5);
+                      + 0.16 * (step(2.5, agHeadW) * step(agHeadW, 3.5) + step(4.5, agHeadW)) + 0.13 * step(3.5, agHeadW) * step(agHeadW, 4.5);
           float agHv = fract(aWear.w * 5.31 + dot(aShirt, vec3(3.1, 1.7, 2.3)));
           hairK *= 1.0 + (agHv - 0.5) * 0.08;
           vec3 hp = hc + (transformed - hc) * hairK;
@@ -679,7 +683,7 @@ ${GEAR_DECODE}
         }
         // small look parts: only when worn, and only near the camera
         if (abs(aPart - ${P.BOOT.toFixed(1)}) < 0.5 && (agGBoots < 0.5 || agNear < 0.5)) agGone = 1.0;
-        if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && !(abs(agHeadW - 1.0) < 0.5 || abs(agHeadW - 2.0) < 0.5)) agGone = 1.0;
+        if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && !(abs(agHeadW - 1.0) < 0.5 || abs(agHeadW - 2.0) < 0.5 || agHeadW > 4.5)) agGone = 1.0;
         if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && agNear < 0.5) agGone = 1.0;
         if (abs(aPart - ${P_BUN.toFixed(1)}) < 0.5 && (abs(agHairS - 2.0) > 0.5 || agHeadW > 2.5 || aWear.z > 0.5 || agNear < 0.5)) agGone = 1.0;
         if (abs(aPart - ${P_TAIL.toFixed(1)}) < 0.5 && (abs(agHairS - 3.0) > 0.5 || agHeadW > 2.5 || aWear.z > 0.5 || agNear < 0.5)) agGone = 1.0;
@@ -759,7 +763,7 @@ ${GEAR_DECODE}
         // Per-part color (hat replaces the hair cap)
         vec3 shoeC = mix(vec3(0.08), vec3(0.86), step(0.55, fract(aGear.y)));
         vec3 hatC = aWear.z > 0.5 ? agHatColor(aWear.z) : aPack;
-        vec3 hairC = aWear.z > 0.5 ? agHatColor(aWear.z) : agHeadW > 3.5 ? aShirt : agHeadW > 0.5 ? hatC : aHair;
+        vec3 hairC = aWear.z > 0.5 ? agHatColor(aWear.z) : agHeadW > 3.5 && agHeadW < 4.5 ? aShirt : agHeadW > 0.5 ? hatC : aHair;
         // clean-shaven, stubble (halfway to the skin), full beard; accessory tint from the person
         vec3 beardC = agBeardK < 1.5 ? mix(aSkin, aHair, 0.6) : aHair * mix(1.0, 1.3, smoothstep(0.25, 0.6, dot(aHair, vec3(0.3, 0.59, 0.11))));
         float agAcc = fract(vAgHash * 7.7);

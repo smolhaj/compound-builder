@@ -81,6 +81,11 @@ export function applyRuinSky(look: CollapseLook, ruin: Ruin | null): CollapseLoo
   return out;
 }
 
+/** A wildfire's own black: the land its line has been over is burned to the full from the first day of the warning, whatever the sky has come to (`fireMask` keeps it behind the line). */
+export function scorchBehind(ruin: Ruin | null, front: { level: number }): Ruin | null {
+  return front.level > 0.02 ? { kind: 'scorched', amt: 1 } : ruin;
+}
+
 /** Shader uniforms for the dead foliage and ground (rgb + amount) and the snow kill. */
 export function ruinUniforms(ruin: Ruin | null): { tree: [number, number, number, number]; ground: [number, number, number, number]; snowKill: number } {
   if (!ruin) return { tree: [0, 0, 0, 0], ground: [0, 0, 0, 0], snowKill: 0 };

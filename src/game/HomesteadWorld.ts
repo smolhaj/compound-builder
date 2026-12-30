@@ -156,7 +156,10 @@ import type { Structure } from '../sim/state';
 import { calendarOf } from '../sim/state';
 import { seasons } from '../sim/regions';
 import { blueprintOf } from '../sim/construction';
-import { buildSiteDress, disposeSiteDress, siteDressPlan } from './buildkit/siteDress';
+import { buildSiteDress, disposeSiteDress, setSiteLamps, siteDressPlan, sitesIn } from './buildkit/siteDress';
+import { crewFigures } from './people/siteCrew';
+import { outdoors } from './people/roadFolk';
+import { hiredHands } from '../sim/siteHands';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { SmokePlume } from '../engine/world/fx/SmokePlume';
 import { footOf, ruinState, syncRuin } from './buildkit/legacyRuin';
@@ -364,6 +367,9 @@ function floodPool(y: number): THREE.Group {
   return grp;
 }
 
+/** Scenery people drawn at once at the most, and how far from the camera, by quality tier. */
+const FOLK = { low: { most: 24, range: 90 }, medium: { most: 48, range: 150 }, high: { most: 72, range: 220 } } as const;
+
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
   readonly parcel: ParcelTerrain;
@@ -542,7 +548,7 @@ export class HomesteadWorld {
     this.lakes = new RegionalWaterRenderer(ws.scene);
     this.pond = new PondRenderer(ws.scene);
     this.family = new FamilyRenderer(ws.scene);
-    this.family.setExtras(t => [...this._staffFigures(t), ...this._patrolFigures(t)]);
+    this.family.setExtras(t => this._nearFolk([...this._staffFigures(t), ...this._patrolFigures(t), ...this._hiredFigures(t), ...this.roadLife.folk, ...(this._sideLife?.folk ?? []), ...(this.feltFolk?.() ?? [])]));
     this.family.setSight((x0, z0, x1, z1) => this.sightBlocked(x0, z0, x1, z1));
     this.bunkerFolk = new BunkerFolk(ws.scene);
     this.dogs = new DogRenderer(ws.scene);
@@ -997,6 +1003,22 @@ export class HomesteadWorld {
     P.armed = game.armory.guns.some(g => g.model !== 'ruger_1022');
     P.hostile = hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid;
     P.walkers = P.routes.length ? watchNow(game).filter(w => w.walk).length : 0;
+  }
+
+  /** People the felt layer stands at the roadside (game/felt), set by the canvas. */
+  feltFolk: (() => readonly StaffFigure[]) | null = null;
+  private _hired: Record<string, number> = {};
+  /** The hired hands on every dressed site in view (people/siteCrew.ts). */
+  private _hiredFigures(t: number): StaffFigure[] {
+    const out: StaffFigure[] = [], { season, cold } = outdoors(), ctx = { season, climate: climateOfCold(cold) };
+    for (const { group, crew } of sitesIn(this._ws.scene)) { const n = this._hired[crew.id] ?? 0; if (n > 0) out.push(...crewFigures(group, crew, n, t, ctx)); }
+    return out;
+  }
+  /** The scenery people worth drawing: the nearest ones the layer has room for beside the household, none so far off that he is a dot. */
+  private _nearFolk(l: StaffFigure[]): StaffFigure[] {
+    const c = this._ws.camera.position, d = (f: StaffFigure): number => (f.pose.x - c.x) ** 2 + (f.pose.y - c.y) ** 2 + (f.pose.z - c.z) ** 2, k = FOLK[this._quality ?? 'medium'];
+    const near = l.filter(f => d(f) < k.range * k.range);
+    return near.length <= k.most ? near : near.sort((a, b) => d(a) - d(b)).slice(0, k.most);
   }
 
   /** The control block's staff (people/DomeStaff): scenery figures at the consoles and on the footpaths of every finished arcology. */
@@ -3556,9 +3578,9 @@ export class HomesteadWorld {
     let did = 0;
     for (let i = 0; i < Math.min(st.stage, stages.length); i++) did += stages[i].hours;
     if (!done) did += st.supplied ? st.done : 0;
-    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
+    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, porch: Math.max(0, def.porch), eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
     if (old) disposeSiteDress(old);
-    const g = buildSiteDress(items);
+    const g = buildSiteDress(items, st.id, hashStr(st.id));
     if (g) b.group.add(g);
     this._ws.invalidateShadows();
   }
@@ -4166,12 +4188,14 @@ export class HomesteadWorld {
   /** People: walk the family to their tasks; tend the campfire. */
   updatePeople(dt: number, game: GameState, hour: number, speedK: number): void {
     this._syncPatrol(game);
+    this._hired = hiredHands(game);
+    setSiteLamps(hour < 12 ? (7.5 - hour) / 1.5 : (hour - 18) / 1.5);
     this._syncSpringBox(game);
     const site = (id: string): Site | null => {
       const b = this._built.get(id);
       if (!b) return null;
       const def = KIT[b.placed.kind];
-      return { x: b.placed.x, z: b.placed.z, rot: b.placed.rot * Math.PI / 2, w: def.cellsX * CELL, d: def.cellsZ * CELL, seats: b.group.userData.seats as Seat[], seatRoles: b.group.userData.seatRoles as Array<'fire' | 'table'> | undefined };
+      return { x: b.placed.x, z: b.placed.z, rot: b.placed.rot * Math.PI / 2, w: def.cellsX * CELL, d: def.cellsZ * CELL, porch: Math.max(0, def.porch), seats: b.group.userData.seats as Seat[], seatRoles: b.group.userData.seatRoles as Array<'fire' | 'table'> | undefined };
     };
     // home: the finished house that sleeps the most
     const homeB = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0];
