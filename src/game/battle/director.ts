@@ -736,6 +736,17 @@ export class Director {
     return this._boxes.some(b => b.kind !== 'tree' && flatDist(a.x, a.z, b) <= 0 && a.y < b.h - 0.4 - 0.17 && b.h > 0.5);
   }
 
+  /** Events of a stretch that has a camera of its own (the fight in the rooms): only what is still true after it counts. The renderer keeps the first few dozen, so the end of a long house fight never came. */
+  missed(events: readonly BattleEvent[]): void { for (const e of events) this._note(e); }
+  private _note(e: BattleEvent): void {
+    if (e.kind === 'end' && (e.result === 'fled' || e.result === 'repelled')) this._over = true;
+    if (e.kind === 'say' && e.ctx === 'leaving') this._over = true;   // (a crew that won goes too, with what it took: the men who carry it are the picture, not the yard they left)
+    if (e.kind === 'loot') this._loaded.add(e.by);
+  }
+  /** The crew is on its way out (driven off, or done), and with something on its back. */
+  get going(): boolean { return this._over; }
+  get loaded(): boolean { return this._loaded.size > 0; }
+
   /** Pick the shot for `time`. `fresh` are the events applied since the last call. */
   update(time: number, actors: Actor[], fresh: BattleEvent[], house: V3, ground: Ground): Shot {
     // someone inside a building cannot be shown: the camera picks from those out of doors
@@ -750,9 +761,7 @@ export class Director {
     // the crew leaving: the ones who are going away from the house now (not the hurt, nor those with their hands up)
     this._away = raiders.filter(a => { const d = Math.hypot(a.x - house.x, a.z - house.z), was = this._farOut.get(a.id); this._farOut.set(a.id, d); return was !== undefined ? d > was + 1e-4 || (d === was && this._away.some(q => q.id === a.id)) : false; });
     for (const e of fresh) {
-      if (e.kind === 'end' && (e.result === 'fled' || e.result === 'repelled')) this._over = true;
-      if (e.kind === 'say' && e.ctx === 'leaving') this._over = true;   // (a crew that won goes too, with what it took: the men who carry it are the picture, not the yard they left)
-      if (e.kind === 'loot') this._loaded.add(e.by);
+      this._note(e);
       if (e.kind === 'grave') this._grave = { x: e.x, z: e.z, until: time + e.secs + (e.stage === 'lower' ? 1.2 : 0.6) };
       if (e.kind === 'beat' && e.unit) {
         // the death scene and the wake (sim/raidDrama.ts): the camera is told where to look, and holds there

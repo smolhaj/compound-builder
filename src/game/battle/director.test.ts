@@ -570,3 +570,16 @@ describe('talk at the gate is one picture', () => {
     expect(crowdsCorner(eye, look, 50, { x: 1.8, y: 0.17, z: 3 })).toBe(false);
   });
 });
+
+describe('a crew that broke the line and goes', () => {
+  it('is followed out with what it carries, though it won, also when the going was called while another camera had the picture', () => {
+    for (const how of ['fresh', 'missed'] as const) {
+      const d = new Director(3); d.setObstacles([]);
+      const at = (t: number): Actor[] => [0, 1, 2].map(i => ({ id: `r${i}`, side: 'raider' as const, x: 2 + i * 1.5, y: 0, z: 2 + Math.max(0, t - 5) * 0.8, dead: false, gone: false }));
+      const ev: BattleEvent[] = [{ t: 5, kind: 'loot', by: 'r2', what: 'fuel', n: 3, from: 'yard' }, { t: 5, kind: 'say', text: 'Take it and go.', who: 'r0', ctx: 'leaving' }];
+      let s: Shot | null = null;
+      for (let t = 0; t < 14; t += 0.25) { if (t === 5 && how === 'missed') d.missed(ev); s = d.update(t, at(t), t === 5 && how === 'fresh' ? ev : [], house, ground); }
+      expect(d.going, how).toBe(true); expect(s!.retreat, how).toBe(true); expect(s!.subject, how).toBe('r2');
+    }
+  });
+});

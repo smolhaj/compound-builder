@@ -39,6 +39,8 @@ const PLAIN = {
 } as const;
 /** The words over the fight inside the house (its own cutaway pictures): never the scene's line about the wall and the yard outside. */
 export const houseCaption = (k: number): string => PLAIN.crewHouse[k % PLAIN.crewHouse.length];
+/** The words when a crew that broke the line goes (`shown`: the men are the picture; `loaded`: they took something). */
+export const goingCaption = (shown: boolean, loaded: boolean): string => shown ? loaded ? 'They go the way they came, with what they can carry.' : 'They go the way they came.' : loaded ? 'They are on their way out with what they can carry.' : 'They are on their way out.';
 /** A plain line that is true of the frame, for a shot that cannot show what the scene's own line names; none for a frame with nobody in it before the end. `k` turns the words over from shot to shot. */
 export function plainCaption(s: Seen, part: 'lead' | 'fight' | 'tail', inside = false, k = 0): string {
   const pick = (l: readonly string[]): string => l[k % l.length];

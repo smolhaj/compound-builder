@@ -23,7 +23,7 @@ import { liveBreach } from './liveBreach';
 import { setViewPeel } from '../../engine/world/trees/viewPeel';
 import { lockPose, type LockPlan, type LockPose } from '../../sim/lockdown';
 import { lockShot, type GateSpot } from './lockShot';
-import { captionFor, houseCaption, namedIn, shownIn, trueToCount } from '../../sim/captionShows';
+import { captionFor, goingCaption, houseCaption, namedIn, shownIn, trueToCount } from '../../sim/captionShows';
 
 export interface PlayerDeps {
   battle: BattleRenderer;
@@ -263,7 +263,7 @@ export class CutscenePlayer {
       this._dir.shot = lock.shot; this._lastKind = 'lock';
       shot = lock.shot;
     } else if (inner) {
-      this._dir.shot = inner; this._lastKind = 'interior';
+      this._dir.shot = inner; this._lastKind = 'interior'; this._dir.missed(battle.drainEvents());
       shot = inner;
     } else if (battle.playing) {
       if (this._lastKind === 'lock') { this._dir.shot = null; this._lastKind = ''; }
@@ -299,6 +299,7 @@ export class CutscenePlayer {
     const shot = this._dir.shot, { battle } = this.d;
     if (sg.kind === 'lead' && (this.lastLock?.beatT ?? -1) >= 0) return '';   // (the gate is being shut: the family's own lines are the words)
     if (this._inside && sg.kind === 'fight' && plan.crew !== 'break_in') return houseCaption(Math.floor(battle.time / 9));
+    { const e = plan.scenes[sg.scene].ending; if (sg.kind === 'tail' && !this._inside && this._dir.going && (e === 'breached' || e === 'overrun')) return goingCaption(!!shot?.retreat, this._dir.loaded); }
     if (!line || !this._checked(plan, sg) || this._inside) return line;
     if (!shot) return '';
     if (this._plainFor !== shot) { this._plainFor = shot; this._plainK++; }

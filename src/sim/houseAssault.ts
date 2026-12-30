@@ -50,6 +50,8 @@ const N4: ReadonlyArray<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
  * and "covering fire" only by a defender whose shots are in the plan (src/sim/interiorTactics.ts).
  */
 export const FILL_RAIDER: Ctx[] = ['clear_room', 'search', 'pie_corner', 'rally'];
+/** What they say before the door gives (nobody calls a room empty from the yard). */
+const AT_DOOR: Ctx[] = ['stack_door', 'rally'];
 export const FILL_DEFENDER: Ctx[] = ['hold_room', 'rally', 'pie_corner'];
 
 export function buildGrid(ctx: AssaultCtx): Grid | null {
@@ -164,12 +166,12 @@ export function houseEntered(b: Battle, home: { x: number; z: number }, childIds
   if (end.result === 'overrun') return true;
   if (!b.raid) return houseAssaultWanted(b);   // (an older save's battle: as it was read then)
   if (b.raid.reached !== 'house') return false;
-  const last = new Map<string, { x: number; z: number; t: number }>();
+  const last = new Map<string, { x: number; z: number; t: number }>(), ran = new Set((b.fates ?? []).filter(f => f.fate === 'fled').map(f => f.unit));   // (one who ran for the house at the very end was shot at in the yard)
   for (const e of b.events) if (e.kind === 'move' || e.kind === 'cover') last.set(e.unit, e);
   const side = new Map(b.units.map(u => [u.id, u.side]));
   const inRooms = new Set(b.units.filter(u => u.side === 'home' && !u.machine && ((u.personId !== undefined && childIds.has(u.personId)) || (Math.abs((last.get(u.id)?.x ?? Infinity) - home.x) < 0.02 && Math.abs((last.get(u.id)?.z ?? Infinity) - home.z) < 0.02))).map(u => u.id));
   return (b.fates ?? []).some(f => inRooms.has(f.unit) && f.fate !== 'hid' && f.fate !== 'fled')
-    || b.events.some(e => e.kind === 'shot' && e.t > br.t && side.get(e.from) === 'raider' && !!e.to && inRooms.has(e.to) && (last.get(e.to)?.t ?? Infinity) < e.t);
+    || b.events.some(e => e.kind === 'shot' && e.t > br.t && side.get(e.from) === 'raider' && !!e.to && inRooms.has(e.to) && !ran.has(e.to) && (last.get(e.to)?.t ?? Infinity) < e.t);
 }
 
 /**
@@ -355,6 +357,11 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
       const bs = near(lay.out, raiders).slice(0, Math.min(6, raiders.length));
       meta = { ...meta, house: { ...ctx.box, door: lay.out, inside: lay.inside }, interior: { from: r2(tI + 1.5), to: r2(tI + D - 1) } };
       planned = planInterior({ H, out: lay.out, door: lay.door, tI, D, adults, kids, crew: bs, pos, hurtT, wounds: b.events.filter((e): e is Extract<BattleEvent, { kind: 'wound' }> => e.kind === 'wound'), deaths, takenIds, style, mercy: b.mercy ?? (b.raid ? { temper: b.raid.disposition } : styleMercy(style)), explicitMercy: !!b.mercy, realHostage: simHostage, hid, seed: ctx.seed, rng: r, say, nameOf: id => ctx.nameOf?.(id), ev });
+      if (planned) {
+        // (the crew may have the whole yard to cross: what the camera does with that time, `InvasionMeta.interior.away`, once the first moments inside and the deaths the sim has there are shown)
+        const from = Math.max(tI + 1.5 + 9, ...[...deaths].filter(([id, t]) => homeAll.some(u => u.id === id) && t < planned!.inAt).map(([, t]) => t + 4)), to = planned.inAt - 8;
+        if (to - from > 6) meta = { ...meta, interior: { ...meta.interior!, away: { from: r2(from), to: r2(to) } } };
+      }
       if (planned) { for (const id of planned.strip) strip.add(id); for (const id of planned.captives) captiveIds.add(id); for (const id of simHostage) captiveIds.add(id); for (const u of homeAll) strip.add(u.id); }
     }
   }
@@ -445,7 +452,7 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
       while (t - prev > 4.5) {
         prev += 3.2;
         const pick = k++ % 3;
-        const RC: Ctx[] = FILL_RAIDER, DC: Ctx[] = FILL_DEFENDER;
+        const RC: Ctx[] = prev < planned.inAt ? AT_DOOR : FILL_RAIDER, DC: Ctx[] = FILL_DEFENDER;
         const liveAdults = adults.filter(u => liveAt(u.id, prev));
         if (prev > outroAt + 3) { if (pick === 1 && liveAdults.length) say(prev, 'defender', 'aftermath', liveAdults[k % liveAdults.length]); else say(prev, 'raider', 'leaving', crewNow[k % crewNow.length]); }
         else if (pick === 1 && liveAdults.length) say(prev, 'defender', DC[Math.floor(k / 3) % DC.length], liveAdults[k % liveAdults.length]);

@@ -1026,6 +1026,7 @@ export class BattleRenderer {
       else if ((u.bound || u.stance === 'kneel') && !moving) pose = FIG_POSE.KNEEL;
       else if (u.crouch && !moving) { pose = onKnee ? FIG_POSE.CROUCH : FIG_POSE.KNEEL; tool = u.armed && !u.dead ? FIG_TOOL.RIFLE : tool; }
       else if (carriers.has(u.def.id)) pose = FIG_POSE.CARRYP;
+      else if (moving && !u.dead && this.props.loaded(u.def.id)) pose = FIG_POSE.CARRY;   // (what he took is in his arms: a crew that leaves with the stores looks like one)
       else if (u.sling && !u.dead) pose = FIG_POSE.CROSS;
       else if (u.armed && !u.dead && !u.def.civilian) { pose = FIG_POSE.RIFLE; tool = FIG_TOOL.RIFLE; }
       // (up on a deck his feet are on planks, whatever the ground does under it; beside a bridge edge the far point is another surface)
