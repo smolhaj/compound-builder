@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState } from './state';
 import { firstHour } from './firstHour';
-import { operational } from './operational';
-import { compoundBoard } from './compoundBoard';
+import { defenseLine, operational } from './operational';
+import { compoundBoard, heldText } from './compoundBoard';
+import { planRun } from './perimeter';
+import { toastText } from './feedbackDiff';
+import { foldChronicle } from './chronicleFold';
 import { KCAL, needOf, wholeFoodDays } from './needs';
 import { familyTies } from './kin';
 import { labelOf, lookVsStrength } from './reputation';
@@ -93,5 +96,27 @@ describe('a story is told once', () => {
     }
     expect(n).toBeGreaterThan(8);
     expect(last.size).toBeGreaterThan(2);
+  });
+});
+
+describe('what a new game showed (words175, two months by hand)', () => {
+  it('a fence under way is not "no fence yet"', () => {
+    const rep = { label: 'Exposed', score: 12, detection: 30, walls: [], fight: [] } as unknown as Parameters<typeof defenseLine>[1];
+    const g = newGame(11); g.perimeter = [];
+    expect(defenseLine(g, rep, false)).toMatch(/no fence yet$/);
+    planRun(g, 'split_rail', [[0, 0], [30, 0]], []);
+    expect(defenseLine(g, rep, false)).toMatch(/the fence is going up$/);
+  });
+  it('goods the family is carrying in are a wait, not a stuck project', () => {
+    expect(heldText(1, 'Waiting for 9 pallets of fieldstone (at the road: the family is carrying it in by hand)')).toMatch(/^1 project is waiting for 9 pallets/);
+    expect(heldText(1, 'Waiting for 2 water tanks')).toMatch(/^1 project is stuck/);
+  });
+  it('two things staked out at once are named once', () => {
+    const e = (title: string) => ({ kind: 'build' as const, title, cost: 100, note: '', flash: [] });
+    expect(toastText({ id: 1, at: 0, cashLeft: 50, flash: [], events: [e('Staked out the cottage'), e('Laid out 1 run of fence')] })).toBe('Staked out the cottage and laid out 1 run of fence for $200. Cash left: $50.');
+  });
+  it('a pupil who teaches gets a line of her own in the chronicle', () => {
+    const w = (a: string, b: string) => ({ t: 1, year: 2027, kind: 'bond' as const, text: `${a} has taken ${b} under their wing, showing them the trade.` });
+    expect(foldChronicle([w('Dana', 'Wren'), w('Dana', 'Nora'), w('Wren', 'Nora')]).map(x => x.text)).toEqual(['Dana has taken Wren and Nora under their wing, showing them the trade.', w('Wren', 'Nora').text]);
   });
 });

@@ -57,7 +57,7 @@ export function HousingPanel() {
     <div style={{ marginBottom: 10 }} data-testid="housing">
       <div style={h3}>Housing</div>
       <div style={{ ...small, color: DIM }} title={`Beds ${cap.beds + cap.bunks}, couches ${cap.couches}, floor room for ${cap.floorBags} bags, tents ${cap.tents} plus the wall tent (${cap.tentSeats} seats), ${cap.bags} ${cap.bags === 1 ? 'bag' : 'bags'}`}>
-        Beds {cap.beds + cap.bunks} · couches {cap.couches} · tents {cap.tents} · low tonight {f}°F{plan.night.stormy ? ', storm' : plan.night.rainy ? ', rain' : plan.night.snowy ? ', snow' : ''}{plan.stove ? '' : ', no firewood'}
+        On the place: beds {cap.beds + cap.bunks} · couches {cap.couches} · tents {cap.tents} · low tonight {f}°F{plan.night.stormy ? ', storm' : plan.night.rainy ? ', rain' : plan.night.snowy ? ', snow' : ''}{plan.stove ? '' : ', no firewood'}
       </div>
       {SPOT_ORDER.filter(k => plan.counts[k] > 0).map(k => (
         <div key={k} style={{ ...small, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -66,7 +66,7 @@ export function HousingPanel() {
         </div>
       ))}
       {plan.noBed === 0
-        ? <div style={{ ...small, color: TONE.good }}>Everybody has a bed{plan.bedsFree > 0 ? `; ${plan.bedsFree} more could be taken in` : ''}.</div>
+        ? <div style={{ ...small, color: TONE.good }}>Everybody has a bed{game.rental ? ' in the rental' : ''}{plan.bedsFree > 0 ? `; ${plan.bedsFree} more could be taken in` : ''}.</div>
         : <>
           <div style={{ ...small, color: plan.outside > 0 ? TONE.bad : TONE.warn }}>
             <span title={`Poor sleep wears on morale${plan.sleepers.some(x => x.harm > 0.05) ? ' and health' : ''}`}>{plan.noBed} {plan.noBed === 1 ? 'person has' : 'people have'} no bed{plan.outside > 0 ? `, ${plan.outside} out in the weather` : ''}.</span>

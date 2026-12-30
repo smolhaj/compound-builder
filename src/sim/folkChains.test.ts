@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { MATERIALS, type MaterialId } from './materials';
+import { materialCount } from './words';
 import { newGame, dayIndex, type GameState } from './state';
 import { gateDay, resolve, type Encounter } from './encounters';
 import { mulberry32 } from './rng';
@@ -35,7 +37,7 @@ describe('folk chains', () => {
         const text = e.seasonal!.opts[i][1];
         expect(text).toBe(costText(o));
         expect(text).toMatch(/^Costs /);
-        for (const k of Object.keys(o.fx.take ?? {})) expect(text).toContain(k === 'meds' ? 'medical kit' : k.replace(/_/g, ' '));   // (as the shop calls it)
+        for (const [k, n] of Object.entries(o.fx.take ?? {}) as Array<[MaterialId, number]>) expect(text).toContain(materialCount(k, n, MATERIALS[k].name));   // (the count and the unit, as the shop says it)
       });
       const last = opts[opts.length - 1].fx;
       expect(last.take, `${id} last`).toBeUndefined();

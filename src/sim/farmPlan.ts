@@ -75,7 +75,7 @@ export function calendar(s: GameState): CalItem[] {
     { id: 'honey', group: 'preserve', label: 'Honey off, hives treated for mites', from: 245, to: 258, note: 'Take the surplus (the bees keep what they need for winter) and treat for mites before the cold.', here: colonyCount(s) > 0 },
     { id: 'kid', group: 'animals', label: 'Kidding and calving', from: 65, to: 100, note: 'Kids on the does, a calf on the cow; milk comes in. Keep the vet kit on the shelf.', here: n('goat') + n('cow') > 0 },
     { id: 'deer', group: 'wild', label: 'Deer season', from: 280, to: 330, note: 'In peacetime a tag; after the collapse, no seasons.', here: r.game.includes('deer') || r.game.includes('elk') },
-    { id: 'fish', group: 'wild', label: 'Fishing season', from: 130, to: 300, note: 'A license in peacetime; the pond\'s crayfish are trapped May to October.', here: r.game.some(g => ['trout', 'bass', 'catfish', 'salmon', 'panfish'].includes(g)) || has('pond') },
+    { id: 'fish', group: 'wild', label: 'Fishing season', from: 130, to: 300, note: 'A license in peacetime; crayfish in a stocked pond are trapped May to October.', here: r.game.some(g => ['trout', 'bass', 'catfish', 'salmon', 'panfish'].includes(g)) || has('pond') },
   ];
   return items;
 }

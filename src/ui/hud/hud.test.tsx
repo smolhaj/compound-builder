@@ -35,9 +35,9 @@ const withGame = (mut: (g: ReturnType<typeof newGame>) => void) => {
 
 /** Folded groups render closed by default; the tests that read their contents open them (the fold state is remembered in localStorage). */
 const withFoldsOpen = <T,>(fn: () => T): T => {
-  const prev = (globalThis as { localStorage?: unknown }).localStorage;
+  const prev = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => '1', setItem: () => undefined }, configurable: true });
-  try { return fn(); } finally { Object.defineProperty(globalThis, 'localStorage', { value: prev, configurable: true }); }
+  try { return fn(); } finally { if (prev) Object.defineProperty(globalThis, 'localStorage', prev); else delete (globalThis as Record<string, unknown>).localStorage; }
 };
 
 describe('the guided HUD (server-rendered)', () => {

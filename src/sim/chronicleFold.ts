@@ -22,6 +22,8 @@ export function foldChronicle(entries: ChronicleEntry[]): FoldedEntry[] {
     const w = e.kind === 'bond' ? WING.exec(e.text) : null;
     if (w) {
       const g = wing.get(e.year);
+      // (a girl who is taught and teaches her sister is a line of her own: "Wren and Dana have taken Nora and Wren" says nothing)
+      if (g && (g.pupils.includes(w[1]) || g.guides.includes(w[2]))) { out.push({ ...e, count: 1 }); continue; }
       if (!g) {
         const at: FoldedEntry = { ...e, count: 1 };
         out.push(at);

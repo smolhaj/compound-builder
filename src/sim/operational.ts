@@ -63,7 +63,7 @@ function operationalNow(s: GameState, drive?: readonly Pt[], report?: DefenseRep
   const stuck = stuckProject(s), nudge = crewNudge(s), adv = homeAdvice(s);
   const shelterDone = homes.some(isFinished) && beds >= people;
   out.push({ id: 'shelter', label: 'Shelter', done: shelterDone,
-    line: shelterDone ? `${pluralize(beds, 'bed')} for ${people}` : homes.length === 0 ? 'No roof yet' : !homes.some(isFinished) ? 'Home going up' : `${people - beds} without a bed`,
+    line: shelterDone ? `${pluralize(beds, 'bed')} for ${people}` : homes.length === 0 ? 'No roof yet' : !homes.some(isFinished) ? (homes.some(h => h.roofLost) ? 'The roof is going back on' : 'Home going up') : `${people - beds} without a bed`,
     ...(shelterDone ? {} : homes.length === 0 ? { act: stake(adv?.kind ?? 'timber_cabin', `Stake a ${adv?.name ?? 'cabin'}`) } : homes.some(isFinished) ? { act: stake(adv?.kind ?? 'cottage', `Add a ${adv?.name ?? 'cottage'}`) } : stuck?.at && homes.some(h => h.id === stuck.at) ? { act: { label: stuckAction(stuck), act: { type: 'order' as const, lines: stuck.lines } } } : nudge && homes.some(h => h.id === nudge.id) ? { act: { label: nudge.lines.length ? `Order and hire a crew (~$${nudge.totalUsd.toLocaleString('en-US')})` : `Hire a crew (~$${nudge.usd.toLocaleString('en-US')})`, act: { type: 'crew' as const, id: nudge.id, ...(nudge.lines.length ? { lines: nudge.lines } : {}) } } } : { act: { label: 'Projects', act: { type: 'select' as const, id: homes[0].id } } }) });
 
   // water
@@ -115,7 +115,7 @@ export function defenseLine(s: GameState, d: DefenseReport, done: boolean): stri
   const head = `${d.label}, ${d.score} of 100`;
   if (done) return head;
   const open = d.walls.find(c => c.id === 'line' && !c.ok);
-  const gap = !s.perimeter.some(r => runFinished(r)) ? 'no fence yet'
+  const gap = !s.perimeter.some(r => runFinished(r)) ? (s.perimeter.some(r => !runFinished(r) && !['power_cable', 'water_pipe', 'drain'].includes(r.kind)) ? 'the fence is going up' : 'no fence yet')
     : open ? 'the fence has gaps'
     : d.detection < 30 ? 'nobody on watch'
     : d.fight.some(c => !c.ok) ? 'too few armed'

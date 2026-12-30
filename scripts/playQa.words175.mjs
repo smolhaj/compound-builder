@@ -17,6 +17,7 @@ export async function play(A) {
   const PAGES = [['b', 'build'], ['p', 'projects'], ['s', 'supplies'], ['t', 'utilities'], ['l', 'land'], ['f', 'family'], ['o', 'outside'], ['d', 'defense'], ['y', 'years'], ['n', 'board'], ['g', 'log']];
   /** Every page and sub page: its text to a file, the linter, and a frame of the named pages. */
   const sweep = async (tag, shots) => {
+    for (let i = 0; i < 4 && await page.locator('[role=dialog]:visible').count(); i++) { await page.keyboard.press('Escape'); await wait(300); }   // (the day's paper covers the page tabs)
     await esc(); await shot(`${tag}-hud`);
     for (const [k, name] of PAGES) {
       await page.keyboard.press(k); await wait(350);
