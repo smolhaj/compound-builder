@@ -829,14 +829,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [M] (legacy169) Where the banks and the roads never come back after a disaster (4 of 13 long wealthy runs) a legacy work can be staked and never paid for: idle bank money there still buys nothing. A way to pay the masons in goods (food, fuel, stone) at the family-alone pace would open the works to those places.
 - [S] (legacy169) The gravel turnaround at the camp end of the drive stops in a hard straight edge in the grass, seen at eye level from the side (terrain texture, there with or without a building beside it): the frames `county_library-side-day`, lower right.
 - [S] (legacy169) At night a room lamp inside a building lights the slate and shingle joints on the outside of its roof as thin bright lines (the lamp casts no shadow, and the normal map tilts toward it): seen from above and near. The legacy works' lamps now hang lower; the houses still show it.
-- [S] (trees171, winter aerial) Bare hardwoods from the air are opener than they were but still read as brown clumps: at 30 to 60 units the mid version is one leaf shell plus 31 cards. A true haze needs alpha or more, thinner cards; Low has under 1 MB of heap left on the mountain scene.
-- [S] (trees171, winter aerial) The round broadleaf crowns beyond the lot (`FarTreeRenderer`, 20-face blobs) have holes in winter now but keep a ball's outline.
-## Words 175 (2026-12-30): a new game by hand, two months and on to the hit (`scripts/playQa.words175.mjs`, Appalachia, seed 7, lot 2)
-- [S] (words175, OWNER QUESTION) The HUD clock is 24-hour ("12:06") and the raid cards are 12-hour ("12:06 PM"). Pick one for the whole game.
-- [S] (words175) The disaster cards (`sim/felt/kinds/`) still name a barn on places with none ("Offer the barn and a stove", "the old tractor in the barn"): give them `ownBarn` (`sim/barnWords.ts`) when the felt card is built.
-- [S] (words175, by reading) A stray fed on the porch always moves into "the barn" (`resolveStray`, option 2, `home: 'barn'`), barn or no barn; taking it in asks first whether one stands.
-- [S] (words175, frame `play1/90-y3-projects`) A project that waits for one good is a red alarm on What to do now for 180 days beside $450k in the bank, once its first order went by: the row could take the order itself when the steward is on.
-- [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).
 
 ## Supply 179 (2026-12-30): goods for stuck projects (`scripts/playQa.supply179.mjs`)
 - [S] (supply179) The cost chips on the disaster cards read bare after a number ("8 canned food", "2 lumber"): use `materialCount` (`ui/felt/FeltCard.tsx`, `costChips`, `costProblem`).
