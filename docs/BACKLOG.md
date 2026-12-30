@@ -889,3 +889,10 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (herd180) A barnyard with no barn beside it takes the whole walking herd at night (30-odd head in 40 by 30 ft): they stand pressed into each other in and before the shed (`herdShots.mjs`, `barnyard-near-night`). `restSlots` needs a limit per building or a second row into the yard.
 - [S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.
 - [S] (firstlook174, coordinator, `new_england.0-open` frame) Pale lines cross the meadows of the New England start like chalk on the grass: say what they are (a lane, a wall line?) and draw it, or drop them.
+## Play 189 (2026-12-30): the merged game played by hand (`scripts/playQa.hand.mjs`; frames in `/tmp/claude-0/play189/`)
+- [M] (play189, OWNER QUESTION, `b/28-dlg-d1731`) Oil shock, "The load that will not move": a rail car costs $2,100 of a rich family and brings $500 back, so it can only lose (`sim/felt/kinds/oil_shock.ts`: the cost grows with wealth, the gain does not); and it ships "the grain" of a place with no field.
+- [S] (play189, `a/17-season`) The forecast says "about 7 in 10" of each sign and the tally below counts only days when rain and frost were both right (25 of 64): the words now say so; two tallies would read better.
+- [S] (play189, `b/01-b-top-full`) The stone walls along a New England farm lane read as black dashes from above: their shaded side is near black at noon, and the gaps are as regular as a road marking.
+- [S] (play189, `a/06-ordered`) One permit makes two rows on What to do now: "The solar array permit has 10 days left: pay to rush it" over "2 projects are waiting on the county permit (10 days)".
+- [S] (play189) Five weekly asks of the first two months ended unanswered: only the Log says they wait on Supplies, Season; What to do now never names one.
+- [S] (play189, `a/12-board`) On a farmhouse start What is wearing out says "Well Pump: tired, 97% fails this year" and the same of the roof in the first month, and no other screen mentions either.

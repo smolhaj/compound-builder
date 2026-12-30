@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { planStructure } from './construction';
 import { emptyStock } from './materials';
-import { firstHour, starterNote, STARTER_NOTE } from './firstHour';
+import { firstHour, repairsNote, starterNote, STARTER_NOTE } from './firstHour';
 import { operational } from './operational';
 import { daysOfFood } from './needs';
 import { choreFor, choreGround } from './generations';
 import { ASK_KINDS, buildAsk, TIER2_KINDS, weeklyOf } from './weekAsk';
 import { seasonalDay, seasonalOf, seasonalShort } from './seasonalEncounters';
+import { diffLines, snapNow } from './felt/feed';
+import { sharedCards } from './felt/cardLibrary';
 import { kitItems } from './joinerHome';
 import { calOf, castFor, castWords } from './dailyWeather';
 
@@ -70,4 +72,19 @@ describe('play 189', () => {
     g.stock.fresh = 4; expect(seasonalShort(g, e, 'opt_a')).toBeNull();
   });
   it('two goats are goats', () => { expect(kitItems({ goat: 2, sheep: 2, rabbit: 1 }, undefined, []).map(x => x[0])).toContain('2 goats and 2 sheep and 1 rabbit'); });
+  it('an empty battery bank is not a power cut, and a full woodpile does not look small', () => {
+    const g = place(), snap = snapNow(g), lines = diffLines(g, { ...snap, supply: { power: 'good' } }, { ...snap, supply: { power: 'bad' } }, {});
+    for (const l of lines) expect(l.text).not.toBe('Power has run out.');
+    const card = sharedCards('oil_shock').find(c => c.title(g) === 'Heat and light for the cold months')!;
+    g.stock.firewood = 0; expect(card.text(g)).toMatch(/looks smaller/);
+    g.stock.firewood = 400; expect(card.text(g)).toMatch(/see the next cold months through/);
+  });
+  it('an order that carries the old house\'s repairs says so', () => {
+    const g = place(); expect(repairsNote(g)).toBeNull();
+    g.structures[0].fixes = [{ part: 'roof', cond: 'fair', done: 0, hours: 30, supplied: false }, { part: 'wiring', cond: 'fair', done: 0, hours: 24, supplied: false }];
+    expect(repairsNote(g)).toBe('It includes repairs to what already stands: roof and wiring.');
+    g.stock.staples = 8; planStructure(g, 'garden', 10, 10, 0);
+    const act = firstHour(g).goals.find(x => x.id === 'food')!.act!;
+    expect(act.act.type).toBe('order'); expect(act.note).toMatch(/repairs/);
+  });
 });

@@ -8,6 +8,7 @@ import { PlansOrderButton } from './SpendConfirm';
 import { useGameStore } from '../../store/gameStore';
 import { useFeelStore } from '../../store/feelStore';
 import { useWorldStore } from '../../store/worldStore';
+import { repairsNote } from '../../sim/firstHour';
 import { planStarter, logsFor, NO_ROOM } from '../../sim/starterCompound';
 import { BLUEPRINTS, totalBill } from '../../sim/blueprints';
 import { MATERIALS, type MaterialId } from '../../sim/materials';
@@ -52,7 +53,7 @@ export function StarterCompound({ first, wanted, guided = false }: { first: bool
   const toggle = (k: string) => setSkip(s => (s.includes(k) ? s.filter(x => x !== k) : [...s, k]));
   const afterLay = (n: number, kinds: string[]) => {
     if (kinds.some(ownLogs) && markTrees) { const logs = kinds.reduce((a, k) => a + logsFor(k), 0); markTrees(10, logs > 0 ? Math.max(1, logs - game.stock.logs) : undefined); }
-    setDone(`Staked ${n} ${n === 1 ? 'piece' : 'pieces'}. Work starts when materials arrive (Projects tab).`);
+    setDone(`Staked ${n} ${n === 1 ? 'piece' : 'pieces'}. Work starts when materials arrive (Projects tab).${(r => (r ? ` ${r.replace('It includes', 'The order below includes')}` : ''))(repairsNote(useGameStore.getState().game))}`);
   };
   const placeAll = () => {
     if (!plan) return;
