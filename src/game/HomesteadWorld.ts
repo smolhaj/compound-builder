@@ -569,7 +569,7 @@ export class HomesteadWorld {
     this._campY0 = this._campGroup.position.y;
     this._campGroup.rotation.y = this.camp.rot;
     this._root.add(this._campGroup);
-    this._yard = buildYard();
+    this._yard = buildYard(); weldKit(this._yard.group, () => true);
     this._yard.group.position.copy(this._campGroup.position);
     this._yard.group.rotation.y = this.camp.rot;
     this._root.add(this._yard.group);
@@ -771,7 +771,7 @@ export class HomesteadWorld {
       return { id: d.id, tier: d.tier, frame: f, lane: insideLane(f), guarded, roadY: pr ? ((x: number, z: number): number | null => roadYAlong(pr.plan.pts.slice(-40), [{ s0: -Infinity, s1: Infinity }], x, z, 0.6)) : undefined, persons: d.airlocks.filter(a => !a.role).map(a => ({ angle: a.angle, x: a.x, z: a.z, off: a.off })), state: getDoorLook() !== 'open' ? 'sealed' as const : 'open' as const, baseY: this._built.get(d.id)?.group.position.y ?? this.groundAt(d.x, d.z) };
     });
     if (this._ports) { this._root.remove(this._ports.group); this._ports.dispose(); this._ports = null; }
-    if (ins.length) { const sink = this._gates.on ? new LeafSink() : undefined, f = makeVehiclePorts(ins, (x, z) => this.groundAt(x, z), sink); this._root.add(f.group); this._ports = f; if (sink) { this._gates.rig.attach(f.group); this._ports.setState(this._gates.lamp); } }
+    if (ins.length) { const sink = this._gates.on ? new LeafSink() : undefined, f = makeVehiclePorts(ins, (x, z) => this.groundAt(x, z), sink); weldKit(f.group, m => m.name === 'vehicle_port_fixtures'); this._root.add(f.group); this._ports = f; if (sink) { this._gates.rig.attach(f.group); this._ports.setState(this._gates.lamp); } }
     this._portTail = pr ? vehicleTail(pr.frame).slice(1) : [];
     this.truck.setLock(pr && pr.dome.tier !== 'earthen' ? { x: pr.frame.outer[0], z: pr.frame.outer[1], s: portCycleSeconds(pr.dome.tier) } : null);
     this._tailKey = '';
@@ -902,6 +902,7 @@ export class HomesteadWorld {
       if (cur) { this._root.remove(cur.group); cur.dispose(); }
       const gx = b.placed.x, gz = b.placed.z, y0 = b.group.position.y;
       const pf = makeDomePlant(ref.tier, ref.r, dst.filtering, (lx, lz) => (Math.hypot(lx, lz) < ref.r - 0.05 ? 0.01 : this.parcel.height(gx + lx, gz + lz) - y0 + 0.01), plook);   // (the floor inside the shell is the level pad: the dressing and posts stand on it, not on the natural slope under it)
+      weldKit(pf.group, m => m.name === 'plant_machinery');
       pf.setUnder(this._under); pf.setView(this._view);
       pf.group.position.set(gx, y0, gz);
       this._root.add(pf.group); this._domePlants.set(b.placed.id, pf);
@@ -1372,7 +1373,7 @@ export class HomesteadWorld {
     this._stockKey = key;
     if (this._stockpile) { this._root.remove(this._stockpile); this._stockpile.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
     const y = this.access.yard;
-    const g = buildStockpile(shown);
+    const g = weldKit(buildStockpile(shown), () => true);
     // beside the truck's stopping place (it pulls up along the yard's camp side)
     g.position.set(y.x - 0.4, this.groundAt(y.x, y.z - 1), y.z - 1.35);
     this._stockpile = g;

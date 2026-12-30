@@ -53,13 +53,15 @@ export function weldExact(g: THREE.BufferGeometry): THREE.BufferGeometry {
 /**
  * Weld the merged kit meshes of a finished building or wall run (its own children in a kit material; anything nested or animated keeps its soup). Done by the world as it
  * takes a piece in, not by the builders: the builders' output is still merged, audited and measured as plain triangles.
+ * `take` picks other children instead (a dome's plant, the ports, the yard: one merged mesh each).
  */
-export function weldKit<T extends THREE.Object3D>(root: T): T {
+export function weldKit<T extends THREE.Object3D>(root: T, take: (m: THREE.Mesh) => boolean = isKit): T {
   const seen = new Set<THREE.BufferGeometry>();
   for (const o of root.children) {
     const m = o as THREE.Mesh;
-    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || Array.isArray(m.material) || !m.material.name.startsWith('kit_') || seen.has(m.geometry)) continue;
+    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !take(m) || seen.has(m.geometry)) continue;
     seen.add(m.geometry); weldExact(m.geometry);
   }
   return root;
 }
+const isKit = (m: THREE.Mesh): boolean => !Array.isArray(m.material) && m.material.name.startsWith('kit_');
