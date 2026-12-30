@@ -6,7 +6,7 @@
  */
 type Variants = Partial<Record<string, readonly string[]>>;
 export type InteriorCtx =
-  | 'kick_door' | 'door_holds' | 'stack_door' | 'pie_corner' | 'room_clear' | 'fallback_stage' | 'wounded_fallback' | 'cover_fire' | 'hide' | 'plead' | 'freeze' | 'shield'
+  | 'kick_door' | 'door_holds' | 'porch' | 'stack_door' | 'pie_corner' | 'room_clear' | 'fallback_stage' | 'wounded_fallback' | 'cover_fire' | 'hide' | 'plead' | 'freeze' | 'shield'
   | 'found' | 'order_out' | 'come_out' | 'spare' | 'kill' | 'captive' | 'loot_item' | 'arson' | 'tribute' | 'passage' | 'funnel' | 'last_stand' | 'rally';
 
 export const INTERIOR_LINES: Record<'raider' | 'defender', Partial<Record<InteriorCtx, Variants>>> = {
@@ -16,6 +16,9 @@ export const INTERIOR_LINES: Record<'raider' | 'defender', Partial<Record<Interi
       disciplined: ['Breacher up. On three.', 'Hold the stack. Door, then us.'],
       crew: ['Fuck. It\'s barred. Again.', 'Latch. Hit the latch.', 'One more. Together.', 'Wedged. Back off, I\'ll shoot the lock.'],
       rush: ['Just bust it!', 'Everybody push!'],
+    },
+    porch: {
+      any: ['Nothing on the road. Keep going.', 'I\'ve got the porch. Hurry it up in there.', 'Yard\'s quiet.', 'Anything good in there?', 'How long? I don\'t like it out here.', 'Two minutes. Then we go.', 'I\'m watching the road. Move.', 'Nobody coming. Yet.'],
     },
     door_holds: {
       any: ['It won\'t give. Leave it.', 'Forget the door. Take the sheds.', 'That door\'s braced. We don\'t have all day.', 'It\'s not moving. Get the fuel instead.', 'Leave them in there. Grab what\'s out here.', 'No good. They\'ve got it blocked.', 'My shoulder\'s gone before that door is. Leave it.', 'Waste of time. Load what we have.'],

@@ -51,7 +51,7 @@ try {
     store.getState().setBuildingView(view); window.__cb.qa.pose = null; cam.target.set(s.x, world.groundAt(s.x, s.z) + 0.1, s.z); cam.radius = r; cam.pitch = pitch; cam.yaw = yaw;
   }, [kind, r, pitch, yaw, view]);
   for (const [time, h] of [['day', 11], ['night', 22.5]]) {
-    await page.evaluate(h => { window.__h = h; window.__cb.store.getState().setTimeOfDay(h); const G = window.__cb.game, g = structuredClone(G.getState().game); g.clock.t = Math.floor(g.clock.t) + h / 24; G.setState({ game: g }); }, h);   // (the clock too: the drawn frame steps the people and the pets by it)
+    await page.evaluate(h => { window.__h = h; window.__cb.store.getState().setTimeOfDay(h); }, h);
     await run(300, h);
     if (time === 'day') lap('drawn: ' + await page.evaluate(() => { const L = window.__cb.world.livestock, n = {}; for (const a of L.animals()) n[a.kind] = (n[a.kind] ?? 0) + 1; return JSON.stringify({ walking: n, spare: L._spare }); }));
     await at('barnyard', [0.2, 2.3], [0, 0], 0.3, [0.45, 1.05]); await shot(`barnyard-eye-${time}`);
