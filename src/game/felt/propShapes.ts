@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { Prop } from './markPlacement';
 
 /** A piece of a prop: geometry in the prop's frame, one color, and for cloth the sway of each vertex (0 at the pole, 1 at the free edge). */
-export interface Part { geo: THREE.BufferGeometry; color: number; sway?: Float32Array; /** No darkening toward the ground (an emblem, a letter, a roof sheet). */ plain?: boolean }
+export interface Part { geo: THREE.BufferGeometry; color: number; sway?: Float32Array; /** No darkening toward the ground (an emblem, a letter, a roof sheet). */ plain?: boolean; /** Cloth, tape and wire: seen from both sides (its triangles are laid twice; the material draws front faces only). */ thin?: boolean }
 
 const C = { concrete: 0xb4b0a4, bag: 0xb09a6c, steel: 0x8d9398, wood: 0x7d6446, stake: 0xa98f66, dark: 0x23211d, orange: 0xe5651c, white: 0xece8dc, rope: 0xc9b98f, red: 0xb5302a, yellow: 0xe0b030 };
 
@@ -27,9 +27,10 @@ function tris(pts: ReadonlyArray<readonly [number, number, number]>, color: numb
   g.computeVertexNormals();
   return { geo: g, color, plain };
 }
+const thin = (p: Part): Part => ({ ...p, thin: true });
 type P3 = [number, number, number];
 const quad = (a: P3, b: P3, c: P3, d: P3): P3[] => [a, b, c, a, c, d];
-/** A cross-section (x, y; counterclockwise) run along x: the shape's own x is the prop's z. */
+/** A cross-section (x, y; clockwise as (z, y)) run along x: the shape's own x is the prop's z. */
 function prism(shape: ReadonlyArray<readonly [number, number]>, len: number, color: number): Part {
   const out: P3[] = [], h = len / 2, n = shape.length;
   for (let i = 0; i < n; i++) {
@@ -60,7 +61,7 @@ function ridgeTent(color: number): Part[] {
   cloth.push([0, H, z0], [w, hem, z0], [-w, hem, z0]);
   for (const s of [-1, 1] as const) dim.push([0, H - 0.004, z1], [s * w, hem, z1], [s * w * 0.62, hem + 0.02, z1 + 0.035]);
   const parts: Part[] = [
-    tris(cloth, color), tris(dim, shade(color, 0.86)),
+    thin(tris(cloth, color)), thin(tris(dim, shade(color, 0.86))),
     box(w * 1.84, 0.008, len * 0.96, 0, 0.006, 0, shade(color, 0.42)),                                    // ground sheet
     box(0.1, 0.022, 0.34, -0.09, 0.02, -0.07, 0x6b5a48), box(0.09, 0.03, 0.05, -0.09, 0.03, -0.25, 0xb8ab94),   // a bedroll and what serves for a pillow
     bar([0, 0, z1 - 0.004], [0, H + 0.02, z1 - 0.004], 0.0065, C.wood), bar([0, 0, z0 + 0.004], [0, H + 0.02, z0 + 0.004], 0.0065, C.wood),
@@ -77,9 +78,9 @@ function ridgeTent(color: number): Part[] {
 function domeTent(color: number): Part[] {
   const R = 0.2, H = 0.225, parts: Part[] = [];
   const fly = new THREE.SphereGeometry(0.5, 12, 5, Math.PI / 2 + 0.5, Math.PI * 2 - 1, 0, Math.PI / 2).scale(R * 2, H * 2, R * 2);   // open at the front (+z)
-  parts.push({ geo: fly, color });
+  parts.push(thin({ geo: fly, color }));
   // the door, rolled to one side
-  parts.push(tris([[0.1, 0.2 * 0.9, 0.09], [0.1, 0.008, 0.185], [0.055, 0.02, 0.215]], shade(color, 0.7)));
+  parts.push(thin(tris([[0.1, 0.2 * 0.9, 0.09], [0.1, 0.008, 0.185], [0.055, 0.02, 0.215]], shade(color, 0.7))));
   parts.push({ geo: new THREE.CylinderGeometry(R * 1.02, R * 1.02, 0.006, 12).translate(0, 0.006, 0), color: shade(color, 0.4) });
   parts.push(box(0.1, 0.024, 0.28, -0.05, 0.02, -0.02, 0x4a5a72));
   for (const ry of [Math.PI / 4, -Math.PI / 4]) parts.push({ geo: new THREE.TorusGeometry(R * 1.01, 0.0035, 3, 14, Math.PI).scale(1, H / R * 1.01, 1).rotateY(ry), color: C.steel, plain: true });
@@ -109,7 +110,7 @@ function sandbagWall(color: number): Part[] {
 /** A jersey barrier: 10 ft long, 32 in high, its own sloped foot, two lifting slots and a reflector. */
 function jersey(color: number, seed: number): Part[] {
   const S: Array<[number, number]> = [[-0.05, 0], [0.05, 0], [0.05, 0.013], [0.028, 0.044], [0.014, 0.134], [-0.014, 0.134], [-0.028, 0.044], [-0.05, 0.013]];
-  const p: Part[] = [prism(S.map(([a, b]) => [-a, b] as [number, number]).reverse(), 0.49, shade(color, 0.92 + 0.12 * (seed % 3) / 2))];
+  const p: Part[] = [prism(S.map(([a, b]) => [-a, b] as [number, number]), 0.49, shade(color, 0.92 + 0.12 * (seed % 3) / 2))];
   for (const x of [-0.13, 0.13]) p.push(box(0.05, 0.012, 0.102, x, 0.0065, 0, C.dark));
   for (const s of [-1, 1]) p.push(box(0.03, 0.018, 0.003, 0.19 * s, 0.1, 0.022 * s, C.orange, -0.155 * s), box(0.03, 0.018, 0.003, -0.19 * s, 0.1, 0.022 * s, C.orange, -0.155 * s));
   return p;
@@ -122,7 +123,7 @@ function concertina(): Part[] {
     const at = (k: number, w: number): P3 => { const a = k / seg * Math.PI * 2; return [-L / 2 + L * k / (turns * seg) + w, R * 0.96 + Math.sin(a) * R, Math.cos(a) * R * dir]; };
     out.push(...quad(at(i, 0), at(i, 0.0045), at(i + 1, 0.0045), at(i + 1, 0)));
   }
-  return [tris(out, 0x9aa1a6, true), ...[-1, 1].map(s => bar([s * L / 2, 0, 0], [s * L / 2, 0.2, 0], 0.005, 0x4a4238, 4))];
+  return [thin(tris(out, 0x9aa1a6, true)), ...[-1, 1].map(s => bar([s * L / 2, 0, 0], [s * L / 2, 0.2, 0], 0.005, 0x4a4238, 4))];
 }
 
 // ── flags: cloth in upright strips, each strip cut where the emblem's edge crosses it, so an emblem is dyed in and never lies over the cloth ──────────
@@ -173,7 +174,7 @@ function flag(look: string): Part[] {
   const parts: Part[] = [bar([0, 0, 0], [0, pole, 0], 0.0085, 0x9a9da0, 6, 0.006), { geo: new THREE.SphereGeometry(0.012, 6, 4).translate(0, pole + 0.006, 0), color: OCHRE }];
   // (stones heaped round the foot, where a pole is only stood in a hole)
   for (let i = 0; i < 5; i++) parts.push({ geo: new THREE.DodecahedronGeometry(0.024 + 0.006 * (i % 3), 0).scale(1, 0.7, 1).translate(Math.cos(i * 1.257) * 0.034, 0.01, Math.sin(i * 1.257) * 0.034), color: shade(0x8d897f, 0.85 + 0.08 * (i % 3)) });
-  for (const [color, b] of by) { const p = tris(b.p, color, true); smoothCloth(p.geo); p.sway = new Float32Array(b.s); parts.push(p); }
+  for (const [color, b] of by) { const p = thin(tris(b.p, color, true)); smoothCloth(p.geo); p.sway = new Float32Array(b.s); parts.push(p); }
   return parts;
 }
 /** The folds of a cloth shade softly: a normal from the cloth's own shape, not from each strip. */
@@ -222,7 +223,7 @@ function line(to: readonly [number, number, number], rope: boolean): Part[] {
   const N = 10, y0 = 0.17, a: P3[] = [], b: P3[] = [], hw = rope ? 0.0035 : 0.011;
   const at = (k: number, s: number): P3 => { const t = k / N; return [to[0] * t, y0 + to[1] * t - 0.035 * 4 * t * (1 - t) + s * hw, to[2] * t]; };
   for (let k = 0; k < N; k++) (k % 2 && !rope ? b : a).push(...quad(at(k, -1), at(k + 1, -1), at(k + 1, 1), at(k, 1)));
-  return rope ? [tris(a, C.rope, true)] : [tris(a, C.yellow, true), tris(b, 0x24221e, true)];
+  return (rope ? [tris(a, C.rope, true)] : [tris(a, C.yellow, true), tris(b, 0x24221e, true)]).map(thin);
 }
 
 /** The parts of one prop in its own frame. */

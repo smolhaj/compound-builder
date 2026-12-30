@@ -36,6 +36,14 @@ describe('the shapes of the roadside set (camp183)', () => {
     expect(boxOf(at('cone')).max.y).toBeCloseTo(0.117, 2);
     const s = boxOf(at('sandbags')).max.y; expect(s).toBeGreaterThan(0.13); expect(s).toBeLessThan(0.2);
   });
+  it('faces outward: the material draws front faces only, so a barrier turned inside out or a letter facing the board would vanish', () => {
+    const [body] = partsOf(at('barrier')); const q = body.geo.attributes.position; let vol = 0;
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    for (let i = 0; i < q.count; i += 3) vol += A.fromBufferAttribute(q, i).dot(B.fromBufferAttribute(q, i + 1).cross(C.fromBufferAttribute(q, i + 2))) / 6;
+    expect(vol).toBeGreaterThan(0.002);
+    const sign = partsOf(at('sign', { look: 'KEEP/OUT' })), front = sign[3].geo.attributes.normal, back = sign[4].geo.attributes.normal;
+    for (let i = 0; i < front.count; i++) { expect(front.getZ(i)).toBeGreaterThan(0.9); expect(back.getZ(i)).toBeLessThan(-0.9); }
+  });
   it('each flag has an emblem of its own, cut into the cloth, and only cloth waves', () => {
     const looks = new Set<string>();
     for (const k of Object.keys(EMBLEMS)) {
@@ -54,7 +62,10 @@ describe('the shapes of the roadside set (camp183)', () => {
     P.set([at('tent', { lean: [0.2, 0] }), at('flag', { x: 2, look: 'invader' }), at('sandbags', { x: 4 }), at('tape', { x: 6, to: [0.7, 0.05, 0] })]);
     const g = P.mesh.geometry;
     expect(g.attributes.color.array).toBeInstanceOf(Uint8Array); expect(g.attributes.aSway.array).toBeInstanceOf(Int8Array);
-    expect(P.triangles).toBeGreaterThan(500); expect(P.triangles).toBeLessThan(3000);
+    expect(P.triangles).toBeGreaterThan(500); expect(P.triangles).toBeLessThan(3500);
+    // with no flag about it uses the world's plain shader, not one of its own
+    const waving = P.mesh.material; P.set([at('tent')]);
+    expect(P.mesh.material).not.toBe(waving); expect(P.mesh.geometry.attributes.aSway).toBeUndefined();
     P.dispose();
   });
 });
@@ -106,6 +117,15 @@ describe('where the roadside set is laid (camp183)', () => {
       if (p.type === 'barrier') expect(Math.abs(Math.cos(p.rot))).toBeGreaterThan(0.95);
       if (p.type === 'tape') expect(Math.abs(p.to![0])).toBeGreaterThan(Math.abs(p.to![2]) * 2);
     }
+  });
+  it('keeps barriers and sandbags off a steep bank: they move along the road to level ground, and are left out where there is none', () => {
+    // the road climbs hard beyond z = 34 and lies level before it; then a hillside with no level ground at all
+    const bank = (x: number, z: number): number => (z > 27 && z < 34 ? (z - 27) * 0.38 : z >= 34 ? 2.66 : 0) + x * 0.02;
+    const heavy = (h: PlaceHost) => (['zombies', 'invasion'] as const).flatMap(k => lay(k, 7, h)).filter(p => p.type === 'barrier' || p.type === 'sandbags');
+    const some = heavy({ ...host, groundAt: bank });
+    expect(some.length).toBeGreaterThan(3);
+    for (const p of some) expect(Math.hypot(...p.lean!), `${p.type} at ${p.z.toFixed(1)}`).toBeLessThan(0.22);
+    expect(heavy({ ...host, groundAt: x => x * 0.35 })).toEqual([]);
   });
   it('a line of people stands behind a rope', () => {
     const q = lay('oil_shock', 14).filter(p => p.markId.startsWith('queue.'));
