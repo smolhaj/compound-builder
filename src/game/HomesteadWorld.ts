@@ -13,7 +13,7 @@ import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/te
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
 import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
 import { trunkIndex, crownIndex } from './parcel/shrubClear';
-import { CROWN_OVER, crownRadius, newKept, planParcelTrees, planUnderstory, type KeptGround, type ParcelTree } from './parcel/parcelTrees';
+import { CROWN_OVER, clearOfWays, crownRadius, newKept, planParcelTrees, planUnderstory, type KeptGround, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
 import { goodsKey, houseGoods } from '../sim/evenings';
@@ -1225,6 +1225,8 @@ export class HomesteadWorld {
     return false;
   }
 
+  /** Where the drives meet the county roads. */
+  mouths(): Array<[number, number]> { const s = this._side?.plan.pts[0]; return s ? [this.access.drive[0], [s.x, s.z]] : [this.access.drive[0]]; }
   /** Is (x, z) on the county road or the driveway (plus `pad`)? */
   onAccess(x: number, z: number, pad = 0): boolean {
     if (onCountyRoad(this.county, x, z, pad)) return true;
@@ -1529,7 +1531,9 @@ export class HomesteadWorld {
     ];
     // (a lot with relief carries about twice the classic parcel's trees: Low plants a third of them, Medium most)
     // (a trunk is kept 0.6 u off a building; a big crown reaches 1 to 1.5 u, so a tree whose crown would cover much of a roof is not planted: it stands further off)
-    const crownClear = (t: ParcelTree) => { const r = crownRadius(t); return r < 0.5 || !this.onBuilding(t.x, t.z, CROWN_OVER * r, true, true); };
+    // (nor does a low crown reach over a road or a drive, or any crown over the mouth of one: they were kept off by the trunk alone, and a mesquite stood on the turn)
+    const mouths = this.mouths(), onWay = (x: number, z: number, pad: number) => this.onAccess(x, z, pad);
+    const crownClear = (t: ParcelTree) => { const r = crownRadius(t); return clearOfWays(t, onWay, mouths) && (r < 0.5 || !this.onBuilding(t.x, t.z, CROWN_OVER * r, true, true)); };
     const specs = plantAll(this.parcel.lot ? (q === 'low' ? 0.35 : q === 'medium' ? 0.85 : 1) : q === 'low' ? 0.5 : 1, blocked).filter(crownClear);
     for (const t of specs) t.y = this.terrain.surfaceAt(t.x, t.z) - 0.03;
     this._planted = specs;
@@ -1727,6 +1731,7 @@ export class HomesteadWorld {
     const { sage, willow, rocks } = placeShrubs(this._shrubSites.sites, {
       blocked, inKillZone: (x, z) => this._inKillZone(x, z), onPerimeterLine: (x, z, pad) => this.onPerimeterLine(x, z, pad),
       trunkClear: trunkIndex(this.treeSpecs), underCrown: crownIndex(this.treeSpecs),   // (collide-18: no clump or sage stands inside a trunk)
+      onWay: (x, z, pad) => this.onAccess(x, z, pad),
       sown: (x, z) => this.terrain.coverAt(x, z).field > 0.3, groundAt: this.groundAt,
     });
     this.sage.build(sage, q);

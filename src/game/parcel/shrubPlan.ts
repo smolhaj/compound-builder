@@ -32,6 +32,8 @@ export interface ShrubLive {
   onPerimeterLine(x: number, z: number, pad: number): boolean;
   trunkClear(x: number, z: number, s: number): boolean;
   underCrown(x: number, z: number): boolean;
+  /** On a road or a drive, or within `pad` of its edge (absent: `blocked` says all there is to say). */
+  onWay?(x: number, z: number, pad: number): boolean;
   /** The ground there is a sown field. */
   sown(x: number, z: number): boolean;
   groundAt(x: number, z: number): number;
@@ -39,6 +41,9 @@ export interface ShrubLive {
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const satelliteRnd = (tone: number): (() => number) => mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
+
+/** The radius of a clump's crown at scale 1 (units): a big old sage or willow reaches out over a road its root is well clear of. */
+export const SHRUB_R = 0.6;
 
 /** `rects[0]` is the home square (with its margin); the rest are bought parcels, where a point `inHome` is skipped. `keep` is the tier's share of the grid. */
 export function planShrubSites(parcel: ParcelTerrain, rw: RegionWorld, rects: readonly ShrubRect[], inHome: (x: number, z: number) => boolean, keep: number): ShrubSites {
@@ -99,10 +104,10 @@ export function planShrubSites(parcel: ParcelTerrain, rw: RegionWorld, rects: re
 export function placeShrubs(sites: ShrubSites, live: ShrubLive): { sage: ShrubSpec[]; willow: ShrubSpec[]; rocks: RockSpec[] } {
   const sage: ShrubSpec[] = [], willow: ShrubSpec[] = [], rocks: RockSpec[] = [];
   const { blocked, trunkClear, underCrown, onPerimeterLine, sown, groundAt } = live;
-  const w = sites.willow, k = sites.rocks, c = sites.scrub;
+  const w = sites.willow, k = sites.rocks, c = sites.scrub, over = (x: number, z: number, s: number): boolean => !!live.onWay?.(x, z, SHRUB_R * s);
   for (let i = 0; i < w.length; i += WILLOW_N) {
     const x = w[i], z = w[i + 1], s = w[i + 2];
-    if (!blocked(x, z) && trunkClear(x, z, s) && !underCrown(x, z) && !onPerimeterLine(x, z, 0.6 + 0.3 * s)) willow.push({ x, y: groundAt(x, z) - 0.02, z, s, rot: w[i + 3], tone: w[i + 4] });
+    if (!blocked(x, z) && !over(x, z, s) && trunkClear(x, z, s) && !underCrown(x, z) && !onPerimeterLine(x, z, 0.6 + 0.3 * s)) willow.push({ x, y: groundAt(x, z) - 0.02, z, s, rot: w[i + 3], tone: w[i + 4] });
   }
   for (let i = 0; i < k.length; i += ROCK_N) {
     const x = k[i], z = k[i + 1];
@@ -110,7 +115,7 @@ export function placeShrubs(sites: ShrubSites, live: ShrubLive): { sage: ShrubSp
   }
   for (let i = 0; i < c.length; i += SCRUB_N) {
     const x = c[i], z = c[i + 1], s = c[i + 2], tone = c[i + 4], code = c[i + 5];
-    if (blocked(x, z) || !trunkClear(x, z, s) || underCrown(x, z)) continue;
+    if (blocked(x, z) || over(x, z, s) || !trunkClear(x, z, s) || underCrown(x, z)) continue;
     if (code !== UNDERSTORY && (onPerimeterLine(x, z, 0.5) || sown(x, z))) continue;   // (no sage in a sown field)
     sage.push({ x, y: groundAt(x, z) - 0.01, z, s, rot: c[i + 3], tone });
     if (code === UNDERSTORY || s < 1.15) continue;
@@ -118,7 +123,7 @@ export function placeShrubs(sites: ShrubSites, live: ShrubLive): { sage: ShrubSp
     const sr = satelliteRnd(tone), sats = sageSatellites(s, sr);
     for (let j = 0; j < sats.length; j++) {
       const t = sats[j], qx = x + t.dx, qz = z + t.dz;
-      if (!(code & (1 << j)) || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || onPerimeterLine(qx, qz, 0.5) || sown(qx, qz)) continue;
+      if (!(code & (1 << j)) || blocked(qx, qz) || over(qx, qz, t.s) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || onPerimeterLine(qx, qz, 0.5) || sown(qx, qz)) continue;
       sage.push({ x: qx, y: groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
     }
   }

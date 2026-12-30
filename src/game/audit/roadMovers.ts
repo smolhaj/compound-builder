@@ -6,6 +6,7 @@ import { onFarmstead } from '../../engine/world/houses/farmstead';
 import { CORNER_R, ROAD_W, TURNAROUND_R, pastRoadEnd, roadAt, type CountyRoad } from '../region/countyRoad';
 import { fitVehiclePose, wheelBase } from '../props/vehiclePose';
 import { PARCEL_SIZE } from '../parcel/parcelTerrain';
+import { crownRadius, lowCrown } from '../parcel/parcelTrees';
 import { LANE } from '../../sim/roadTraffic';
 import type { HomesteadWorld } from '../HomesteadWorld';
 
@@ -74,6 +75,22 @@ export function mouthSteps(w: HomesteadWorld, d = 0.5): { step: number; apart: n
     if (i >= lag) { const [px, pz] = way[i - lag]; eyes.forEach((f, k) => { step = Math.max(step, Math.abs(y[k] - f(px, pz))); }); }
   });
   return { step, apart };
+}
+
+/**
+ * Anything planted that stands on a road, a drive or where they meet: a trunk or a low crown (juniper, mesquite, an open-grown fir, a young tree) over the surface, a crown of any
+ * height over the turn into the drive, a sage, a willow or a rock. Empty: nothing.
+ */
+export function plantedOnWays(w: HomesteadWorld): string[] {
+  const out: string[] = [], mouths = w.mouths(), at = (x: number, z: number): string => `at (${x.toFixed(1)}, ${z.toFixed(1)})`;
+  const nearMouth = (x: number, z: number, r: number): boolean => mouths.some(m => Math.hypot(x - m[0], z - m[1]) < 1 + r);
+  for (const t of w.treeSpecs) {
+    const r = crownRadius(t);
+    if (w.onAccess(t.x, t.z, lowCrown(t) ? r * 0.9 : 0.1)) out.push(`a ${t.kind} on the road ${at(t.x, t.z)}`);
+    else if (nearMouth(t.x, t.z, r)) out.push(`a ${t.kind} over the mouth ${at(t.x, t.z)}`);
+  }
+  for (const c of w.lowCover) if (w.onAccess(c.x, c.z, c.r * 0.9)) out.push(`${c.h === 0.12 ? 'a rock' : 'a shrub'} on the road ${at(c.x, c.z)}`);
+  return out;
 }
 
 /** The worst gap (u) under a wheel of a 60 ft rig and of a car taking the corner of a T, on the ground as drawn. */
