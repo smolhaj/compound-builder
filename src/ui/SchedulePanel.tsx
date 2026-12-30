@@ -5,6 +5,7 @@
  * compact block in the Family tab.
  */
 import { useState, type CSSProperties } from 'react';
+import { hourLabel } from '../sim/clockText';
 import { useGameStore } from '../store/gameStore';
 import { nextBuildTarget } from '../sim/engine';
 import { nextFellJob } from '../sim/forestry';
@@ -114,8 +115,10 @@ export function SchedulePanel() {
         <div style={{ padding: '4px 20px 10px', overflowX: 'auto' }}>
           <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
             <thead><tr>
+              <th />{['AM', 'PM'].map(x => <th key={x} colSpan={12} style={{ color: C.dim, fontWeight: 500, textAlign: 'left', paddingLeft: 4 }}>{x}</th>)}<th /><th />
+            </tr><tr>
               <th style={{ textAlign: 'left', fontWeight: 500, color: C.dim, paddingRight: 8 }}>Person</th>
-              {Array.from({ length: 24 }, (_, h) => <th key={h} style={{ width: cell, fontWeight: h === hourNow ? 700 : 400, color: h === hourNow ? C.gold : C.dim }}>{h}</th>)}
+              {Array.from({ length: 24 }, (_, h) => <th key={h} style={{ width: cell, fontWeight: h === hourNow ? 700 : 400, color: h === hourNow ? C.gold : C.dim }}>{h % 12 || 12}</th>)}
               <th style={{ color: C.dim, fontWeight: 400, paddingLeft: 8, textAlign: 'left' }}>Work · fatigue</th>
               <th style={{ color: C.dim, fontWeight: 400, paddingLeft: 8, textAlign: 'left' }} title="Always put this person on a duty first; the planner fills in the rest">Always on</th>
             </tr></thead>
@@ -128,7 +131,7 @@ export function SchedulePanel() {
                   <div style={{ fontSize: 12, color: chrono[p.id] === 'owl' ? C.warn : C.dim }}>{CHRONO_NAME[chrono[p.id]]}{plan.notes?.[p.id] ? ` · ${plan.notes[p.id]}` : ''}</div></td>
                 {Array.from({ length: 24 }, (_, h) => {
                   const duty = dutyAt(game, p, h) === 'post' ? 'post' : row[h] ?? 'sleep';
-                  return <td key={h} title={`${p.first} ${h}:00 · ${DUTY[duty].name}`}
+                  return <td key={h} title={`${p.first} ${hourLabel(h)} · ${DUTY[duty].name}`}
                     onMouseDown={() => { setPainting(true); paint(p.id, h); }} onMouseEnter={() => { if (painting) paint(p.id, h); }}
                     style={{ width: cell, height: cell, background: DUTY[duty].color, textAlign: 'center', cursor: canDo(p, brush) ? 'crosshair' : 'not-allowed', border: `1px solid ${h === hourNow ? C.gold : 'rgba(0,0,0,0.35)'}`, color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>{DUTY[duty].short}</td>;
                 })}

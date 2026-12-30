@@ -17,9 +17,9 @@
  * drive with a culvert at the road runs $15–30 a foot. Pure.
  */
 import { log } from './economy';
+import { takeBill, waitText } from './setAside';
 import { isFinished } from './construction';
-import type { Stock } from './materials';
-import { hasAll, shortfall, waitingFor, type MaterialId } from './materials';
+import type { MaterialId, Stock } from './materials';
 import type { GameState, Structure } from './state';
 import type { Site } from './site';
 import { powerFactor, roadFactor } from './slope';
@@ -191,17 +191,13 @@ export function sound(st: Structure | undefined, part: FixPart): boolean {
   return !st || !(st.fixes ?? []).some(f => f.part === part && f.cond === 'poor' && f.done < f.hours);
 }
 
-export function fixBlocked(s: GameState, f: Fix): string | null {
-  if (f.supplied) return null;
-  const need = fixBill(f);
-  if (hasAll(s.stock, need)) return null;
-  const miss = shortfall(s.stock, need);
-  return waitingFor(miss);
+export function fixBlocked(s: GameState, st: Structure, f: Fix): string | null {
+  return f.supplied ? null : waitText(s, `f:${st.id}:${f.part}`, fixBill(f))?.text ?? null;
 }
 
 /** The next repair the family can work on (oldest first). */
 export function nextFix(s: GameState): { st: Structure; f: Fix } | null {
-  for (const st of s.structures) if (isFinished(st)) for (const f of pendingFixes(st)) if (!fixBlocked(s, f)) return { st, f };
+  for (const st of s.structures) if (isFinished(st)) for (const f of pendingFixes(st)) if (!fixBlocked(s, st, f)) return { st, f };
   return null;
 }
 
@@ -209,8 +205,7 @@ export function nextFix(s: GameState): { st: Structure; f: Fix } | null {
 export function addFixWork(s: GameState, st: Structure, f: Fix, hours: number): number {
   if (f.done >= f.hours) return 0;
   if (!f.supplied) {
-    if (fixBlocked(s, f)) return 0;
-    for (const [k, n] of Object.entries(fixBill(f)) as Array<[MaterialId, number]>) s.stock[k] -= n;
+    if (!takeBill(s, `f:${st.id}:${f.part}`, fixBill(f))) return 0;
     f.supplied = true;
   }
   const use = Math.min(hours, f.hours - f.done);

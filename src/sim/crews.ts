@@ -168,7 +168,7 @@ export function crewStep(s: GameState, days: number): void {
     if (!s.crews.some(x => x.id === c.id)) continue;
     const job = crewJob(s, c.target);
     const st = job?.st ?? null, run = job?.run ?? null;
-    const fix = st && isFinished(st) ? pendingFixes(st).find(f => !fixBlocked(s, f)) ?? null : null;
+    const fix = st && isFinished(st) ? pendingFixes(st).find(f => !fixBlocked(s, st, f)) ?? null : null;
     if (!job || (st ? isFinished(st) && !pendingFixes(st).length : runFinished(run!))) {
       finishTarget(c.target, (paid, n) => `The ${n > 1 ? 'crews' : 'crew'} finished${job ? ` the ${nameOf(c.target)}` : ''} and went home (${money(paid)} all told).`);
       continue;
