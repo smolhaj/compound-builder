@@ -93,7 +93,7 @@ export function dogGoal(d: Dog, index: number, hour: number, day: number, ctx: D
     return { x: p.x, z: p.z, stance: night ? 'alert' : 'stand', face: p.face, frisky: false, follow: false };
   }
   // its own bed, when the house has one
-  { const bed = ctx.beds?.dog; if (bed?.id === d.id && (night || hour >= 19) && (ctx.calm ?? 1) >= 0.5) return { x: bed.x, z: bed.z, stance: 'lie', face: bed.rot, frisky: false, follow: false, bedY: bed.y }; }
+  { const bed = ctx.beds?.dog; if (bed?.id === d.id && (night || hour >= 19) && !ctx.raided) return { x: bed.x, z: bed.z, stance: 'lie', face: bed.rot, frisky: false, follow: false, bedY: bed.y }; }
   // the evening by the fire: after supper (and through the night) the house dog curls up on the floor by the stove, not on a chair
   if ((night || (hour >= 19 && hour < 21)) && ctx.home?.seats?.length && !d.guard && (ctx.calm ?? 1) >= 0.5) {
     const sp = stovePlace(ctx.home, Math.floor(hash(d.id, 8) * 4));

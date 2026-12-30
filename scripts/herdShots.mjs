@@ -92,6 +92,7 @@ await page.evaluate(() => window.__cb.store.getState().setBuildingView('full'));
       const m = Math.min(a, b); if (!best || m > best.m) best = { m, x, z };
     }
     const { x, z } = best, gx = (G(x + 0.5, z) - G(x - 0.5, z)), gz = (G(x, z + 0.5) - G(x, z - 0.5)), l = Math.hypot(gx, gz), u = [gx / l, gz / l], v = [-u[1], u[0]], g = game.getState().game;
+    world.livestock._step = () => {};   // (they stand where they are put)
     const L = world.livestock, pick = ['cow', 'steer', 'goat', 'sheep', 'pig', 'cow', 'goat'], used = new Set();
     pick.forEach((k, i) => { const a = [...L._agents.values()].find(q => q.kind === k && !used.has(q.id) && !/y\d/.test(q.id)); if (!a) return; used.add(a.id);
       const s = (i - 3) * 0.5, t = (i % 2) * 0.45 - 0.2; a.x = x + v[0] * s + u[0] * t; a.z = z + v[1] * s + u[1] * t; a.rot = Math.atan2(u[0], u[1]) + [0, Math.PI, 1.57, 0.6, Math.PI, 1.57, 0][i]; a.wait = 9999; a.via = []; a.shelter = null; a.inside = false; a.y = null; a.lie = 0; });

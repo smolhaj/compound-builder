@@ -123,7 +123,7 @@ export function entryOf(h: Home, across: number, len: number): Entry {
 export function restSlots(herd: ReadonlyArray<{ id: string; kind: StockKind }>, goals: AnimalGoal[], homes: readonly Home[], len: (k: StockKind) => number): void {
   const byId = new Map(homes.map(h => [h.id, h]));
   const per = new Map<string, number[]>();
-  goals.forEach((g, i) => { if (g.home && byId.has(g.home)) (per.get(g.home) ?? per.set(g.home, []).get(g.home)!).push(i); });
+  goals.forEach((g, i) => { if (g.home && !g.out && byId.has(g.home)) (per.get(g.home) ?? per.set(g.home, []).get(g.home)!).push(i); });
   for (const [hid, list] of per) {
     const h = byId.get(hid)!, w = wallDoor(h), px = -w.uz, pz = w.ux;
     const half = Math.max(0.1, h.w / 2 - Math.max(0.12, Math.min(0.4, h.w * 0.22)));
@@ -159,7 +159,8 @@ export function restSlots(herd: ReadonlyArray<{ id: string; kind: StockKind }>, 
 const ROOF_ORDER: readonly StockKind[] = ['pig', 'rabbit', 'goat', 'sheep', 'cow', 'steer', 'hen'];
 /** Head a barnyard's shed (an open front, half a barn's depth) holds without them standing in each other: its rows as `restSlots` packs them. */
 function shedHolds(h: Home, list: ReadonlyArray<{ kind: StockKind }>, len: (k: StockKind) => number): number {
-  const width = 2 * Math.max(0.1, h.w / 2 - Math.max(0.12, Math.min(0.4, h.w * 0.22))), room = Math.max(0.1, h.d - 0.45 - Math.min(0.3, h.d * 0.25));
+  // (a tenth of the room is left over: a young one at heel lies wider of its mother than the rows count)
+  const width = 1.8 * Math.max(0.1, h.w / 2 - Math.max(0.12, Math.min(0.4, h.w * 0.22))), room = Math.max(0.1, h.d - 0.45 - Math.min(0.3, h.d * 0.25));
   let used = 0, w = 0, deep = 0;
   for (let i = 0; i < list.length; i++) {
     const l = len(list[i].kind), wd = l * 0.45 + 0.05;
@@ -178,7 +179,8 @@ export function sleepOut(herd: ReadonlyArray<{ id: string; kind: StockKind }>, g
   for (const h of homes) {
     if (h.kind !== 'barnyard') continue;
     const mine = herd.map((a, i) => ({ ...a, i })).filter(a => goals[a.i].home === h.id && !isYoung(a.id)).sort((a, b) => ROOF_ORDER.indexOf(a.kind) - ROOF_ORDER.indexOf(b.kind) || a.i - b.i);
-    const over = mine.slice(shedHolds(h, mine, len));
+    const young = herd.filter((a, i) => goals[i].home === h.id && isYoung(a.id)), all = [...mine, ...young].sort((a, b) => ROOF_ORDER.indexOf(a.kind) - ROOF_ORDER.indexOf(b.kind) || Number(isYoung(a.id)) - Number(isYoung(b.id)));
+    const over = mine.slice(all.slice(0, shedHolds(h, all, len)).filter(a => !isYoung(a.id)).length);
     if (!over.length) continue;
     const door = doorOf(h), px = -door.uz, pz = door.ux, P = c.pasture, spots: Pt[] = [], step = 0.62;
     if (P) {

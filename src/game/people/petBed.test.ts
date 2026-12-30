@@ -20,7 +20,7 @@ describe('the house dog and cat on their own beds', () => {
     expect(dogGoal(dog(), 0, 12, 100, ctx, 1).bedY).toBeUndefined();
     expect(dogGoal(dog({ id: 'd2' }), 1, 23, 100, ctx, 1).bedY).toBeUndefined();
     expect(dogGoal(dog({ guard: true }), 0, 23, 100, ctx, 1).bedY).toBeUndefined();
-    expect(dogGoal(dog(), 0, 23, 100, { ...ctx, calm: 0.2 }, 1).bedY).toBeUndefined();
+    expect(dogGoal(dog(), 0, 23, 100, { ...ctx, raided: true }, 1).bedY).toBeUndefined();
   });
   it('draws one dog, curled up in its breed and coat, at the height of the bed', () => {
     const g = newGame(1), d = adoptDog(g, { ageYears: 3 }), scene = new THREE.Scene(), r = new DogRenderer(scene);

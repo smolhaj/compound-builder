@@ -27,7 +27,7 @@ export function catGoal(c: Cat, hour: number, day: number, ctx: CatCtx, clock: n
     const k = Math.floor(clock / 0.12 + hash(c.id, 3) * 40), a = hash(c.id + k, 4) * 6.28, r = Math.max(b.w, b.d) / 2 + 0.12 + 0.12 * hash(c.id + k, 5);
     return { x: b.x + Math.cos(a) * r, z: b.z + Math.sin(a) * r, stance: dawn ? 'sit' : 'lie', face: null, frisky: kit };
   }
-  { const bed = ctx.beds?.cat; if (bed?.id === c.id && (night || evening)) return { x: bed.x, z: bed.z, stance: 'lie', face: bed.rot, frisky: false, bedY: bed.y }; }
+  { const bed = ctx.beds?.cat; if (bed?.id === c.id && (night || evening) && !ctx.raided) return { x: bed.x, z: bed.z, stance: 'lie', face: bed.rot, frisky: false, bedY: bed.y }; }
   if (house?.seats?.length && (night || evening)) {
     const sp = evening ? stovePlace(house, Math.floor(hash(c.id, 8) * 4)) : null;
     if (sp) return { x: sp.x, z: sp.z, stance: 'lie', face: house.rot + Math.PI / 2, frisky: false };
