@@ -23,6 +23,7 @@ import { dogWatch } from './pets';
 import { ARMORY_LIGHTS, floodlightArmed, floodlightLit } from './lights';
 import { hasSafeRoom, houseBarrier } from './houseHardening';
 import { GATE_HOUSE, hasGateHouse } from './richSinks';
+import { legacyWarning } from './legacyWorks';
 import { wallTopPosture } from './wallTops';
 import { gatePosture } from './gateSecurity';
 import { responseSigns } from './armedResponse';
@@ -44,7 +45,7 @@ export function gearPosture(s: GameState, fighters: number): { detection: number
   // camera and the handheld) mostly ignores it; the alarm, the trip wire, the dogs and the radios do not care
   const fog = fogNow(s), kCam = fogSightFactor(fog, 'camera'), kEye = fogSightFactor(fog, 'eye'), kNvg = fogSightFactor(fog, 'nvg'), kIr = fogSightFactor(fog, 'thermal');
   const detection0 = Math.round((p && n(s, 'cameras') ? 15 * kCam : 0) + (p && n(s, 'thermal_cam') ? 15 * kIr : 0) + (n(s, 'driveway_alarm') ? 10 : 0) + (n(s, 'floodlights') && floodlightArmed(s, ARMORY_LIGHTS) ? 5 * kEye : 0)
-    + (n(s, 'tripwire') ? 5 : 0) + dogs.detection * petCare(s) + (hasGateHouse(s) ? GATE_HOUSE.detection : 0) + (n(s, 'radios') ? 5 : 0) + Math.min(10, n(s, 'nvg') * 5 * kNvg + n(s, 'thermal') * 5 * kIr));
+    + (n(s, 'tripwire') ? 5 : 0) + dogs.detection * petCare(s) + (hasGateHouse(s) ? GATE_HOUSE.detection : 0) + legacyWarning(s) + (n(s, 'radios') ? 5 : 0) + Math.min(10, n(s, 'nvg') * 5 * kNvg + n(s, 'thermal') * 5 * kIr));
   // the tops of the walls (sim/wallTops.ts): a live electric fence is an alarm; brush against the walls shades the cameras
   const gs = gatePosture(s), com = communityPosture(s);
   const wt = wallTopPosture(s), detection = Math.max(0, Math.round(detection0 + wt.detection + gs.detection + com.detection - wt.cameraLoss * ((p && n(s, 'cameras') ? 15 * kCam : 0) + (p && n(s, 'thermal_cam') ? 7.5 * kIr : 0))));

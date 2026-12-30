@@ -281,6 +281,25 @@ Once the place is **Established** (year 12) the card moves on to **Elder years**
 | 5 households that stand with you | In the long years the neighbors are the second wall. Fair swaps, kept favors and barn raisings earn it. | +30 points; Five households stand with you; one of them settles an old account: $2,000. |
 <!-- /gen:elder-years -->
 
+### Legacy works
+
+<!-- gen:legacy-works -->
+Three great works for a finished, wealthy place: **Years, Works**, or the Legacy group of the Build menu. They open once the place is **Established** with its basics secure: a finished home, its own water, 90 days of food, and no disaster on top of you. All three difficulties. One goes up at a time.
+
+| Work | The masons | At the least | The family's own hours | What it gives |
+| --- | --- | --- | --- | --- |
+| Stone chapel | $290,000 | 705 days of masons, and no laid stone in deep winter | 914 h | Grief weighs 15 percent less, the table can vote in it, and the bell is an alarm (+4 warning). On November 1 it is rung for the dead and the living. |
+| County library | $380,000 | 830 days of masons, and no laid stone in deep winter | 1014 h | Children's lessons go 8 percent faster (Standard), and each spring the vault makes up 2 seasons of heirloom seed. On a January night the chronicle is read aloud. |
+| Hilltop observatory | $420,000 | 775 days of masons, and no laid stone in deep winter | 850 h | The family's own forecast is right 10 points more often, and the gallery sees over the trees (+3 warning). On August 12 everyone watches the meteors. |
+
+- **You pay stage by stage**, five payments, with a button on the Works page. The materials are bought besides, like any building's. A stage can only be paid from spare cash: what is left over the living reserve, the wages of the crews you have hired and a cushion of $60,000. The steward and the caretaker never start one or pay for one.
+- **The stone:** fieldstone off the place costs 20 percent less on the footing and the walls and takes 35 percent longer; cut limestone comes by truck. You can see which you chose.
+- **The names and the door:** before the last stage you say whose names are cut over the door (who began it, the ones you lost, or everyone who worked) and whether it is open to the county or kept for the family. Neighbors think better of an open door; a door kept for the family makes everyone here a little prouder.
+- **It waits.** Without money, in a disaster or after a death, a half-built work stands as it is and nothing is lost. When no crew can be hired the family goes on alone at half the pace. After a fire the walls stand: it gives nothing until it is roofed again, and the masons are not paid twice.
+- **The lamps:** a work is lit when it is in use and dark on an ordinary night. Stone chapel: lit on Sunday evenings, for a wedding, a funeral or a service, for three nights after a death, and on its own night. County library: lit on Tuesday and Thursday reading evenings, and on its own night. Hilltop observatory: lit on Friday and Saturday evenings, and on its own night. None is lit in a blackout.
+- **It outlasts you.** The chronicle names who began it and who finished it. A finished work is worth 60 dynasty points (none for a rich start).
+<!-- /gen:legacy-works -->
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
@@ -447,7 +466,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 | Family | F | People & world | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | People & world | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
 | Defense | D | Protect | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
-| Years | Y | Records | The family chronicle, season by season | Family, Eras & milestones, Album, Chronicle |
+| Years | Y | Records | The family chronicle, season by season | Family, Works, Eras & milestones, Album, Chronicle |
 | Board | N | Records | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What's different, Radio, Log |
 | Log | G | Records | The latest events on the place (the Board, Log page) | none |
 | Field Guide | I | no button | The player manual: searchable, generated from the game's own data | none |
@@ -514,6 +533,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Years**
 
 - Family: The family over the years, the generations
+- Works: The great works: a chapel, a library, an observatory
 - Eras & milestones: Eras lived through and milestones reached
 - Album: Photos
 - Chronicle: Births, deaths, weddings, the eras
@@ -1360,6 +1380,14 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Glass & steel dome | $30,681,605 | $33,096,905 | 5,032 work days | A 150 ft steel gridshell glazed in laminated glass on a concrete ring beam: a conservatory over a whole yard, house, beds and well. |
 | Arcology dome | $1,099,155,425 | $1,108,232,625 | 18,911 work days | A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fire, rockets and shrapnel cannot get through. |
 
+### Legacy
+
+| Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
+| --- | --- | --- | --- | --- |
+| Stone chapel | $362,255 | $417,055 | 114 work days | A 30 × 50 ft stone chapel with a 38 ft bell tower: lancet windows, oak pews, a rose window over the altar end. For weddings, funerals and votes. |
+| County library | $472,555 | $533,355 | 127 work days | A 40 × 50 ft stone library: a reading room with tall windows and long tables, shelves to the eaves, and a vault at the back with heirloom seed in numbered drawers. |
+| Hilltop observatory | $488,815 | $539,815 | 106 work days | A 30 × 50 ft observatory: a round stone tower under an 18 ft copper dome, a brass telescope on its own pier, a small study with the charts, and a gallery with a rail. |
+
 ### Walls
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
@@ -1844,7 +1872,7 @@ Grown children and other adults of the household (18 to 45) may start seeing som
 
 **A say in it.** In a quiet stretch of peace, when a grown son or daughter of the house (18 or older, like the one they are seeing) begins a courtship, the family is asked once what it thinks. The card says who it is, what they are good at, how the two suit and the chances:
 
-- **Have them to supper** ($40 of groceries, or 3 canned where the shops are shut). If it goes well, which depends on how the two suit and how cheerful they are, they marry in half the time left, bring 2 hardware and 6 canned, and start out on good terms with the parents. If not, nothing changes.
+- **Have them to supper** ($40 of groceries, or 3 cases of canned food where the shops are shut). If it goes well, which depends on how the two suit and how cheerful they are, they marry in half the time left, bring 2 hardware kits and 6 cases of canned food, and start out on good terms with the parents. If not, nothing changes.
 - **Give it time.** The wait is about three quarters longer. Some couples part (4 to 40 in 100, fewer the better they suit). Those who last are sure of each other: spirits up for a couple of months, and $500 (or 8 canned) put by.
 - **Warn them off.** The less they suit, the likelier it ends there (10 to 85 in 100); your grown child is then low for weeks and sees nobody for a year. If they will not be told, they marry on the same day at odds with the parents, or move to town together, alive and well, and may ask to come home like any other relative.
 - **Leave it to them.** Exactly how it goes when nobody asks.
@@ -1953,7 +1981,7 @@ Some pieces want a trained hand: a log house or palisade wants a log builder (Ca
 
 ### The wood-gas unit
 
-A finished generator shed can be fitted with a wood-gas unit ($1,400, 6 hardware, 4 pipe) by someone with Mechanics 4. While a Mechanics 4 hand is on the place the generator burns firewood first (a face cord gives about 120 kWh) and only then touches the fuel cans, so power is not tied to the fuel track. It draws the same woodpile as the stove: on a cold night the wood is for heat first, and the generator shed's panel in Projects says when the unit is idle for want of a mechanic.
+A finished generator shed can be fitted with a wood-gas unit ($1,400, 6 hardware kits, 4 coils of pipe) by someone with Mechanics 4. While a Mechanics 4 hand is on the place the generator burns firewood first (a face cord gives about 120 kWh) and only then touches the fuel cans, so power is not tied to the fuel track. It draws the same woodpile as the stove: on a cold night the wood is for heat first, and the generator shed's panel in Projects says when the unit is idle for want of a mechanic.
 
 ### Hands to run a building
 
@@ -2393,29 +2421,29 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | Who | When | Answers |
 | --- | --- | --- |
 | Harvest hands | Fall, most often on grain and orchard land. | Hire them for the week (wages and meals, a big haul of fresh food, and they may come back next harvest), take two for a day, a hot meal and the road, or no. |
-| A family in the cold | Winter, most often in the north. | Bring them in for the night (5 canned, 4 firewood), blankets at the fence, point them on, or shut the gate. How you answer decides whether they come back with thanks or are seen again, thinner. |
+| A family in the cold | Winter, most often in the north. | Bring them in for the night (5 cases of canned food, 4 face cords of firewood), blankets at the fence, point them on, or shut the gate. How you answer decides whether they come back with thanks or are seen again, thinner. |
 | The road is out | Spring, most often in wet hill country, if a neighbor is home. | Send a crew with gravel and planks, lend the truck, radio the county, or leave it. A neighbor remembers it later, for good or ill. |
 | A peddler's wagon | Late summer. | Swap at his price, supper and news (he may leave a rumor, true or not; a scout can check it), or wave him on. If you were fair he comes back next summer with better goods. |
 | Hunters at the property line | Fall, most often in timber country. | Let them hunt for a share, warn them off (your best talker decides it), or send them to the public land. Turned off badly, they may be back after dark. |
-| A seed swap at the gate | Late winter, most often in the mountains and the hills. | Trade 4 canned for a season of heirloom seed, swap a season of your own saved seed for one (and a neighbor who likes how you farm), sit and talk seed, or wish them luck. |
-| A wandering smith | Fall, most often in hill and plains country. | Put him to work (wages, 2 canned; up to two worn tools brought back to use, each a little weaker for it), give him supper and the road news, or wave him on. If you were fair he comes back next fall and mends up to three tools free. |
-| A barn raising | Summer, if a neighbor is home; most often on plains and in the Midwest. | Send two people and a dish (2 canned), send lumber too (2 lumber, 2 canned, a plate of food back), wish them well, or stay home. A neighbor remembers it later. |
-| Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road. |
-| A swarm in the orchard | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
-| A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes around), or let her wander. A neighbor remembers it later. |
-| A thin cat in the barn | Any season, Standard only, while the place keeps fewer than four cats. | Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off. |
+| A seed swap at the gate | Late winter, most often in the mountains and the hills. | Trade 4 cases of canned food for a season of heirloom seed, swap a season of your own saved seed for one (and a neighbor who likes how you farm), sit and talk seed, or wish them luck. |
+| A wandering smith | Fall, most often in hill and plains country. | Put him to work (wages, 2 cases of canned food; up to two worn tools brought back to use, each a little weaker for it), give him supper and the road news, or wave him on. If you were fair he comes back next fall and mends up to three tools free. |
+| A barn raising | Summer, if a neighbor is home; most often on plains and in the Midwest. | Send two people and a dish (2 cases of canned food), send lumber too (2 bundles of lumber, 2 cases of canned food, a plate of food back), wish them well, or stay home. A neighbor remembers it later. |
+| Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 case of canned food, a small chance of a strain, about 10 baskets of fresh food kept cold), buy a few blocks, or watch from the road. |
+| A swarm in the orchard (or by the lane) | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
+| A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 baskets of fresh food, and the word that goes around), or let her wander. A neighbor remembers it later. |
+| A thin cat in the barn (or by the door) | Any season, Standard only, while the place keeps fewer than four cats. | Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 case of canned food (about half the time it stays), or shoo it off. |
 | A pet that is suffering | Standard only, after five days of a dog or a cat (not old) badly sick or hurt. | Let it go (a vet's bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier). |
 | A son or daughter is seeing someone | Any quiet stretch of peace, once for each courtship; both of them grown. | Have them to supper, give it time, warn them off, or leave it to them. The card states each chance. See Courtship and children. |
 | A child wants to learn a trade | Once, from the 14th birthday, in a quiet stretch of peace. | A year beside a grown hand of the place, two afternoons a week with a neighbor ($120 of favors), a season away ($900), or let it come as it comes. See An apprentice year. |
-| A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck. |
-| Woodcutters with a splitter | Fall, most often in timber country. | Buy a cord, work the splitter for a share, trade 2 hardware for two cords, or wave them on. |
-| Frost tonight | Fall, before the first hard freeze. | Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come. |
-| A fiddle and a banjo on the road | Deep winter, most often in the hills. | A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on. |
-| A truck buried to the axles | Late winter, in the north and the mountains, in mud season. | Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it. |
+| A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware kit, about 12 cases of canned food), lend the jars and the canner (1 hardware kit, about 5 cases of canned food), buy a bushel of tomatoes, or wish them luck. |
+| Woodcutters with a splitter | Fall, most often in timber country. | Buy a cord, work the splitter for a share, trade 2 hardware kits for two cords, or wave them on. |
+| Frost tonight | Fall, before the first hard freeze. | Everybody out with sheets and buckets (about 12 baskets of fresh food saved), cover only the beds (1 bundle of lumber, about 6 baskets of fresh food), pick what is ripe, or let it come. |
+| A fiddle and a banjo on the road | Deep winter, most often in the hills. | A supper and a night in the barn, or under your roof with no barn (3 cases of canned food, 2 face cords of firewood), invite the neighbors and make a night of it (5 cases of canned food, 2 face cords of firewood), a hot drink at the door, or send them on. |
+| A truck buried to the axles | Late winter, in the north and the mountains, in mud season. | Pull him out with the truck (1 can of fuel), lay planks and gravel (1 bundle of lumber), coffee and a call to his dispatcher, or leave him to it. |
 | Visitors in the quiet years | Every difficulty, from the second month of peace, before the warning signs. | The friendly ones only (a peddler, a smith, hands for the harvest, a canning bee, woodcutters, fiddlers, a truck in the mud, a swarm, ice, a frost) come up the county road, about four or five a year and never more than about three and a half months apart, each with its cost stated and a free way to decline. They keep clear of a week when a relative or a neighbor has just called. Hunters, strangers on foot and neighbor chains wait for the collapse. |
 | Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
 | Three people asking for work | Spring to fall, Standard only. | A week on trial, one night in the barn, food at the gate, or send them on. If the week goes well the man asks to stay the season, and then the winter; sent away, they may come back for the tool shed. |
-| A car at the end of the lane | Spring to fall, Standard only. | Let them park by the pond (3 canned, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them. |
+| A car at the end of the lane | Spring to fall, Standard only. | Let them park by the pond (3 cases of canned food, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them. |
 | A sick traveler on the road | Fall and winter, Standard only. | The barn with soup and meds (small risk of the flu in the house), the house itself (real risk), food at the fence, or send her on. She returns on her feet, or word comes that she did not make it. |
 | After the county fair | Some weeks after a blue ribbon for food or a table sold out, on Cozy, Standard and Hardcore. | A standing order for six cases, a boy who wants winter work, or what got said about your cellar. The fair itself is a day of its own: see The county fair. |
 | The church supper | Winter, Standard only, with a neighbor home. | The whole family with a pot (canned, morale, the neighbors), one adult with a dish, regrets and ten dollars, or stay home. Then the minister asks each house for a cord of firewood for the widows. |
@@ -2424,7 +2452,7 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A lost child | Spring to fall, Standard only. | Search the creek for his father, drive him home, keep him warm and call the sheriff, or point him down the road. A neighbor's child earns a real favor. |
 | A custom harvest crew | Late summer, on grain land, Standard only. | A fifth of the crop, cash and meals, half and half, or do it yourselves. The boss is back next year with word from the road. |
 | A preacher with a tent roll | Spring to fall, most often in the hills, Standard only. | A Sunday meeting on the porch (morale, the neighbors), supper and a blessing, a plate at the gate, or send him on. Months later he asks to marry a couple in your yard. |
-| A doctor in a station wagon | Most of the year, Standard only. | Have her see everyone (wounds and illness eased, 4 canned and a medical kit), see only the worst case, trade gas for antibiotics, or wave her on. She may ask for a clinic day in your barn, which brings neighbors and some risk. |
+| A doctor in a station wagon | Most of the year, Standard only. | Have her see everyone (wounds and illness eased, 4 cases of canned food and a medical kit), see only the worst case, trade gas for antibiotics, or wave her on. She may ask for a clinic day in your barn, which brings neighbors and some risk. |
 | An estate auction | Fall, Standard only, with a neighbor home. | Bid on the tools, the pantry lot, or run the price up so the widow gets a fair one. After, the leftover cookstove is yours for a truck and a day. |
 
 | Choice | What it does |
@@ -2529,7 +2557,7 @@ Some dangers come from outside and some from inside the wire. This section cover
 ### Fortress reputation
 
 <!-- gen:reputation -->
-- Defense (D), Staff & reputation page, "Reputation on the county road": a score from 0 to 100 and a name (An open place, Closed up, Hard-looking, A fortress). It is worked out from the place as it is; there is nothing to buy.
+- Defense (D), Staff & reputation page, "Reputation on the county road": a score from 0 to 100 and a name (An open place, Looks closed up, Looks hard to rob, Looks like a fortress). It is worked out from the place as it is; there is nothing to buy. It is the look, not the strength: the defense score says how the place holds in a fight, and the section prints both.
 - **What builds it:** the look of the walls (50% of the score, how fortress-like they read from the road), word that this place shoots back (25%; it comes from raids you beat and fades over months), guards at the gate (15%; two guards count in full) and a posted warning sign such as a live electric fence (10%). Each line shows its points and a note.
 - **What it does to opportunists:** looters come up to 35% less often and peacetime burglaries up to 30% less often on a fully hard place. It never makes a fight easier or harder once a crew is at the wall.
 - **What it does not do:** an organized gang, a militia or a requisition party plans around a wall and is not put off. A dome that can be seen from far away can draw attention that the road's word has to answer (the same section shows it).
@@ -2795,6 +2823,7 @@ On Standard the day before an ice storm, and the warning days of a grid-down, pu
 | Kin | Relatives who arrive and ask to stay. |
 | kW and kWh | kW is how fast power is made or used at one moment. kWh is an amount, like gallons in a tank: a 20 kWh battery runs a 1 kW load for twenty hours. |
 | Lean year | A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share. |
+| Legacy work | One of three great stone buildings for an Established place: a chapel, a county library, an observatory. Each is paid for in five stages out of spare cash and takes years. See Years, Works. |
 | Lesson card | A small card that appears the first time something goes wrong (a thin pantry, low water, someone hurt). It says what happened and what to do, comes once per game and never stops the clock. |
 | Meeting hall | A plank hall for the table. Votes on house rules can come every 20 days instead of 30, the overruled side feels it less, and everyone is a little less alone. |
 | Net worth | Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card. |

@@ -3,6 +3,7 @@ import { bridgeOffers, rentalQuote, sentenceName, type RentalKind, type RentalQu
 import type { SuggestionAct } from './guidance';
 import type { GameState } from './state';
 import { pluralize } from './words';
+import { isHome } from './blueprints';
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 export function rentalLabel(q: RentalQuote): string {
@@ -49,7 +50,7 @@ export function bridgeCards(s: GameState, outside: number): BridgeCard[] {
   if (o.rentals.length && outside > 0) {
     const order: RentalKind[] = ['motel', 'rv', 'modular', 'extended_stay'];
     const qs = order.map(k => o.rentals.find(q => q.kind === k)!).filter(Boolean);
-    out.push({ id: 'rent_shelter', urgency: BRIDGE_URGENCY, title: `Rent a place to sleep while the house goes up (${pluralize(outside, 'person', 'people')} outside)`,
+    out.push({ id: 'rent_shelter', urgency: BRIDGE_URGENCY, title: `Rent a place to sleep while ${s.structures.some(h => h.roofLost && h.finishedAt === null && isHome(h.kind)) ? 'the roof goes back on' : 'the house goes up'} (${pluralize(outside, 'person', 'people')} outside)`,
       why: `The house is days or months away. ${qs.map(q => `${q.name} ${usd(q.nightly)} a night${q.readyDays ? `, ready in ${pluralize(q.readyDays, 'day')}` : ''}`).join('; ')}. The family checks out by itself the day the house has beds, and a tent costs morale in the cold.`,
       acts: qs.map(q => ({ label: rentalLabel(q), act: { type: 'rent' as const, kind: q.kind } })) });
   }

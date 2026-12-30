@@ -36,7 +36,7 @@ const SC = {
   'wildfire-day': ['wildfire', 'clear', 226, 15], 'wildfire-dusk': ['wildfire', 'clear', 226, 19.6], 'wildfire-night': ['wildfire', 'clear', 226, 22.5],
   'storm-night': ['storm', 'storm', 160, 22],
   // other collapse nights (the shared night grade, sky glow and lift also act here): a flood at night, an ash winter, a grid-down night
-  'flood-night': ['flood', 'rain', 100, 23], 'ashwinter-night': ['dis', 'clear', 226, 23, 'ash_winter'], 'griddown-night': ['dis', 'clear', 226, 23, 'grid_down'],
+  'flood-night': ['flood', 'rain', 100, 23], 'ashwinter-night': ['dis', 'clear', 226, 23, 'ash_winter'], 'ashwinter-day': ['dis', 'clear', 226, 13, 'ash_winter'], 'iceage-day': ['dis', 'clear', 20, 13, 'ice_age'], 'asteroid-day': ['dis', 'clear', 226, 13, 'asteroid'], 'griddown-night': ['dis', 'clear', 226, 23, 'grid_down'],
 };
 try {
   for (const name of scenes) {

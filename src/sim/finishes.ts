@@ -6,7 +6,11 @@
  * The geometry swaps shared kit materials (game/buildkit/shell.ts `applyFinish`), so a finish adds no draw calls.
  */
 
+import { isLegacyKind } from './legacyDefs';
+
 export type WallFinish = 'board_batten' | 'lap' | 'painted_lap' | 'log' | 'stone' | 'stucco' | 'shake'
+  // dressed limestone: only a legacy work is laid in it, by the family's own answer (sim/legacyWorks.ts), never picked as a look
+  | 'cut_stone'
   // painted steel (the container house): its boxes are its walls, so a look is a coat of paint or boards over them
   | 'steel_rust' | 'steel_forest' | 'steel_navy' | 'steel_grey';
 export type RoofFinish = 'standing_seam' | 'asphalt' | 'shake' | 'sod';
@@ -20,6 +24,7 @@ export const WALL_FINISHES: Record<WallFinish, FinishInfo> = {
   painted_lap: { id: 'painted_lap', name: 'Painted lap siding', blurb: 'The same boards under white paint.' },
   log: { id: 'log', name: 'Log', blurb: 'Round logs with crossed ends at the corners.' },
   stone: { id: 'stone', name: 'Fieldstone', blurb: 'Laid-up fieldstone, gray and tan.' },
+  cut_stone: { id: 'cut_stone', name: 'Cut limestone', blurb: 'Squared, coursed blocks of pale limestone with fine joints.' },
   stucco: { id: 'stucco', name: 'Stucco', blurb: 'Sandy, slightly rough plaster in a warm cream.' },
   shake: { id: 'shake', name: 'Cedar shingles', blurb: 'Rows of split cedar shingles that silver with age.' },
   steel_rust: { id: 'steel_rust', name: 'Rust-red steel', blurb: 'Container steel in a weathered rust-red coat.' },
@@ -58,6 +63,7 @@ export const roofChoices = (kind: string): readonly RoofFinish[] => FINISHABLE[k
 
 /** A finish cleaned against what the piece can take (anything else is dropped); undefined when nothing is left. */
 export function cleanFinish(kind: string, f: Finish | undefined | null): Finish | undefined {
+  if (f && isLegacyKind(kind)) return f.wall === 'stone' || f.wall === 'cut_stone' ? { wall: f.wall } : undefined;   // (its stone is the family's choice, not a look: no picker)
   if (!f || !isFinishable(kind)) return undefined;
   const out: Finish = {};
   if (f.wall && wallChoices(kind).includes(f.wall)) out.wall = f.wall;

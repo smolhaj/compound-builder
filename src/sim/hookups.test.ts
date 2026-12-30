@@ -5,25 +5,53 @@ import { planRun, type Pt } from './perimeter';
 import { hookupTone, powerOnPlace, backupPower, fitRows, hookupsFor, needsHookup, storageTip } from './hookups';
 import { defenseReport } from './defenseReport';
 import { addFitWork, orderFit } from './utilities';
+import { placeOrder } from './economy';
 
 const fresh = () => { const g = newGame(11); g.structures = []; g.perimeter = []; g.utilities.grid = false; if (g.site.improvements) g.site.improvements.power = false; return g; };
 const built = (g: GameState, kind: string, x: number, z: number) => { const st = planStructure(g, kind, x, z, 0); st.stage = 99; st.finishedAt = 0; return st; };
 const line = (g: GameState, kind: 'power_cable' | 'water_pipe', a: Pt, b: Pt) => { const r = planRun(g, kind, [a, b], []); r.done = r.hours; r.finishedAt = 0; r.supplied = true; return r; };
 
 describe('finished is not working (sim/hookups.ts)', () => {
-  it('a finished house with no cable says so, and what to do', () => {
+  it('a finished house on a place with no power says what is missing: a source, not a cable', () => {
     const g = fresh();
     const h = built(g, 'cottage', 10, 10);
     const hk = hookupsFor(g, h);
     const wire = hk.find(x => x.kind === 'wire')!;
     expect(wire.state).toBe('missing');
     expect(wire.text).toMatch(/No power/);
-    expect(wire.todo).toMatch(/cable/i);
-    expect(wire.tool).toBe('fence:power_cable');
+    expect(wire.todo).toMatch(/Build a solar array/);
+    expect(wire.tool).toBeNull();
+    expect(wire.stake).toBe('solar_array');
     const plumb = hk.find(x => x.kind === 'plumb')!;
     expect(plumb.state).toBe('missing');
     expect(plumb.todo).toMatch(/drill a well or build a water tower/);   // no pressure source anywhere
     expect(needsHookup(g).map(x => x.kind)).toEqual(expect.arrayContaining(['wire', 'plumb']));
+  });
+
+  it('a cable is asked for only when the source stands out of reach; within it, midnight does the wiring and nothing is asked', () => {
+    const g = fresh();
+    const h = built(g, 'cottage', 10, 10); planStructure(g, 'solar_array', 60, 10, 0);
+    expect(hookupsFor(g, h).find(x => x.kind === 'wire')!.state).toBe('underway');   // staked: on its way
+    expect(needsHookup(g).some(x => x.kind === 'wire')).toBe(false);
+    const sol = g.structures.find(x => x.kind === 'solar_array')!; sol.stage = 99; sol.finishedAt = 0;
+    const far = hookupsFor(g, h).find(x => x.kind === 'wire')!;
+    expect(far.tool).toBe('fence:power_cable');
+    expect(far.todo).toMatch(/more than about 230 ft from the power/);
+    sol.x = 14;
+    expect(hookupsFor(g, h).find(x => x.kind === 'wire')!.state).toBe('ready');
+    expect(needsHookup(g).some(x => x.kind === 'wire' || x.kind === 'power_link')).toBe(false);
+  });
+
+  it('unsafe old wiring asks for the parts, never a cable, and goes quiet once they are on order or on the shelf', () => {
+    const g = fresh(); g.utilities.grid = true; g.money = 50_000;
+    const h = built(g, 'cottage', 10, 10); h.fixes = [{ part: 'wiring', cond: 'poor', hours: 10, done: 0, supplied: false }];
+    g.stock.cable = 0;
+    const n = needsHookup(g).find(x => x.kind === 'wire')!;
+    expect(n.tool).toBeNull();
+    expect(n.order?.map(l => l.material)).toContain('cable');
+    expect(placeOrder(g, n.order!)).not.toBeNull();
+    expect(needsHookup(g).some(x => x.kind === 'wire')).toBe(false);
+    expect(hookupsFor(g, h).find(x => x.kind === 'wire')!.text).toMatch(/on order/);
   });
 
   it('with a cable from the solar array the house needs wiring: one click, then it works', () => {

@@ -28,7 +28,7 @@ import { clearQuote, corridorLines } from '../../sim/corridors';
 import { canHostWalkway, walkOn, walkwayBill, walkwayProblem } from '../../sim/walkway';
 import { firstWinter, sinceHit } from '../../sim/adaptive';
 import { adaptOf, postureOf } from '../../sim/encounters';
-import { reputation } from '../../sim/reputation';
+import { lookVsStrength, reputation } from '../../sim/reputation';
 import { dayIndex } from '../../sim/state';
 import { Group, Hint, Note, Row, Section } from './common';
 import { armsReadout, cullAmmo } from '../../sim/armsKeeping';
@@ -123,10 +123,11 @@ function LightGroup() {
 /** What the county road says about the place (sim/reputation.ts): how hard it looks, the neighbors' read of it, and the drivers. */
 function ReputationSection() {
   const game = useGameStore(s => s.game);
-  const r = reputation(game, postureOf(game));
+  const r = reputation(game, postureOf(game)), drive = useWorldStore(w => w.siteGeo?.drive);
   const tone = r.hard >= 0.4 ? TONE.good : DIM;
   return <Section title="Reputation on the county road">
-    <Row label="The road says" value={`${r.label} · ${Math.round(r.hard * 100)}`} tone={r.hard >= 0.4 ? 'good' : undefined} title="How hard the place looks and is known to be. Opportunists (looters, burglars) weigh it; organized crews plan around it." />
+    <Row label="From the road" value={`${r.label}, ${Math.round(r.hard * 100)} of 100`} tone={r.hard >= 0.4 ? 'good' : undefined} title="How hard the place looks and is known to be. Opportunists (looters, burglars) weigh it; organized crews plan around it. It is not the defense score, which is how the place holds in a fight." />
+    <div data-testid="look-vs-strength" style={{ fontSize: 12, color: DIM }}>{lookVsStrength(r.hard, defenseReport(game, drive))}</div>
     {r.dome && <Row label="The dome is seen from" value={`${r.dome.seenMi < 10 ? r.dome.seenMi.toFixed(1) : Math.round(r.dome.seenMi)} miles · ${r.dome.attraction >= 0.5 ? 'an invitation' : r.dome.attraction >= 0.2 ? 'draws attention' : 'well answered'}`} tone={r.dome.attraction >= 0.5 ? 'bad' : r.dome.attraction >= 0.2 ? 'warn' : 'good'} title={`${r.dome.line}. Visibility the walls do not answer draws looters, gangs, scouts and the curious; the road's word for the place (above) answers it.`} />}
     <Row label="The neighbors say" value={r.neighbors + (r.goodwill != null ? ` · goodwill ${r.goodwill}` : '')} title="A fortress look cools neighbors who do not know you yet (never allies); a good-neighbor record warms them." />
     {r.lines.map((l, i) => <div key={i} style={{ color: DIM, fontSize: 12 }}>{l}</div>)}

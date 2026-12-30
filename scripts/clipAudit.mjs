@@ -22,7 +22,7 @@ const MOAT_SETUP = `{ const G = window.__cb.game, c = window.__cb.world.camp, R 
   G.getState().planRun('moat', [[c.x - R, c.z - R], [c.x + R, c.z - R], [c.x + R, c.z + R], [c.x - R, c.z + R], [c.x - R, c.z - R]], []);
   G.getState().planRun('covered_bridge', [[c.x - 2, c.z + R + 1], [c.x - 2, c.z + R - 1]], []);
   G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 10; } return { game: g }; }); }`;
-const EXTRA = { moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', setup: MOAT_SETUP }, fortress: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&rings=2&wall=stone&layout=shelf' } };
+const EXTRA = { grown_legacy: { query: (budget.scenes.grown?.query ?? '') + '&legacy' }, moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', setup: MOAT_SETUP }, fortress: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&rings=2&wall=stone&layout=shelf' } };
 const scenes = Object.entries({ ...budget.scenes, ...EXTRA }).filter(([k]) => only.includes(k));
 /** Named exceptions: `kind|detail` fragments with the reason they stay. Empty on purpose. */
 const CLIP_OK = {};

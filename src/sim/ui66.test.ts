@@ -57,15 +57,15 @@ describe('first hour 66: presentation', () => {
     const p = operational(g).find(o => o.id === 'power')!;
     expect(p.done).toBe(true);
     expect(p.caveat).toMatch(/not wired/);
-    expect(p.line).toMatch(/no power reaches the house/);
+    expect(p.line).toMatch(/the house is wired at the next midnight/);
   });
-  it('UX 113: the Power row does not read plain done while a drilled well has no cable to its pump', () => {
+  it('UX 113: the Power row does not read plain done while the pump of a drilled well is not running', () => {
     const g = fresh();
     built(g, 'solar_array', 14, 10); built(g, 'well_drilled', 20, 10);
     const p = operational(g).find(o => o.id === 'power')!;
     expect(p.done).toBe(true);
     expect(p.caveat).toMatch(/pump/);
-    expect(p.line).toMatch(/pump has no cable/);
+    expect(p.line).toMatch(/well pump comes on at the next midnight/);
   });
   it('a permit wait is a wait, not stuck', () => {
     expect(heldText(2, 'Waiting on the county permit (2 days)')).toBe('2 projects are waiting on the county permit (2 days)');

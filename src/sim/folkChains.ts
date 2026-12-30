@@ -12,14 +12,15 @@ import { mulberry32 } from './rng';
 import { dayIndex, type GameState } from './state';
 import type { Encounter, Outcome, Stance } from './encounters';
 import type { RegionId } from './regions';
-import type { Stock } from './materials';
+import { MATERIALS, type MaterialId, type Stock } from './materials';
 import type { SeasonalCard, SeasonalId, ChainEntry } from './seasonalEncounters';
 import { domeImmune } from './domeShelter';
 import { recordFavor } from './neighborLedger';
-import { familyLabel } from './words';
+import { familyLabel, materialCount } from './words';
 import { addWork, blockedReason, isFinished } from './construction';
 import { startCase } from './medical';
 import { leaveRumor } from './seasonalEncounters';
+import { ownBarn } from './barnWords';
 
 export type FolkId =
   | 'drifters_ask' | 'drifters_week' | 'drifters_season'
@@ -88,7 +89,7 @@ interface FolkDef {
 const poss = (n: string) => (/s$/.test(n) ? `${n}'` : `${n}'s`);
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const pick = <T,>(r: () => number, a: readonly T[]): T => a[Math.floor(r() * a.length)];
-const goods = (what: Partial<Stock>): string => (Object.entries(what) as Array<[string, number]>).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ');
+const goods = (what: Partial<Stock>): string => (Object.entries(what) as Array<[MaterialId, number]>).filter(([, n]) => n > 0).map(([k, n]) => materialCount(k, n, MATERIALS[k].name)).join(', ');
 const has = (s: GameState, what: Partial<Stock>): boolean => (Object.entries(what) as Array<[keyof Stock, number]>).every(([k, n]) => s.stock[k] >= n);
 const homeNb = (s: GameState) => s.neighbors.filter(n => n.status === 'home' && n.members > 0);
 const alive = (s: GameState): number[] => s.personState.map((_p, i) => i).filter(i => s.personState[i].needs.died == null && !s.personState[i].needs.taken && !s.personState[i].needs.left);
@@ -544,6 +545,13 @@ const ctxOf = (s: GameState, c: { nid?: string; who?: string; mood?: 'good' | 'b
   return { who: c.who ?? 'The family', nid: n?.id, nb: n ? familyLabel(n.name) : 'the neighbors', mood: c.mood ?? 'good', region: s.site.region, r };
 };
 
+/** The barn cards on a place with no barn (sim/barnWords.ts). The fire at a neighbor's barn is about theirs, and stays as written. */
+function ownWords(s: GameState, card: FolkCardDef): FolkCardDef {
+  const own = (t: string) => ownBarn(s, t);
+  return { ...card, title: own(card.title), dossier: card.dossier.map(l => (/barn three nights after/.test(l) ? l : own(l))),
+    opts: card.opts.map(o => ({ ...o, name: own(o.name), title: own(o.title), text: own(o.text) })) };
+}
+
 /** The encounter for a folk card (a rolled start or a chain beat). */
 export function buildFolk(s: GameState, id: FolkId, day: number, enc: Pick<ChainEntry, 'nid' | 'who' | 'mood'>, r: () => number): Encounter {
   let nid = enc.nid, who = enc.who;
@@ -553,7 +561,7 @@ export function buildFolk(s: GameState, id: FolkId, day: number, enc: Pick<Chain
   if (!who && !nid) who = pick(r, def.names === 'women' ? WOMEN : def.names === 'surnames' ? SURNAMES : MEN);
   if (id === 'child_lost' && !nid && !who) who = 'The family';
   const ctx = ctxOf(s, { nid, who, mood: enc.mood }, r);
-  const card = def.make(ctx);
+  const card = ownWords(s, def.make(ctx));
   const stances: Stance[] = [...STANCES.slice(0, card.opts.length - 1), 'turn_away'];
   const seasonal: SeasonalCard = { id: id as SeasonalId, kicker: card.kicker, opts: card.opts.map(o => [o.name, costText(o)]), ...(card.foot ? { foot: true } : {}), ...(nid ? { nid } : {}), ...(who ? { who } : {}), mood: enc.mood };
   return { id: `e${s.nextId++}`, kind: 'seasonal', day, title: card.title, dossier: card.dossier, size: card.size, armed: false, strength: 0, stances, seasonal } as Encounter;
@@ -561,7 +569,7 @@ export function buildFolk(s: GameState, id: FolkId, day: number, enc: Pick<Chain
 
 /** The options of a card as they will resolve (the same function builds the buttons). */
 export function folkOpts(s: GameState, c: SeasonalCard): FolkOpt[] {
-  return DEFS[c.id as FolkId].make(ctxOf(s, c, () => 0.5)).opts;
+  return ownWords(s, DEFS[c.id as FolkId].make(ctxOf(s, c, () => 0.5))).opts;
 }
 
 /** The rolled kinds in season today (Standard only), with their weights. */
@@ -656,7 +664,7 @@ export const dayOf = (s: GameState): number => dayIndex(s.clock.t);
 /** The Field Guide rows: [name, when it comes, the answers and what they bring]. */
 export const FOLK_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['Three people asking for work', 'Spring to fall, Standard only.', 'A week on trial, one night in the barn, food at the gate, or send them on. If the week goes well the man asks to stay the season, and then the winter; sent away, they may come back for the tool shed.'],
-  ['A car at the end of the lane', 'Spring to fall, Standard only.', 'Let them park by the pond (3 canned, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them.'],
+  ['A car at the end of the lane', 'Spring to fall, Standard only.', 'Let them park by the pond (3 cases of canned food, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them.'],
   ['A sick traveler on the road', 'Fall and winter, Standard only.', 'The barn with soup and meds (small risk of the flu in the house), the house itself (real risk), food at the fence, or send her on. She returns on her feet, or word comes that she did not make it.'],
   ['After the county fair', 'Some weeks after a blue ribbon for food or a table sold out, on Cozy, Standard and Hardcore.', 'A standing order for six cases, a boy who wants winter work, or what got said about your cellar. The fair itself is a day of its own: see The county fair.'],
   ['The church supper', 'Winter, Standard only, with a neighbor home.', 'The whole family with a pot (canned, morale, the neighbors), one adult with a dish, regrets and ten dollars, or stay home. Then the minister asks each house for a cord of firewood for the widows.'],
@@ -665,6 +673,6 @@ export const FOLK_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['A lost child', 'Spring to fall, Standard only.', 'Search the creek for his father, drive him home, keep him warm and call the sheriff, or point him down the road. A neighbor\'s child earns a real favor.'],
   ['A custom harvest crew', 'Late summer, on grain land, Standard only.', 'A fifth of the crop, cash and meals, half and half, or do it yourselves. The boss is back next year with word from the road.'],
   ['A preacher with a tent roll', 'Spring to fall, most often in the hills, Standard only.', 'A Sunday meeting on the porch (morale, the neighbors), supper and a blessing, a plate at the gate, or send him on. Months later he asks to marry a couple in your yard.'],
-  ['A doctor in a station wagon', 'Most of the year, Standard only.', 'Have her see everyone (wounds and illness eased, 4 canned and a medical kit), see only the worst case, trade gas for antibiotics, or wave her on. She may ask for a clinic day in your barn, which brings neighbors and some risk.'],
+  ['A doctor in a station wagon', 'Most of the year, Standard only.', 'Have her see everyone (wounds and illness eased, 4 cases of canned food and a medical kit), see only the worst case, trade gas for antibiotics, or wave her on. She may ask for a clinic day in your barn, which brings neighbors and some risk.'],
   ['An estate auction', 'Fall, Standard only, with a neighbor home.', 'Bid on the tools, the pantry lot, or run the price up so the widow gets a fair one. After, the leftover cookstove is yours for a truck and a day.'],
 ];

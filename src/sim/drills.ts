@@ -85,7 +85,8 @@ export function findingsFor(s: GameState, id: DrillId): Finding[] {
   } else if (id === 'water') {
     const days = waterDaysStored(s);
     if (days < 3) out.push(F('water_stored', `Stored water lasts about ${Math.floor(days)} ${Math.floor(days) === 1 ? 'day' : 'days'}.`, 'Add a cistern or jugs.'));
-    if (needsHookup(s).some(h => h.kind === 'pump_power')) out.push(F('water_pump', 'The pump has no power cable.', 'Run a cable to it.'));
+    { const pump = needsHookup(s).find(h => h.kind === 'pump_power');
+      if (pump) out.push(F('water_pump', `${pump.text}.`, pump.stake ? 'Build a solar array.' : pump.tool ? 'Build power nearer to it.' : 'Add panels, a battery or fuel.')); }
     if (!built(s, 'well_hand') && !(n(s, 'water_filter') >= 1 || n(s, 'water_bleach') >= 1 || n(s, 'ro_system') >= 1)) out.push(F('water_treat', 'Nothing treats the water, no hand pump.', 'Buy a filter or bleach.'));
   } else if (id === 'power') {
     const bp = backupPower(s);

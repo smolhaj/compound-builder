@@ -14,7 +14,7 @@ import { runFinished } from '../perimeter';
 import { floodCandidates } from '../terrainFx';
 import type { FirstHourGoal } from '../firstHour';
 import type { GameState } from '../state';
-import { spanText } from '../words';
+import { spanText, countOf } from '../words';
 import { breakOf, fireDepthOn, prepAnswered, readyOf, stanceOf } from '../fireResponse';
 import { sentenceName } from '../kindName';
 
@@ -131,7 +131,7 @@ export const PRIMS: Record<PrimId, Prim> = {
     reward: { title: 'Savings that keep', line: 'Part of the money now sits in something that does not depend on a bank.' },
   },
   trade: {
-    short: 'Trade goods', title: 'Lay in goods to trade', line: s => `${n(s, 'fuel')} fuel, ${n(s, 'meds')} medicine, ${n(s, 'hygiene')} soap`,
+    short: 'Trade goods', title: 'Lay in goods to trade', line: s => `${countOf(n(s, 'fuel'), 'cans of fuel')}, ${countOf(n(s, 'meds'), 'medical kits')}, ${countOf(n(s, 'hygiene'), 'months of soap')}`,
     why: 'When money is worth little, fuel, medicine and soap are what neighbors will swap for the things you lack.',
     done: s => n(s, 'fuel') >= 2 && n(s, 'meds') >= 1 && n(s, 'hygiene') >= 1, act: () => shop('Buy fuel, medicine and soap', 'household'),
     reward: { title: 'A shelf to trade from', line: 'Fuel, medicine and soap set aside: real things to barter with.' },
