@@ -73,6 +73,7 @@ import { fxCards, fxGoal } from './disasterFx';
 import { chainWindowOpen } from './felt/goalWindow';
 import { sentenceName } from './kindName';
 import { once } from './readOnce';
+import { legacyIdle, workOf } from './legacyDefs';
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
@@ -84,8 +85,10 @@ export function plansNeed(s: GameState): Partial<Record<MaterialId, number>> {
   const add = (bill: Partial<Record<MaterialId, number>>) => { for (const [k, n] of Object.entries(bill) as Array<[MaterialId, number]>) need[k] = (need[k] ?? 0) + n; };
   for (const st of s.structures) {
     if (isFinished(st)) continue;
+    const w = workOf(s, st.id), great = !!w && !w.done;   // (a legacy work wants only the stage the masons are paid for: one tap never buys years of stone ahead)
     blueprintOf(st).stages.forEach((sg, i) => {
       if (i < st.stage || (i === st.stage && st.supplied)) return;
+      if (great && (i > st.stage || legacyIdle(s, st))) return;
       add(sg.materials);
     });
   }

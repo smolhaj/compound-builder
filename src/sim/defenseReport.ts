@@ -4,6 +4,7 @@
  * can go wrong. Pure (tested); reads the same posture and enclosure the gate
  * and the battle read, so what it says is what will happen.
  */
+import { legacyWarning, legacyWatch } from './legacyWorks';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { backupPower } from './hookups';
 import { isFinished } from './construction';
@@ -229,6 +230,7 @@ function defenseReportNow(s: GameState, drive?: readonly Pt[]): DefenseReport {
   for (const st of fin) if (st.kind in TOWERS) improvements.push(TOWERS[st.kind as keyof typeof TOWERS].name); else if (st.kind.includes('tower') || st.kind.startsWith('bunker_')) improvements.push(sentenceName(st.kind));
   for (const d of livingDogs(s)) improvements.push(d.guard ? `${d.name} (dog on guard)` : `${d.name} (dog)`);
   for (const [k, lbl] of [['cameras', 'cameras'], ['floodlights', 'floodlights'], ['steel_door', 'steel door'], ['security_door', 'security door'], ['window_bars', 'window bars'], ['window_shutters', 'steel shutters'], ['ballistic_panels', 'ballistic panels'], ['sandbags', 'sandbags'], ['gate_house', 'hardened gate house'], ['clinic_suite', 'clinic suite'], ['radio_mast', 'radio mast'], ['safe_room', 'safe room'], ['safe_room_hardened', 'hardened safe room'], ['tripwire', 'tripwires'], ['driveway_alarm', 'driveway alarm']] as const) if (n(s, k) > 0) improvements.push(lbl);
+  if (legacyWarning(s) > 0) improvements.push(...legacyWatch(s));
 
   // ── the score ──
   const score = Math.round(Math.min(100, 0.38 * p.barrier + 0.2 * p.detection + 0.14 * Math.min(100, p.fighters * 18) + 0.14 * Math.min(100, Math.max(0, ((p.firepower ?? 1) - 0.6) * 100)) + 0.08 * p.fortress + (bunker ? 4 : 0) + (p.safeRoom ? 2 : 0)));

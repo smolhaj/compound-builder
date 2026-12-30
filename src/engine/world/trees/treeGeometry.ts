@@ -1426,6 +1426,7 @@ attribute vec3 aCard;
 varying float vLeaf;
 varying vec3 vLeafP;
 varying float vVegUp;
+varying float vSnowTier;
 varying vec3 vCard;
 varying float vLeafDown;
 varying float vTierAO;
@@ -1436,6 +1437,7 @@ uniform float uLeafFill;
 varying float vLeaf;
 varying vec3 vLeafP;
 varying float vVegUp;
+varying float vSnowTier;
 varying vec3 vCard;
 varying float vLeafDown;
 varying float vTierAO;
@@ -1444,6 +1446,8 @@ float vegCardShade = 1.0;
 float vegCardSnow = 1.0;
 // 1 where a deciduous leaf card draws a bare twig instead of a leaf (trees165)
 float vegTwig = 0.0;
+// trees171: tone of a leaf clump on a crown shell (1 on everything else): dark between the clumps, light on them, so a shell never shows as a smooth ball
+float vegClump = 1.0;
 float vegHash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -1486,6 +1490,23 @@ float vegLeafMask(vec2 uv, float sd, float fw) {
   float m = best - smoothstep(0.62, 1.0, r) * 1.1;
   return mix(m, disc, smoothstep(0.12, 0.3, fw));
 }
+// trees171: the leaves of the cards laid over the near crown shell (p in leaf cells): > 0 a leaf, its tone in 'shade'; below, the dark gap between leaves
+float vegLeafSkin(vec2 p, out float shade) {
+  vec2 ip = floor(p);
+  float best = -1.0;
+  shade = 1.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 c = ip + vec2(float(i), float(j));
+    vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453);
+    vec2 d = p - (c + 0.5 + (h.xy - 0.5) * 0.8);
+    float a = h.z * 6.2832;
+    vec2 q = vec2(cos(a) * d.x + sin(a) * d.y, -sin(a) * d.x + cos(a) * d.y);
+    float wdt = 0.46 * (1.0 - 0.55 * clamp(q.x / 0.95 + 0.5, 0.0, 1.0));
+    float m = 1.0 - length(vec2(q.x / 0.95, q.y / max(0.05, wdt)));
+    if (m > best) { best = m; shade = 0.74 + 0.46 * h.y; }
+  }
+  return best;
+}
 // trees165: a card of a crown that is short of leaves (late fall, winter, early spring): a spray of fine twigs with small single leaves
 // scattered evenly over it. As the crown goes bare the big summer clusters shrink away and the small leaves thin out; the twigs stay.
 // bare 0 = the summer card, 1 = twigs only. Line widths never fall below about a pixel, so the spray holds together out to the mid LOD.
@@ -1494,7 +1515,7 @@ float vegSprayMask(vec2 uv, float sd, float fw, float bare) {
 #ifdef VEG_DEPTH
   float px = fw * 0.07;   // (the shadow map's texels are coarse: twigs a texel wide would throw the solid shade of a summer crown)
 #else
-  float px = fw * 0.28;
+  float px = fw * mix(0.28, 0.17, smoothstep(0.06, 0.14, fw));   // (thinner far out: from the air a bare crown is a haze of twigs, not a brown clump)
 #endif
   vec2 c = uv - 0.5;
   float r = length(c) * 2.0;
@@ -1643,6 +1664,25 @@ const VEG_BEGIN_VERTEX = `#include <begin_vertex>
 
 /** Fragment: punch noise holes through thinned crowns (see-through twig shell). */
 const VEG_DISCARD = `#include <clipping_planes_fragment>
+#if defined( SEA_DECID ) && !defined( VEG_DEPTH )
+      // trees171: the crown shells of the leafy trees and thickets: clumps in the shading, and a rim broken up by the same clumps (a clean outline read as a ball
+      // from the air and as a lump inside a blossoming crown). Clumps under a pixel or two fade out, so a far wood does not shimmer
+      if (vLeaf > 0.5 && vCard.x < 5.0 && vCard.z > -0.25 && vCard.z < 0.75) {
+        float clN = vegNoise(vLeafP * 1.9 + 21.0) * 0.6 + vegNoise(vLeafP * 4.6 + 13.0) * 0.4;
+        float clK = 1.0 - smoothstep(0.5, 1.3, length(fwidth(vLeafP)));
+        vegClump = mix(1.0, mix(0.68, 1.14, smoothstep(0.34, 0.62, clN)), clK);
+        float clF = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+        if (clN > 0.3 + clF * 0.62 + (1.0 - clK)) discard;
+        if (vCard.z > 0.25) {
+          // up close the shell wears the same leaves as the cards in front of it (it was a smooth lump between them)
+          vec3 clX = cross(dFdx(vLeafP), dFdy(vLeafP)), clA = abs(clX);
+          vec2 clP = (clA.y > clA.x && clA.y > clA.z ? vLeafP.xz : clA.x > clA.z ? vLeafP.zy : vLeafP.xy) * 4.1;
+          float clS, clL = vegLeafSkin(clP, clS), clW = 1.0 - smoothstep(0.25, 0.6, length(fwidth(clP)));
+          if (clL < 0.0 && clF < 0.4 * clW) discard;
+          vegClump *= mix(1.0, clL > 0.0 ? clS : 0.45, clW);
+        }
+      }
+#endif
       // r15 near foliage: shell gaps, leaf-cluster / frond / moss cut-outs
       if (abs(vCard.z) > 0.25) {
         float cfw = length(fwidth(vCard.xy));
@@ -1688,7 +1728,7 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
       // r10: a bare crown keeps a denser twig haze (gray-brown mass, not a sieve)
       // trees165: the holes open early in the drop (a half-bare mid-distance crown was a solid ball beside see-through near ones);
       // the near shell and cards cut their own leaves and twigs above, and a green stem is no leaf
-      float vegFill = uLeafFill * (1.0 - 0.36 * smoothstep(0.0, 0.6, vSeaBare));
+      float vegFill = uLeafFill * (1.0 - 0.36 * smoothstep(0.0, 0.6, vSeaBare) - 0.12 * smoothstep(0.6, 1.0, vSeaBare));
 #ifdef SEA_DECID
       if (vCard.x > 5.0 || abs(vCard.z) > 0.25) vegFill = max(vegFill, step(0.999, uLeafFill));
 #endif
@@ -1795,6 +1835,8 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       // How much a foliage vertex faces the sky (conifer tiers: 1 at the
       // apex of each tier, 0 at the drooping branch tips and undersides)
       vVegUp = aLeaf * smoothstep(0.72, 0.9, normalize(normal).y);
+      // trees171: how much lying snow the steep tiers of a mid or far conifer show (none inside a dome)
+      vSnowTier = aLeaf * smoothstep(0.08, 0.42, normalize(normal).y) * (1.0 - seaDomeKv);
       vLeafP = position * 4.2;
       #ifdef USE_INSTANCING
         vLeafP += instanceMatrix[3].xyz * 0.61;
@@ -1891,13 +1933,19 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       // seasons46: where little snow lies (the Pacific NW and other rime regions, uSeaD.w) the conifer tiers still take a light frost dusting on
       // their upper faces, in the same soft clumps as snow: pale cool gray-blue, never white, gone as real cover builds (the rime term fades with it)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.58, 0.66), clamp(uSeaD.w, 0.0, 1.0) * vLeaf * vVegUp * smoothstep(0.3, 0.7, vegNoise(vLeafP * 0.9 + 4.0)) * vegCardSnow * 0.6);
+      #ifndef VEG_WINTER_DULL
+      // trees171: the mid and far conifers are steep cones, too steep for the lying-snow patch: from the air they stood plain green in a white wood. Snow in
+      // clumps on their tiers, green between, taking over where the close-up boughs (which hold their own) end
+      float stN = vegNoise(vLeafP * 0.85 + 6.0) * 0.6 + vegNoise(vLeafP * 2.1 + 2.0) * 0.4;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.86), vSnowTier * smoothstep(0.02, 0.35, uSeaB.x) * smoothstep(18.0, 30.0, length(vViewPosition)) * smoothstep(0.44, 0.64, stN) * 0.72);
+      #endif
       #endif
       #include <lights_physical_fragment>`,
     );
     if (!evergreen) {
       // a bare twig on a leaf card is bark, whatever color the leaves are (this include runs first: the leaf speckle comes after)
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.135, 0.104, 0.079), vegTwig);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.135, 0.104, 0.079), vegTwig) * vegClump;`);
     }
     // Foliage scatters light through the crown: lift the sky / ambient fill
     // so an overcast day doesn't crush crowns to near-black blobs.
@@ -1942,7 +1990,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v13-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
+  mat.customProgramCacheKey = () => `campus-veg-v15-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {

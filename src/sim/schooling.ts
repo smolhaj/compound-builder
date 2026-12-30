@@ -19,6 +19,7 @@ import { CEILING, GRADE_HOURS, MAX_GRADE, SCHOOL_AGE, SCHOOL_TUNE, TRADE_TUNE, e
 import { isFinished } from './construction';
 import { bestLevel, hasBooks, hoursFor, learningOf, levelOf, mentorSkill, PRACTICED, progressOf, SKILL_NAME, learnRate, schoolingRate, selfTaught, type Practiced } from './skills';
 import { log } from './economy';
+import { lessonBoost } from './legacyWorks';
 import type { Person } from './family';
 
 export { CEILING, GRADE_HOURS, MAX_GRADE, SCHOOL_AGE, SCHOOL_TUNE, TRADE_TUNE, expectedGrade, isJourneyman, literacy, schoolHours };
@@ -38,7 +39,7 @@ export const yearsBehind = (s: GameState, p: Person): number => (p.kid && p.age 
 export function lessonQuality(s: GameState): number {
   const t = bestLevel(s, 'teacher');
   const k = t >= 2 ? 1 + 0.03 * (t - 2) : SCHOOL_TUNE.poor;
-  return k * (hasSchoolroom(s) ? SCHOOL_TUNE.room : 1) * (hasBooks(s, 'teacher') ? SCHOOL_TUNE.books : 1);
+  return k * (hasSchoolroom(s) ? SCHOOL_TUNE.room : 1) * (hasBooks(s, 'teacher') ? SCHOOL_TUNE.books : 1) * lessonBoost(s);
 }
 
 /** A day's lessons (`taught` Teach-duty hours): every school-age child gets the hours, scaled. Returns the quality used. Standard only keeps a record; the others still learn as before. */
