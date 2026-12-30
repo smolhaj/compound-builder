@@ -11,7 +11,7 @@ import { pickCamp } from '../game/parcel/campSpot';
 import { countyRoad, pastRoadEnd, ROAD_W, TURNAROUND_R, type RoadEnd } from '../game/region/countyRoad';
 import { mulberry32 } from './rng';
 import { pinSeed } from './lotSeed';
-import { findCountyGaps, deckY, onGap, type CountyGap } from './countyCrossings';
+import { findCountyGaps, deckY, keepAtGrade, onGap, type CountyGap } from './countyCrossings';
 import { countyProfile, countyBedOf, COUNTY_HALF, COUNTY_REACH, COUNTY_Z0, COUNTY_Z1 } from './countyBed';
 import { RoadBed } from './roadBed';
 import { planRoad, type RoadGround, type RoadPlan } from './roadPlan';
@@ -42,8 +42,11 @@ export function parcelFor(site: SiteKey, gameSeed: number): ParcelTerrain {
   return p;
 }
 
-/** Everything the planner reads of the ground. */
-export function roadGroundOf(p: ParcelTerrain): RoadGround {
+/** Kept clear of a deck on each side of the drive's center line where it meets the county road: half the drive and the turn of a truck (units; 26 ft). */
+export const MOUTH_CLEAR = 1.3;
+
+/** Everything the planner reads of the ground (`gaps`: the county road's bridges, which no gate stands beside). */
+export function roadGroundOf(p: ParcelTerrain, gaps: readonly CountyGap[] = []): RoadGround {
   const lot = p.lot;
   // a dry wash (desert) is crossed like a creek: a dip
   const creek = p.wash
@@ -58,6 +61,7 @@ export function roadGroundOf(p: ParcelTerrain): RoadGround {
     still: p.pond ? (x, z) => p.pondOff(x, z) < 1.0 : undefined,
     rock: lot ? (x, z) => lot.rock(x, z) : undefined,
     cover: (x, z) => p.natural(x, z).forest,
+    noGate: z => gaps.some(g => z > g.z0 - MOUTH_CLEAR && z < g.z1 + MOUTH_CLEAR),
   };
 }
 
@@ -96,7 +100,7 @@ export function roadPlanFor(site: SiteKey, gameSeed: number, parcel?: ParcelTerr
   const chosen = !causeway && site.entrance != null ? Math.max(zLo, Math.min(zHi, site.entrance)) : null;
   const zc = chosen ?? habitualEntrance(site, seed, p), half = chosen != null ? CHOSEN_HALF : HABIT_HALF;
   plan = planRoad({
-    region: site.region, seed, ground: roadGroundOf(p),
+    region: site.region, seed, ground: roadGroundOf(p, countyGapsFor(p, county)),
     rect: { x0: h.x0, z0: h.z0, x1: fx, z1: h.z1 },
     frontage: chosen != null ? { x: fx, zMin: Math.max(zLo, zc - half), zMax: Math.min(zHi, zc + half), band: [zc - half, zc + half] } : { x: fx, zMin: zLo, zMax: zHi, band: [zc - half, zc + half] },
     county: county.x, roadHalf: ROAD_W / 2, yard, ...(site.layout?.drive === 'easy' ? { easy: true } : {}),
@@ -115,12 +119,25 @@ export const listingRoad = (site: SiteKey): RoadPlan => roadPlanFor(site, listin
 /** Tests and QA. */
 export function clearRoadCaches(): void { parcels.clear(); plans.clear(); }
 
-/** Where the county road bridges a creek, a ravine or a gorge on this ground (the world and the headless audit read the same). */
+const gapsOf = new WeakMap<ParcelTerrain, CountyGap[]>();
+/** Where the county road bridges a creek, a ravine or a gorge on this ground (the world and the headless audit read the same). Kept with the parcel: it reads only its natural ground and its own county road. */
 export function countyGapsFor(p: ParcelTerrain, county: { x(z: number): number; end?: RoadEnd | null }): CountyGap[] {
+  let l = gapsOf.get(p);
+  if (!l) gapsOf.set(p, l = findGaps(p, county));
+  return l;
+}
+function findGaps(p: ParcelTerrain, county: { x(z: number): number; end?: RoadEnd | null }): CountyGap[] {
   const cz = p.hasStream ? p.creek : null, ly = p.lakeY;
   const h = (z: number) => p.naturalH(county.x(z), z);
   const wet = (z: number) => (!!cz && creekDist(cz, county.x(z), z) < cz.halfWidth + 0.5) || (ly !== null && h(z) < ly + 0.05);
-  return findCountyGaps(h, wet, -250, PARCEL_SIZE + 250).filter(g => !pastRoadEnd(county, g.z0) && !pastRoadEnd(county, g.z1));
+  const all = findCountyGaps(h, wet, -250, PARCEL_SIZE + 250).filter(g => !pastRoadEnd(county, g.z0) && !pastRoadEnd(county, g.z1));
+  // (past the family's own front the road keeps to the ground, so the way in meets it: a bridge there is no longer than the water and the walls ask)
+  const [f0, f1] = p.frontage;
+  return all.flatMap(g => {
+    if (g.z1 < f0 || g.z0 > f1) return [g];
+    const k = keepAtGrade(g, { h, wet, profile: (d, z0, z1) => countyProfile(h, z => (d && onGap([d], z) ? countyDeckY(p, county, d, z) : null), z0, z1).y });
+    return k ? [k] : [];
+  });
 }
 
 

@@ -78,3 +78,47 @@ export function deckY(g: CountyGap, zq: number, minY = -Infinity): number {
 
 /** Is z on a gap's deck? */
 export const onGap = (gaps: readonly CountyGap[], z: number): CountyGap | null => gaps.find(g => z >= g.z0 && z <= g.z1) ?? null;
+
+/** What `keepAtGrade` needs of the road past a gap. */
+export interface GradeInput {
+  /** The natural ground along the road, and where it is wet. */
+  h(z: number): number; wet(z: number): boolean;
+  /** The road's height station by station from z0 to z1 (one a unit) with this deck in it. */
+  profile(deck: CountyGap | null, z0: number, z1: number): ArrayLike<number>;
+}
+/** Steepest a county road runs down to a bridge (rise over run, station to station): the road grade with a little for a rounded sag. */
+export const APPROACH_GRADE = 0.115;
+/** A short bridge's deck ends this far past the water's edge (units; 9 ft: an abutment on the bank). */
+const BANK_PAD = 1.5;
+/** How far past a gap the approaches are looked at (units). */
+const APPROACH_RUN = 24;
+
+/**
+ * A road past somebody's front keeps to the ground (docs/DECISIONS.md, "Roads meet at the mouth"): the deck that `findCountyGaps` lays rim to rim
+ * is a viaduct over the whole floor of a wide shallow valley, though the water in it is a few steps across, and every gate on that floor
+ * was left under it. So the deck is drawn in to the water (each end by itself), as far as the road can come down to it and climb out at a road grade;
+ * where the walls are steeper than that the bridge keeps the length it needs. A dry cut the road can run through needs no bridge at all (null).
+ */
+export function keepAtGrade(g: CountyGap, o: GradeInput): CountyGap | null {
+  const step = 0.5, zs: number[] = [];
+  for (let z = g.z0; z <= g.z1 + 1e-6; z += step) zs.push(z);
+  const lo = Math.floor(g.z0 - APPROACH_RUN), hi = Math.ceil(g.z1 + APPROACH_RUN);
+  const steep = (d: CountyGap | null, side: -1 | 0 | 1, mid: number): number => {
+    const y = o.profile(d, lo, hi); let m = 0;
+    for (let i = 0; i + 1 < y.length; i++) { const z = lo + i + 0.5; if (side === 0 || side * (z - mid) > -0.51) m = Math.max(m, Math.abs(y[i + 1] - y[i])); }
+    return m;
+  };
+  const wetZ = g.wet ? zs.filter(z => o.wet(z)) : [];
+  // (never held to more than the long bridge had: beyond it the hill may be steeper than any road grade)
+  const most = Math.max(APPROACH_GRADE, steep(g, 0, 0) + 0.002);
+  if (!wetZ.length && steep(null, 0, 0) <= most) return null;
+  let deep = zs[0]; for (const z of zs) if (o.h(z) < o.h(deep)) deep = z;
+  const a0 = Math.max(g.z0, wetZ.length ? wetZ[0] - BANK_PAD : deep - BANK_PAD), b0 = Math.min(g.z1, wetZ.length ? wetZ[wetZ.length - 1] + BANK_PAD : deep + BANK_PAD), mid = (a0 + b0) / 2;
+  const span = (z0: number, z1: number): CountyGap => ({ ...g, z0, z1, y0: o.h(z0), y1: o.h(z1), lengthM: (z1 - z0) * U });
+  let a = a0, b = b0;
+  while (a > g.z0 && steep(span(a, b), -1, mid) > most) a = Math.max(g.z0, a - 1);
+  while (b < g.z1 && steep(span(a, b), 1, mid) > most) b = Math.min(g.z1, b + 1);
+  // (the deck's own slope moved with its far end)
+  while (a > g.z0 && steep(span(a, b), -1, mid) > most) a = Math.max(g.z0, a - 1);
+  return span(a, b);
+}
