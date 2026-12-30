@@ -568,7 +568,7 @@ export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.I
         if (color.r > 0.5) {
           vec4 farH = seaTreeHash(instanceMatrix[3].xz);
           vColor.rgb = color.rgb * seaLeaf(instanceColor.rgb, farH);
-          vFarBare = vec4( position * mat3( length( instanceMatrix[0].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[1].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[2].xyz ) ) * 9.0, seaBareFor(farH) );
+          vFarBare = vec4( position * mat3( length( instanceMatrix[0].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[1].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[2].xyz ) ) * 4.0, seaBareFor(farH) );
         }
       #endif`);
   // trees165: a crown short of leaves opens up (soft-edged specks of sky, not a smooth gray capsule); where a speck is under a pixel or two the crown stays whole, so far woods never shimmer
@@ -587,7 +587,7 @@ float farNoise( vec3 x ) {
         // trees171: in leaf the rim is broken by leaf clumps and the clumps are shaded, so a far crown is not a clean ball from the air
         float farC = 1.0 - smoothstep( 0.6, 1.5, length( fwidth( vFarBare.xyz ) ) );
         if ( farC > 0.01 && dot( vFarBare.xyz, vFarBare.xyz ) > 0.0 ) {
-          float farN = farNoise( vFarBare.xyz * 0.5 + 4.0 ) * 0.65 + farNoise( vFarBare.xyz * 1.3 ) * 0.35;
+          float farN = farNoise( vFarBare.xyz + 4.0 ) * 0.65 + farNoise( vFarBare.xyz * 2.3 ) * 0.35;
           farClump = mix( 1.0, mix( 0.7, 1.14, smoothstep( 0.34, 0.62, farN ) ), farC );
           if ( farN > 0.32 + abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) * 0.6 + ( 1.0 - farC ) ) discard;
         } }`).replace('#include <color_fragment>', `#include <color_fragment>

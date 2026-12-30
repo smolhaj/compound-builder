@@ -1424,6 +1424,7 @@ attribute vec3 aCard;
 varying float vLeaf;
 varying vec3 vLeafP;
 varying float vVegUp;
+varying float vSnowTier;
 varying vec3 vCard;
 varying float vLeafDown;
 varying float vTierAO;
@@ -1434,6 +1435,7 @@ uniform float uLeafFill;
 varying float vLeaf;
 varying vec3 vLeafP;
 varying float vVegUp;
+varying float vSnowTier;
 varying vec3 vCard;
 varying float vLeafDown;
 varying float vTierAO;
@@ -1511,7 +1513,7 @@ float vegSprayMask(vec2 uv, float sd, float fw, float bare) {
 #ifdef VEG_DEPTH
   float px = fw * 0.07;   // (the shadow map's texels are coarse: twigs a texel wide would throw the solid shade of a summer crown)
 #else
-  float px = fw * 0.28;
+  float px = fw * mix(0.28, 0.17, smoothstep(0.06, 0.14, fw));   // (thinner far out: from the air a bare crown is a haze of twigs, not a brown clump)
 #endif
   vec2 c = uv - 0.5;
   float r = length(c) * 2.0;
@@ -1724,7 +1726,7 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
       // r10: a bare crown keeps a denser twig haze (gray-brown mass, not a sieve)
       // trees165: the holes open early in the drop (a half-bare mid-distance crown was a solid ball beside see-through near ones);
       // the near shell and cards cut their own leaves and twigs above, and a green stem is no leaf
-      float vegFill = uLeafFill * (1.0 - 0.36 * smoothstep(0.0, 0.6, vSeaBare));
+      float vegFill = uLeafFill * (1.0 - 0.36 * smoothstep(0.0, 0.6, vSeaBare) - 0.12 * smoothstep(0.6, 1.0, vSeaBare));
 #ifdef SEA_DECID
       if (vCard.x > 5.0 || abs(vCard.z) > 0.25) vegFill = max(vegFill, step(0.999, uLeafFill));
 #endif
@@ -1831,6 +1833,8 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       // How much a foliage vertex faces the sky (conifer tiers: 1 at the
       // apex of each tier, 0 at the drooping branch tips and undersides)
       vVegUp = aLeaf * smoothstep(0.72, 0.9, normalize(normal).y);
+      // trees171: how much lying snow the steep tiers of a mid or far conifer show (none inside a dome)
+      vSnowTier = aLeaf * smoothstep(0.08, 0.42, normalize(normal).y) * (1.0 - seaDomeKv);
       vLeafP = position * 4.2;
       #ifdef USE_INSTANCING
         vLeafP += instanceMatrix[3].xyz * 0.61;
@@ -1927,6 +1931,12 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       // seasons46: where little snow lies (the Pacific NW and other rime regions, uSeaD.w) the conifer tiers still take a light frost dusting on
       // their upper faces, in the same soft clumps as snow: pale cool gray-blue, never white, gone as real cover builds (the rime term fades with it)
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.58, 0.66), clamp(uSeaD.w, 0.0, 1.0) * vLeaf * vVegUp * smoothstep(0.3, 0.7, vegNoise(vLeafP * 0.9 + 4.0)) * vegCardSnow * 0.6);
+      #ifndef VEG_WINTER_DULL
+      // trees171: the mid and far conifers are steep cones, too steep for the lying-snow patch: from the air they stood plain green in a white wood. Snow in
+      // clumps on their tiers, green between, taking over where the close-up boughs (which hold their own) end
+      float stN = vegNoise(vLeafP * 0.55 + 6.0) * 0.6 + vegNoise(vLeafP * 1.5 + 2.0) * 0.4;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.86), vSnowTier * smoothstep(0.02, 0.35, uSeaB.x) * smoothstep(18.0, 30.0, length(vViewPosition)) * smoothstep(0.36, 0.56, stN) * 0.85);
+      #endif
       #endif
       #include <lights_physical_fragment>`,
     );
@@ -1978,7 +1988,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v14-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
+  mat.customProgramCacheKey = () => `campus-veg-v15-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {
