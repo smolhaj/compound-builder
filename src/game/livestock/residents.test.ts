@@ -1,12 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { KIT } from '../buildkit/kit';
-import { buildLayers } from '../buildkit/shell';
-import '../buildkit/buildings';
-import { LODS } from './animalKit';
-import { modelFor, modelOf } from './animalModels';
-import { flockShown, placeResidents, residentsOf, type Resident } from './residents';
-import { LivestockRenderer, UNIT } from './LivestockRenderer';
+
+// materials paint canvases (no DOM in tests): plain materials with the kit's names stand in
+vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => Object.assign(new THREE.MeshStandardMaterial(), { name: `kit_${id}` }), setWindowGlow: () => {} }));
+import type { Resident } from './residents';
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });
+const { buildLayers } = await import('../buildkit/buildings');
+const { KIT } = await import('../buildkit/kit');
+const { LODS } = await import('./animalKit');
+const { modelFor, modelOf } = await import('./animalModels');
+const { flockShown, placeResidents, residentsOf } = await import('./residents');
+const { LivestockRenderer, UNIT } = await import('./LivestockRenderer');
 
 /** The oriented box (center, axes, half sizes, height) of a resident, grown to the largest it is drawn (a lying body included in the width). */
 function boxOf(r: Resident): { x: number; z: number; f: [number, number]; hl: number; hw: number } {
@@ -70,7 +75,7 @@ describe('the animals that belong to a building', () => {
 
   it('draws them near, not from afar, builds nothing before that, and gives the place to one of the herd', () => {
     const scene = new THREE.Scene(), L = new LivestockRenderer(scene), before = scene.children.length;
-    const c = { hour: 10, raided: false, storm: false, house: [0, 0], clock: 3.4, young: false, pasture: null } as unknown as Parameters<LivestockRenderer['update']>[4];
+    const c = { hour: 10, raided: false, storm: false, house: [0, 0], clock: 3.4, young: false, pasture: null } as unknown as Parameters<InstanceType<typeof LivestockRenderer>['update']>[4];
     const ctx = { ground: () => 0, via: () => [] };
     L.setResidents(placeResidents('b', 'barnyard', 0, 0, 0, 0));
     L.update(0.1, {}, 0, [], c, ctx, 1, { x: 400, y: 5, z: 0 });

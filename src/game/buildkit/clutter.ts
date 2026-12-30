@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import type { KitMaterialId } from './materials';
 import { M, type Add } from './interior';
+import { curledPet } from './kitAnimals';
 
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 const cyl = (r: number, h: number, x: number, y: number, z: number, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);

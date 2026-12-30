@@ -24,7 +24,7 @@ export const flockShown = (head: number): number => Math.min(10, Math.ceil(Math.
 /** The barnyard (2.0 by 1.5 u): three stalled in the loafing shed at the back, the rest in the yard. */
 const BARNYARD: readonly Resident[] = [
   { kind: 'cow', breed: 2, x: -0.66, z: -0.52, y: 0.045, rot: 0.08 },            // (a Jersey; the straw is deep, the hooves stand in it)
-  { kind: 'cow', breed: 0, x: 0.2, z: -0.52, y: 0.045, rot: -0.12 },
+  { kind: 'cow', breed: 0, x: 0.2, z: -0.44, y: 0.045, rot: -0.06 },
   { kind: 'goat', breed: 0, x: 0.56, z: -0.52, y: 0.045, rot: 0.15 },
   { kind: 'goat', breed: 2, x: 0.75, z: -0.5, y: 0.045, rot: -0.2 },
   ...[0, 1, 2].map((k): Resident => ({ kind: 'goat', breed: k === 1 ? 2 : k, x: -0.72 + k * 0.27, z: 0.05 + 0.08 * hash(k, 1), y: 0.004, rot: hash(k, 2) * 6 })),
@@ -43,7 +43,7 @@ const FLOCK: readonly Resident[] = Array.from({ length: 10 }, (_, k): Resident =
 }));
 /** The coop and its run (1 by 1 u): six in the run, two up on the roosts. */
 const HENS: readonly Resident[] = [
-  ...([[-0.25, 0.1, 0.4, 0], [0.05, 0.2, 2.2, 1], [0.28, 0.05, -1.2, 2], [-0.1, 0.32, 3.4, 0], [0.27, 0.4, 1.0, 1], [-0.36, 0.27, -0.6, 2]] as const).map(([x, z, rot, breed]): Resident => ({ kind: 'hen', breed, x, z, y: 0.004, rot })),
+  ...([[-0.32, 0.13, 0.4, 0], [0.05, 0.2, 2.2, 1], [0.28, 0.05, -1.2, 2], [-0.1, 0.32, 3.4, 0], [0.27, 0.4, 1.0, 1], [-0.36, 0.27, -0.6, 2]] as const).map(([x, z, rot, breed]): Resident => ({ kind: 'hen', breed, x, z, y: 0.004, rot })),
   { kind: 'hen', breed: 1, x: -0.1, z: -0.33, y: 0.207, rot: 0.1, indoor: true }, { kind: 'hen', breed: 2, x: 0, z: -0.3, y: 0.257, rot: -0.1, indoor: true },
 ];
 const NONE: readonly Resident[] = [];
