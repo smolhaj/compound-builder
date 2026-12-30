@@ -57,7 +57,9 @@ const PANTS: Record<WearSeason, number[]> = {
 /** Knit hat colors (the figure shader indexes this palette). */
 export const HATS = [0x2a2c31, 0x9c2a2a, 0x23304a, 0xd9d2c3, 0x4a4a30, 0xb88a2e, 0x6a6e74,
   // (appended by the people pass: helmets, caps, sun hats; the order of the first seven is fixed)
-  0x3d4232, 0x101112, 0xd9742a, 0xb04030, 0x6a5a4a, 0x1c2018, 0xc9b27a, 0x4a3a2a, 0x2c3a4a, 0x7a2a22];
+  0x3d4232, 0x101112, 0xd9742a, 0xb04030, 0x6a5a4a, 0x1c2018, 0xc9b27a, 0x4a3a2a, 0x2c3a4a, 0x7a2a22,
+  // (hard hats)
+  0xf0b81e, 0xeceae2];
 
 /** Palette index of the colour nearest `hex` (an exact match first). */
 export function hatIndex(hex: number): number {

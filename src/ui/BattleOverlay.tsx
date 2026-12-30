@@ -21,7 +21,7 @@ export function BattleOverlay() {
   const skip = useBattleStore(s => s.skip);
   const people = useGameStore(s => s.game.people);
   const scale = useWorldStore(w => w.uiScale);
-  if (!battle) return null;
+  if (!battle || battle.waiting) return null;
   if (battle.scene?.kind === 'questioning') {
     // the questioning of a prisoner in the yard: his name, the words under the picture (narration or a voice), and Skip; not a raid banner
     const l = lines.slice(-1)[0], who = l ? speaker(battle, people, l) : null, harsh = battle.scene.approach === 'harsh';

@@ -1281,6 +1281,10 @@ First row that names each save version (a row may bump several). Current value: 
 - Trees 165: broadleaf trees short of leaves ([row](DECISIONS.md#L895))
 - Trees 165: cream streaks on new civic buildings ([row](DECISIONS.md#L896))
 
+### 2026-12-30
+
+- Crews 173: hired hands and road people were box figures (look only, no save change, no sim or balance chang... ([row](DECISIONS.md#L897))
+
 ### 2026-12-29
 
 - County fair 168 (save v165) ([row](DECISIONS.md#L897))

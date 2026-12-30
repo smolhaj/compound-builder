@@ -70,7 +70,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
       scouts: ['Seen enough. Out the way we came.', 'Pull back. Quiet.'],
     },
     fire: {
-      any: ['Light it. Keep them on the barn.', 'More fuel on it.', 'It\'s catching. Keep it fed.', 'Pile more on. Wet wood, anything.', 'While they\'re busy, far side.'],
+      any: ['Light it. Keep them looking at it.', 'More fuel on it.', 'It\'s catching. Keep it fed.', 'Pile more on. Wet wood, anything.', 'While they\'re busy, far side.'],
     },
     looting: { any: ['Hands up! Stay where you are!', 'Nobody move.', 'Check the house. Find the food.', 'Grab the cans and the fuel. Fast.', 'Load it up.', 'That\'s all we need. Let\'s go.'] },
     breach: { any: ['Are we through? We\'re through.', 'Who\'s inside? Anybody?', 'Wait for the rest. Wait.', 'We\'re through! Go!', 'Wall\'s down. Everybody in!', 'Inside the fence. Push!', 'Get to the house!', 'Spread out across the yard.', 'Keep moving. Not in the open.', 'Porch. Get to the porch!', 'Go, go, don\'t stop!'] },
@@ -101,7 +101,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
     mate_down: { any: ['Who\'s hit? Is that {n}?', '{n}! {n}, talk to me!', '{n}\'s hit! Medic!', 'No. {n}. Stay with me.', 'Cover me. Going to {n}.', '{n}\'s down! Somebody help!'] },
     defender_hit: { any: ['I\'m hit. I\'m hit!', 'My arm!', 'Leg. I can still shoot.', 'It\'s bad. I need help.', 'Graze. Keep firing.', 'I can\'t feel my hand.', 'Somebody help me. I\'m hit.'] },
     retreat: { any: ['They\'re pulling back.', 'They\'re running. Hold your spots.', 'They\'re leaving. Don\'t follow.', 'Last of them going down the road.', 'Stay up. Could be a trick.', 'They broke. Watch the road.'] },
-    fire: { any: ['Back of the barn is burning. Buckets!', 'Somebody get water on that!', 'Stay on your posts. Nobody leaves the wall.', 'Don\'t go to it. Watch the other side.', 'Eyes on the fence.'] },
+    fire: { any: ['Something is burning. Buckets!', 'Somebody get water on that!', 'Stay on your posts. Nobody leaves the wall.', 'Don\'t go to it. Watch the other side.', 'Eyes on the fence.'] },
     breach: { any: ['Are they in? Are they in the yard?', 'Where\'s the little one? Where\'s she?', 'They\'re through the fence! Back to the house!', 'Wall\'s gone. Back!', 'Kids to the shelter!', 'Hold the door!', 'Everybody inside. Lock it!', 'Yard\'s lost. Get in the house.', 'They\'re in the yard!', 'Bar the door. Now.', 'Away from the windows!', 'Wounded first. Get them in.', 'Into the house!', 'Kids to the back room. Go.'] },
     ram_run: { any: ['Is that a truck? That\'s a truck!', 'Which way? Where\'s it going?', 'Truck! Coming at the wall. Back!', 'It\'s not stopping. Move!', 'Headlights! Through the wall!', 'Off the fence line. Now!'] },
     charge_set: { any: ['Did you hear that? Something at the wall.', 'Who\'s out there? Somebody\'s... get back!', 'What was that? Somebody\'s at the wall.', 'Somebody\'s at the wall with a bag. Down!', 'Get off the fence. They\'re going to blow it.'] },
