@@ -830,3 +830,4 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (herd180, OWNER QUESTION) The dog asleep on its bed and the cat on the chair are part of the house and lie there whether the family has a dog or a cat or not. Show them only with a pet in the household, and hide one while the real pet is out?
 - [S] (herd180) At the two far levels of detail the dogs, the cougar and the cat show a crease where the thigh and the shoulder meet the barrel (`animalRoster.mjs`, columns lod1 and lod2).
 - [S] (herd180) A raid sends the walking herd in, but the flock drawn in the sheep barn's paddock stays out in it.
+- [S] (herd180) A barnyard with no barn beside it takes the whole walking herd at night (30-odd head in 40 by 30 ft): they stand pressed into each other in and before the shed (`herdShots.mjs`, `barnyard-near-night`). `restSlots` needs a limit per building or a second row into the yard.

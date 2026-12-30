@@ -28,14 +28,14 @@ export function curledPet(add: Add, o: Curl): void {
   const coat = newMesh(), mark = newMesh(), dark = newMesh();
   // the back, from the rump round to the neck: wide haunches, a slimmer waist, the rib cage, then down into the neck
   append(coat, tube([ring(at(-8, R, 0.075), 0.06, 0.055, 0.07), ring(at(20, R, 0.1), 0.1, 0.085, 0.1), ring(at(62, R, 0.1), 0.098, 0.08, 0.1), ring(at(104, R, 0.1), 0.096, 0.085, 0.1), ring(at(148, R, 0.105), 0.1, 0.09, 0.105),
-    ring(at(190, R * 1.02, 0.1), 0.084, 0.076, 0.095), ring(at(224, R * 1.04, 0.095), 0.06, 0.058, 0.07)], { seg: 8, sub: 1, capStart: true, capEnd: true }));
+    ring(at(190, R * 1.02, 0.1), 0.084, 0.076, 0.095), ring(at(224, R * 1.04, 0.095), 0.06, 0.058, 0.07)], { seg: 7, sub: 1, capStart: true, capEnd: true }));
   // the folded thigh on the outside of the haunch, the shoulder, and the foreleg laid along the front
-  append(coat, blob(at(14, R * 1.32, 0.085), [0.062, 0.078, 0.095], { seg: 7, rings: 4, skin: S0, yaw: -0.3 }));
-  append(coat, blob(at(170, R * 1.3, 0.085), [0.05, 0.068, 0.075], { seg: 6, rings: 3, skin: S0 }));
-  append(mark, tube([ring(at(196, R * 1.5, 0.03), 0.024), ring(at(240, R * 1.55, 0.024), 0.02), ring(at(272, R * 1.5, 0.022), 0.024, 0.02)], { seg: 5, capEnd: true }));
+  append(coat, blob(at(14, R * 1.32, 0.085), [0.062, 0.078, 0.095], { seg: 6, rings: 3, skin: S0, yaw: -0.3 }));
+  append(coat, blob(at(170, R * 1.3, 0.085), [0.05, 0.068, 0.075], { seg: 5, rings: 3, skin: S0 }));
+  append(mark, tube([ring(at(196, R * 1.5, 0.03), 0.024), ring(at(240, R * 1.55, 0.024), 0.02), ring(at(272, R * 1.5, 0.022), 0.024, 0.02)], { seg: 4, capEnd: true }));
   // the head on its paws, the muzzle toward the tail
   const hd = at(256, R * 1.02, 0.1), mz = at(300, R * 0.98, 0.066);
-  append(coat, tube([ring(at(236, R * 1.03, 0.1), 0.052), ring(hd, 0.062, 0.056, 0.055), ring(at(272, R * 1.0, 0.088), 0.048, 0.042, 0.044), ring(at(282, R, 0.078), 0.034, 0.03)], { seg: 8, capStart: true, capEnd: true }));
+  append(coat, tube([ring(at(236, R * 1.03, 0.1), 0.052), ring(hd, 0.062, 0.056, 0.055), ring(at(272, R * 1.0, 0.088), 0.048, 0.042, 0.044), ring(at(282, R, 0.078), 0.034, 0.03)], { seg: 6, capStart: true, capEnd: true }));
   append(mark, tube([ring(at(278, R, 0.078), 0.034, 0.029), ring(at(o.cat ? 286 : 292, R * 0.99, 0.069), 0.029, 0.024), ring(o.cat ? at(290, R * 0.98, 0.066) : mz, 0.022, 0.018)], { seg: 6, capEnd: true }));
   const nose = o.cat ? at(295, R * 0.98, 0.07) : at(307, R * 0.97, 0.072);
   append(dark, blob(nose, [0.011, 0.01, 0.009], { seg: 5, rings: 2, skin: S0 }));
@@ -47,8 +47,8 @@ export function curledPet(add: Add, o: Curl): void {
   }
   // the tail laid round the front, over the paws
   const t0 = o.cat ? 0.026 : 0.024;
-  append(coat, tube([ring(at(-12, R * 1.2, 0.06), t0), ring(at(-36, R * 1.42, 0.034), t0), ring(at(-62, R * 1.5, 0.03), t0 * 1.05)], { seg: 5 }));
-  append(mark, tube([ring(at(-62, R * 1.5, 0.03), t0 * 1.05), ring(at(-82, R * 1.44, 0.038), t0 * 0.95), ring(at(-98, R * 1.34, 0.05), t0 * 0.4)], { seg: 5, capEnd: true }));
+  append(coat, tube([ring(at(-12, R * 1.2, 0.06), t0), ring(at(-36, R * 1.42, 0.034), t0), ring(at(-62, R * 1.5, 0.03), t0 * 1.05)], { seg: 4 }));
+  append(mark, tube([ring(at(-62, R * 1.5, 0.03), t0 * 1.05), ring(at(-82, R * 1.44, 0.038), t0 * 0.95), ring(at(-98, R * 1.34, 0.05), t0 * 0.4)], { seg: 4, capEnd: true }));
   add(o.coat, geo(coat, k)); add(o.mark, geo(mark, k)); add(o.dark, geo(dark, k));
 }
 
