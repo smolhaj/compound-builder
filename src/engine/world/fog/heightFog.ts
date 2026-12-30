@@ -229,9 +229,12 @@ export function installHeightFogPatch(): void {
   if (installed) return;
   installed = true;
   const SC = THREE.ShaderChunk as unknown as Record<string, string>;
-  SC.fog_pars_vertex += PARS_VERT;
-  SC.fog_vertex += VERT;
-  SC.fog_pars_fragment += PARS_FRAG;
+  // (three.js outlives this module on a hot reload and in the shared-module test run: the chunks are written once, the uniforms below are this copy's own)
+  if (!SC.fog_pars_vertex.includes(PARS_VERT)) {
+    SC.fog_pars_vertex += PARS_VERT;
+    SC.fog_vertex += VERT;
+    SC.fog_pars_fragment += PARS_FRAG;
+  }
   SC.fog_fragment = FRAG;
   for (const id of ['standard', 'physical'] as const) {
     const u = THREE.ShaderLib[id].uniforms as Record<string, THREE.IUniform>;

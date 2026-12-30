@@ -26,7 +26,7 @@ import { FOODS, KCAL, needOf } from './needs';
 import { BLUEPRINTS, HOME_BEDS, totalBill, totalHours } from './blueprints';
 import { isFinished } from './construction';
 import { MATERIALS, type MaterialId, type Stock } from './materials';
-import { orderCost, orderProblem, placeOrder, prices } from './economy';
+import { orderCost, orderProblem, placeOrder, orderPrice } from './economy';
 import { applyForPermit, needsPermit, permitFee } from './paperwork';
 import { countyWorks } from './paperwork';
 import { log } from './economy';
@@ -234,7 +234,7 @@ const purchasable = (kind: string): OrderLine[] => (Object.entries(totalBill(BLU
 /** What a modular home costs delivered and set: the unit and the pad materials from the price table, the county's fee. */
 export function modularQuote(s: GameState): { lines: OrderLine[]; cost: number; permit: number; total: number; days: number } {
   const lines = purchasable('modular_home');
-  const cost = orderCost(lines, prices(s));
+  const cost = orderPrice(s, lines);
   const permit = needsPermit('modular_home') && s.paper.permits && countyWorks(s) ? permitFee(s, 'modular_home') : 0;
   const hours = totalHours(BLUEPRINTS.modular_home);
   return { lines, cost, permit, total: cost + permit, days: Math.round(hours / 6 / 3) + 8 };
@@ -245,7 +245,7 @@ export function ownBuildQuote(s: GameState, kind: string, workers: number): { li
   const lines = purchasable(kind);
   const hours = totalHours(BLUEPRINTS[kind]);
   const permit = needsPermit(kind) && s.paper.permits && countyWorks(s) ? permitFee(s, kind) : 0;
-  return { lines, cost: orderCost(lines, prices(s)), list: orderCost(lines), hours, days: Math.ceil(hours / (Math.max(1, workers) * 6.5)), permit };
+  return { lines, cost: orderPrice(s, lines), list: orderCost(lines), hours, days: Math.ceil(hours / (Math.max(1, workers) * 6.5)), permit };
 }
 
 const adultsOf = (people: readonly Person[]) => people.filter(p => !p.kid);
@@ -473,7 +473,7 @@ export function settleStay(s: GameState, people: readonly Person[], stay: StayKi
     if (st && k) {
       const bill = purchasable(k);
       // their cash buys the materials where the shop will have it
-      if (purse > 0 && !orderProblem(s, bill) && orderCost(bill, prices(s)) <= purse + 0.5 * s.money) {
+      if (purse > 0 && !orderProblem(s, bill) && orderPrice(s, bill) <= purse + 0.5 * s.money) {
         placeOrder(s, bill);
         lines.push(`They stake a ${kindName(k)} and order the materials with their own money.`);
       } else lines.push(`They stake a ${kindName(k)}; the stockpile covers the materials.`);

@@ -36,6 +36,10 @@ import type { Threat } from './threatState';
 import { BIRTH_AGE, BIRTH_GAP, birthOdds, COURT_DAYS, PARTNER_AGE, partnerOdds } from './peopleDepth';
 import { DIGEST_DOY, birthdayDigest } from './birthdays';
 import { sentenceName } from './kindName';
+import type { Outcome } from './encounters';
+import { courtHeld, courtshipEnd, partedAfter, weddingAfter, type Courting, type Suitor } from './courtship';
+import { callingSkill } from './calling';
+import { leaveForTown } from './familyChoices';
 
 export type ChronicleKind = 'era' | 'birth' | 'death' | 'partner' | 'coming' | 'milestone' | 'retire' | 'home' | 'threat' | 'bond' | 'photo';
 export interface ChronicleEntry { t: number; year: number; kind: ChronicleKind; text: string; /** A photo kept with this line (sim/photos.ts). */ photo?: string }
@@ -71,7 +75,9 @@ export interface Lineage {
   /** Days in a row the place has grown what it eats (across eras, quiet years included). */
   selfFedDays: number;
   /** Courtships under way (save v123): someone here and someone from town (no `b`) or here; they become a couple at `until`. */
-  courting?: Array<{ a: string; b?: string; since: number; until: number }>;
+  courting?: Courting[];
+  /** No new courtship before this day, by person: a match the family warned off (sim/courtship.ts; save v164, optional). */
+  courtRest?: Record<string, number>;
   /** Family planning (save v123): 'wait' holds off new courtships and pregnancies; absent means open. */
   planning?: 'open' | 'wait';
   /** A year-long decaying sum of the kcal grown and of the kcal the table needed; the streak above counts a day when the first covers the second (save v118, optional; `feedsItself`). */
@@ -204,7 +210,7 @@ const FIRST: Record<'f' | 'm', string[]> = {
 };
 const LAST = ['Abbott', 'Boone', 'Crane', 'Doyle', 'Everett', 'Foley', 'Grant', 'Holt', 'Ives', 'Kemp', 'Lowry', 'Marsh', 'Pruitt', 'Rowe', 'Shaw', 'Vance'];
 
-function newPerson(s: GameState, p: Omit<Person, 'id' | 'shirt' | 'skills'> & { skills?: Person['skills'] }, r: () => number): Person {
+function newPerson(s: GameState, p: Omit<Person, 'id' | 'shirt' | 'skills'> & { id?: string; skills?: Person['skills'] }, r: () => number): Person {
   const skills = p.skills ?? Object.fromEntries(SKILL_IDS.map(k => [k, 0])) as Record<SkillId, number>;
   const out: Person = { id: `b${s.nextId++}`, shirt: [0x8a3b2e, 0x3b5b8c, 0x5a6e3a, 0x7a5a2a, 0x6a3a6a, 0x2f6f6f, 0xa86a2a, 0x4a4a52][Math.floor(r() * 8)], ...p, skills };
   s.people.push(out);
@@ -219,6 +225,18 @@ const pickName = (s: GameState, body: 'f' | 'm', r: () => number) => {
   const list = free.length ? free : FIRST[body];
   return list[Math.floor(r() * list.length)];
 };
+
+/** What came of a choice, on a card of its own when nothing else is at the gate (the chronicle has it either way). */
+function tell(s: GameState, o: Outcome): void { const g = s.gate; if (!g.pending && !g.incoming && !g.card && !g.aftermath) g.card = o; }
+/** Who it is, from town: made when the family is asked about a courtship, on its own dice (the same spread as the wedding's own). */
+export function makeSuitor(s: GameState, p: Person, since: number): Suitor {
+  const r = mulberry32(s.seed * 6007 + since * 41 + (Number(p.id.replace(/\D/g, '')) || 0) * 13 + 1);
+  const body: 'f' | 'm' = r() < 0.88 ? (p.body === 'f' ? 'm' : 'f') : p.body, lead = Math.floor(r() * SKILL_IDS.length);
+  return {
+    id: `c${since}n${p.id.replace(/\D/g, '') || '0'}`, first: pickName(s, body, r), last: LAST[Math.floor(r() * LAST.length)], body, age: Math.max(20, p.age + Math.floor(r() * 7) - 3),
+    skills: Object.fromEntries(SKILL_IDS.map((k, i) => [k, i === lead ? 4 + Math.floor(r() * 4) : Math.floor(r() * 3)])) as Record<SkillId, number>,
+  };
+}
 
 const MILESTONES: Array<{ id: string; name: string; points: number; test: (s: GameState, years: number) => boolean }> = [
   { id: 'first_winter', name: 'First winter on the place', points: 10, test: (_, y) => y >= 1 },
@@ -272,7 +290,9 @@ export function lineageDay(s: GameState): string[] {
       const teacher = Math.max(0, ...adults.map(a => a.skills.teacher));
       if (p.age >= 6 && adults.length) {
         const best = SKILL_IDS.reduce((a, b) => (Math.max(...adults.map(x => x.skills[b])) > Math.max(...adults.map(x => x.skills[a])) ? b : a));
-        if (r() < 0.6) p.skills[best] = Math.min(10, p.skills[best] + 1);
+        // (a child set on a trade at 14 takes the year's step in it, sim/calling.ts; the rest in the household's best)
+        const set = callingSkill(p);
+        if (r() < 0.6) { if (set && set !== 'shooting' && isExtra(set)) (learningOf(s).extra[p.id] ??= {})[set] = Math.min(10, levelFor(s, p, set) + 1); else { const k = set && set !== 'shooting' && !isExtra(set) ? set : best; p.skills[k] = Math.min(10, p.skills[k] + 1); } }
         for (const k of SKILL_IDS) if (r() < 0.05 + teacher * 0.02) p.skills[k] = Math.min(10, p.skills[k] + 1);
       }
       if (p.age >= 18) {
@@ -318,22 +338,28 @@ export function lineageDay(s: GameState): string[] {
     if (!p || !eligible(p) || (c.b && (!here || !eligible(here)))) { L.courting.splice(L.courting.indexOf(c), 1); continue; }
     if (day < c.until) continue;
     L.courting.splice(L.courting.indexOf(c), 1);
+    // a courtship the family had a say in can end another way (sim/courtship.ts); one left alone is a wedding, as ever
+    const end = courtshipEnd(s, p, c);
+    if (end === 'part') { const o = partedAfter(s, p, here ?? c.with!); say('partner', `${o.title}.`); tell(s, o); continue; }
+    if (end === 'leave') { const o = leaveForTown(s, p, c.with!); say('partner', o.text); tell(s, o); continue; }
     const body: 'f' | 'm' = r() < 0.88 ? (p.body === 'f' ? 'm' : 'f') : p.body;
     const mate = here ?? newPerson(s, {
       first: pickName(s, body, r), last: LAST[Math.floor(r() * LAST.length)], age: Math.max(20, p.age + Math.floor(r() * 7) - 3), kid: false, body, kin: true,
       bday: 1 + Math.floor(r() * 365), gen: p.gen ?? 1,
       skills: Object.fromEntries(SKILL_IDS.map((k, i) => [k, i === Math.floor(r() * SKILL_IDS.length) ? 4 + Math.floor(r() * 4) : Math.floor(r() * 3)])) as Record<SkillId, number>,
+      ...(c.with ? { ...c.with, skills: { ...c.with.skills } } : {}),
     }, r);
     mate.kin = true; mate.gen ??= p.gen;
     p.partner = mate.id; mate.partner = p.id;
     if (s.weekend?.mode === 'split' && s.weekend.travelers.includes(p.id)) s.weekend.travelers.push(mate.id);
     if (!here && town) { mate.job = dayJob(mate, s.seed + day); const ms = s.personState.find(x => x.id === mate.id); if (ms) ms.employed = true; }
     say('partner', here ? `${p.first} and ${mate.first} are together now.` : `${p.first} married ${fullName(mate)}, ${lawful ? 'from town' : 'who came up the road one spring and stayed'}.`);
+    { const o = weddingAfter(s, p, mate, c); if (o) tell(s, o); }
   }
   // a start: an unpartnered adult of the household (18-45) begins seeing someone, with a line, never forced (planning 'wait' holds it)
   if (!wait) for (const p of s.people.filter(x => eligible(x) && x.kin && x.age >= PARTNER_AGE.min && x.age <= PARTNER_AGE.max)) {
-    if (L.courting.some(c => c.a === p.id || c.b === p.id)) continue;
-    const here = s.people.find(x => x !== p && eligible(x) && !L.courting!.some(c => c.a === x.id || c.b === x.id) && Math.abs(x.age - p.age) <= 10 && x.age >= 18 && !kinOf(p, x) && x.kin);
+    if (L.courting.some(c => c.a === p.id || c.b === p.id) || courtHeld(s, p.id)) continue;
+    const here = s.people.find(x => x !== p && eligible(x) && !L.courting!.some(c => c.a === x.id || c.b === x.id) && !courtHeld(s, x.id) && Math.abs(x.age - p.age) <= 10 && x.age >= 18 && !kinOf(p, x) && x.kin);
     if (r() >= partnerOdds(lawful, !!here) / 365) continue;
     const weeks = COURT_DAYS[0] + Math.floor(r() * (COURT_DAYS[1] - COURT_DAYS[0]));
     L.courting.push({ a: p.id, ...(here ? { b: here.id } : {}), since: day, until: day + weeks });
@@ -443,8 +469,8 @@ export function generations(s: GameState): GenRow[] {
     if (!p.kin) continue;
     const g = p.gen ?? 1, row = rows.get(g) ?? { gen: g, people: [] };
     rows.set(g, row);
-    const a = alive(s, p);
-    row.people.push({ id: p.id, name: p.first, age: p.age, alive: a, parents: (p.parents ?? []).map(id => byId.get(id)?.first).filter((x): x is string => !!x), role: !a ? 'gone' : p.kid ? 'child' : p.elder ? 'elder' : p.bornHere ? 'heir' : 'adult' });
+    const n = s.personState.find(x => x.id === p.id)?.needs, off = !!n?.left, a = alive(s, p) || off;   // (moved to town, or away for a season: living, and not here)
+    row.people.push({ id: p.id, name: p.first, age: p.age, alive: a, parents: (p.parents ?? []).map(id => byId.get(id)?.first).filter((x): x is string => !!x), role: !a ? 'gone' : off ? 'away' : p.kid ? 'child' : p.elder ? 'elder' : p.bornHere ? 'heir' : 'adult' });
   }
   return [...rows.values()].sort((a, b) => a.gen - b.gen);
 }

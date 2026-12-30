@@ -587,6 +587,24 @@ Lasting harm is listed on the same page: a crooked arm, a stiff hip, a limp, los
 
 Grown children and other adults of the household (18 to 45) may start seeing someone, from the next farm or from town: a line in the log and the chronicle says so, and a month or two later they are a couple. In a year an unpartnered adult has roughly a 10 percent chance (18 percent with the law about), and a couple who can have a child roughly 10 to 13 percent, with at least a year and a half between babies. Nothing is forced. The **Courtship and children** card lists who is single, courting or expecting with these odds, and one switch, **Leave it to them** or **Not now**, holds new courtships and pregnancies off for the hungry or dangerous years. A medic and a birthing kit make a birth much safer.
 
+**A say in it.** In a quiet stretch of peace, when a grown son or daughter of the house (18 or older, like the one they are seeing) begins a courtship, the family is asked once what it thinks. The card says who it is, what they are good at, how the two suit and the chances:
+
+- **Have them to supper** ($40 of groceries, or 3 canned where the shops are shut). If it goes well, which depends on how the two suit and how cheerful they are, they marry in half the time left, bring 2 hardware and 6 canned, and start out on good terms with the parents. If not, nothing changes.
+- **Give it time.** The wait is about three quarters longer. Some couples part (4 to 40 in 100, fewer the better they suit). Those who last are sure of each other: spirits up for a couple of months, and $500 (or 8 canned) put by.
+- **Warn them off.** The less they suit, the likelier it ends there (10 to 85 in 100); your grown child is then low for weeks and sees nobody for a year. If they will not be told, they marry on the same day at odds with the parents, or move to town together, alive and well, and may ask to come home like any other relative.
+- **Leave it to them.** Exactly how it goes when nobody asks.
+
+### An apprentice year
+
+A child who turns 14 asks what to learn, and from whom. Every child hopes for one trade in particular, and what they hope for comes about a quarter faster. The card gives the level to expect from each answer:
+
+- **A grown hand of the place** who is level 3 or better and at least two levels ahead: a year beside them. The teacher works about 5 percent slower for the year. On Standard this is also an ordinary apprenticeship (see School and learning), so it can go on to journeyman.
+- **A neighbor** on good terms: two afternoons a week for a year, in what that household knows. It uses $120 of favors with them, so you may end up owing them. Lessons stop while there is trouble.
+- **A season away** (peace only, while the towns work): $900 for board and 90 days gone, for the biggest step in the trade they hoped for. They cannot come to harm there. The day a warning sounds or the collapse comes, they are driven home.
+- **Let it come as it comes.** The child picks up a little of what the house does best, as before.
+
+Until 18 the yearly step a child takes in the household's best trade goes to the chosen one instead, so the choice shapes the adult. The person's page keeps the record. These two cards never come in a warning, a disaster, a raid or the weeks after a death, and never within two months of each other. If nobody is at the desk, a steward answers after three days (supper, or a teacher at home); without one the card is left alone after a week.
+
 ### A camp on trial
 
 A camp outside the wall shows two things you can watch: hours worked per grown person a day (a fair hand puts in five or six) and what they have eaten from your stores. After a week the card adds a plain word about it. It never says whether they are honest.
@@ -892,6 +910,12 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 
 {{gen:trade-chains}}
 
+### The county fair
+
+Once each fall, while the peace holds, the county puts up its tents. Enter what the place makes, leave somebody at home, and see how your hands stand against the neighbors'.
+
+{{gen:county-fair}}
+
 ### Word of mouth
 
 A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.
@@ -944,7 +968,7 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
   },
   {
     id: 'fire_and_drought', title: 'Wildfire and drought: what to do in the warning days', about: 'Preparation and the stand you take (Standard)',
-    md: `On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. A creek or farm pond near the building cuts the odds a little more for a family that stays. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.`,
+    md: `On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. A creek or farm pond near the building cuts the odds a little more for a family that stays. It fills the tubs too: staying takes two jugs of drinking water only on a place with no open water and an empty tank. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.`,
   },
   {
     id: 'fire_aftermath', title: 'After a fire: the claim, the neighbors and the scar', about: 'The weeks after buildings burn (Standard)',

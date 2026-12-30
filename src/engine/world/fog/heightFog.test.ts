@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { BANK_FALLOFF, cloudDeckAerialScale, valleyBankAerialScale, HEIGHT_FOG_GLSL, fogOpacity, heightFogOn, heightFogUniforms, installHeightFogPatch, opticalDepthBelow, setHeightFog, NO_HEIGHT_FOG } from './heightFog';
 import { ValleyFog, extinctionPerUnit, fogTarget, NO_FOG_TARGET } from './ValleyFog';
@@ -70,6 +70,16 @@ describe('the shader patch', () => {
     // the materials' cloned uniforms keep the shared object
     const cloned = THREE.UniformsUtils.clone(THREE.ShaderLib.standard.uniforms) as Record<string, THREE.IUniform>;
     expect(cloned.uHFogA.value).toBe(heightFogUniforms().a);
+  });
+  it('a second copy of the module (a hot reload) does not write the chunks again', async () => {
+    installHeightFogPatch(); vi.resetModules();
+    const again = await import('./heightFog'); again.installHeightFogPatch();
+    const SC = THREE.ShaderChunk as unknown as Record<string, string>;
+    expect(SC.fog_pars_vertex.match(/varying vec3 vFogV/g)).toHaveLength(1);
+    const std = THREE.ShaderLib.standard.uniforms as Record<string, THREE.IUniform>;
+    expect(std.uHFogA.value).toBe(again.heightFogUniforms().a);
+    // (put this file's own copy back in charge for the tests after it)
+    std.uHFogA.value = heightFogUniforms().a;
   });
   it('writes parameters into the shared uniforms; zero means off', () => {
     setHeightFog({ ...NO_HEIGHT_FOG, bankTop: 8, bankDensity: 0.2, cloudBase: 30, cloudDensity: 0.05, noise: 0.5, time: 12 });

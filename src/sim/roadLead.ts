@@ -39,8 +39,8 @@ export function leadMinutes(e: Encounter, seed: number): number {
   return Math.round((lo + u * (hi - lo)) / 15) * 15;
 }
 
-/** Seasonal cards that are not somebody walking up the road: a cat in the barn, a suffering pet. */
-const NO_LEAD: ReadonlySet<string> = new Set(['stray_cat', 'pet_letgo']);
+/** Seasonal cards that are not somebody walking up the road: a cat in the barn, a suffering pet, a family matter. */
+export const NO_LEAD: ReadonlySet<string> = new Set(['stray_cat', 'pet_letgo', 'courtship', 'apprentice']);
 
 /** A fresh non-raid card that should walk up the road before it shows. */
 export function wantsLead(s: GameState, e: Encounter | null | undefined): e is Encounter {

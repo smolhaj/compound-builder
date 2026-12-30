@@ -21,6 +21,8 @@ export interface PlaceHost {
   roadHalf: number;
   gateZ: number;
   /** The creek's course: the point at stream coordinate `u` (0 to `size` crosses the parcel), `lat` off its center line. */
+  /** How far toward the road the place's own walls and fences reach (x; absent: none): the marks' road runs outside them. */
+  wallX?: number;
   creekPt(u: number, lat?: number): [number, number];
   /** The point of the course abreast of (x, z). */
   creekNear(x: number, z: number): [number, number];
@@ -53,9 +55,11 @@ const ROAD_FAR = 128;
  */
 /** How far the marks' road runs in from the real one: the county road is about 33 units off the camp, so the marks stand on a copy of it 13 units out (a roadblock across the drive, a queue at the gate). Zero where the road is already near. */
 export const MARK_ROAD_OFFSET = 13;
-export const markRoadShift = (h: Pick<PlaceHost, 'camp' | 'roadX' | 'gateZ'>): number => Math.max(0, h.roadX(h.gateZ) - h.camp.x - MARK_ROAD_OFFSET);
+export const markRoadShift = (h: Pick<PlaceHost, 'camp' | 'roadX' | 'gateZ' | 'wallX'>): number => Math.max(0, h.roadX(h.gateZ) - Math.max(h.camp.x + MARK_ROAD_OFFSET, (h.wallX ?? -Infinity) + MARK_WALL_CLEAR));
+/** The marks' road keeps this far outside the wall (u): a county roadblock stood inside the family's own palisade, across their drive. */
+export const MARK_WALL_CLEAR = 2;
 /** Center line of the road the marks are drawn on (the county road, brought in toward the camp). */
-export const markRoadX = (h: Pick<PlaceHost, 'camp' | 'roadX' | 'gateZ'>, z: number): number => h.roadX(z) - markRoadShift(h);
+export const markRoadX = (h: Pick<PlaceHost, 'camp' | 'roadX' | 'gateZ' | 'wallX'>, z: number): number => h.roadX(z) - markRoadShift(h);
 export const near = (s: number): number => (s < 0 ? -8 + s * 0.5 : s * 0.5);
 
 /** Cells of the decal atlas used by each decal kind, with its tint and size range (world units). */

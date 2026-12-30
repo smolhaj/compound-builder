@@ -123,7 +123,7 @@ export function planRows(s: GameState): PlanRow[] {
       continue;
     }
     const c = (L.courting ?? []).find(x => x.a === p.id || x.b === p.id);
-    if (c) { rows.push({ who: p.first, kind: 'courting', line: `Courting${c.b ? ` ${s.people.find(x => x.id === (c.a === p.id ? c.b : c.a))?.first ?? 'someone here'}` : ' someone from town'}: about ${Math.max(1, Math.ceil((c.until - day) / 7))} weeks.` }); continue; }
+    if (c) { rows.push({ who: p.first, kind: 'courting', line: `Courting${c.b ? ` ${s.people.find(x => x.id === (c.a === p.id ? c.b : c.a))?.first ?? 'someone here'}` : ` ${c.with?.first ?? 'someone from town'}`}: about ${Math.max(1, Math.ceil((c.until - day) / 7))} weeks.` }); continue; }
     if (!p.elder && p.age >= PARTNER_AGE.min && p.age <= PARTNER_AGE.max && p.kin) {
       const near = s.people.some(x => x !== p && alive(x) && !x.kid && !x.elder && !x.partner && Math.abs(x.age - p.age) <= 10 && !x.parents?.some(q => p.parents?.includes(q)));
       rows.push({ who: p.first, kind: 'single', line: wait ? 'Not looking for now.' : `Single, ${p.age}. About ${Math.round(partnerOdds(lawful, near) * 100)}% a year to meet someone${lawful ? ' from town' : ''}.` });

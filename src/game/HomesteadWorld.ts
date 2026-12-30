@@ -17,6 +17,7 @@ import { CROWN_OVER, crownRadius, newKept, planParcelTrees, planUnderstory, type
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
 import { goodsKey, houseGoods } from '../sim/evenings';
+import { ribbonWall } from '../sim/fairState';
 import { cozyForHome } from './atmosphere/cozyHome';
 import { COZY_NONE, cozyKey } from './buildkit/cozy';
 import { looksKey } from '../sim/finishes';
@@ -39,6 +40,7 @@ import { Atmosphere, type AtmosBuilding, type AtmosFrame } from './atmosphere/At
 import { PathLayer } from './paths/PathLayer';
 import { LivedLayer } from './lived/LivedLayer';
 import { NightBeacons } from '../engine/world/fx/NightBeacons';
+import { beaconFromAbove } from '../engine/world/sky/nightAerial';
 import { yardLamp } from './lived/LivedRenderer';
 import { LAMP_POOL_NAME, LAMP_POOL_OPACITY, lampPoolMaterial } from './fx/lampPool';
 import type { Mode } from './lived/livedPlan';
@@ -138,6 +140,7 @@ import { hashStr } from './buildkit/clutter';
 import { along, buildRun, solidSpans } from './perimeter/perimeterGeometry';
 import { arcNear, entryGate, gateHouseFrame, headingAt } from './perimeter/gateKitLayout';
 import { carSlot } from './perimeter/guardCarSlots';
+import { gateSig } from '../sim/roadGate';
 import { PERIMETER, hasSkirt, runGrowth, runProgress, underground, wallLength, type PerimeterRun } from '../sim/perimeter';
 import { bankedGround, closestOnLine, earthworkReach, padMean, type Earthwork } from './parcel/parcelTerrain';
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
@@ -182,7 +185,7 @@ import { roadClosedFor } from '../sim/slope';
 import { roadBedOf, type RoadPlan } from '../sim/roadPlan';
 import { bedMoves, type RoadBed } from '../sim/roadBed';
 import { buildJoinFlare, buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
-import { gravelMaterial, roadMaterial, trackMaterial, yardGravelMaterial } from '../engine/world/roads/roadTextures';
+import { gravelMaterial, roadMaterial, trackMaterial, vergeMaterial, yardGravelMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
 import { placeShrubs, planShrubSites, type ShrubSites } from './parcel/shrubPlan';
@@ -359,15 +362,6 @@ function floodPool(y: number): THREE.Group {
   grp.add(m); grp.visible = false;
   return grp;
 }
-
-/** One vertex-colored clone per road surface (the verge tint), sharing the source's textures. */
-const _vergeMats = new WeakMap<THREE.Material, THREE.MeshStandardMaterial>();
-function vergeMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
-  let m = _vergeMats.get(src);
-  if (!m) { m = src.clone(); m.vertexColors = true; _vergeMats.set(src, m); }
-  return m;
-}
-
 
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
@@ -648,7 +642,9 @@ export class HomesteadWorld {
         if (!b.finished || b.under || !this.atmos.isLit(b.placed.id)) continue;
         // (the room light's spot when the building has one, else its middle; the pool may have switched the light itself off at this range)
         if (b.light) b.light.getWorldPosition(this._beaconV); else b.group.getWorldPosition(this._beaconV);
-        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z });
+        // (from above the windows are under the eaves and the halo stands in for them; from the side they are in plain sight, and the halo hung over the roof as a second, floating light)
+        const e = this._ws.camera.position, down = (e.y - this._beaconV.y) / Math.max(1e-3, e.distanceTo(this._beaconV)), k = beaconFromAbove(down);
+        if (k > 0.02) spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z, k });
       }
       if (yardLamp(night, this._blackout) > 0.4) for (const lm of this.lived.renderer.lamps) spots.push(lm);
       // a floodlight tower: a faint standby glow while its lamps wait for a threat (the lens hint, seen from the air), full strength when they are lit
@@ -1264,7 +1260,7 @@ export class HomesteadWorld {
     // the county road the region's way (gravel, blacktop, caliche); the drive is gravel (caliche in the desert)
     const mud = <M extends THREE.Material>(m: M): M => { m.defines = { ...m.defines, SEA_MUD: '', SEA_MUD_UV: '' }; return m; };   // mud season: the surface goes soft and the tire tracks hold water (season patch)
     const pale = (this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche', mat = mud(pale ? roadMaterial('caliche') : gravelMaterial());
-    // crowned surface with a rolled shoulder that runs out under the ground; the verge tint rides on vertex colors, so the road gets its own material (textures shared)
+    // crowned surface with a rolled shoulder that runs out under the ground; the verge tint and its fade into the grass ride on vertex colors, so the road gets its own material (textures shared)
     const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
     const line = roadLine(this.county, 1), te = this.county.end?.kind === 'tee' ? this.county.end : null;
@@ -1289,6 +1285,7 @@ export class HomesteadWorld {
     if (this.county.end?.kind === 'tee' && sideRd) this._roads.add(buildCorners(this.county, this.groundAt, roadMat));
     if (this.county.end?.kind === 'dead') this._roads.add(...buildRoadEnd(this.county, this.groundAt, roadMat));
     if (this._cross) this._roads.add(buildCrossroads(this._cross, this.groundAt, roadMat));
+    this._roads.traverse(o => { if ((o as THREE.Mesh).material === roadMat) o.renderOrder = -1; });   // (the road fades into its verge, so it is drawn with the see-through things: first among them, under the shadows and tracks laid on it)
     if (sideRd) this._roads.add(stopSigns(this.county, this.groundAt));
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // (the end is rounded with a second drive joining near it too: the round of gravel at the join covers a drive's width, not the last steps past it, and they ended in a square cut)
@@ -1654,6 +1651,7 @@ export class HomesteadWorld {
     const wy = this.parcel.region.waterY ?? -Infinity;
     return {
       size: PARCEL_SIZE, camp: this.camp, groundAt: this.groundAt,
+      ...(this._runs.length ? { wallX: Math.max(...this._runs.flatMap(r => r.pts.map(p => p[0]))) } : {}),
       roadX: z => this.county.x(z), roadHalf: ROAD_W / 2, gateZ: this._truckRoute()[0][1],
       creekPt: (u, lat = 0) => creekXZ(this.parcel.creek, u, this.parcel.creek.zAt(u) + lat), creekNear: (x, z) => creekNear(this.parcel.creek, x, z), creekWaterY: (x, z) => creekY(this.parcel.creek, x, z), creekFar: this.parcel.creek.frame ? (x, z) => creekDist(this.parcel.creek, x, z) : undefined,
       farms: this.farms,
@@ -2076,7 +2074,7 @@ export class HomesteadWorld {
     for (const r of runs) {
       // old posts lean and rails sag (atmosphere/aging): rebuilt as the lean steps
       const lean = LEANS.has(r.kind) && r.finishedAt !== null ? Math.round(fenceLean((t - r.finishedAt) / 365) * 10) / 10 : 0;
-      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${this._linkRunIds.has(r.id) ? 'L' : ''}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${this._moatCaps.get(r.id)?.map(Number).join('') ?? ''}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
+      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${gateSig(r)}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${this._linkRunIds.has(r.id) ? 'L' : ''}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${this._moatCaps.get(r.id)?.map(Number).join('') ?? ''}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
       const cur = this._runGroups.get(r.id);
       if (cur?.key === key) continue;
       if (cur) { this._root.remove(cur.group); cur.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
@@ -3569,14 +3567,14 @@ export class HomesteadWorld {
   syncServices(game: GameState): void {
     const p = plant(game);
     // the evenings' goods (cards, music, paperbacks, toys) show on the table of the main home only: the biggest finished home
-    const mainId = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0]?.placed.id, goods = houseGoods(game), gk = goodsKey(goods);
+    const mainId = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0]?.placed.id, goods = houseGoods(game), ribbons = ribbonWall(game), gk = goodsKey(goods), rk = ribbons.map(r => r.slice(0, 2)).join('');   // (and the fair ribbons on its wall)
     for (const b of this._built.values()) {
       if (!b.finished) continue;
       const sv = serviceOf(game, p, b.placed.id);
       const opts = { plumbed: sv.plumbed, wired: sv.wired, septic: sv.septic };
       // wired but no power yesterday (a blackout, a flat battery): back to lamplight
       const powered = sv.wired && game.utilities.lit.includes(b.placed.id);
-      const mine = b.placed.id === mainId && gk !== '000000' ? gk : '';
+      const main = b.placed.id === mainId, mine = main && gk + rk !== '000000' ? gk + rk : '';
       // how lived-in a home looks: how long the family has been in it, and what they own (buildkit/cozy.ts)
       const st = KIT[b.placed.kind].sleeps > 0 ? game.structures.find(x => x.id === b.placed.id) : undefined;
       const cozy = st ? cozyForHome(game, st) : undefined, ck = cozy ? cozyKey(cozy) : '', plain = !cozy || ck === cozyKey(COZY_NONE);
@@ -3585,8 +3583,8 @@ export class HomesteadWorld {
       const geo = key.slice(0, 3) !== (b.services ?? '000').slice(0, 3) || key.slice(4) !== (b.services ?? '').slice(4);
       b.services = key;
       if (b.light && !b.under) b.light.color.set(powered ? 0xfff0d8 : 0xffc27a);
-      if (!geo || (key.startsWith('000') && !mine && plain && !b.group.userData.opts?.plumbed && !b.group.userData.opts?.wired && !b.group.userData.opts?.goods && !b.group.userData.opts?.cozy)) continue;
-      this._rebuild(b, { ...b.opts, ...opts, goods: mine ? goods : undefined, cozy: plain ? undefined : cozy });
+      if (!geo || (key.startsWith('000') && !mine && plain && !b.group.userData.opts?.plumbed && !b.group.userData.opts?.wired && !b.group.userData.opts?.goods && !b.group.userData.opts?.ribbons && !b.group.userData.opts?.cozy)) continue;
+      this._rebuild(b, { ...b.opts, ...opts, goods: main && gk !== '000000' ? goods : undefined, ribbons: main && ribbons.length ? ribbons : undefined, cozy: plain ? undefined : cozy });
       if (b.light && !b.under) b.light.color.set(powered ? 0xfff0d8 : 0xffc27a);
     }
   }
