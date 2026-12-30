@@ -11,6 +11,7 @@ import type { Encounter } from './encounters';
 import type { Battle } from './battleTypes';
 import { decorateBreach } from './breach';
 import { planHouseAssault } from './houseAssault';
+import { houseSeen } from './houseSeen';
 import { deadSilent } from './deadSilent';
 import { LineDirector } from './raidDialogue';
 import { routeScene, gatePortals } from './cutLive';
@@ -73,7 +74,7 @@ export function prepared(b: Battle, g: GameState, seed: number): Battle {
   const solid = yardSolid(g, [HOUSE]);
   let out = b;
   if (b.events.some(e => e.kind === 'breach')) {
-    const dir = new LineDirector(seed);
+    const dir = new LineDirector(seed); dir.house = houseSeen(g);
     out = decorateBreach(b, g.perimeter, { x: 0, z: 0 }, seed, b.events.some(e => e.kind === 'rocket' || e.kind === 'throw'), dir);
     out = planHouseAssault(out, { box: HOUSE, blocked: solid, seed, dir, nameOf: id => id });
   }

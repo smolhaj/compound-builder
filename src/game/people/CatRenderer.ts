@@ -7,6 +7,7 @@ import { CAT_COATS, catAge, livingCats, type Cat } from '../../sim/catCare';
 import { AnimalBatches } from '../livestock/animalBatches';
 import { UNIT, type Quality } from '../livestock/LivestockRenderer';
 import { easeLean } from '../livestock/standLean';
+import { curledId } from '../wildlife/models/curled';
 import { wildModelOf } from '../wildlife/wildModels';
 import { dayIndex, type GameState } from '../../sim/state';
 import { catGoal, type CatCtx } from './catGoals';
@@ -17,7 +18,7 @@ import type { Wp } from '../paths/linkRoute';
 const CAP = 8;
 const TROT = 0.55;
 
-interface Agent { x: number; z: number; rot: number; phase: number; stance: Stance; lie: number; sit: number; moving: boolean; dist?: number; via?: Wp[]; viaFor?: { x: number; z: number }; y?: number | null; lean?: [number, number]; wait?: number; retry?: number }
+interface Agent { x: number; z: number; rot: number; phase: number; stance: Stance; lie: number; sit: number; moving: boolean; dist?: number; via?: Wp[]; viaFor?: { x: number; z: number }; y?: number | null; lean?: [number, number]; /** Curled up on its own bed, at this height. */ bedY?: number; wait?: number; retry?: number }
 export interface PreviewCat { cat: Cat; x: number; z: number; rot: number; stance: Stance; moving?: boolean; phase?: number }
 
 export class CatRenderer {
@@ -77,6 +78,7 @@ export class CatRenderer {
       } else if (goal.face !== null) a.rot += Math.atan2(Math.sin(goal.face - a.rot), Math.cos(goal.face - a.rot)) * Math.min(1, dt * 4);
       const stance: Stance = moving ? 'stand' : goal.stance;
       a.stance = stance;
+      a.bedY = !moving && goal.bedY !== undefined && Math.hypot(goal.x - a.x, goal.z - a.z) < 0.08 ? goal.bedY : undefined;
       const k = Math.min(1, dt * 5);
       a.lie += ((stance === 'lie' ? 1 : 0) - a.lie) * k;
       a.sit += ((stance === 'sit' ? 1 : 0) - a.sit) * k;
@@ -103,6 +105,11 @@ export class CatRenderer {
     const gy = a.y ?? ground(a.x, a.z), model = wildModelOf('cat');
     const tier = this._batches.tier(), cam = this._cam;
     const dd = cam ? Math.hypot(a.x - cam.x, gy - cam.y, a.z - cam.z) : 0, li = dd < tier.at[0] ? 0 : dd < tier.at[1] ? 1 : 2;
+    if (a.bedY !== undefined) {
+      this._batches.put({ id: curledId('cat'), breed: c.tone % CAT_COATS.length, x: a.x, y: a.bedY, z: a.z, rot: a.rot, phase: 0, gait: 0, graze: 0, seed, tone: seed, size: grow, li, noShadow: true });
+      this._drawn.push({ id: c.id, y: a.bedY, scale: grow * UNIT * (model.spec.breeds[c.tone % CAT_COATS.length]?.size ?? 1) });
+      return;
+    }
     a.lean = a.y === null || a.y === undefined ? easeLean(a.lean, ground, a.x, a.z, 0.04, 0.2) : [0, 0];
     this._batches.put({
       lean: a.lean,

@@ -54,7 +54,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   // the control room: the live screens (emissive atlas), the corkboard's paper site plan, panel lamps
   | 'screens' | 'sitemap' | 'led_green' | 'led_red' | 'led_amber'
   // not drawn: marks the mattress of a bed the sick are put in (interior.ts sickSlot; Parts keeps it as a slot)
-  | 'sick_slot'
+  | 'sick_slot' | 'pet_slot'
   // a dig site: rusted steel (rebar, a delivered culvert tube)
   | 'rust'
   // housing styles (sim/housingStyles.ts): painted standing-seam roofs, rammed earth, lime plaster
@@ -1300,7 +1300,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'age_wear': m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.96, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); break;
     case 'oil_stain': m = new THREE.MeshStandardMaterial({ color: 0x1d1a16, roughness: 0.3, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); break;
     case 'hedge_berry': m = new THREE.MeshStandardMaterial({ color: 0xa3261e, roughness: 0.5 }); break;
-    case 'food_slot': case 'sick_slot': m = new THREE.MeshStandardMaterial({ visible: false }); break;
+    case 'food_slot': case 'sick_slot': case 'pet_slot': m = new THREE.MeshStandardMaterial({ visible: false }); break;
     // the wall of screens: one shared atlas the painter redraws (buildkit/screenFeeds.ts); it glows in the dark bunker
     case 'screens': { const tex = screenTexture(); m = new THREE.MeshStandardMaterial({ color: 0x000000, map: tex, emissive: new THREE.Color(1, 1, 1), emissiveMap: tex, emissiveIntensity: 0.95, roughness: 0.3, metalness: 0.1 }); break; }
     case 'sitemap': m = new THREE.MeshStandardMaterial({ map: siteMapTexture(), roughness: 0.9 }); break;

@@ -66,7 +66,7 @@ export const dogModelId = (b: DogBreed): string => `dog_${b}`;
  * Seat the dog on the ground in its sit and lie poses: the root drop that puts the lowest point of the posed body at y = 0. (A fixed drop sank
  * a shepherd's hind legs through the ground, where they showed as a flat cut, and left a hound floating; the legs, the slope and the chest differ by breed.)
  */
-function settle(m: AnimalModel): AnimalModel {
+export function settle(m: AnimalModel): AnimalModel {
   const g = m.build(LODS[0]), pos = g.attributes.position, sk = g.attributes.aSkin, rp = (m.spec.rootPose ??= {});
   const isTail = (b: number): boolean => b === BONE.TAIL || b === BONE.TAIL2;
   const lowest = (st: Partial<AnimState>, tail = false): number => {

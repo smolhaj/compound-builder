@@ -11,6 +11,7 @@ import { AnimalBatches } from '../livestock/animalBatches';
 import { UNIT } from '../livestock/LivestockRenderer';
 import { dogModelId } from '../wildlife/models/dogs';
 import { easeLean } from '../livestock/standLean';
+import { curledId } from '../wildlife/models/curled';
 import { wildModelOf } from '../wildlife/wildModels';
 import { dayIndex, type GameState } from '../../sim/state';
 import type { Quality } from '../livestock/LivestockRenderer';
@@ -28,7 +29,7 @@ interface Agent {
   via?: Wp[]; viaFor?: { x: number; z: number };
   /** Deck height inside a tunnel or on a tunnel-bridge (null: on the ground). */
   y?: number | null;
-  lean?: [number, number];
+  lean?: [number, number]; /** Curled up on its own bed, at this height. */ bedY?: number;
   wait?: number;
   retry?: number;
 }
@@ -114,6 +115,7 @@ export class DogRenderer {
       // frisky dogs (puppies) dash about
       const stance: Stance = moving ? 'stand' : goal.stance;
       a.stance = stance;
+      a.bedY = !moving && goal.bedY !== undefined && Math.hypot(goal.x - a.x, goal.z - a.z) < 0.08 ? goal.bedY : undefined;
       const k = Math.min(1, dt * 5);
       a.lie += ((stance === 'lie' ? 1 : 0) - a.lie) * k;
       a.sit += ((stance === 'sit' ? 1 : 0) - a.sit) * k;
@@ -157,6 +159,11 @@ export class DogRenderer {
     const dd = cam ? Math.hypot(a.x - cam.x, gy - cam.y, a.z - cam.z) : 0, li = dd < tier.at[0] ? 0 : dd < tier.at[1] ? 1 : 2;
     // a barking dog throws its head up; the sit is the haunches folding; the lie wins over the sit
     const bark = a.stance === 'bark' ? 0.75 + 0.25 * Math.sin(a.bark * 3) : 0;
+    if (a.bedY !== undefined) {
+      this._batches.put({ id: curledId(id), breed: d.tone % 3, x: a.x, y: a.bedY, z: a.z, rot: a.rot, phase: 0, gait: 0, graze: 0, seed, tone: seed, size: grow, li, noShadow: true });
+      this._drawn.push({ id: d.id, y: a.bedY, scale: grow * UNIT * (model.spec.breeds[d.tone % 3].size ?? 1), breed: id });
+      return;
+    }
     a.lean = a.y === null || a.y === undefined ? easeLean(a.lean, ground, a.x, a.z, 0.05, 0.2) : [0, 0];
     this._batches.put({
       lean: a.lean,

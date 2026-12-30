@@ -230,13 +230,13 @@ const BEAR: Quad = {
     { fore: [[0.14, 0.6, 0.36], [0.14, 0.42, 0.3], [0.14, 0.12, 0.37], [0.14, 0.05, 0.385]], hind: [[0.15, 0.66, -0.34], [0.15, 0.38, -0.2], [0.15, 0.12, -0.37], [0.15, 0.05, -0.36]],
       swing: [0.3, 0.3], flexF: [0, 0.2, -0.3, 0.1], flexH: [0, -0.3, 0.4, -0.1], foot: -0.1 },
     { neck: c3(0, 0.84, 0.46), head: BH, tail: c3(0, 0.8, -0.56), tailBob: 0.05, earAt: headPoint(BH, -0.25, c3(0.07, 0.095, -0.04)), rootY: 0.68, earFlick: 0.25, tailLen: 0.05,
-      graze: { neck: -0.95, head: 0.1, bob: 0.06 }, alert: { neck: 0.25, head: 0.2, ear: 0.0, tail: -0.3 }, gallop: true }),
+      graze: { neck: -0.2, head: -0.3, bob: 0.06 }, alert: { neck: 0.25, head: 0.2, ear: 0.0, tail: -0.3 }, gallop: true }),
   breeds: [
     brBreed('Black bear', { base: c3(0.045, 0.04, 0.038), face: c3(0.05, 0.045, 0.04), faceMix: 0.4, acc1: c3(0.45, 0.33, 0.22), acc2: c3(0.045, 0.04, 0.038) }),
     brBreed('Black bear (blaze)', { base: c3(0.06, 0.052, 0.048), face: c3(0.06, 0.05, 0.045), faceMix: 0.4, acc1: c3(0.5, 0.38, 0.26), acc2: c3(0.8, 0.78, 0.72), acc2Mix: 0.95 }),
     brBreed('Cinnamon bear', { base: c3(0.34, 0.15, 0.06), face: c3(0.3, 0.13, 0.05), faceMix: 0.4, leg: c3(0.26, 0.11, 0.045), legMix: 0.5, acc1: c3(0.55, 0.36, 0.2), acc2: c3(0.34, 0.15, 0.06) }),
     brBreed('Brown bear', { base: c3(0.14, 0.08, 0.05), face: c3(0.13, 0.075, 0.05), faceMix: 0.4, acc1: c3(0.4, 0.28, 0.18), acc2: c3(0.14, 0.08, 0.05), size: 0.97 }),
   ],
-  withers: 1.0, length: 1.3, stride: 1.0, graze: { neck: -0.95, head: 0.1 }, root: { bob: 0.012, pitch: 0.025, cy: 0.68, grazePitch: -0.15 }, rootPose: { alertPitch: 0.03 }, extra: true,
+  withers: 1.0, length: 1.3, stride: 1.0, graze: { neck: -0.2, head: -0.3 }, root: { bob: 0.012, pitch: 0.025, cy: 0.68, grazePitch: -0.15 }, rootPose: { alertPitch: 0.03 }, extra: true,
 };
 export const BEAR_MODEL = (): AnimalModel => quadModel(BEAR);

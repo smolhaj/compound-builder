@@ -75,7 +75,8 @@ import { bunkerOccupants, hatchOpen } from '../sim/bunkerLife';
 import { DogRenderer } from './people/DogRenderer';
 import { CatRenderer } from './people/CatRenderer';
 import { FleetRenderer, inCarBox, type CarBox, type FleetCtx } from './props/FleetRenderer';
-import type { DogCtx } from './people/dogGoals';
+import { livingCats } from '../sim/catCare';
+import type { DogCtx, PetBed } from './people/dogGoals';
 import { WildlifeRenderer } from './wildlife/WildlifeRenderer';
 import { log } from '../sim/economy';
 import { livingDogs, ageYears } from '../sim/pets';
@@ -221,7 +222,7 @@ import { FoodShelfRenderer, type ShownPlace } from './props/FoodShelfRenderer';
 import { TentsRenderer, tentSpots } from './props/TentsRenderer';
 import { sleepSpotFor, tentsPitched } from '../sim/housing';
 import { planShelves, propsWanted, splitInUse } from './props/foodShelfPlan';
-import type { FoodSlot, SickSlot } from './buildkit/shell';
+import type { FoodSlot, PetSlot, SickSlot } from './buildkit/shell';
 import { sickbayPlan, type BedSlot } from './people/sickbayPlan';
 import { sleepPlan } from './people/sleepPlan';
 import { ritualCtx } from './people/ritualGoals';
@@ -4116,6 +4117,21 @@ export class HomesteadWorld {
     return this._campBoxes.some(b => x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad);
   }
 
+  /** The bed and the cushion of the family's house (buildkit `petSlots`), for the first dog that is no guard and the first cat that is no barn cat. */
+  private _petBeds(game: GameState, home: { x: number; z: number } | null): { dog?: PetBed; cat?: PetBed } {
+    const out: { dog?: PetBed; cat?: PetBed } = {}, dog = livingDogs(game).find(d => !d.guard), cat = livingCats(game).find(c => c.home !== 'barn');
+    if (!dog && !cat) return out;
+    const b = home && [...this._built.values()].find(x => x.finished && !x.under && x.placed.x === home.x && x.placed.z === home.z && (x.group.userData.petSlots as PetSlot[] | undefined)?.length);
+    if (!b) return out;
+    for (const s of b.group.userData.petSlots as PetSlot[]) {
+      const who = s.who === 'dog' ? dog : cat;
+      if (!who || out[s.who]) continue;
+      const v = new THREE.Vector3(s.x, s.y, s.z).applyQuaternion(b.group.quaternion);
+      out[s.who] = { id: who.id, x: b.group.position.x + v.x, y: b.group.position.y + v.y, z: b.group.position.z + v.z, rot: s.rot + b.group.rotation.y };
+    }
+    return out;
+  }
+
   private _resKey = '';
   /** The animals of the finished barnyards, sheep barns and coops (livestock/residents.ts), worked out again when one is built or moved. */
   private _syncResidents(): void {
@@ -4254,7 +4270,7 @@ export class HomesteadWorld {
       home: ctx.home, camp: this.camp, gate: this.visitorGate, yard: this.access.yard, atGate: !!game.gate.pending,
       person: id => (this.family.shown.has(id) ? this.family.poseOf(id) : null),
       via: (fx, fz, tx, tz) => this._walkVia(fx, fz, tx, tz), doorWait: tag => this.doorWait(tag),
-      inner: this._innerPost(game), raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, calm,
+      beds: this._petBeds(game, ctx.home), inner: this._innerPost(game), raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, calm,
     };
     const guards = livingDogs(game).filter(d => d.guard && ageYears(d, dayIndex(game.clock.t)) >= 0.5);
     if (guards.length) {
@@ -4483,6 +4499,17 @@ export class HomesteadWorld {
       } else if (!b.cover && this.onBuilding(x, z, r, false) && footprintHas(b, x, z, r)) return true;
     }
     return false;
+  }
+
+  /** The finished buildings with a floor raised a step or two off the ground (a house on its foundation, not a tower's cab), as circles that hold the footprint, the porch and its steps: where the people of a raid stand on boards (`walkHeight`). Read once per scene. */
+  raisedFloors(): Array<{ x: number; z: number; r: number }> {
+    const out: Array<{ x: number; z: number; r: number }> = [];
+    for (const b of this._built.values()) {
+      const def = KIT[b.placed.kind];
+      if (!b.finished || b.cover || b.under || def.climbs || def.floorY <= 0.02 || def.floorY > 0.35) continue;
+      out.push({ x: b.placed.x, z: b.placed.z, r: Math.hypot(def.cellsX * CELL / 2, def.cellsZ * CELL / 2 + def.porch + 0.9) });
+    }
+    return out;
   }
 
   /**
