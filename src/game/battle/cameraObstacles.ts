@@ -190,6 +190,27 @@ export function obstaclesOf(g: GameState): Box[] {
   return out;
 }
 
+/**
+ * The shut leaves of the plank gates (a palisade's, a stone gatehouse's): nobody is seen through them. Kept out of `obstaclesOf` (the camera may stand in an open gateway); the
+ * captions ask whether the crew is really in the picture (`CutscenePlayer._caption`). Steel leaves are bars and hide nobody.
+ */
+export function plankLeafBoxes(g: Pick<GameState, 'perimeter'>): Box[] {
+  const out: Box[] = [];
+  for (const run of g.perimeter) {
+    if (run.finishedAt === null || (run.kind !== 'log_palisade' && run.kind !== 'stone_wall')) continue;
+    for (const gt of run.gates) {
+      if (gt.breach || gt.garage) continue;
+      let acc = 0;
+      for (let i = 1; i < run.pts.length; i++) {
+        const [ax, az] = run.pts[i - 1], [bx, bz] = run.pts[i], l = Math.hypot(bx - ax, bz - az);
+        if (l > 1e-6) for (let s = Math.max(acc, gt.at - gt.w / 2); s < Math.min(acc + l, gt.at + gt.w / 2); s += 0.15) { const f = (s - acc) / l, x = ax + (bx - ax) * f, z = az + (bz - az) * f; out.push({ x0: x - 0.08, x1: x + 0.08, z0: z - 0.08, z1: z + 0.08, h: Math.abs(PERIMETER[run.kind].height) * 0.95, kind: 'wall' }); }
+        acc += l;
+      }
+    }
+  }
+  return out;
+}
+
 /** The parts of a tree the camera needs (a parcel tree spec). */
 export interface TreeLike { x: number; z: number; y: number; scale: number; kind: string; sx: number; sy: number }
 
