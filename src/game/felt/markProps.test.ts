@@ -62,7 +62,7 @@ describe('the shapes of the roadside set (camp183)', () => {
     P.set([at('tent', { lean: [0.2, 0] }), at('flag', { x: 2, look: 'invader' }), at('sandbags', { x: 4 }), at('tape', { x: 6, to: [0.7, 0.05, 0] })]);
     const g = P.mesh.geometry;
     expect(g.attributes.color.array).toBeInstanceOf(Uint8Array); expect(g.attributes.aSway.array).toBeInstanceOf(Int8Array);
-    expect(P.triangles).toBeGreaterThan(500); expect(P.triangles).toBeLessThan(3500);
+    expect(P.triangles).toBeGreaterThan(500); expect(P.triangles).toBeLessThan(3000);
     // with no flag about it uses the world's plain shader, not one of its own
     const waving = P.mesh.material; P.set([at('tent')]);
     expect(P.mesh.material).not.toBe(waving); expect(P.mesh.geometry.attributes.aSway).toBeUndefined();

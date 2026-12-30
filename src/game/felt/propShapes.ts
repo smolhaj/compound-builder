@@ -16,7 +16,7 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, c
 /** A round bar between two points. */
 function bar(a: readonly [number, number, number], b: readonly [number, number, number], r: number, color: number, seg = 5, r1 = r): Part {
   const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length();
-  const g = new THREE.CylinderGeometry(r1, r, l, seg);
+  const g = new THREE.CylinderGeometry(r1, r, l, seg, 1, seg < 4);   // (a line has no ends to see)
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
   return { geo: g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), color };
 }
@@ -91,7 +91,7 @@ function domeTent(color: number): Part[] {
 // ── a checkpoint's works ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /** One filled bag: a pillow 26 in long. */
-const bag = (x: number, y: number, z: number, ry: number, k: number, color: number): Part => ({ geo: new THREE.SphereGeometry(0.5, 6, 4).scale(0.118 * k, 0.045, 0.074).rotateY(ry).translate(x, y, z), color });
+const bag = (x: number, y: number, z: number, ry: number, k: number, color: number): Part => ({ geo: new THREE.SphereGeometry(0.5, 6, 3).scale(0.118 * k, 0.045, 0.074).rotateY(ry).translate(x, y, z), color });
 /** A breast-high wall of sandbags, courses staggered like brick, stepped in at the ends. */
 export const SANDBAG_WALL = { len: 0.56, courses: 5 } as const;
 function sandbagWall(color: number): Part[] {
