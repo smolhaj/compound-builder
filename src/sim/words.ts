@@ -24,7 +24,7 @@ export function pluralize(n: number | string, one: string, many?: string): strin
 /** A count of days held to what a player can read: whole days up to 999, then "999+" (a year of food is already "plenty"; 5,841 days is noise). */
 export function daysCapped(n: number): string {
   if (!Number.isFinite(n) || Math.round(n) >= 999) return '999+';
-  return n < 1 ? '<1' : String(Math.round(n));
+  return n < 1 ? '<1' : String(Math.floor(n));   // (full days only, as `wholeFoodDays`: the gate card said 28 beside a chip of 27)
 }
 
 /** "4 days", "1 day" or "999+ days": a day count for a sentence, capped like the top bar. */

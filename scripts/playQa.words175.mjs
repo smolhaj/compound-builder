@@ -77,7 +77,8 @@ export async function play(A) {
   const step = async (days, max) => {
     const end = (await st()).day + max;
     for (let i = 0; i < 900 && left() > 130; i++) {
-      const s = await st();
+      let s = await st();
+      if (s.ending && !s.continued) { note(`d${s.day} ENDING ${flat(await text('[role=dialog]')).slice(0, 900)}`); await shot(`ending-d${s.day}`); await click(/^Keep playing/); await wait(600); s = await st(); }
       if (s.day >= end || (s.ending && !s.continued)) break;
       if (s.pending || s.card || s.cutscene || s.aftermath) {
         note(`d${s.day} DIALOG ${s.pendKind ?? ''} ${flat(await text('[role=dialog]')).slice(0, 1400)}`);
