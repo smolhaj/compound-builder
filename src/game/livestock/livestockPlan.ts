@@ -38,12 +38,17 @@ export const motherOf = (id: string, nAdults: number): string => { const m = /^(
 /** Spring and early summer (day of year), when the young are out. */
 export const youngSeason = (doy: number): boolean => doy >= 85 && doy <= 215;
 
+/** Head of a kind on the place (hens: a dozen a coop; the hogs, the sow and the boar together). */
+export const headOf = (stock: Readonly<Record<string, number>>, coops: number, kind: StockKind): number =>
+  Math.max(0, kind === 'hen' ? coops * 12 : Math.floor(stock[kind] ?? 0) + (kind === 'pig' ? Math.floor(stock.sow ?? 0) + Math.floor(stock.boar ?? 0) : 0));
+/** Head beyond the ones `drawnHerd` draws walking about: the most of a kind that may be drawn standing in the buildings (residents.ts), so nobody is shown twice. */
+export const spareHead = (stock: Readonly<Record<string, number>>, coops: number, kind: StockKind): number => Math.max(0, headOf(stock, coops, kind) - DRAW_CAP);
+
 /** The animals to draw, by kind: head counts capped for the screen (hens: a dozen a coop, eight drawn); young at heel when `young`. */
 export function drawnHerd(stock: Readonly<Record<string, number>>, coops: number, young = false): Array<{ id: string; kind: StockKind }> {
   const out: Array<{ id: string; kind: StockKind }> = [];
   for (const kind of STOCK_KINDS) {
-    const head = kind === 'hen' ? coops * 12 : Math.floor(stock[kind] ?? 0) + (kind === 'pig' ? Math.floor(stock.sow ?? 0) + Math.floor(stock.boar ?? 0) : 0);
-    const n = Math.min(DRAW_CAP, Math.max(0, head));
+    const n = Math.min(DRAW_CAP, headOf(stock, coops, kind));
     for (let i = 0; i < n; i++) out.push({ id: `${kind}${i}`, kind });
     if (young) for (let i = 0; i < youngOf(kind, n); i++) out.push({ id: `${kind}y${i}`, kind });
   }

@@ -82,7 +82,9 @@ import { dayIndex, hourOf } from '../sim/state';
 import { GuardPostProp } from './people/GuardPostProp';
 import { innerPost } from './people/guardPost';
 import { postSpot } from './people/dogGoals';
+import { POND_CRAYFISH, POND_TROUT } from './buildkit/farmBuildings';
 import { LivestockRenderer } from './livestock/LivestockRenderer';
+import { placeResidents, type PlacedResident } from './livestock/residents';
 import { hostileAtGate, pastureOf, youngSeason, type Home, type Pasture } from './livestock/livestockPlan';
 import { ringsAround } from '../sim/rings';
 import { buildYard, yardBlockedLocal, yardSolidLocal, YARD, YARD_BOXES, type Yard } from './props/yardGeometry';
@@ -4110,9 +4112,20 @@ export class HomesteadWorld {
     return this._campBoxes.some(b => x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad);
   }
 
+  private _resKey = '';
+  /** The animals of the finished barnyards, sheep barns and coops (livestock/residents.ts), worked out again when one is built or moved. */
+  private _syncResidents(): void {
+    const homes = [...this._built.values()].filter(b => b.finished && !b.under && (b.placed.kind === 'barnyard' || b.placed.kind === 'sheep_barn' || b.placed.kind === 'chicken_coop'));
+    const key = homes.map(b => `${b.placed.id}${b.placed.x},${b.group.position.y.toFixed(3)},${b.placed.z},${b.placed.rot}`).join('|');
+    if (key === this._resKey) return;
+    this._resKey = key;
+    this.livestock.setResidents(homes.flatMap((b): PlacedResident[] => placeResidents(b.placed.id, b.placed.kind, b.placed.x, b.group.position.y, b.placed.z, b.group.rotation.y)));
+  }
+
   /** Livestock: out in the paddock by day, in the barn, coop or barnyard at night, in a storm and when the place is raided (the innermost shelter). */
   updateLivestock(dt: number, game: GameState, hour: number, speedK: number): void {
     const homes = this._animalHomes(game);
+    this._syncResidents();
     const homeB = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0];
     const house: [number, number] = homeB ? [homeB.placed.x, homeB.placed.z] : [this.camp.x, this.camp.z];
     const coops = homes.filter(h => h.kind === 'chicken_coop').length;
@@ -4259,6 +4272,7 @@ export class HomesteadWorld {
       this.contact.blob(p.x, y, p.z, groundNormal(this.walkHeight, p.x, p.z, this._cN, 0.08), 0.13, 0.13, 0, 0.28, 0.9);
     }
     for (const d of this.dogs.positions()) {
+      if (!this.dogs.shows(d.id)) continue;
       const y = d.y ?? this.walkHeight(d.x, d.z);
       this.contact.blob(d.x, y, d.z, groundNormal(this.walkHeight, d.x, d.z, this._cN, 0.08), 0.07, 0.13, 0, 0.15, 0.8);
     }
@@ -4293,7 +4307,6 @@ export class HomesteadWorld {
       if (isDock(b.placed.kind)) { this._dockLife(b, game); continue; }
       if (b.placed.kind === 'micro_hydro' || b.placed.kind === 'wind_turbine') { this._renewableLife(b, game, dt); continue; }
       if (b.placed.kind === 'pond') { this._pondLife(b, game); continue; }
-      if (b.placed.kind === 'sheep_barn') { this._flock(b, game); continue; }
       if (b.placed.kind !== 'garden' && b.placed.kind !== 'field') continue;
       for (const o of b.group.children) {
         const name = ((o as THREE.Mesh).userData.baseMat as THREE.Material | undefined)?.name ?? ((o as THREE.Mesh).material as THREE.Material | undefined)?.name;
@@ -4431,22 +4444,9 @@ export class HomesteadWorld {
       if (name !== 'kit_fish' && name !== 'kit_crayfish') continue;
       const k = name === 'kit_fish' ? trout : cray, n = m.userData.vertexCount as number;
       m.visible = k > 0.001;
-      // whole fish only: each trout is 4 triangles (12 vertices), each crayfish 2 spheres, so round to a fish
-      const per = name === 'kit_fish' ? 12 : n / 14;
+      // whole fish only: 18 trout and 14 crayfish are built, so round to one
+      const per = n / (name === 'kit_fish' ? POND_TROUT : POND_CRAYFISH);
       m.geometry.setDrawRange(0, Math.max(1, Math.round(n * k / per)) * per);
-    }
-  }
-
-  /** The flock in the sheep barn's paddock: ten sheep drawn, shown by head count (1 per 3 head, a pasture sheep for each). */
-  private _flock(b: Built, game: GameState): void {
-    const head = b.finished ? Math.floor(game.stock.sheep ?? 0) : 0;
-    for (const o of b.group.children) {
-      const m = o as THREE.Mesh, name = (m.material as THREE.Material | undefined)?.name;
-      if (m.userData.layer !== 'decor' || (name !== 'kit_sheepwool' && name !== 'kit_wood_dark')) continue;
-      m.visible = head > 0;
-      const n = m.userData.vertexCount as number, shown = Math.min(10, Math.ceil(head / 3)) / 10;
-      const per = name === 'kit_sheepwool' ? n / 30 : n / 60;
-      m.geometry.setDrawRange(0, Math.max(1, Math.round(n * shown / per)) * per);
     }
   }
 
