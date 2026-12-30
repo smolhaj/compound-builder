@@ -901,3 +901,4 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (play189, `c/79-r2h10`) "A voice from the treeline calls names" and "A shot into the air from the road" play over men standing in the open field; the trees are behind the camera.
 - [S] (play189) The shared disaster cards do not look at the place: "Buy a small solar array for the pump" ($3,700) beside 24.8 kW of panels, "Planting season" on February 13 in New England.
 - [S] (play189) A friendly neighbor who comes by with news gets the raiders' answers: "Offer something for peace", "A good negotiator can send them off with little" (`ui/stanceText.ts`).
+- [S] (play189, `c/13-arrival`) The card of a party at the gate is as tall as an 800 px window: it lies over the money, the food and half of the bottom bar while it asks about beds and food. Fold the vetting and the tent row.

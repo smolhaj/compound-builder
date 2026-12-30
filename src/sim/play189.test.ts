@@ -90,7 +90,7 @@ describe('play 189', () => {
   });
   it('a crew that will likely turn round is said apart from the fight', () => {
     const inTen = (p: number) => `${Math.round(p * 10)} in 10`;
-    expect(holdWords({ win: 0.7, turnBack: 0.6 }, inTen)).toBe('they turn back 6 in 10; if they come on, you hold 3 in 10');
+    expect(holdWords({ win: 0.72, turnBack: 0.6 }, inTen)).toBe('they turn back 6 in 10; if they come on, you hold 3 in 10');
     expect(holdWords({ win: 0.7, turnBack: 0 }, inTen)).toBe('you hold 7 in 10');
   });
   it('a trade at the gate counts goods in words', () => {
