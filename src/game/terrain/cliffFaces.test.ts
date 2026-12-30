@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cliffFaces, cliffLength, type HeightFn } from './cliffFaces';
+import { cliffFaces, cliffLength, longRuns, type HeightFn } from './cliffFaces';
 import { buildCliffGeometry } from './CliffWalls';
 import { lotField, type LotKind } from '../../sim/lots';
 
@@ -38,6 +38,16 @@ describe('cliffFaces', () => {
     expect(face).toBeGreaterThan(200);
     expect(wrong).toBe(0);
     expect(flat, 'no cap').toBe(0);
+  });
+});
+
+describe('longRuns', () => {
+  it('drops a line too short to stand up between its two tapers, and keeps a long one whole', () => {
+    const f = cliffFaces(wall, wall, R), short = f.filter(s => s.ax < 4 && s.bx < 4), far = f.filter(s => s.ax > 10 && s.bx > 10);
+    expect(short.length).toBeGreaterThan(3);
+    expect(longRuns(f)).toEqual(f);
+    expect(longRuns([...short, ...far])).toEqual(far);
+    expect(buildCliffGeometry(short, 0x8a8478, 'low')).toBeNull();
   });
 });
 

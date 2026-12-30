@@ -103,3 +103,15 @@ export function cliffFaces(slopeH: HeightFn, ground: HeightFn, rect: CliffRect, 
 
 /** Total foot length of a set of faces (u). */
 export const cliffLength = (f: readonly CliffSeg[]): number => f.reduce((a, s) => a + Math.hypot(s.bx - s.ax, s.bz - s.az), 0);
+
+/** Shortest unbroken face line (u; 6 is 120 ft) that gets a wall: both ends taper into the ramp, so a shorter one never stands up and shows as a loose shard on a grassy bank. */
+export const MIN_RUN = 6;
+/** The segments that belong to a face line at least `min` long (segments sharing an end are one line). */
+export function longRuns(segs: readonly CliffSeg[], min = MIN_RUN): CliffSeg[] {
+  const key = (x: number, z: number): string => `${Math.round(x * 1000)},${Math.round(z * 1000)}`, up = new Map<string, string>();
+  const root = (k: string): string => { let r = k; while ((up.get(r) ?? r) !== r) r = up.get(r)!; return r; };
+  for (const s of segs) up.set(root(key(s.ax, s.az)), root(key(s.bx, s.bz)));
+  const len = new Map<string, number>();
+  for (const s of segs) { const r = root(key(s.ax, s.az)); len.set(r, (len.get(r) ?? 0) + Math.hypot(s.bx - s.ax, s.bz - s.az)); }
+  return segs.filter(s => len.get(root(key(s.ax, s.az)))! >= min);
+}

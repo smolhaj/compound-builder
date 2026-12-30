@@ -4,7 +4,7 @@
  * column of vertices, bedded ledges and a hashed roughness that depend only on the world position (no cracks), and a buried skirt below the foot. Deterministic by the face list.
  */
 import * as THREE from 'three';
-import type { CliffSeg } from './cliffFaces';
+import { longRuns, type CliffSeg } from './cliffFaces';
 import { registerNightDim } from '../buildkit/nightDim';
 import { addNightFill } from '../../engine/world/materials/nightFill';
 import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
@@ -27,6 +27,7 @@ export interface CliffBuild { geometry: THREE.BufferGeometry; tris: number }
 
 /** The merged wall geometry for a face list. `color` is the region's rock (hex). Null when there is no face. */
 export function buildCliffGeometry(segs: readonly CliffSeg[], color: number, quality: 'low' | 'medium' | 'high'): CliffBuild | null {
+  segs = longRuns(segs);
   if (!segs.length) return null;
   const N = ROWS[quality], base = new THREE.Color(color), hsl = { h: 0, s: 0, l: 0 };
   base.getHSL(hsl);
