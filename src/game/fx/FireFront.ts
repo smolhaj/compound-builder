@@ -164,11 +164,11 @@ const FLAME_FRAG = /* glsl */`
     X += ( vn( vec2( X * 1.1, Y * 0.9 - uTime * 1.4 ) ) - 0.5 ) * 0.9 * min( 1.0, Y );
     float n = 0.5 * vn( vec2( X * 1.9, Y * 0.95 - uTime * 1.7 ) ) + 0.32 * vn( vec2( X * 4.6, Y * 2.1 - uTime * 3.1 ) + 7.0 ) + 0.18 * vn( vec2( X * 10.0, Y * 4.4 - uTime * 4.6 ) + 3.0 );
     float side = abs( vQ.x * 2.0 - 1.0 ), env = ( 1.0 - v ) * ( vTongue > 0.5 ? 1.0 - pow( side, 1.6 ) * ( 0.35 + 0.65 * v ) : 1.0 ) - smoothstep( 0.35, 1.0, side ) * 1.5;
-    float t = env * 1.15 + ( n - 0.5 ) * 1.9 * ( 0.35 + 0.65 * v ) - 0.12 - 0.95 * smoothstep( 0.55, 1.0, v ), a;   // (nothing of it reaches the card's own edge: that was a slab with a flat top)
+    float t = env * 1.15 + ( n - 0.5 ) * 2.7 * ( 0.35 + 0.65 * v ) - 0.12 - 0.6 * smoothstep( 0.65, 1.0, v ), a;   // (nothing of it reaches the card's own edge: that was a slab with a flat top)
     float heat = clamp( t * ( 0.75 + 0.2 * vHeat ) + ( n - 0.5 ) * 0.5, 0.0, 1.0 );
     vec3 col = mix( ${v3(FLAME_RAMP.rim)}, ${v3(FLAME_RAMP.body)}, smoothstep( 0.08, 0.5, heat ) );
     col = mix( col, ${v3(FLAME_RAMP.core)}, smoothstep( 0.55, 1.05, heat ) );
-    a = smoothstep( 0.0, 0.42, t ) * ( 1.0 - 0.35 * v ) * 0.94 * smoothstep( 0.0, min( 0.3, 0.14 / max( vH, 0.1 ) ), v );
+    a = smoothstep( 0.0, 0.5, t ) * ( 1.0 - 0.35 * v ) * 0.94 * smoothstep( 0.0, min( 0.3, 0.14 / max( vH, 0.1 ) ), v );
     if ( a < 0.004 ) discard;
     col *= mix( vec3( 1.0 ), vec3( 1.2, 1.15, 0.4 ), uNight );   // (the night grade cools and flattens: brighter and more yellow going in, it comes out as fire and not as pink paper)
     gl_FragColor = vec4( col, a );
