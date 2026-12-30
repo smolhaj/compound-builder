@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorldStore } from '../../store/worldStore';
 import { LONG_PRESS_MS, PRESS_SLOP, cardStyle, placeCard, titled } from './cardLayout';
-import { dialogsUp, watchDialogs } from './dialogWatch';
+import { dialogSince, dialogsUp, watchDialogs } from './dialogWatch';
 
 const DELAY = 600;   // (a card opens only when the cursor rests: sweeping over a list does not flash cards over the rows)
 export function TitleCards() {
@@ -35,7 +35,7 @@ export function TitleCards() {
       if (!el) { if (cur.current && !cur.current.contains(e.target as Node)) close(); return; }
       if (el === cur.current) return;
       const n = dialogsUp();
-      close(); timer.current = setTimeout(() => { if (dialogsUp() <= n) open(el); }, DELAY);
+      close(); timer.current = setTimeout(() => { if (!dialogSince(n)) open(el); }, DELAY);
     };
     const out = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const to = e.relatedTarget as Node | null; if (cur.current && (!to || !cur.current.contains(to))) close(); else clearTimeout(timer.current); };
     const focus = (e: FocusEvent) => { const el = titled(e.target); if (el && (e.target as HTMLElement).matches?.(':focus-visible')) open(el); };

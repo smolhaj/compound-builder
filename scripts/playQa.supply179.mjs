@@ -41,7 +41,7 @@ export async function play(A) {
     await page.keyboard.press('Escape'); await wait(200);
   }
   // the hover card: rest on a control, then a visitor's card opens
-  const chip = page.locator('[data-testid=todo-card] [title], [data-testid=todo-card] [data-title]').first();
+  const chip = page.locator('[data-testid=todo-card] button', { hasText: 'Snooze' }).first();
   for (const [tag, loc] of [['title', chip], ['chip', page.locator('[data-testid=top-clock]')]]) {
     await edit(g => { delete g.disaster.fx?.felt; g.gate.pending = null; }); await wait(300);
     await page.mouse.move(640, 500); await loc.hover(); await wait(1000);

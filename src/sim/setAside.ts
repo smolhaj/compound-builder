@@ -108,5 +108,6 @@ export function waitText(s: GameState, key: string, bill: Bill): { text: string;
   if (canTake(s, key, bill)) return null;
   const cs = claims(s), miss = shortfall(freeStock(s, key, cs), bill);
   const held = cs.find(c => c.key !== key && Object.keys(miss).some(k => (c.shelf[k as MaterialId] ?? 0) > 0));
-  return { miss, text: waitingFor(miss) + (held ? ` (what is here was bought for the ${held.label.replace(/^the /i, '').replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())})` : '') };
+  const own = held && openProjects(s).find(p => p.key === key)?.label === held.label;   // (two cisterns: not "bought for the rain cistern" on the rain cistern's own page)
+  return { miss, text: waitingFor(miss) + (held ? ` (what is here was bought for ${own ? 'another' : 'the'} ${held.label.replace(/^the /i, '').replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())})` : '') };
 }
