@@ -1,7 +1,7 @@
 // Scene-set capture for the raid cutscene (QA of the quiet scenes: burial, cleanup, vigil, hostage, white flag, parley, day and night).
 // Same deterministic pump as raidMovie.mjs, but the encounter day is found by what the staged raid contains, and a frame is saved every --every pumps
 // (default one a second). Each frame's overlay text (caption, scene label, hour, camera shot kind, audit) goes to log.json, so a frame can be read with its caption.
-//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|ram|probe|fires|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
+//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|ram|inhouse|door|probe|fires|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
 //   prompt.jpg is the gate card with the crew at the road behind it (--prompt-only stops there)
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -98,13 +98,15 @@ try {
         : find === 'fires' ? st.plan.scenes.some(sc => sc.kind === 'fires')   // (a night with a scene of fires at the road)
         : find === 'probe' ? st.plan.scenes[0].kind === 'probe'   // (the pair that tests the line comes first)
         : find === 'parley' ? any(e => e.kind === 'parley')
+        : find === 'door' ? res === 'breached' && !st.report.entered && last.raid?.reached === 'house'   // (they came to the house and its door held)
+        : find === 'inhouse' ? !!st.report.entered && any(e => e.kind === 'ram' && e.ok !== false)   // (a truck through the wall, and the crew in the house)
         : find === 'ram' ? any(e => e.kind === 'ram' && e.ok !== false)   // (the truck through the gate)
         : true;
       if (ok) { ed = d; seen.push({ d, res, scenes: st.plan.scenes.map(s => s.kind), drama: !!st.drama }); }
     }
     g.gate.pending = mk(ed);
     let dump = null;
-    { const t = structuredClone(g); t.gate.pending = mk(ed); const st = stageRaid(t, stance); dump = { scenes: st.plan.scenes.map(sc => ({ k: sc.kind, wake: sc.wake, tail: sc.tail, len: sc.len })), grave: st.battles.flatMap((b, i) => b.events.filter(e => e.kind === 'grave' || (e.kind === 'tool' && e.what === 'shovel')).map(e => ({ b: i, t: e.t, k: e.kind, stage: e.stage, u: e.unit }))), total: st.plan.totalReal }; }
+    { const t = structuredClone(g); t.gate.pending = mk(ed); const st = stageRaid(t, stance); dump = { scenes: st.plan.scenes.map(sc => ({ k: sc.kind, wake: sc.wake, tail: sc.tail, len: sc.len })), grave: st.battles.flatMap((b, i) => b.events.filter(e => e.kind === 'grave' || (e.kind === 'tool' && e.what === 'shovel')).map(e => ({ b: i, t: e.t, k: e.kind, stage: e.stage, u: e.unit }))), total: st.plan.totalReal, reach: { result: st.staged.gate.battle?.result, reached: st.staged.gate.battle?.raid?.reached, entered: !!st.report.entered, fates: st.staged.gate.battle?.fates, loot: st.staged.gate.battle?.raid?.loot, text: st.report.text } }; }
     G.getState().load(g);
     return { day: ed, seen, dump };
   }, [hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall, args.includes('--side')]);

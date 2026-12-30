@@ -149,6 +149,8 @@ export interface Scene {
   lock?: LockPlan;
   /** How the fight ended (the battle's own result): the tail's words and the poses at the end agree with it (sim/raidEnding.ts). */
   ending?: 'repelled' | 'fled' | 'breached' | 'overrun';
+  /** With the line broken: did they get into the house, or only as far as the yard and the door (sim/houseAssault.ts `houseEntered`)? */
+  entered?: boolean;
   /** The scene is the man under the white flag at the gate (sim/parleyChoices.ts): its words and its pictures are about him, not about an assault. Presentation only. */
   envoy?: boolean;
 }
@@ -437,7 +439,7 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
   // (dark or light by the hour the part is on screen at, not the hour the raid began: a siege that starts at 3 AM ends in daylight)
   const seg = segments(plan).find(sg => sg.scene === scene.index && sg.kind === part);
   const night = isNight(hourAfter(plan, seg ? seg.game0 + seg.gameLen / 2 : 0));
-  if (part === 'tail' && scene.wake) {
+  if (part === 'tail' && scene.wake && scene.ending !== 'breached' && scene.ending !== 'overrun') {
     // (the wake after a death: the words are about the family and the fallen, never the crew's retreat; the grave's own narration lines replace this while they play)
     return pickOf(r, night
       ? ['The family stays close to the lantern, around the one they lost.', 'Nobody talks. The lamp burns low over the place where he fell.']
@@ -479,7 +481,9 @@ function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 
   if (plan.crew === 'break_in') return part === 'lead' ? pickOf(r, ['A step on the stairs. A line of light under the door.', 'Glass crunches in the kitchen. Then a drawer opens.']) : pickOf(r, ['The back door bangs. A car starts on the county road.', 'The house is quiet. Somebody checks the doors.']);
   // the tail agrees with how the fight ended (sim/raidEnding.ts): a crew that broke the line is inside, a beaten one is running or down
   if (part === 'tail' && scene.ending && scene.kind === 'assault') {
-    if (scene.ending === 'breached' || scene.ending === 'overrun') return pickOf(r, ['The crew is inside the wire and taking what it can carry. The family watches from the house.', 'The line is gone. Men go through the house and the sheds.']);
+    if (scene.ending === 'breached' || scene.ending === 'overrun') return pickOf(r, scene.entered
+      ? ['The line is gone. Men go through the house and take what they can carry.', 'They are in the house, and they take what they can carry.']
+      : ['The crew is inside the wire and taking what it can carry. The house is shut.', 'The line is gone. Men go through the yard and the sheds.']);
     if (scene.ending === 'fled') return pickOf(r, ['The crew is running for the road. The wall stays manned.', 'Boots on gravel, going away. Somebody counts who is hurt.']);
   }
   if (part === 'lead') {

@@ -72,6 +72,9 @@ export class SceneProps {
 
   get live(): { door: boolean; packs: number; fires: number; ladders: number; /** Ladders still leaning on a wall (not tipped or picked up). */ standing: number } { return { door: !!this._door, packs: this._packOf.length, fires: this._fires.length, ladders: this._ladders.length, standing: this._ladders.filter(l => l.life.fell === null).length }; }
 
+  /** Does he carry something off (a `loot` event of his)? */
+  loaded(unit: string): boolean { return this._packOf.some(p => p.unit === unit); }
+
   end(): void {
     this._after.end();
     if (this._door) this._group.remove(this._door.pivot);
