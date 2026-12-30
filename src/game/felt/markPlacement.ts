@@ -8,6 +8,7 @@ import type { FireSource } from '../../engine/world/fx/FireFx';
 import type { Anchor, FeltKind, WorldMark } from '../../sim/felt/types';
 import { FT_PER_UNIT, farmLooks, type FarmLook } from '../../sim/felt/marks';
 import { mulberry32 } from '../../sim/rng';
+import { onCountyRoad, pastRoadEnd, roadAt, roadStretch, sideRoadDist, type CountyRoad } from '../region/countyRoad';
 import type { GameState } from '../../sim/state';
 
 export interface Box { cx: number; cz: number; w: number; d: number; y0: number; h: number }
@@ -19,10 +20,16 @@ export interface PlaceHost {
   /** Center line of the county road at z, the half width of its carriageway, and the z of the gate. */
   roadX(z: number): number;
   roadHalf: number;
+  /** The county road with its end and its side road (absent: `roadX`, straight on). */
+  county?: Pick<CountyRoad, 'x' | 'end' | 'side'>;
+  /** The road's surface as drawn, a bridge deck included (absent: the ground). */
+  roadY?(x: number, z: number): number;
+  /** The road stands on a bridge here, or within `pad` of one: nothing is set on it, nor under it. */
+  bridge?(z: number, pad: number): boolean;
+  /** On the place's own drive (either one), its mouth and `pad` round it. */
+  drive?(x: number, z: number, pad: number): boolean;
   gateZ: number;
   /** The creek's course: the point at stream coordinate `u` (0 to `size` crosses the parcel), `lat` off its center line. */
-  /** How far toward the road the place's own walls and fences reach (x; absent: none): the marks' road runs outside them. */
-  wallX?: number;
   creekPt(u: number, lat?: number): [number, number];
   /** The point of the course abreast of (x, z). */
   creekNear(x: number, z: number): [number, number];
@@ -41,12 +48,14 @@ export interface PlaceHost {
 }
 
 export type DecalCell = 0 | 1 | 2 | 3;   // crack, soft dark, ash patch, dried-mud polygons
-export interface Decal { x: number; y: number; z: number; rot: number; size: number; cell: DecalCell; r: number; g: number; b: number; a: number; markId: string }
+export interface Decal { x: number; y: number; z: number; rot: number; size: number; cell: DecalCell; r: number; g: number; b: number; a: number; markId: string; /** A contact shadow: its own depth (z; `size` is then the width) and the slope it lies on. */ d?: number; lean?: [number, number] }
 export type PropType = 'barrier' | 'sandbags' | 'sign' | 'flag' | 'tent' | 'post' | 'figure' | 'tarp' | 'tag' | 'plank' | 'cone' | 'log' | 'tape' | 'wire' | 'bundle' | 'hearth';
-export interface Prop { type: PropType; x: number; y: number; z: number; rot: number; scale: number; color: number; markId: string; /** Which one: a flag's emblem, a sign's words (a slash starts a new line), 'dome' for a tent, 'rope' for a tape (propShapes.ts). */ look?: string; /** The slope it lies on: how much the ground rises per unit along world x and z (absent: it stands plumb). */ lean?: [number, number]; /** Where a tape ends, from its own place (its `rot` is 0). */ to?: [number, number, number]; /** A tarp's size on its roof: along the ridge, down the slope, and the pitch (rad). */ sheet?: { w: number; l: number; pitch: number } }
+export interface Prop { type: PropType; x: number; y: number; z: number; rot: number; scale: number; color: number; markId: string; /** Which one: a flag's emblem, a sign's words (a slash starts a new line), 'dome' for a tent, 'rope' for a tape (propShapes.ts). */ look?: string; /** The slope it lies on: how much the ground rises per unit along world x and z (absent: it stands plumb). */ lean?: [number, number]; /** Where a tape ends, from its own place (its `rot` is 0). */ to?: [number, number, number]; /** Afloat: it lies on the creek, whatever the ground under it. */ afloat?: boolean; /** A tarp's size on its roof: along the ridge, down the slope, and the pitch (rad). */ sheet?: { w: number; l: number; pitch: number } }
 /** One building's roof (world space): its middle, half the span across the ridge, half the ridge, the eave and ridge heights, and whether the ridge runs along z. */
 export interface RoofShape { cx: number; cz: number; across: number; along: number; eaveY: number; ridgeY: number; ridgeZ: boolean; /** Where the chimney or stovepipe comes out (world x, z). */ pipe?: [number, number] }
-export interface Placed { flood: { feet: number; sev: number } | null; decals: Decal[]; props: Prop[]; fires: FireSource[]; farms: FarmLook[]; dropped: number }
+/** Something standing on the county road: the lane it closes is always the +x one (the far one from the place), from `z - half` to `z + half` along the road; who comes that way goes round (RoadTraffic.setWorks, DeliveryTruck.setWorks). */
+export interface RoadWork { z: number; half: number }
+export interface Placed { works: RoadWork[]; /** The camps' hearths: a fire each once it is dark. */ hearths: Array<[number, number, number]>; flood: { feet: number; sev: number } | null; decals: Decal[]; props: Prop[]; fires: FireSource[]; farms: FarmLook[]; dropped: number }
 
 /** The ground each prop covers in its own frame: half its width (x) and half its depth (z), guy lines and all; `lies` for what leans with a slope. */
 export const FOOT: Partial<Record<PropType, { w: number; d: number; lies?: true }>> = {
@@ -54,6 +63,10 @@ export const FOOT: Partial<Record<PropType, { w: number; d: number; lies?: true 
   hearth: { w: 0.11, d: 0.11, lies: true }, cone: { w: 0.035, d: 0.035, lies: true }, log: { w: 0.42, d: 0.18, lies: true }, plank: { w: 0.32, d: 0.17, lies: true },
   sign: { w: 0.12, d: 0.025 }, flag: { w: 0.05, d: 0.05 }, post: { w: 0.015, d: 0.015 }, tag: { w: 0.04, d: 0.015 }, figure: { w: 0.06, d: 0.06 },
 };
+/** How wide and deep the soft shadow under a prop is. */
+const SHADE: Partial<Record<PropType, [number, number]>> = { tent: [0.86, 1.12], sandbags: [0.92, 0.5], barrier: [0.78, 0.32], hearth: [0.4, 0.4], bundle: [0.4, 0.34], log: [0.9, 0.3], plank: [0.7, 0.4], sign: [0.36, 0.16], cone: [0.16, 0.16] };
+/** Set level across their length, whatever the ground does under them. */
+const SET_LEVEL = new Set<PropType>(['barrier', 'sandbags']);
 interface Rect { x: number; z: number; rot: number; w: number; d: number }
 /** The ground a prop stands on, as a turned rectangle. */
 export const footOf = (p: Pick<Prop, 'type' | 'x' | 'z' | 'rot' | 'scale'>): Rect | null => { const f = FOOT[p.type]; if (!f) return null; const k = p.type === 'log' || p.type === 'plank' ? p.scale : 1; return { x: p.x, z: p.z, rot: p.rot, w: f.w * k, d: f.d * k }; };
@@ -84,18 +97,18 @@ const STAYS = new Set<string>(['camp', 'checkpoint', 'barricade', 'banner', 'sig
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 const ROAD_FAR = 128;
 /**
- * The county road is 15 to 35 units off the camp, so a mark 40 units down it is a speck. Recipes speak in road distances (so they stay
- * comparable to the traffic); the placement draws them closer: the nearest sit about 12 units up the road from the gate (in the eye shot's
- * view, which looks north from the cabin) and the far ones are halved.
+ * The marks stand on the county road itself (they were set on a copy of it 13 units from the camp, in a meadow with no road under it). Recipes speak in road
+ * distances; the placement draws them in: the far ones are halved.
  */
-/** How far the marks' road runs in from the real one: the county road is about 33 units off the camp, so the marks stand on a copy of it 13 units out (a roadblock across the drive, a queue at the gate). Zero where the road is already near. */
-export const MARK_ROAD_OFFSET = 13;
-export const markRoadShift = (h: Pick<PlaceHost, 'camp' | 'roadX' | 'gateZ' | 'wallX'>): number => Math.max(0, h.roadX(h.gateZ) - Math.max(h.camp.x + MARK_ROAD_OFFSET, (h.wallX ?? -Infinity) + MARK_WALL_CLEAR));
-/** The marks' road keeps this far outside the wall (u): a county roadblock stood inside the family's own palisade, across their drive. */
-export const MARK_WALL_CLEAR = 2;
-/** Center line of the road the marks are drawn on (the county road, brought in toward the camp). */
-export const markRoadX = (h: Pick<PlaceHost, 'camp' | 'roadX' | 'gateZ' | 'wallX'>, z: number): number => h.roadX(z) - markRoadShift(h);
+/** Center line of the road the marks are drawn on. */
+export const markRoadX = (h: Pick<PlaceHost, 'roadX'>, z: number): number => h.roadX(z);
 export const near = (s: number): number => (s < 0 ? -8 + s * 0.5 : s * 0.5);
+/** A camp or a line of people is by the mouth of the drive: 8 to 14 units off it. */
+export const byMouth = (s: number): number => (s < 0 ? -1 : 1) * (7 + Math.min(7, Math.abs(s) * 0.08));
+/** Nothing stands on the carriageway nearer the gate than this: the truck turns in there, and visitors stop there. */
+const GATE_CLEAR = 8;
+/** Works this near each other are one stretch to whoever drives past. */
+export const WORK_JOIN = 10;
 
 /** Cells of the decal atlas used by each decal kind, with its tint and size range (world units). */
 const DECAL: Record<string, { cell: DecalCell; rgb: [number, number, number]; size: [number, number]; a: number }> = {
@@ -108,12 +121,16 @@ const DECAL: Record<string, { cell: DecalCell; rgb: [number, number, number]; si
   dry_bed: { cell: 3, rgb: [0.72, 0.62, 0.45], size: [3, 6.5], a: 0.95 },
 };
 
+/** The wind is one wind: every flag streams the same way. */
+const WIND = -0.5;
+
 export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHost, flat = false): Placed {
-  const out: Placed = { flood: null, decals: [], props: [], fires: [], farms: farmLooks(s, marks, h.farms.length || 3), dropped: 0 };
+  const out: Placed = { flood: null, decals: [], props: [], works: [], hearths: [], fires: [], farms: farmLooks(s, marks, h.farms.length || 3), dropped: 0 };
   const farmBlock = (x: number, z: number): boolean => h.farms.some(f => Math.abs(x - f.x) < 10.5 && Math.abs(z - f.z) < 10.5);
   const ok = (x: number, z: number, allowWater = false): boolean =>
     x > 2 && z > 2 && x < h.size + ROAD_FAR && z < h.size + ROAD_FAR && !h.blocked(x, z) && (allowWater || !h.water(x, z));
-  const nearRoad = (x: number, z: number): boolean => Math.abs(x - h.roadX(z)) < h.roadHalf + 0.15;
+  const C: Pick<CountyRoad, 'x' | 'end' | 'side'> = h.county ?? { x: h.roadX };
+  const nearRoad = (x: number, z: number): boolean => onCountyRoad(C as CountyRoad, x, z, 0.15);
 
   const around = (cx: number, cz: number, r0: number, r1: number, r: () => number, allowWater = false, tries = 8): [number, number] | null => {
     for (let k = 0; k < tries; k++) {
@@ -123,24 +140,38 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
     }
     return null;
   };
-  /** A point on the road (lat across it, in units from the center line) at `s` units from the gate. */
-  const onRoad = (sRoad: number, lat: number): [number, number] => { const z = h.gateZ + sRoad; return [markRoadX(h, z) + lat, z]; };
-  const shoulder = (sRoad: number, side: 1 | -1): [number, number] => onRoad(sRoad, side * (h.roadHalf + 0.35));
+  /** How far (x, z) is from the road's center line, square to it. */
+  const offRoad = (x: number, z: number): number => { const k = h.roadX(z + 0.4) - h.roadX(z - 0.4); return Math.abs(x - h.roadX(z)) / Math.hypot(1, k / 0.8); };
+  /** `s` units up the road from the gate; past a dead end, as far on the other side of it. */
+  const open = (sRoad: number): number => (pastRoadEnd(C, h.gateZ + sRoad + Math.sign(sRoad) * 3) && C.end?.kind === 'dead' ? -sRoad : sRoad);
+  /** A point on the road, `lat` across it (+ is the far side from the place), at `s` units from the gate along it, and the road's heading there. */
+  const onRoad = (sRoad: number, lat: number): [number, number, number] => {
+    const z0 = h.gateZ + open(sRoad), [ax, az] = roadAt(C, z0 - 0.5), [bx, bz] = roadAt(C, z0 + 0.5), [mx, mz] = roadAt(C, z0), l = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / l, tz = (bz - az) / l;
+    return [mx + lat * tz, mz - lat * tx, Math.atan2(tx, tz)];
+  };
+  const shoulder = (sRoad: number, side: 1 | -1, lat = 0.55): [number, number, number] => onRoad(sRoad, side * (h.roadHalf + lat));
+  /** The surface something stands on: the road as drawn on the road, the ground beside it. */
+  const surf = (x: number, z: number): number => (h.roadY && offRoad(x, z) < h.roadHalf + 0.12 ? h.roadY(x, z) : h.groundAt(x, z));
 
   /** The highest ground under a decal of this size (the quad is flat, so on a slope it must clear the high side). */
-  const topOf = (x: number, z: number, size: number): number => { const q = size * 0.45; return Math.max(h.groundAt(x, z), h.groundAt(x + q, z), h.groundAt(x - q, z), h.groundAt(x, z + q), h.groundAt(x, z - q)); };
+  const topOf = (x: number, z: number, size: number): number => { const q = size * 0.45; return Math.max(surf(x, z), surf(x + q, z), surf(x - q, z), surf(x, z + q), surf(x, z - q)); };
   const decal = (m: WorldMark, x: number, z: number, r: () => number, scale = 1): void => {
     const d = DECAL[m.kind]; if (!d) return;
     const size = (d.size[0] + (d.size[1] - d.size[0]) * r()) * scale * (0.6 + 0.4 * m.sev);
     out.decals.push({ x, y: topOf(x, z, size) + 0.03, z, rot: r() * Math.PI * 2, size, cell: d.cell, r: d.rgb[0] * (0.9 + 0.2 * r()), g: d.rgb[1] * (0.9 + 0.2 * r()), b: d.rgb[2] * (0.9 + 0.2 * r()), a: d.a * (0.5 + 0.5 * m.sev), markId: m.id });
   };
   const prop = (m: WorldMark, type: PropType, x: number, z: number, rot: number, scale = 1, color = 0xffffff, dy = 0, look?: string): Prop => {
-    const p: Prop = { type, x, y: h.groundAt(x, z) + dy, z, rot, scale, color, markId: m.id, ...(look ? { look } : {}) };
+    const p: Prop = { type, x, y: surf(x, z) + dy, z, rot: type === 'flag' ? WIND : rot, scale, color, markId: m.id, ...(look ? { look } : {}) };
     const f = FOOT[type];
     if (f?.lies) {   // it lies with the slope: the rise measured across the ground it covers
-      const e = Math.max(f.w, f.d), gx = (h.groundAt(x + e, z) - h.groundAt(x - e, z)) / (2 * e), gz = (h.groundAt(x, z + e) - h.groundAt(x, z - e)) / (2 * e), k = Math.min(1, 0.4 / Math.max(1e-6, Math.hypot(gx, gz)));
-      p.lean = [gx * k, gz * k];
-      p.y = (h.groundAt(x, z) + (h.groundAt(x + e, z) + h.groundAt(x - e, z) + h.groundAt(x, z + e) + h.groundAt(x, z - e)) / 4) / 2 + dy;
+      const e = Math.max(f.w, f.d), gx = (surf(x + e, z) - surf(x - e, z)) / (2 * e), gz = (surf(x, z + e) - surf(x, z - e)) / (2 * e), k = Math.min(1, 0.4 / Math.max(1e-6, Math.hypot(gx, gz)));
+      if (SET_LEVEL.has(type)) {   // it leans along its length only; across, it is set level, its low side dug in
+        const ux = Math.cos(rot), uz = -Math.sin(rot), a = gx * ux + gz * uz;
+        p.lean = [a * ux, a * uz]; p.y = surf(x, z) - Math.abs(gz * ux - gx * uz) * f.d * 0.8 + dy;
+      } else {
+        p.lean = [gx * k, gz * k];
+        p.y = (surf(x, z) + (surf(x + e, z) + surf(x - e, z) + surf(x, z + e) + surf(x, z - e)) / 4) / 2 + dy;
+      }
     }
     out.props.push(p);
     return p;
@@ -149,51 +180,71 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
   // ── room to stand ────────────────────────────────────────────────────────────────────────────────────────────────────────
   /** One piece of a set, from the middle of the set: `on` for what belongs on the carriageway (a barrier, a stake of a cordon). */
   interface Piece { type: PropType; dx: number; dz: number; rot: number; color?: number; look?: string; scale?: number; on?: boolean }
-  const roadIn = markRoadShift(h);
+  /** In the creek, its edge included (drawn wider than its channel). */
+  const wet = (x: number, z: number): boolean => { const [cx, cz] = h.creekNear(x, z); return Math.hypot(cx - x, cz - z) < 4 && h.groundAt(x, z) < h.creekWaterY(x, z) + 0.05; };
   /** Room for a piece: dry, off the real road and the drive, clear of trees, brush, rocks and fences, and of everything laid before it. */
   const clear = (p: Piece, x: number, z: number): boolean => {
     const f = footOf({ type: p.type, x, z, rot: p.rot, scale: p.scale ?? 1 });
     if (!f) return true;
-    const r = Math.min(f.w, f.d) + 0.6 * (Math.max(f.w, f.d) - Math.min(f.w, f.d)), off = Math.abs(x - h.roadX(z));
+    const r = Math.min(f.w, f.d) + 0.6 * (Math.max(f.w, f.d) - Math.min(f.w, f.d)), off = offRoad(x, z);
     if (x < 2 || z < 2 || x > h.size + ROAD_FAR || z > h.size + ROAD_FAR) return false;
-    // (the marks' road is its own ground; where it is the county road itself the place's keep-off strip along that road does not count)
-    if (h.blocked(x, z) && !(roadIn < 0.01 && off < h.roadHalf + 1.6 && Math.abs(z - h.gateZ) > 1)) return false;
-    if (off < h.roadHalf + 0.1 + r && !(p.on && roadIn < 0.01)) return false;
+    const onIt = Math.abs(x - h.roadX(z)) < 4 && !pastRoadEnd(C, z);
+    if (h.drive?.(x, z, r + 0.12)) return false;
+    // (the place's keep-off ground takes in a strip along the county road: that strip is where these belong)
+    if (h.blocked(x, z) && !(onIt && off < h.roadHalf + 1.6 && Math.abs(z - h.gateZ) > 1.2)) return false;
+    if (onIt && h.bridge?.(z, 1 + r)) return false;
+    // off the carriageway, and off the verge that people walk and dead cars stand on; what closes a lane keeps to that lane
+    if (!p.on && (off < h.roadHalf + 0.42 + Math.min(f.w, f.d) || onCountyRoad(C as CountyRoad, x, z, r))) return false;
+    if (sideRoadDist(C.side, x, z) < h.roadHalf + 0.3 + r) return false;
     if (h.water(x, z) || h.water(x + r, z) || h.water(x - r, z) || h.water(x, z + r) || h.water(x, z - r)) return false;
     if (out.props.some(q => { const g = footOf(q); return !!g && Math.abs(q.x - x) < 1.4 && touch(f, g, 0.02); })) return false;
     if (p.type === 'flag' && out.props.some(q => q.type === 'flag' && Math.hypot(q.x - x, q.z - z) < 1.5)) return false;   // (two poles side by side, one cloth through the other)
-    { const [cx, cz] = h.creekNear(x, z); if (Math.hypot(cx - x, cz - z) < 4 && h.groundAt(x, z) < h.creekWaterY(x, z) + 0.05) return false; }   // the creek's edge, drawn wider than its channel
+    if (wet(x, z)) return false;
     const c = Math.cos(p.rot) * f.w, n = -Math.sin(p.rot) * f.w;
-    // not on a bank: a thing that lies on the ground leans at most about 22 degrees (`prop`), so on a steeper one it would sink into the hill
-    if (FOOT[p.type]?.lies && Math.abs(h.groundAt(x + c, z + n) - h.groundAt(x - c, z - n)) > 0.4 * 2 * f.w) return false;
-    if (FOOT[p.type]?.lies && Math.hypot(h.groundAt(x + 0.3, z) - h.groundAt(x - 0.3, z), h.groundAt(x, z + 0.3) - h.groundAt(x, z - 0.3)) > 0.4 * 0.6) return false;
+    // not on a bank: what is long and heavy lies nearly level along its length (about 11 degrees; a barrier on a steeper one looked tipped over) and may be let a little into a road that climbs under it; the rest lies up to 22
+    if (FOOT[p.type]?.lies) {
+      const heavy = SET_LEVEL.has(p.type), e = Math.max(f.w, f.d), ux = c / f.w, uz = n / f.w, gx = (surf(x + e, z) - surf(x - e, z)) / (2 * e), gz = (surf(x, z + e) - surf(x, z - e)) / (2 * e);
+      if (Math.abs(surf(x + c, z + n) - surf(x - c, z - n)) > (heavy ? 0.2 : 0.4) * 2 * f.w) return false;
+      if (heavy ? Math.abs(gx * ux + gz * uz) > 0.2 || Math.abs(gz * ux - gx * uz) > 0.32 : Math.hypot(gx, gz) > 0.4) return false;
+    }
     return !h.stands?.(x, z, r) && !(f.w > 2 * f.d && (h.stands?.(x + c, z + n, f.d) || h.stands?.(x - c, z - n, f.d)));
   };
   /**
-   * Lays a set of pieces round (cx, cz) (a function of the spot, so a set can follow the road): the nearest spot within `reach` where all of it stands
-   * clear on fairly level ground, up and down the road only when `road`. A piece that still has no room is left out; null when none has.
+   * Lays a set of pieces: the nearest spot within `reach` where all of it stands clear on fairly level ground. `at` gives a spot; one that gives a heading too
+   * lies along the road, and then the set moves up and down the road only, each piece placed across and along it (`dx`, `dz`) and turned with it.
+   * A piece that still has no room is left out; null when none has.
    */
-  const lay = (m: WorldMark, at: (dx: number, dz: number) => [number, number], pieces: readonly Piece[], reach: number, road = false): { x: number; z: number; put: Array<Prop | null> } | null => {
-    let best: { cost: number; x: number; z: number } | null = null;
+  interface Laid { x: number; z: number; /** How far along the road the set moved. */ along: number; put: Array<Prop | null> }
+  const lay = (m: WorldMark, at: (dx: number, dz: number) => [number, number, number?], pieces: readonly Piece[], reach: number, road = false): Laid | null => {
+    const spot = (p: Piece, ox: number, oz: number): [number, number, number] => { if (road) { const [x, z, yaw = 0] = at(p.dx, p.dz + oz); return [x, z, p.rot + yaw]; } const [x, z] = at(ox, oz); return [x + p.dx, z + p.dz, p.rot]; };
+    let best: { cost: number; ox: number; oz: number } | null = null;
     const rings = Math.round(reach / 0.8);
     for (let k = 0; k <= rings && !(best && best.cost < k * 0.24); k++) for (let j = 0, n = k === 0 ? 1 : road ? 2 : 10; j < n; j++) {
-      const a = j / n * Math.PI * 2 + (road ? 0 : k * 0.7), [x, z] = road ? at(0, Math.cos(a) * k * 0.8) : at(Math.cos(a) * k * 0.8, Math.sin(a) * k * 0.8);
+      const a = j / n * Math.PI * 2 + (road ? 0 : k * 0.7), ox = road ? 0 : Math.cos(a) * k * 0.8, oz = (road ? Math.cos(a) : Math.sin(a)) * k * 0.8;
       let lo = Infinity, hi = -Infinity, miss = 0;
-      for (const p of pieces) { const px = x + p.dx, pz = z + p.dz, y = h.groundAt(px, pz); lo = Math.min(lo, y); hi = Math.max(hi, y); if (!clear(p, px, pz)) miss++; }
+      for (const p of pieces) { const [x, z, rot] = spot(p, ox, oz), y = surf(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); if (!clear({ ...p, rot }, x, z)) miss++; }
       const cost = miss * 4 + Math.max(0, hi - lo - 0.05) * 5 + k * 0.24;
-      if (miss < pieces.length && (!best || cost < best.cost)) best = { cost, x, z };
+      if (miss < pieces.length && (!best || cost < best.cost)) best = { cost, ox, oz };
     }
     if (!best) { out.dropped++; return null; }
-    const { x, z } = best;
-    return { x, z, put: pieces.map(p => (clear(p, x + p.dx, z + p.dz) ? prop(m, p.type, x + p.dx, z + p.dz, p.rot, p.scale ?? 1, p.color, 0, p.look) : null)) };
+    const { ox, oz } = best, [x, z] = at(ox, oz);
+    return { x, z, along: oz, put: pieces.map(p => { const [px, pz, rot] = spot(p, ox, oz); return clear({ ...p, rot }, px, pz) ? prop(m, p.type, px, pz, rot, p.scale ?? 1, p.color, 0, p.look) : null; }) };
+  };
+  /** What of a set closes the far lane, noted for the traffic. */
+  const works = (sRoad: number, set: Laid | null, pieces: readonly Piece[]): void => {
+    if (!set) return;
+    const on = pieces.filter((p, i) => p.on && set.put[i] && Math.abs(p.dx) < h.roadHalf + 0.2);
+    if (!on.length) return;
+    const z0 = h.gateZ + open(sRoad), k = roadStretch(C, z0), lo = Math.min(...on.map(p => p.dz - 0.12)), hi = Math.max(...on.map(p => p.dz + 0.12));
+    out.works.push({ z: z0 + (set.along + (lo + hi) / 2) / k, half: (hi - lo) / 2 / k });
   };
   /** A tape or a rope from one stake to the next. */
   const tie = (m: WorldMark, a: Prop | null | undefined, b: Prop | null | undefined, look?: string): void => { if (a && b) prop(m, 'tape', a.x, a.z, 0, 1, 0xffffff, 0, look).to = [b.x - a.x, b.y - a.y, b.z - a.z]; };
-  /** Along the marks' road: (dx, dz) from the point `sRoad` up it, `lat` across. */
-  const along = (sRoad: number, lat = 0) => (dx: number, dz: number): [number, number] => { const [x, z] = onRoad(sRoad + dz, lat); return [x + dx, z]; };
+  /** Along the road: (dx, dz) from the point `sRoad` up it: across the road and along it. */
+  const along = (sRoad: number) => (dx: number, dz: number): [number, number, number] => { const s0 = open(sRoad); return onRoad(s0 + dz / roadStretch(C, h.gateZ + s0), dx); };
+  /** Where a thing on the carriageway goes: at the mark's distance, never at the mouth of the drive. */
+  const onWay = (sRoad: number): number => { const v = near(sRoad); return (v < 0 ? -1 : 1) * Math.max(GATE_CLEAR, Math.abs(v)); };
   const flags = FLAGS[s.disaster.kind as FeltKind] ?? ['cordon', 'cordon'];
-  /** The wind is one wind: every flag streams the same way. */
-  const WIND = -0.5;
   const jitter = (r: () => number, k: number): number => (r() - 0.5) * k;
   const fire = (x: number, z: number, o: Partial<FireSource>): void => {
     out.fires.push({ x, y: h.groundAt(x, z) + 0.2, z, radius: 0.4, height: 1.0, intensity: 0, smolder: 0.9, ...o });
@@ -208,9 +259,9 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
       case 'compound': return [h.camp.x, h.camp.z];
       case 'structure': { const b = h.boxOf(a.id); return b ? [b.cx, b.cz] : null; }
       case 'neighbor': case 'field': { const f = h.farms[a.at === 'neighbor' ? a.i : a.i % Math.max(1, h.farms.length)]; return f ? [f.x, f.z] : null; }
-      case 'road': return onRoad(near(a.s), 0);
+      case 'road': { const [x, z] = onRoad(near(a.s), 0); return [x, z]; }
       case 'creek': { const x = 8 + r() * (h.size - 16); return h.creekPt(x); }
-      case 'town': return onRoad(-ROAD_FAR + 8, 0);
+      case 'town': { const [x, z] = onRoad(-ROAD_FAR + 8, 0); return [x, z]; }
       case 'lowland': return h.creekNear(h.camp.x, h.camp.z);
       case 'sky': return [h.camp.x + Math.sin(a.bearing) * 190, h.camp.z + Math.cos(a.bearing) * 190];
     }
@@ -246,42 +297,41 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
       }
       case 'road_cut': {
         if (a.at !== 'road') break;
-        const [x, z] = onRoad(near(a.s), 0);
+        const [x, z] = onRoad(onWay(a.s), 0);
         out.decals.push({ x, y: topOf(x, z, h.roadHalf * 2.6) + 0.035, z, rot: Math.PI / 2 + (r() - 0.5) * 0.3, size: h.roadHalf * 2.6, cell: 0, r: 0.09, g: 0.075, b: 0.065, a: 0.95, markId: m.id });
         out.decals.push({ x: x + 0.2, y: topOf(x, z, h.roadHalf * 1.6) + 0.034, z: z + 0.1, rot: r() * 3, size: h.roadHalf * 1.6, cell: 1, r: 0.14, g: 0.11, b: 0.08, a: 0.85, markId: m.id });
         break;
       }
       case 'barricade': {
-        if (a.at === 'road') {   // jersey barriers right across the road, cones out in front; a second one adds a sandbag wall behind and wire on the shoulder
-          const second = !m.id.endsWith('.0');
-          lay(m, along(near(a.s) + (second ? 0.9 : 0)), second
-            ? [{ type: 'sandbags', dx: -0.32, dz: 0, rot: jitter(r, 0.2), on: true }, { type: 'sandbags', dx: 0.34, dz: 0.1, rot: jitter(r, 0.3), on: true }, { type: 'wire', dx: h.roadHalf + 0.72, dz: -0.35, rot: jitter(r, 0.4) }, { type: 'wire', dx: -h.roadHalf - 0.72, dz: -0.35, rot: jitter(r, 0.4) }]
-            : [...[-1, 0, 1].map((i): Piece => ({ type: 'barrier', dx: i * 0.54, dz: jitter(r, 0.06), rot: jitter(r, 0.08), on: true })), ...[-0.42, 0.08, 0.5].map((dx): Piece => ({ type: 'cone', dx, dz: -0.42 + jitter(r, 0.14), rot: r() * 3, on: true }))], 4.8, true);
+        if (a.at === 'road') {   // the far lane and its shoulder closed with jersey barriers, cones on both sides of them; a second one adds sandbags behind, and wire on the other shoulder
+          const second = !m.id.endsWith('.0'), s0 = onWay(a.s) + (second ? 1.6 : 0), e = h.roadHalf;
+          const pieces: Piece[] = second
+            ? [{ type: 'sandbags', dx: 0.38, dz: 0, rot: jitter(r, 0.08), on: true }, { type: 'sandbags', dx: 1.02, dz: 0.05, rot: jitter(r, 0.2), on: true }, { type: 'wire', dx: -e - 0.9, dz: -0.2, rot: jitter(r, 0.2) }]
+            : [...[0.31, 0.85].map((dx): Piece => ({ type: 'barrier', dx, dz: jitter(r, 0.06), rot: jitter(r, 0.06), on: true })), ...[[0.12, -0.5], [0.34, -0.85], [0.12, 0.5], [0.34, 0.85]].map(([dx, dz]): Piece => ({ type: 'cone', dx, dz: dz + jitter(r, 0.1), rot: r() * 3, on: true }))];
+          works(s0, lay(m, along(s0), pieces, 9.6, true), pieces);
         } else if (a.at === 'creek') { const c = around(...h.creekPt(h.size * 0.5), 2, 12, r, true); if (c) lay(m, (dx, dz) => [c[0] + dx, c[1] + dz], [{ type: 'plank', dx: 0, dz: 0, rot: r() * 3, color: 0x7a5c3a }, { type: 'sign', dx: 0.55, dz: 0.25, rot: jitter(r, 1), color: 0xcfc4a6, look: 'NO/WATER' }], 3.2); }
         break;
       }
-      case 'checkpoint': {   // a slalom of two rows of barriers, a sandbagged post on one shoulder with its flag, wire on the other, a stop sign up the road
+      case 'checkpoint': {   // it stands across the far lane: a barrier at each end, men between them who stop whoever comes by the open one; a sandbagged post on that shoulder with its flag, wire on the other, a stop sign up the road
         if (a.at !== 'road') break;
-        const e = h.roadHalf, set = lay(m, along(near(a.s)), [
-          { type: 'barrier', dx: -0.27, dz: -0.55, rot: jitter(r, 0.1), on: true }, { type: 'barrier', dx: 0.27, dz: 0.55, rot: jitter(r, 0.1), on: true },
-          { type: 'sandbags', dx: e + 0.52, dz: -0.42, rot: Math.PI }, { type: 'sandbags', dx: e + 0.17, dz: 0, rot: -Math.PI / 2 }, { type: 'sandbags', dx: e + 0.62, dz: 0.42, rot: 0 },
-          { type: 'flag', dx: e + 0.98, dz: 0.2, rot: WIND, look: flags[0] },
-          { type: 'wire', dx: -e - 0.55, dz: -0.5, rot: jitter(r, 0.2) }, { type: 'wire', dx: -e - 0.5, dz: 0.55, rot: jitter(r, 0.2) }], 6.4, true);
-        if (!set) break;
-        const [sx, sz] = [set.x - e - 0.3, set.z - 1.5];
-        lay(m, (dx, dz) => [sx + dx, sz + dz], [{ type: 'sign', dx: 0, dz: 0, rot: Math.PI, look: 'STOP' }], 0.8);
-        people(m, set.x + e + 0.6, set.z, -0.4, 1, r, 0x4c5640); people(m, set.x + 0.1, set.z - 0.15, 0.9, 2, r, 0x4c5640);
+        const e = h.roadHalf, s0 = onWay(a.s), pieces: Piece[] = [
+          { type: 'barrier', dx: 0.32, dz: -0.8, rot: jitter(r, 0.06), on: true }, { type: 'barrier', dx: 0.32, dz: 0.8, rot: jitter(r, 0.06), on: true },
+          { type: 'sandbags', dx: e + 0.7, dz: -0.42, rot: Math.PI, on: true }, { type: 'sandbags', dx: e + 0.35, dz: 0, rot: -Math.PI / 2, on: true }, { type: 'sandbags', dx: e + 0.8, dz: 0.42, rot: 0, on: true },
+          { type: 'flag', dx: e + 1.16, dz: 0.2, rot: 0, look: flags[0] },
+          { type: 'wire', dx: -e - 0.95, dz: -0.55, rot: jitter(r, 0.1) }, { type: 'wire', dx: -e - 0.95, dz: 0.45, rot: jitter(r, 0.1) }, { type: 'sign', dx: -e - 0.62, dz: -2.4, rot: Math.PI, look: 'STOP' },
+          ...[[0.36, -0.35], [0.4, 0.3], [e + 0.8, 0]].map(([dx, dz]): Piece => ({ type: 'figure', dx: dx + jitter(r, 0.06), dz: dz + jitter(r, 0.1), rot: r() * 6.28, scale: 0.85, color: 0x4c5640, on: true }))];
+        works(s0, lay(m, along(s0), pieces, 9.6, true), pieces);
         break;
       }
       case 'queue': {   // a line of people behind a rope from stake to stake
         if (a.at !== 'road') break;
-        const side: 1 | -1 = r() < 0.5 ? 1 : -1;
+        const side: 1 | -1 = r() < 0.5 ? 1 : -1, s0 = byMouth(a.s), way = Math.sign(s0);
         const n = Math.round(4 + 6 * m.sev);
         let last: Prop | null = null;
         for (let i = 0; i < n; i++) {
-          const [x, z] = shoulder(near(a.s) + i * 0.42, side);
-          if (i % 3 === 0 || i === n - 1) { const p = lay(m, (dx, dz) => [x - side * 0.18 + dx, z + dz], [{ type: 'post', dx: 0, dz: 0, rot: 0 }], 0)?.put[0] ?? null; if (p) { if (last && Math.hypot(p.x - last.x, p.z - last.z) < 2.8) tie(m, last, p, 'rope'); last = p; } }
-          lay(m, (dx, dz) => [x + side * 0.1 + dx, z + dz], [{ type: 'figure', dx: jitter(r, 0.1), dz: 0, rot: Math.PI + jitter(r, 0.8), scale: 0.8 + 0.12 * r(), color: [0x6a5f52, 0x44503f, 0x5a4a44, 0x4a5568][i % 4] }], 0.8);
+          const at = along(s0 + way * i * 0.42);
+          if (i % 3 === 0 || i === n - 1) { const p = lay(m, at, [{ type: 'post', dx: side * (h.roadHalf + 0.5), dz: 0, rot: 0 }], 0, true)?.put[0] ?? null; if (p) { if (last && Math.hypot(p.x - last.x, p.z - last.z) < 2.8) tie(m, last, p, 'rope'); last = p; } }
+          lay(m, at, [{ type: 'figure', dx: side * (h.roadHalf + 0.76) + jitter(r, 0.1), dz: 0, rot: (way > 0 ? Math.PI : 0) + jitter(r, 0.8), scale: 0.8 + 0.12 * r(), color: [0x6a5f52, 0x44503f, 0x5a4a44, 0x4a5568][i % 4] }], 0.8, true);
         }
         break;
       }
@@ -295,12 +345,14 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
         }
         if (a.at !== 'road') break;
         const n = Math.round(6 + 10 * m.sev), dir = r() < 0.5 ? 1 : -1;
-        for (let i = 0; i < n; i++) { const [x, z] = onRoad(near(a.s) + dir * i * 0.7 + (r() - 0.5) * 0.3, (r() < 0.5 ? -1 : 1) * h.roadHalf * 0.3 + (r() - 0.5) * 0.15); lay(m, (dx, dz) => [x + dx, z + dz], [{ type: 'figure', dx: 0, dz: 0, rot: dir > 0 ? 0 : Math.PI, scale: 0.78 + 0.14 * r(), color: [0x5b5148, 0x3f4650, 0x6b5b4a, 0x4a4238][i % 4], on: true }], 0.8); }
+        // on foot along the shoulder, two and two (they stood about in the lanes)
+        const side: 1 | -1 = r() < 0.5 ? 1 : -1;
+        for (let i = 0; i < n; i++) lay(m, along(onWay(a.s) + dir * Math.floor(i / 2) * 0.7 + jitter(r, 0.3)), [{ type: 'figure', dx: side * (h.roadHalf + (i % 2 ? 0.86 : 0.54) + jitter(r, 0.08)), dz: 0, rot: dir > 0 ? 0 : Math.PI, scale: 0.78 + 0.14 * r(), color: [0x5b5148, 0x3f4650, 0x6b5b4a, 0x4a4238][i % 4] }], 0.8, true);
         break;
       }
       case 'camp': {
         let c: [number, number] | null = null;
-        if (a.at === 'road') { const [x, z] = shoulder(near(a.s), 1); c = [x + 1.4, z]; }
+        if (a.at === 'road') { const [x, z] = shoulder(byMouth(a.s), r() < 0.5 ? 1 : -1, 2.1); c = [x, z]; }
         else { const f = center(a, r); c = f ? around(f[0], f[1], 7, 14, r) : null; }
         if (!c) { out.dropped++; break; }
         // tents round a fire, their doors to it, one side left open; what they carried here beside them
@@ -312,38 +364,46 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
         }
         for (let i = 0; i < 2; i++) { const t = turn + 0.78 + i * 1.55; pieces.push({ type: 'bundle', dx: Math.sin(t) * 0.74, dz: Math.cos(t) * 0.74, rot: t + jitter(r, 1), color: [0x7d8a5c, 0x8f6a55][i] }); }
         const camp = lay(m, (dx, dz) => [at0[0] + dx, at0[1] + dz], pieces, 7.2);
+        if (camp?.put[0]) out.hearths.push([camp.put[0].x, camp.put[0].y, camp.put[0].z]);
         if (camp) people(m, camp.x + Math.sin(turn + 4.4) * 0.4, camp.z + Math.cos(turn + 4.4) * 0.4, turn, 2, r);
         break;
       }
       case 'banner': {
         if (a.at !== 'road') break;
         const other = m.id.endsWith('.1');
-        const [x0, z0] = shoulder(near(a.s) + (other ? -2 : 2), other ? -1 : 1);
-        lay(m, (dx, dz) => [x0 + (other ? -0.2 : 0.2) + dx, z0 + dz], [{ type: 'flag', dx: 0, dz: 0, rot: WIND, look: flags[other ? 1 : 0] }], 2.4);
+        const [x0, z0] = shoulder(onWay(a.s) + (other ? -2 : 2), other ? -1 : 1, 0.75);
+        lay(m, (dx, dz) => [x0 + dx, z0 + dz], [{ type: 'flag', dx: 0, dz: 0, rot: WIND, look: flags[other ? 1 : 0] }], 2.4);
         break;
       }
       case 'sign': {   // facing whoever comes down the road from town
         if (a.at !== 'road' || !m.id.endsWith('.0')) break;   // (the services' own mark asks for the same sign: one stands there)
-        const [x, z] = shoulder(near(a.s), 1), k = s.disaster.kind as FeltKind;
-        lay(m, (dx, dz) => [x + 0.1 + dx, z + dz], [{ type: 'sign', dx: 0, dz: 0, rot: Math.PI + 0.35 + jitter(r, 0.3), color: 0xcfc4a6, look: k === 'cult_takeover' && a.s < -10 ? 'TITHE/HERE' : WORDS[k] ?? 'KEEP/OUT' }], 2.4);
+        const k = s.disaster.kind as FeltKind, s0 = Math.sign(near(a.s)) * Math.max(3, Math.abs(near(a.s)) * 0.4);
+        lay(m, along(s0), [{ type: 'sign', dx: -h.roadHalf - 0.62, dz: 0, rot: Math.PI + 0.3 + jitter(r, 0.3), color: 0xcfc4a6, look: k === 'cult_takeover' && a.s < -10 ? 'TITHE/HERE' : WORDS[k] ?? 'KEEP/OUT' }], 3.2, true);
         break;
       }
-      case 'zone': {   // caution tape across the road, stake to stake (it was strung along the road, beside its stakes)
+      case 'zone': {   // caution tape across the far lane, stake to stake (it was strung along the road, beside its stakes)
         if (a.at !== 'road') break;
-        const e = h.roadHalf + 0.2, extra = m.id.endsWith('.0') ? 0 : 1.1;
-        const set = lay(m, along(near(a.s) + extra), [-1, 0, 1].map((i): Piece => ({ type: 'post', dx: i * e, dz: i === 0 ? 0.12 : jitter(r, 0.1), rot: r() * 3, on: true })), 4.8, true);
+        const e = h.roadHalf, s0 = onWay(a.s) + (m.id.endsWith('.0') ? 0 : 1.4);
+        // (the far lane and its shoulder: the near one is left to the traffic)
+        const pieces = [0.06, e + 0.2, e + 0.95].map((dx, i): Piece => ({ type: 'post', dx, dz: i === 1 ? 0.12 : jitter(r, 0.1), rot: r() * 3, on: true }));
+        const set = lay(m, along(s0), pieces, 9.6, true);
+        works(s0, set, pieces);
         if (set) { const [p, q, t] = set.put; if (q) { tie(m, p, q); tie(m, q, t); } else tie(m, p, t); }
         break;
       }
       case 'debris': {
         const c = center(a, r);
         if (!c) break;
-        const n = a.at === 'compound' ? 1 : 1;
-        for (let k = 0; k < n; k++) {
-          const p = a.at === 'creek' ? ((): [number, number] | null => { const u = 6 + r() * (h.size - 12), [x, z] = h.creekPt(u, (r() - 0.5) * 8); return ok(x, z, true) && !farmBlock(x, z) ? [x, z] : null; })()
-            : a.at === 'road' ? onRoad(near(a.s) + (r() - 0.5) * 4, (r() - 0.5) * h.roadHalf * 1.4) : around(c[0], c[1], 3, 15, r);
-          if (p) { const log = r() < 0.5; lay(m, (dx, dz) => [p[0] + dx, p[1] + dz], [{ type: log ? 'log' : 'plank', dx: 0, dz: 0, rot: r() * 3.14, scale: 0.8 + 0.6 * r(), color: log ? 0x6a5440 : [0x8a7452, 0x7a7468, 0x9a5a48][Math.floor(r() * 3)], on: true }], 3.2); } else out.dropped++;
+        const log = r() < 0.5, one: Piece = { type: log ? 'log' : 'plank', dx: 0, dz: 0, rot: r() * 3.14, scale: 0.8 + 0.6 * r(), color: log ? 0x6a5440 : [0x8a7452, 0x7a7468, 0x9a5a48][Math.floor(r() * 3)] };
+        if (a.at === 'creek') {   // what the water brought: caught in the creek and riding on it, or left on the bank above it
+          const u = 6 + r() * (h.size - 12), [x, z] = h.creekPt(u, (r() - 0.5) * 8);
+          if (!ok(x, z, true) || farmBlock(x, z) || h.stands?.(x, z, 0.2)) { out.dropped++; break; }
+          if (wet(x, z)) { const p = prop(m, one.type, x, z, one.rot, one.scale, one.color); p.y = h.creekWaterY(x, z); p.afloat = true; delete p.lean; }
+          else lay(m, (dx, dz) => [x + dx, z + dz], [one], 3.2);
+          break;
         }
+        const p = a.at === 'road' ? shoulder(near(a.s) + (r() - 0.5) * 4, r() < 0.5 ? 1 : -1, 0.7) : around(c[0], c[1], 3, 15, r);
+        if (p) lay(m, (dx, dz) => [p[0] + dx, p[1] + dz], [one], 3.2); else out.dropped++;
         break;
       }
       case 'tarp': case 'red_tag': {
@@ -389,6 +449,11 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
       default: break;   // ash (the look's ground cover), stalled (RoadTraffic), open_door / boarded / dark_house (farm looks), dead_lights
     }
   }
+  // works close together are one stretch to whoever drives past
+  out.works.sort((p, q) => p.z - q.z);
+  out.works = out.works.reduce<RoadWork[]>((l, w) => { const p = l[l.length - 1]; if (p && w.z - w.half - (p.z + p.half) < WORK_JOIN) { const lo = p.z - p.half, hi = Math.max(p.z + p.half, w.z + w.half); l[l.length - 1] = { z: (lo + hi) / 2, half: (hi - lo) / 2 }; } else l.push(w); return l; }, []);
+  // a soft shadow where each heavy thing meets the ground (the set casts none), drawn with the decals
+  for (const p of out.props) { const f = SHADE[p.type]; if (f && !p.afloat) out.decals.push({ x: p.x, y: p.y + 0.008, z: p.z, rot: p.rot, size: f[0], d: f[1], cell: 1, r: 0.01, g: 0.01, b: 0.012, a: 0.62, markId: p.markId, ...(p.lean ? { lean: p.lean } : {}) }); }
   // the fire list: flames first, then nearest the compound, at most what FireFx can hold
   out.fires.sort((p, q) => (q.intensity - p.intensity) || (Math.hypot(p.x - h.camp.x, p.z - h.camp.z) - Math.hypot(q.x - h.camp.x, q.z - h.camp.z)));
   out.fires.length = Math.min(out.fires.length, 6);

@@ -500,6 +500,7 @@ export function feltHostOf(sc: Scene): PlaceHost {
   const surface = () => sc.g.structures.filter(st => !st.unplaced && KIT[st.kind]);
   return {
     size: PARCEL_SIZE, camp: sc.camp, groundAt: sc.parcel.height,
+    county: sc.county, drive: (x, z, pad) => distToLine(sc.access.driveQ, x, z) < DRIVE_W / 2 + pad,
     roadX: z => sc.county.x(z), roadHalf: ROAD_W / 2, gateZ: sc.access.drive[0]?.[1] ?? PARCEL_SIZE / 2,
     creekPt: (u, lat = 0) => creekXZ(sc.parcel.creek, u, sc.parcel.creek.zAt(u) + lat), creekNear: (x, z) => creekNear(sc.parcel.creek, x, z), creekWaterY: (x, z) => creekY(sc.parcel.creek, x, z),
     farms,
@@ -538,7 +539,8 @@ export function feltSceneProblems(sc: Scene, kind: DisasterKind, day: number): S
     if (m.anchor.at === 'structure') continue;
     const k = inside(p.x, p.z); if (k) add('felt prop inside a building', `${p.type} on a ${k}`);
     if (m.anchor.at !== 'road' && Math.abs(p.x - host.roadX(p.z)) < host.roadHalf) add('felt prop on the county road', `${p.type} (${m.kind})`);
-    if (m.kind === 'checkpoint' && Math.abs(p.x - markRoadX(host, p.z)) > host.roadHalf + 1.5) add('checkpoint off the road corridor', `${p.type} at ${p.x.toFixed(1)}`);
+    if (m.kind === 'checkpoint' && Math.abs(p.x - markRoadX(host, p.z)) > (host.roadHalf + 1.5) * Math.hypot(1, host.roadX(p.z + 0.5) - host.roadX(p.z - 0.5))) add('checkpoint off the road corridor', `${p.type} at ${p.x.toFixed(1)}`);
+    if (host.drive?.(p.x, p.z, 0)) add('felt prop on the drive', `${p.type} (${m.kind})`);
     if (m.anchor.at !== 'road' && onAccess(p.x, p.z, 0.0) && p.type !== 'tarp') add('felt prop on the drive', `${p.type} (${m.kind})`);
   }
   if (placed.flood && placed.flood.feet > 45) add('flood deeper than a sane stage', `${placed.flood.feet} ft`);

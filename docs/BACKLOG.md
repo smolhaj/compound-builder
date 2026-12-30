@@ -873,8 +873,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 ## raidwake184 (2026-12-30)
 - [M] (raidwake184, `a1-ram-app`, Appalachia, road on a bridge) The drive meets the county road under a bridge two stories up: the crew "on the road" stands half on the deck and half on the grass below it, and a man who walks off the edge changes height in one step. Give a bridge approach a real junction, or keep the crew's posts off the span.
 - [S] (raidwake184, owner question) `breached` with `raid.reached === 'house'` covers two outcomes in the sim: the crew found people in the rooms (nine in ten of them), or the door held. Both take the house's goods at the full share. Should a crew whose way was barred still carry off the pantry?
-- [M] (camp183, OWNER QUESTION) The disaster's roadside set (checkpoint, camp, queue) stands on a copy of the county road 13 units (260 ft) from the camp, in the open meadow with no road under it (`markRoadX`), so that it is seen from the yard. Up close a roadblock across a meadow reads oddly now that it is drawn properly. Move it out to the real road, or keep it near?
-- [S] (camp183) The roadside set casts no shadow (the felt layer's budget has none): the pieces are only darkened toward the foot.
 - [S] (trees171, winter aerial) Bare hardwoods from the air are opener than they were but still read as brown clumps: at 30 to 60 units the mid version is one leaf shell plus 31 cards. A true haze needs alpha or more, thinner cards; Low has under 1 MB of heap left on the mountain scene.
 - [S] (trees171, winter aerial) The round broadleaf crowns beyond the lot (`FarTreeRenderer`, 20-face blobs) have holes in winter now but keep a ball's outline.
 ## Words 175 (2026-12-30): a new game by hand, two months and on to the hit (`scripts/playQa.words175.mjs`, Appalachia, seed 7, lot 2)
@@ -889,3 +887,8 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (herd180) A barnyard with no barn beside it takes the whole walking herd at night (30-odd head in 40 by 30 ft): they stand pressed into each other in and before the shed (`herdShots.mjs`, `barnyard-near-night`). `restSlots` needs a limit per building or a second row into the yard.
 - [S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.
 - [S] (firstlook174, coordinator, `new_england.0-open` frame) Pale lines cross the meadows of the New England start like chalk on the grass: say what they are (a lane, a wall line?) and draw it, or drop them.
+- [S] (camp188, OWNER QUESTION) At true size the disasters' roadside set is a few pixels in the default orbit view (a camp shows as specks of color); it used to be drawn up to 3.6 times too big there. If it should read from above, mark it (a label or a light), not by size.
+- [S] (camp188) On a hillside with no level ground by the road a checkpoint shows only its flag, wire, sign and men (frame `lawless: checkpoint`): cut a small level pad, or step the barriers.
+- [S] (marks192, by reading) A raid's crew in the cutscene files up the middle of the county road (`sim/roadSide.ts`): past a roadblock within 1,600 ft it can brush the barriers' ends. Give the approach path the open lane (`RoadWork`).
+- [S] (marks192) A road cracked through (`road_cut`) is still driven over, with ROAD OUT beside it.
+- [S] (marks192) `HomesteadWorld.feltHost` still works out `wallX`, which nothing reads now.

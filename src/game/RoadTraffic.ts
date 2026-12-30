@@ -57,6 +57,8 @@ const MAX_LIGHTS = 80;
 /** Farthest a stalled car is drawn from the camera uses the same range. Taken-in groups do not leave. */
 const STAYS: ReadonlySet<string> = new Set(['take_in', 'trial', 'move_keep', 'move_sell', 'move_lease', 'build_first']);
 
+/** How far before and after a closed lane the traffic changes over (u). */
+const WORK_RAMP = 2.2;
 interface Live { spec: RoadParty; z: number; speed: number; t: number; fixed?: boolean; fade: number }
 /** The same party going the other way, in the other lane (or on the other verge). */
 const turned = (p: RoadParty): RoadParty => ({ ...p, dir: -p.dir as 1 | -1, members: p.members.map(m => ({ ...m, lat: -m.lat })) });
@@ -122,6 +124,9 @@ export class RoadTraffic {
   /** The other line of the crossroads: they keep off each other where they share the road. */
   private _other: RoadTraffic | null = null;
   meet(o: RoadTraffic | null): void { this._other = o; }
+  /** Stretches where the far lane (+x) is closed: a roadblock, a checkpoint (game/felt/markPlacement `RoadWork`). */
+  private _works: ReadonlyArray<{ z: number; half: number }> = [];
+  setWorks(list: ReadonlyArray<{ z: number; half: number }>): void { this._works = list; }
   /** Real visitors stop at this line's gate (a second gate may be the nearer one). */
   private _visitors = true;
   setVisitors(on: boolean): void { this._visitors = on; }
@@ -242,8 +247,8 @@ export class RoadTraffic {
     this._encounters(game, w, night);
     // stalled
     const stalledN = this._line ? 0 : Math.min(level.stalled, this._quality === 'low' ? 3 : 7);
-    const sk = `${game.seed}|${stalledN}|${Math.round(this._gateZ)}`;
-    if (sk !== this._stalledKey) { this._stalledKey = sk; this._stalled = stalledCars(game.seed, stalledN, zLo, zHi, this._gateZ); }
+    const sk = `${game.seed}|${stalledN}|${Math.round(this._gateZ)}|${this._works.map(o => o.z.toFixed(1)).join()}`;
+    if (sk !== this._stalledKey) { this._stalledKey = sk; this._stalled = stalledCars(game.seed, stalledN, zLo, zHi, this._gateZ).filter(c => !this._works.some(o => Math.abs(c.z - o.z) < o.half + LENGTH[c.kind] + WORK_RAMP)); }
     this._draw(cap, cam, night, level.lightsOk);
   }
 
@@ -328,6 +333,7 @@ export class RoadTraffic {
         }
       }
       if (rivals.length && Math.abs(a.spec.members[0].lat) < 0.3) v = this._yield(a, v, w, rivals);
+      if (this._works.length && Math.abs(a.spec.members[0].lat) < 0.3 && this._holdAtWorks(a, w)) v = 0;
       a.speed = v;
       a.z += a.spec.dir * v * w / roadStretch(this._county, a.z);   // (along the road: on a bend that is less along z)
       a.t += w;
@@ -562,9 +568,37 @@ export class RoadTraffic {
   }
   private _lastUsed = new Map<Kind, number>();
 
+  /**
+   * One lane past a roadblock: whoever is in it goes on; whoever comes the other way waits short of it. With nobody in it the open lane has the way, and the
+   * closed one goes when it can be through before the next car gets there. Parties that keep a time (a raid's crew, the day's passers-by) wait for nobody and are waited for.
+   */
+  private _holdAtWorks(a: Live, w: number): boolean {
+    const span = (l: Live): { nose: number; tail: number } => { const k = roadStretch(this._county, l.z); return { nose: l.z + l.spec.dir * LENGTH[l.spec.members[0].kind] / 2 / k, tail: l.z - l.spec.dir * this._extent(l.spec) / k }; };
+    const dir = a.spec.dir, me = span(a), k = roadStretch(this._county, a.z);
+    for (const o of this._works) {
+      const R = o.half + WORK_RAMP + 0.4, d = ((o.z - dir * R) - me.nose) * dir;   // (to the line it waits at)
+      if (d < 0 || d > 0.6 + a.spec.speed * w / k) continue;
+      for (const b of [...this._live, ...this._passes.values(), ...(this._incoming ? [this._incoming] : [])]) {
+        if (b === a || b.spec.dir === dir || !b.spec.members.some(m => Math.abs(m.lat) < 0.3)) continue;
+        const q = span(b), to = ((o.z + dir * R) - q.nose) * -dir, past = ((o.z - dir * R) - q.tail) * -dir;   // (how far it has to its own line; whether its tail is still to come out this side)
+        if (past <= 0) continue;
+        if (to < 0) return true;
+        const speed = b.fixed ? 8 : b.spec.speed;
+        // (the closed lane is the +x one: whoever heads toward -z has it)
+        if ((dir < 0 || b.fixed) && to < speed * ((2 * R + this._extent(a.spec)) / Math.max(0.3, a.spec.speed) + 0.8)) return true;
+      }
+    }
+    return false;
+  }
+
   /** What moves goes around a dead car standing in its way: a car into the other lane, somebody on the verge into the lane beside it. */
   private _swerve(z: number, lat: number, kind: MemberKind): number {
     const verge = Math.abs(lat) > 0.3;
+    // past a roadblock everything on wheels takes the open lane, a little in from its edge; whoever walks the closed verge crosses to that edge
+    let f = 0;
+    for (const o of this._works) { const d = Math.max(0, Math.abs(z - o.z) - o.half - LENGTH[kind] / 2) / WORK_RAMP; if (d < 1) f = Math.max(f, 1 - d * d * (3 - 2 * d)); }
+    const wheels = Math.abs(lat) < 0.3, around = f * (wheels ? -0.19 - lat : lat > 0 ? -0.5 - lat : 0);
+    if (f > 0) return around;
     let best = 0;
     for (const c of this._stalled) {
       if (Math.sign(c.lat) !== Math.sign(lat) || Math.abs(c.lat) > 0.3 !== verge) continue;
