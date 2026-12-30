@@ -211,9 +211,10 @@ function sign(look: string, color: number): Part[] {
     const o = (r: number, z: number, d: number, c: number): Part => ({ geo: new THREE.CylinderGeometry(r, r, d, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2).translate(0, 0.33, z), color: c, plain: true });
     return [bar([0, 0, 0], [0, 0.4, 0], 0.006, 0x7f8488, 4), o(0.068, 0.009, 0.004, C.white), o(0.062, 0.0115, 0.004, C.red), words('STOP', 0.05, 0.03, 0.33, 0.0145, C.white)];
   }
-  const hh = look.includes('/') ? 0.075 : 0.05, y = 0.135 + hh;   // a sheet of plywood on two stakes, painted by hand
+  const hh = look.includes('/') ? 0.075 : 0.05, y = 0.135 + hh;   // a sheet of plywood on two stakes, painted by hand on both sides
+  const back = words(look, 0.062, hh, y, 0.0025, 0x8f2a1c);   // (between the stakes)
   return [bar([-0.075, 0, -0.008], [-0.075, y + hh + 0.02, -0.008], 0.007, C.stake, 4), bar([0.075, 0, -0.008], [0.075, y + hh + 0.012, -0.008], 0.007, C.stake, 4),
-    box(0.23, hh * 2, 0.008, 0, y, 0.003, color), words(look, 0.105, hh, y, 0.0085, 0x8f2a1c)];
+    box(0.23, hh * 2, 0.008, 0, y, 0.003, color), words(look, 0.105, hh, y, 0.0085, 0x8f2a1c), { ...back, geo: back.geo.rotateY(Math.PI) }];
 }
 
 /** Caution tape or a rope from one stake to the next (`p.to`, relative to the prop): sagging, the tape in yellow and black. */

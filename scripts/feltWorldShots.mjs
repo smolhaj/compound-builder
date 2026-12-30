@@ -6,7 +6,8 @@
  * --audit: exit 1 when a kind's eye, aerial, road or farm shot at day 7 differs from peacetime by less than --min percent in ALL of its views
  * (the doc's rule is "at least one visible change"; the best view counts), or a page error / console error shows, or a modal covers the view.
  * --views props: a close eye-level frame of every kind of prop the marks of that disaster lay down (one of each mark kind: a camp, a checkpoint, a
- * sign ...), a person beside it for scale (`cb.world.feltFolk`), and at the end one labeled contact sheet per 12 frames. `--kinds all`: all of them.
+ * sign ...), a person beside it for scale (`cb.world.feltFolk`), and at the end one labeled contact sheet per 12 frames. `--kinds all`: all of them;
+ * `--marks camp,sign`: only these; `--damaged`: the cabin badly cracked (a red tag, a tarp).
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -65,7 +66,7 @@ try {
     else if (mode === 'creek') { const x = H.size * 0.5, z = H.creekPt(x)[1] + 7; cb.qa.pose = { x, y: gr(x, z) + 0.6, z, lx: x, ly: gr(x, z) - 0.1, lz: H.creekPt(x)[1] - 6, fov: 70 }; }
     else { cb.qa.pose = null; cb.cam.target.set(sp[0], gr(sp[0], sp[1]), sp[1]); cb.cam.radius = 30; cb.cam.pitch = 0.62; cb.cam.yaw = 0.7; }
   }, mode);
-  const setDay = (kind, d, hour) => page.evaluate(async ([kind, d, hour, kinds]) => {
+  const setDay = (kind, d, hour) => page.evaluate(async ([kind, d, hour, kinds, damaged]) => {
     const { triggerDisaster, tracksAt } = await import('/src/sim/disaster.ts');
     const G = window.__cb.game;
     G.setState(s => {
@@ -77,10 +78,11 @@ try {
       g.clock.t = g.disaster.hitAt + d + 0.25 + (hour - 12) / 24;
       g.disaster.phase = d < 3 ? 'impact' : 'survival';
       g.disaster.tracks = tracksAt(g.disaster, g.clock.t);
+      if (damaged) { const fx = g.disaster.fx ??= {}, ph = fx.physical ??= {}; ph.damage = { ...ph.damage, ...Object.fromEntries(g.structures.map(st => [st.id, { level: 2, hazard: 'quake', t: g.disaster.hitAt }])) }; }
       return { game: g, resumeTo: null, dayCard: null };
     });
     window.__cb.feltSync(true);
-  }, [kind, d, hour, kinds]);
+  }, [kind, d, hour, kinds, args.includes('--damaged')]);
   const diff = async (a, b) => {
     const pa = readFileSync(a).toString('base64'), pb = readFileSync(b).toString('base64');
     return page.evaluate(async ([pa, pb]) => {
@@ -96,8 +98,8 @@ try {
     const { roadFigure } = await import('/src/game/people/roadFolk.ts');
     cb.store.setState({ hudHidden: true });
     const xs = ps.map(p => p.x), zs = ps.map(p => p.z), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    const cy = ps.reduce((a, p) => a + p.y, 0) / ps.length, R = Math.max(0.35, ...ps.map(p => Math.hypot(p.x - cx, p.z - cz)));
-    const D = Math.min(4.2, 1.1 + R * 1.5), T = w.treeSpecs.filter(t => Math.hypot(t.x - cx, t.z - cz) < D + 3);
+    const cy = ps.reduce((a, p) => a + p.y, 0) / ps.length, tall = ps.some(p => p.type === 'flag') ? 0.45 : 0.16, R = Math.max(tall > 0.4 ? 0.8 : 0.35, ...ps.map(p => Math.hypot(p.x - cx, p.z - cz)));
+    const D = Math.min(4.2, 1.1 + R * 1.5), near = t => Math.hypot(t.x - cx, t.z - cz) < D + 3, T = [...w.treeSpecs.filter(near), ...w.lowCover.filter(near).map(o => ({ x: o.x, z: o.z, scale: o.r * 1.6 }))];
     let best = null;
     for (let k = 0; k < 16; k++) {
       const a = 0.6 + k / 16 * Math.PI * 2, ux = Math.sin(a), uz = Math.cos(a), x = cx + ux * D, z = cz + uz * D, y = gr(x, z) + 0.27;
@@ -107,7 +109,7 @@ try {
       if (w.onBuilding(x, z, 0.3)) score -= 5;
       if (!best || score > best.score) best = { score, x, y, z, ux, uz };
     }
-    cb.qa.pose = { x: best.x, y: best.y, z: best.z, lx: cx, ly: cy + 0.16, lz: cz, fov: 48 };
+    cb.qa.pose = { x: best.x, y: best.y, z: best.z, lx: cx, ly: cy + tall, lz: cz, fov: 48 };
     // the yardstick: a person of 5.6 ft to the right of the props, facing the camera
     const own = cb.feltWorld.props.folk, side = Math.min(R + 0.22, D * 0.42), fx = cx + best.uz * side + best.ux * 0.25, fz = cz - best.ux * side + best.uz * 0.25;
     w.feltFolk = () => [...cb.feltWorld.props.folk, roadFigure('scale:7', 'neighbor', 'stand', false, fx, gr(fx, fz), fz, Math.atan2(best.ux, best.uz))];
@@ -115,7 +117,7 @@ try {
   }, markId);
   const tiles = [];
   const propShots = async (kind, d, hr) => {
-    const ids = await page.evaluate(() => { const by = new Map(); for (const p of window.__cb.feltWorld.placed.props) { const k = p.markId.split('.')[0]; if (!by.has(k)) by.set(k, p.markId); } return [...by]; });
+    const ids = await page.evaluate(only => { const by = new Map(); for (const p of window.__cb.feltWorld.placed.props) { const k = p.markId.split('.')[0]; if (!by.has(k) && (!only || only.includes(k))) by.set(k, p.markId); } return [...by]; }, opt('--marks', null)?.split(',') ?? null);
     for (const [k, id] of ids) {
       const i = await propView(id);
       const f = await shot(`props-${kind}-${k}-day${d}-h${hr}`);

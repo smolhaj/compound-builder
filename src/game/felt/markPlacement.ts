@@ -161,7 +161,11 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
     if (off < h.roadHalf + 0.1 + r && !(p.on && roadIn < 0.01)) return false;
     if (h.water(x, z) || h.water(x + r, z) || h.water(x - r, z) || h.water(x, z + r) || h.water(x, z - r)) return false;
     if (out.props.some(q => { const g = footOf(q); return !!g && Math.abs(q.x - x) < 1.4 && touch(f, g, 0.02); })) return false;
-    return !h.stands?.(x, z, r);
+    const c = Math.cos(p.rot) * f.w, n = -Math.sin(p.rot) * f.w;
+    // not on a bank: a thing that lies on the ground leans at most about 22 degrees (`prop`), so on a steeper one it would sink into the hill
+    if (FOOT[p.type]?.lies && Math.abs(h.groundAt(x + c, z + n) - h.groundAt(x - c, z - n)) > 0.4 * 2 * f.w) return false;
+    if (FOOT[p.type]?.lies && Math.hypot(h.groundAt(x + 0.3, z) - h.groundAt(x - 0.3, z), h.groundAt(x, z + 0.3) - h.groundAt(x, z - 0.3)) > 0.4 * 0.6) return false;
+    return !h.stands?.(x, z, r) && !(f.w > 2 * f.d && (h.stands?.(x + c, z + n, f.d) || h.stands?.(x - c, z - n, f.d)));
   };
   /**
    * Lays a set of pieces round (cx, cz) (a function of the spot, so a set can follow the road): the nearest spot within `reach` where all of it stands
@@ -317,7 +321,7 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
         break;
       }
       case 'sign': {   // facing whoever comes down the road from town
-        if (a.at !== 'road') break;
+        if (a.at !== 'road' || !m.id.endsWith('.0')) break;   // (the services' own mark asks for the same sign: one stands there)
         const [x, z] = shoulder(near(a.s), 1), k = s.disaster.kind as FeltKind;
         lay(m, (dx, dz) => [x + 0.1 + dx, z + dz], [{ type: 'sign', dx: 0, dz: 0, rot: Math.PI + 0.35 + jitter(r, 0.3), color: 0xcfc4a6, look: k === 'cult_takeover' && a.s < -10 ? 'TITHE/HERE' : WORDS[k] ?? 'KEEP/OUT' }], 2.4);
         break;
@@ -336,7 +340,7 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
         for (let k = 0; k < n; k++) {
           const p = a.at === 'creek' ? ((): [number, number] | null => { const u = 6 + r() * (h.size - 12), [x, z] = h.creekPt(u, (r() - 0.5) * 8); return ok(x, z, true) && !farmBlock(x, z) ? [x, z] : null; })()
             : a.at === 'road' ? onRoad(near(a.s) + (r() - 0.5) * 4, (r() - 0.5) * h.roadHalf * 1.4) : around(c[0], c[1], 3, 15, r);
-          if (p) { const log = r() < 0.5; lay(m, (dx, dz) => [p[0] + dx, p[1] + dz], [{ type: log ? 'log' : 'plank', dx: 0, dz: 0, rot: r() * 3.14, scale: 0.8 + 0.6 * r(), color: log ? 0x6a5440 : [0x8a7452, 0x7a7468, 0x9a5a48][Math.floor(r() * 3)], on: true }], 1.6); } else out.dropped++;
+          if (p) { const log = r() < 0.5; lay(m, (dx, dz) => [p[0] + dx, p[1] + dz], [{ type: log ? 'log' : 'plank', dx: 0, dz: 0, rot: r() * 3.14, scale: 0.8 + 0.6 * r(), color: log ? 0x6a5440 : [0x8a7452, 0x7a7468, 0x9a5a48][Math.floor(r() * 3)], on: true }], 3.2); } else out.dropped++;
         }
         break;
       }
