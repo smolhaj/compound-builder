@@ -53,6 +53,17 @@ export function compactGeometry(g: THREE.BufferGeometry, material?: THREE.Materi
   return g;
 }
 
+/**
+ * The gentler trim, for ground that is lit across and fades by vertex color (roads and their shoulders): normals and colors as normalized 16-bit, half the bytes and no
+ * step the screen could show. A color outside 0..1 keeps its floats. For meshes nobody writes to after they are built.
+ */
+export function slim16(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const n = g.getAttribute('normal') as THREE.BufferAttribute | undefined, c = g.getAttribute('color') as THREE.BufferAttribute | undefined;
+  if (n?.array instanceof Float32Array) g.setAttribute('normal', new THREE.BufferAttribute(Int16Array.from(n.array, v => Math.round(Math.max(-1, Math.min(1, v)) * 32767)), n.itemSize, true));
+  if (c?.array instanceof Float32Array && c.array.every(v => v >= 0 && v <= 1)) g.setAttribute('color', new THREE.BufferAttribute(Uint16Array.from(c.array, v => Math.round(v * 65535)), c.itemSize, true));
+  return g;
+}
+
 function attrBytes(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Uint8Array {
   const arr = a.array as ArrayBufferView;
   return new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);

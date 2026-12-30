@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { loadAllPieces } from '../lazyPiece';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Hud } from '../Hud';
 import { useGameStore } from '../../store/gameStore';
@@ -17,6 +18,8 @@ const setup = (layout: 'a' | 'classic', open: 'family' | 'build' | null = null) 
   Object.assign(useDrawerStore.getInitialState(), { open });
   return renderToStaticMarkup(<Hud />);
 };
+
+beforeAll(async () => { await loadAllPieces(); });   // (the drawers' panels load when first opened; a string render cannot wait for them)
 
 describe('Hud under layout A (server-rendered)', () => {
   beforeEach(() => { Object.assign(useWorldStore.getInitialState(), { layout: 'classic' }); });

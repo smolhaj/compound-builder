@@ -53,7 +53,7 @@ export interface OverlaySource {
 
 export class SightOverlay {
   private readonly _mesh: THREE.Mesh;
-  private readonly _colors: Float32Array;
+  private _colors = new Float32Array(16);
   private readonly _nx: number;
   private readonly _nz: number;
   private _mode: SightMode = 'off';
@@ -72,8 +72,7 @@ export class SightOverlay {
     const b = src.bounds;
     this._nx = Math.round((b.x1 - b.x0) / CELL) + 1;
     this._nz = Math.round((b.z1 - b.z0) / CELL) + 1;
-    const geo = new THREE.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0, this._nx - 1, this._nz - 1).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
-    this._colors = new Float32Array(this._nx * this._nz * 4);
+    const geo = new THREE.PlaneGeometry(1, 1);   // (the real grid, 0.3 MB, is laid out the first time a map is asked for: `_grid`; this one only lets the boot warm-up link the program)
     geo.setAttribute('color', new THREE.BufferAttribute(this._colors, 4));
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     this._mesh = new THREE.Mesh(geo, mat);
@@ -93,9 +92,20 @@ export class SightOverlay {
     if (this._mesh.visible) this.refresh();
   }
 
+  private _laid = false;
+  private _grid(): void {
+    if (this._laid) return;
+    this._laid = true;
+    const b = this._src.bounds, geo = new THREE.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0, this._nx - 1, this._nz - 1).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
+    this._colors = new Float32Array(this._nx * this._nz * 4);
+    geo.setAttribute('color', new THREE.BufferAttribute(this._colors, 4));
+    this._mesh.geometry.dispose(); this._mesh.geometry = geo;
+  }
+
   /** Recompute (the compound changed). */
   refresh(): void {
     if (this._mode === 'off') return;
+    this._grid();
     this._world = this._src.sightWorld();
     this._sight = new Sight(this._world);
     this._obs = this._mode === 'viewshed' ? (this._eye ? [this._eye] : []) : this._src.observers(this._mode === 'ridge' ? 'ridge' : 'road');
