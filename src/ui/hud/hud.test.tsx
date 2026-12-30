@@ -35,9 +35,9 @@ const withGame = (mut: (g: ReturnType<typeof newGame>) => void) => {
 
 /** Folded groups render closed by default; the tests that read their contents open them (the fold state is remembered in localStorage). */
 const withFoldsOpen = <T,>(fn: () => T): T => {
-  const prev = (globalThis as { localStorage?: unknown }).localStorage;
+  const prev = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => '1', setItem: () => undefined }, configurable: true });
-  try { return fn(); } finally { Object.defineProperty(globalThis, 'localStorage', { value: prev, configurable: true }); }
+  try { return fn(); } finally { if (prev) Object.defineProperty(globalThis, 'localStorage', prev); else delete (globalThis as Record<string, unknown>).localStorage; }
 };
 
 describe('the guided HUD (server-rendered)', () => {
@@ -97,8 +97,10 @@ describe('the guided HUD (server-rendered)', () => {
     withGame(g => { g.utilities.grid = false; const st = planStructure(g, 'cottage', 5, 5, 0); st.stage = 99; st.finishedAt = 0; });
     const t = text(renderToStaticMarkup(<ProjectsTab />));
     expect(t).toContain('Finished, but not working yet');
-    expect(t).toContain('No power reaches it');
-    expect(t).toContain('Lay the power cable');
+    // (nothing makes power here: there is nothing to run a cable from, and a source within reach wires itself)
+    expect(t).toContain('No power on the place yet');
+    expect(t).toContain('Stake solar');
+    expect(t).not.toContain('Lay the power cable');
   });
 
   it('starts the to-do line under a not-working-yet house with a capital (playthru 82)', () => {
@@ -119,7 +121,7 @@ describe('the guided HUD (server-rendered)', () => {
   it('warns a crew would stand idle when the materials are not on site', () => {
     withGame(g => { g.money = 200000; planStructure(g, 'cottage', 5, 5, 0).stage = 1; g.stock.lumber = 0; g.stock.hardware = 0; g.stock.concrete = 0; g.stock.roofing = 0; });
     const t = text(renderToStaticMarkup(<ProjectsTab />));
-    expect(t).toContain('Still need 8 concrete');
+    expect(t).toContain('Still need 8 cubic yards of concrete');
     expect(t).toContain('Hire a crew anyway');
   });
 

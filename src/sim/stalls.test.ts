@@ -323,8 +323,8 @@ describe('stall wording', () => {
   it('never says "the the" for a wall run', () => {
     expect(theLabel('the wall')).toBe('the wall');
     expect(theLabel('the wall', true)).toBe('The wall');
-    expect(theLabel('Timber cabin')).toBe('the Timber cabin');
-    expect(theLabel('Timber cabin', true)).toBe('The Timber cabin');
+    expect(theLabel('Timber cabin')).toBe('the timber cabin');
+    expect(theLabel('Timber cabin', true)).toBe('The timber cabin');
   });
 });
 

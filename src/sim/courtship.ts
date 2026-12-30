@@ -12,6 +12,8 @@ import { kinOf } from './kin';
 import { mulberry32 } from './rng';
 import { hasTrait, type TraitId } from './temperament';
 import { dayIndex, type GameState } from './state';
+import { materialCount } from './words';
+import { MATERIALS } from './materials';
 
 export type CourtSay = 'supper' | 'time' | 'warn' | 'let';
 /** Someone from town, made when the family is asked so that the card and the wedding are about the same person. */
@@ -86,12 +88,12 @@ export function weddingAfter(s: GameState, p: Person, mate: Person, c: Courting)
     if (c.well) {
       s.stock.hardware += COURT.CHEST.hardware; s.stock.canned += COURT.CHEST.canned;
       mood(s, 4, `${p.first} and ${mate.first}'s wedding`, [p.id, mate.id]);
-      lines.push(`${mate.first} brings a tool chest and a shelf of jars: ${COURT.CHEST.hardware} hardware, ${COURT.CHEST.canned} canned.`);
+      lines.push(`${mate.first} brings a tool chest and a shelf of jars: ${materialCount('hardware', COURT.CHEST.hardware, MATERIALS.hardware.name)}, ${materialCount('canned', COURT.CHEST.canned, MATERIALS.canned.name)}.`);
       if (folks.length) lines.push(`${mate.first} is no stranger to ${folks.map(x => x.first).join(' and ')}.`);
     }
   } else {
     if (cash) { s.money += COURT.SAVED_USD; lines.push(`They put by $${COURT.SAVED_USD} while they waited, and it goes in the house account.`); }
-    else { s.stock.canned += COURT.SAVED_CANNED; lines.push(`They put by ${COURT.SAVED_CANNED} canned while they waited.`); }
+    else { s.stock.canned += COURT.SAVED_CANNED; lines.push(`They put by ${materialCount('canned', COURT.SAVED_CANNED, MATERIALS.canned.name)} while they waited.`); }
     mood(s, 6, `${p.first} and ${mate.first} are sure of each other`, [p.id, mate.id]);
     lines.push('They took their time and they are sure. The house is easier for it.');
   }

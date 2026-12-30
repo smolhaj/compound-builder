@@ -19,7 +19,7 @@ import { useRunAct } from './useRunAct';
 import { drillExtra } from '../../sim/site';
 import { FT_PER_M } from '../../sim/units';
 import { countyWorks, needsPermit, permitFee } from '../../sim/paperwork';
-import { BUNKER_ORDER, COMFORT_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, POD_ORDER, RIG_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../../game/buildkit/kit';
+import { BUNKER_ORDER, COMFORT_ORDER, DOME_ORDER, GATEHOUSE_ORDER, LEGACY_ORDER, KIT, POD_ORDER, RIG_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../../game/buildkit/kit';
 import { PERIMETER, UTILITY_LINES, runBill, runHours, type PerimeterKind } from '../../sim/perimeter';
 import { fosterNote } from '../../sim/orphans';
 import { runOver } from '../../sim/wipe';
@@ -51,6 +51,7 @@ const BUILD_GROUPS: ReadonlyArray<readonly [string, string, readonly string[]]> 
   ['water', 'Water & power', UTILITY_ORDER],
   ['defense', 'Watch towers & gatehouse', [...TOWER_ORDER, ...POD_ORDER, ...GATEHOUSE_ORDER]],
   ['enclosure', 'Enclosure (domes)', DOME_ORDER],
+  ['legacy', 'Legacy works (Established places)', LEGACY_ORDER],
 ];
 
 const toBuy = (bill: Partial<Record<MaterialId, number>>) => Object.entries(bill).filter(([m]) => MATERIALS[m as MaterialId].price !== null).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number }));

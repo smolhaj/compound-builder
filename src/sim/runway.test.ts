@@ -33,7 +33,7 @@ describe('the runway: days with no resupply', () => {
       // food: the same daysOfFood the board's Food line prints
       expect(row(rows, 'food').days).toBe(Math.floor(Math.min(daysOfFood(g), 999)));
       const b = compoundBoard(g);
-      const n = Math.round(Math.min(daysOfFood(g), 999));
+      const n = Math.floor(Math.min(daysOfFood(g), 999));
       expect(b.vitals.find(v => v.id === 'food')!.value).toContain(`${n} ${n === 1 ? 'day' : 'days'} of food`);
       expect(b.runway.map(r => r.id)).toEqual(rows.map(r => r.id));
       // water: the stored days the board and the defense report use

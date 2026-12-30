@@ -133,7 +133,7 @@ export function WhatToDoCard({ chip = false, flow = false }: { chip?: boolean; /
         </div>)}
         <FirstMonthBar eta={false} rows={todo.rows} />
         <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip later={!!todo.progress && todo.progress.heading !== 'Get operational'} ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} />{readyLine && <div data-testid="untrained-line" title="Goods the place owns that nobody at home can run yet. Open Projects, Practice runs, for each fix." style={{ color: threatNear(game) ? tv.color('warn') : tv.color('dim'), fontSize: tv.font('fine'), marginTop: 3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{readyLine}</div>}</div>
-        {todo.progress && todo.progress.heading !== 'Get operational' && <div data-testid="todo-progress" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{todo.progress.heading}: {todo.progress.done} of {todo.progress.total} done</div>}
+        {todo.progress && todo.progress.heading !== 'Get operational' && <div data-testid="todo-progress" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{todo.progress.heading.replace(': ', ', ')}: {todo.progress.done} of {todo.progress.total} done</div>}
         {todo.more > 0 && <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>+{todo.more} more in the Build and Board panels</div>}
         {note && <div data-testid={note === CREW_ON_IT ? 'todo-calm-note' : 'todo-note'} style={{ color: note === CREW_ON_IT ? tv.color('dim') : tv.color('warn') }}>{note}</div>}
         {guardNode}

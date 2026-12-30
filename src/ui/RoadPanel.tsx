@@ -17,6 +17,7 @@ import { useWorldStore } from '../store/worldStore';
 import { TOP_BAR } from './hud/drawerRegistry';
 import { T, tv } from './hud/tokens';
 import { toFeet } from '../sim/units';
+import { countOf } from '../sim/words';
 
 const card = { position: 'fixed', left: 12, bottom: 64, width: 'min(330px, calc(100vw - 24px))', zIndex: 20, background: 'rgba(20,22,18,0.92)', color: '#eee', borderRadius: 8, padding: '8px 10px', fontSize: 12.5, boxShadow: '0 4px 18px rgba(0,0,0,0.45)', pointerEvents: 'auto' } as const;
 const ft = (units: number): number => Math.round(toFeet(units * 6) / 10) * 10;
@@ -107,8 +108,8 @@ export function RoadSection() {
     {townLines(game).map((l, i) => <Note key={`t${i}`}>Town: {l}</Note>)}
     {townKnowledgeNote(game) && <Note>{townKnowledgeNote(game)}</Note>}
     {!blk && <div>
-      <button style={b(false, !!blockProblem(game, 'barrier'))} title={blockProblem(game, 'barrier') ?? `Sawhorses and a chain across the road at the drive (${PASS.BARRIER_LUMBER} lumber). Turns strangers back; costs word on the road.`} onClick={() => run(() => g.buildRoadBlock('barrier'))}>Roadblock</button>
-      <button style={b(false, !!blockProblem(game, 'checkpoint'))} title={blockProblem(game, 'checkpoint') ?? `A manned checkpoint (${PASS.CHECKPOINT_LUMBER} lumber, ${PASS.CHECKPOINT_HARDWARE} hardware, two adults): filters traffic, sends travelers to a trading stop. Risk from armed crews.`} onClick={() => run(() => g.buildRoadBlock('checkpoint'))}>Checkpoint</button>
+      <button style={b(false, !!blockProblem(game, 'barrier'))} title={blockProblem(game, 'barrier') ?? `Sawhorses and a chain across the road at the drive (${countOf(PASS.BARRIER_LUMBER, 'bundles of lumber')}). Turns strangers back; costs word on the road.`} onClick={() => run(() => g.buildRoadBlock('barrier'))}>Roadblock</button>
+      <button style={b(false, !!blockProblem(game, 'checkpoint'))} title={blockProblem(game, 'checkpoint') ?? `A manned checkpoint (${countOf(PASS.CHECKPOINT_LUMBER, 'bundles of lumber')}, ${countOf(PASS.CHECKPOINT_HARDWARE, 'hardware kits')}, two adults): filters traffic, sends travelers to a trading stop. Risk from armed crews.`} onClick={() => run(() => g.buildRoadBlock('checkpoint'))}>Checkpoint</button>
     </div>}
     {blk && <div>
       <Note>{blk.kind === 'checkpoint' ? 'Checkpoint' : 'Roadblock'} up: {blk.turned} turned back, {blk.passed} let through.</Note>

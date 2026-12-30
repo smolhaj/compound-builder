@@ -36,7 +36,7 @@ describe('material counts read right', () => {
     expect(billText({ snares: 1 })).toBe('1 dozen snares');
     expect(billText({ crocks: 1 })).toBe('1 fermenting crock');
     expect(billText({ pipe: 1 })).toBe('1 coil of PEX pipe');
-    expect(billText({ pipe: 5, roofing: 3 })).toBe('5 coils of PEX pipe, 3 metal roofing');
+    expect(billText({ pipe: 5, roofing: 3 })).toBe('5 coils of PEX pipe, 3 bundles of metal roofing');
   });
   it('never prints "1 <plural noun>" for any material', () => {
     for (const id of MATERIAL_IDS) {

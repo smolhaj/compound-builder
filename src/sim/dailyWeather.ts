@@ -14,6 +14,7 @@ import { mulberry32 } from './rng';
 import { regionFor } from './climate';
 import { dayPeakF, slowActive, summerness } from './slowClimate';
 import { forecastLeadScale } from './forecastLoss';
+import { castBoost } from './legacyWorks';
 import type { Duty } from './daily';
 import { OUTDOOR_DUTIES } from './heatWork';
 
@@ -116,7 +117,8 @@ export const LORE_FULL_DAYS = 150;
 export function castAccuracy(s: GameState, source: CastSource, ahead: number): number {
   if (source === 'radio') return clamp(0.92 - 0.06 * (ahead - 1), 0.5, 0.95);
   const n = s.weather?.lore?.n ?? 0;
-  return clamp(0.62 + 0.18 * Math.min(1, n / LORE_FULL_DAYS) - 0.07 * (ahead - 1), 0.4, 0.85);
+  const up = castBoost(s);   // (an observatory's log and glass: sim/legacyWorks.ts)
+  return clamp(0.62 + 0.18 * Math.min(1, n / LORE_FULL_DAYS) - 0.07 * (ahead - 1), 0.4, 0.85) + up;
 }
 
 export interface Cast {

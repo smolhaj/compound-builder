@@ -23,6 +23,7 @@ import { queuedLogs } from './forestry';
 import { damageNoun, openDamage } from './raidDamage';
 import { NEED_KEYS, activeNeeds, needDays, type NeedKey } from './needsStuck';
 import { sentenceName } from './kindName';
+import { legacyIdle } from './legacyDefs';
 
 /** Days a project waits for materials, with the cash to buy them, before the game makes noise about it. */
 export const STALL_DAYS = 3;
@@ -31,7 +32,7 @@ export const ESCALATE_DAYS = 7;
 
 type Miss = Partial<Record<MaterialId, number>>;
 /** "the Timber cabin" for a building, "the wall" for a wall run (its label already starts with "the"): never "the the wall". */
-export const theLabel = (label: string, capital = false): string => { const t = /^the\s/i.test(label) ? label : `the ${label}`; return capital ? t.charAt(0).toUpperCase() + t.slice(1) : t.charAt(0).toLowerCase() + t.slice(1); };
+export const theLabel = (label: string, capital = false): string => { const t = /^the\s/i.test(label) ? label : `the ${/^Mom/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1)}`;   /* (a building's name in a sentence: "the root cellar") */ return capital ? t.charAt(0).toUpperCase() + t.slice(1) : t.charAt(0).toLowerCase() + t.slice(1); };
 export interface Waiter { key: string; label: string; home: boolean; miss: Miss; /** The building to select (null: a wall run). */ at: string | null }
 
 const nameOf = (kind: string) => (KIT[kind]?.name ?? sentenceName(kind));
@@ -44,7 +45,7 @@ export function waiters(s: GameState): Waiter[] {
     if (Object.keys(miss).length) out.push({ key, label, home, miss, at });
   };
   for (const st of s.structures) {
-    if (!isFinished(st) && !st.supplied) {
+    if (!isFinished(st) && !st.supplied && !legacyIdle(s, st)) {   // (a legacy work whose next stage is unpaid wants nothing yet)
       const stage = blueprintOf(st).stages[st.stage];
       if (stage) push(`s:${st.id}`, nameOf(st.kind), isHome(st.kind), stage.materials, st.id);
     }

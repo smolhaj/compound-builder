@@ -37,9 +37,9 @@ function schoolDesk(a: Add): void {
  */
 const FLUE_DROP = 0.05;
 /** The flue stands this far behind the middle of the stove (`Furniture.woodStove`). */
-const STOVE_FLUE = 0.05 * M;
+export const STOVE_FLUE = 0.05 * M;
 /** The flue's length (m) for a stove at `x` under a gable roof. */
-const flueUp = (wallH: number, rise: number, W: number, x: number): number => (wallH + rise * (1 - Math.abs(x) / (W / 2)) - 0.057 - 0.004) / M - 0.88;
+export const flueUp = (wallH: number, rise: number, W: number, x: number): number => (wallH + rise * (1 - Math.abs(x) / (W / 2)) - 0.057 - 0.004) / M - 0.88;
 
 function schoolroom(def: KitPieceDef, seed = 1): THREE.Group {
   const W = def.cellsX * 0.5, D = def.cellsZ * 0.5;

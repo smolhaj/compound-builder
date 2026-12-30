@@ -55,6 +55,17 @@ export function kinTitle(p: Person, people: readonly Person[]): string {
   const of = people.find(x => x.id === p.rel!.of);
   return `${of ? `${of.first}'s` : 'Your'} ${ROLE_NAME[p.rel.role]}`;
 }
+/**
+ * Who a person belongs to, for their own page: "married to Sam · child of Dana and Luis · parent of Rowan". Whatever `kinTitle` already says
+ * ("Dana's mother") is not said twice. Empty for somebody with no ties on the roll.
+ */
+export function familyTies(p: Person, people: readonly Person[]): string {
+  const by = (id: string) => people.find(x => x.id === id), names = (l: readonly Person[]) => joinList(l.map(x => x.first));
+  const mate = p.partner ? by(p.partner) : undefined;
+  const parents = p.rel && (p.rel.role === 'son' || p.rel.role === 'daughter') ? [] : (p.parents ?? []).map(by).filter((x): x is Person => !!x);
+  const kids = people.filter(x => x.id !== p.id && x.parents?.includes(p.id) && x.id !== p.rel?.of);
+  return [mate ? `married to ${mate.first}` : '', parents.length ? `child of ${names(parents)}` : '', kids.length ? `parent of ${names(kids)}` : ''].filter(Boolean).join(' · ');
+}
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** What the family calls them on a card: "Mom", "Grandpa", or the title. */
 export function kinCallName(p: Person, people: readonly Person[]): string {
@@ -261,9 +272,15 @@ export function mindingElders(s: GameState): number {
 export const joinNames = (names: string[]): string => joinList(names);
 const joinList = (names: string[]) => names.length <= 1 ? names[0] ?? '' : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
+/** "Mom and Dad", "Dana's mother-in-law and father-in-law": whose they are is said once. */
+function callAll(group: readonly Person[], people: readonly Person[]): string {
+  const names = group.map(p => kinCallName(p, people)), own = /^\S+'s /.exec(names[0])?.[0];
+  return joinList(own && names.every(x => x.startsWith(own)) ? names.map((x, i) => (i ? x.slice(own.length) : x)) : names);
+}
+
 function story(s: GameState, group: Person[], late: boolean, r: () => number): string {
   const lead = group[0];
-  const call = joinList(group.map(p => kinCallName(p, s.people)));
+  const call = callAll(group, s.people);
   const inLaws = group.length > 1 && /-in-law$/.test(kinTitle(lead, s.people));
   const title = group.length === 1 ? kinTitle(lead, s.people) : `${kinTitle(lead, s.people).replace(/ (mother|father|mother-in-law|father-in-law)$/, '')} ${inLaws ? 'in-laws' : 'parents'}`;
   const verb = group.length > 1 ? 'are' : 'is';
@@ -274,8 +291,8 @@ function story(s: GameState, group: Person[], late: boolean, r: () => number): s
   if (old) return pick(r, peace
     ? [`${title} (${first}) ${verb} finding the house too much to keep up with, and the news makes ${group.length > 1 ? 'them' : lead.body === 'f' ? 'her' : 'him'} nervous. ${cap(call)} would like to be near family.`,
        `${cap(call)} called again last night. The stairs are getting hard, and ${group.length > 1 ? 'they have' : 'there is'} nobody nearby. Could ${group.length > 1 ? 'they' : lead.body === 'f' ? 'she' : 'he'} come live with you?`]
-    : [`With everything on the news getting worse, ${cap(call)} does not want to face it alone. ${first} ask${group.length > 1 ? '' : 's'} to come now, while the roads are still open.`,
-       `${cap(call)} has packed the car. ${first} ${group.length > 1 ? 'say they are' : 'says they are'} coming up whether or not there is a bed ready, but would rather you said yes.`]);
+    : [`With everything on the news getting worse, ${cap(call)} ${group.length > 1 ? 'do' : 'does'} not want to face it alone. ${first} ask${group.length > 1 ? '' : 's'} to come now, while the roads are still open.`,
+       `${cap(call)} ${group.length > 1 ? 'have' : 'has'} packed the car. ${first} ${group.length > 1 ? 'say they are' : 'says they are'} coming up whether or not there is a bed ready, but would rather you said yes.`]);
   return pick(r, peace
     ? [`${first} lost the apartment lease and is between jobs. ${cap(call)} asks if there is room for a while.`, `${first} has been watching the same news you have, and would feel safer on your land than in town.`]
     : [`${first} says the town is getting tense and wants to be with family. ${cap(call)} can pull weight on the place.`, `${first} will bring what they have and work. ${cap(call)} just needs somewhere to be when it comes.`]);
@@ -285,7 +302,7 @@ function story(s: GameState, group: Person[], late: boolean, r: () => number): s
 export function makeKinRequest(s: GameState, group: Person[], late: boolean, r: () => number, id: string): Encounter {
   const day = dayIndex(s.clock.t);
   const n = group.length;
-  const call = joinList(group.map(p => kinCallName(p, s.people)));
+  const call = callAll(group, s.people);
   const incomeLine = group.map(p => incomeOf(p, s.seed)).filter(Boolean) as Array<{ label: string; perDay: number }>;
   const month = Math.round(incomeLine.reduce((a, x) => a + x.perDay, 0) * 30 / 10) * 10;
   const meds = group.filter(p => p.conditions?.length);
