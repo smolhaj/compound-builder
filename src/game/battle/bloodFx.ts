@@ -13,8 +13,20 @@ export function setViolence(v: Violence): void { try { localStorage.setItem(KEY,
 
 export interface Blob { x: number; z: number; r: number; /** Stretch along the heading (an elliptical smear). */ stretch: number; rot: number }
 
-/** The pool under a body at `age` seconds after it fell: spreads fast, then slows and stops (never past `max`). */
-export const poolRadius = (age: number, max: number): number => max * (1 - Math.exp(-Math.max(0, age) / 2.4));
+/** The pool under a body at `age` seconds after it fell: it takes about ten seconds to spread, then it stops (never past `max`). */
+export const poolRadius = (age: number, max: number): number => max * (1 - Math.exp(-Math.max(0, age) / 4));
+/** How far a pool spreads (world units, to the rim of its edge): two to three feet across for somebody who bleeds out. */
+export const POOL_MAX = { home: 0.07, raider: 0.06 } as const;
+
+/** The rim of a stain at angle `a` for its own number `s`, as a share of its radius: it runs out in lobes, no two alike. The shader draws the same (`STAIN_GLSL`). */
+export const stainRim = (a: number, s: number): number => 0.8 + 0.1 * Math.sin(2 * a + s) + 0.06 * Math.sin(3 * a + s * 2.3) + 0.04 * Math.sin(7 * a + s * 4.1);
+/** A stain on a floor or a wall lets what is under it show (`STAIN_ALPHA` at its middle, thinner to the rim), so on boards it has their tone and their gaps, and has no edge of its own. `vSoft` is 0 for a flat patch (a bandage, a dropped rifle), else the stain's number. */
+export const STAIN_ALPHA = 0.74;
+export const STAIN_GLSL = `
+        if (vSoft > 0.0) {
+          vec2 q = vSpot; float a = atan(q.y, q.x), rim = 0.8 + 0.1 * sin(2.0 * a + vSoft) + 0.06 * sin(3.0 * a + vSoft * 2.3) + 0.04 * sin(7.0 * a + vSoft * 4.1);
+          diffuseColor.a *= ${STAIN_ALPHA} * (1.0 - smoothstep(rim - 0.3, rim, length(q)));
+        }`;
 
 /** Droplets thrown behind a hit (`dir` the way the round was going), on the ground: 3 to 5, near and small. */
 export function spatter(seed: number, x: number, z: number, dir: { x: number; z: number }, big = false): Blob[] {

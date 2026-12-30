@@ -13,7 +13,7 @@
  *             Hostile crews kick and search; merciful crews order them out.
  */
 import type { BattleEvent, BattleUnit, MercyData } from './battleTypes';
-import { analyzeHouse as _unused, clearOrder, doorBetween, holdSpots, hideSpots, nearestInRoom, pieSpots, stackSpot, standSpots, type Doorway, type HouseRooms, type Pt } from './houseRooms';
+import { analyzeHouse as _unused, clearOrder, doorBetween, holdSpots, hideSpots, nearestInRoom, pieSpots, stackSpot, crewSpots, standSpots, floorOf, openFloor, STAND_GAPS, type Doorway, type HouseRooms, type Pt } from './houseRooms';
 import type { CrewStyle } from './raiderKinds';
 import type { Ctx } from './raidDialogue';
 import { decideFates, type Found } from './mercy';
@@ -39,6 +39,8 @@ export interface InteriorArgs {
 export interface InteriorOut {
   /** Units whose sim moves after the break are replaced. */
   strip: Set<string>;
+  /** Men who stay out on the porch while the others search: they talk about the yard and not about the rooms. */
+  watch: string[];
   /** When the door gives. */
   inAt: number;
   /** When the last room is cleared and the crew is ready for the ending beats. */
@@ -52,6 +54,8 @@ export interface InteriorOut {
 
 /** Seconds a man looks through one corner of a cleared room before he goes on to the next. */
 const SEARCH = 6;
+/** Nobody of the crew comes this near to somebody the sim says was never found. */
+const UNSEEN = 0.45;
 /** Seconds between one carrier and the next taking a wounded man out through the same doorway. */
 const CARRY_GAP = 1.6;
 
@@ -87,8 +91,14 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     if (from === undefined) continue;
     stages.push({ room: rm, door: doorBetween(H, from, rm)!, from });
   }
-  // (people the sim's crew never found: they are in the last room, and that is the one the crew does not get to)
-  const missed = a.hid?.size && civ.some(u => a.hid!.has(u.id)) && stages.length > 1 ? stages.pop()!.room : -1;
+  // (people the sim's crew never found: in the nook farthest from the door, beside a bed or behind a counter; in a house without one, in the smallest room that leads nowhere else, and that is
+  // the one the crew does not get to)
+  const unseen = !!a.hid?.size && civ.some(u => a.hid!.has(u.id)), nook = unseen ? [...H.nooks].sort((p, q) => near(q[0], a.door) - near(p[0], a.door))[0] : undefined;
+  let missed = -1;
+  if (unseen && !nook && stages.length > 1) {
+    const ends = stages.slice(1).filter(q => !stages.some(t => t.from === q.room)).sort((p, q) => H.rooms[p.room].area - H.rooms[q.room].area);
+    missed = ends[0].room; stages.splice(stages.indexOf(ends[0]), 1);
+  }
   const m = stages.length;
 
   // ── 1. the family goes in, the door is shut and barred ───────────────────────────────────────
@@ -106,9 +116,10 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     const room = missed >= 0 && a.hid!.has(u.id) ? missed : deepRooms[i % Math.max(1, deepRooms.length)] ?? entry;
     const spots = hideSpots(H, room, civ.length + 2);
     let at = spots[Math.floor(i / Math.max(1, deepRooms.length)) % Math.max(1, spots.length)] ?? nearestInRoom(H, room, a.door);
+    if (nook && a.hid!.has(u.id)) at = nook[Math.floor((civ.slice(0, i).filter(q => a.hid!.has(q.id)).length * 2.5)) % nook.length];
     // (a shielded child's friend goes to ground right beside them)
     const shielding = i % 3 === 1 && !!hiders[i - 1];
-    if (shielding) at = freeBeside(H, hiders[i - 1].at);
+    if (shielding && !(nook && a.hid!.has(u.id))) at = freeBeside(H, hiders[i - 1].at);
     let walls = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!H.free(at.x + dx * 0.08, at.z + dz * 0.08)) walls++;
     const how = shielding ? 'corner' : walls >= 3 ? 'closet' : i % 2 ? 'under_bed' : 'corner';
     const t0 = tI - 3.6 + i * 0.35, p0 = a.pos.get(u.id) ?? u;
@@ -116,7 +127,7 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     strip.add(u.id);
     // (the router walks the path through the door; the door stands open until the last one is in)
     ev.push({ t: r2(t0), kind: 'hide', unit: u.id, x: r2(at.x), z: r2(at.z), how });
-    hiders.push({ u, room, at, how, t0: arrive });
+    hiders.push({ u, room: nook && a.hid!.has(u.id) ? -2 : room, at, how, t0: arrive });
     inHouse.push({ u, arrive });
   });
   fighters.forEach((u, i) => {
@@ -187,7 +198,7 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     let l = places.get(room);
     if (!l) {
       const before = stages.slice(0, Math.max(0, stages.findIndex(q => q.room === room))).map(q => q.room);
-      l = standSpots(H, [room], 6); if (l.length < 6 && before.length) l.push(...standSpots(H, before, 6 - l.length, 0.3, l));
+      l = crewSpots(H, floorOf(H, [room]), 6); if (l.length < 6 && before.length) l.push(...crewSpots(H, floorOf(H, before), 6 - l.length, l));
       for (let q = 0; l.length && l.length < 6; q++) l.push(wallSpot(q % 2 ? 1 : -1, 0.16 + Math.floor(q / 2) * 0.14));
       places.set(room, l);
     }
@@ -309,15 +320,17 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     prevStageEnd = sk + stageLen;
   }
 
+  const watch: string[] = [];
   // the search: once the last room is theirs they go through what they have, each man on to another corner every few seconds, until the crew leaves (they stood where the last room was
   // cleared, a knot of men in one doorway, for the best part of a minute). Not into a room that somebody of the family still holds.
   {
     const from = Math.max(prevStageEnd, busy) + 0.6, to = tI + D - 13, held = fighters.some(u => { const d = a.deaths.get(u.id); return d === undefined || d > from; });
-    const men = insideCrew.filter(u => !hurtRaider.has(u.id)), mine = (held ? stages.slice(0, -1) : stages).map(q => q.room);
-    const spots = mine.length ? standSpots(H, mine, 14) : [], n = spots.length;
+    const men = insideCrew.filter(u => !hurtRaider.has(u.id)), last = stages[m - 1].room, away = hiders.filter(h => a.hid?.has(h.u.id)).map(h => h.at);
+    const floor = held && m === 1 ? [] : openFloor(H).filter(p => near(p, a.door) > 0.18 && !away.some(q => near(p, q) < UNSEEN) && !(held && H.rooms[last].cells.some(c => near(H.at(c), p) < 0.15)) && !(missed >= 0 && H.roomAt(p.x, p.z) === missed));
+    const wide = standSpots(H, floor, 14, STAND_GAPS[0]), spots = wide.length > men.length + 1 ? wide : crewSpots(H, floor, men.length + 2), n = spots.length;
     // (one corner is always free, so nobody walks to where another still stands; who is one too many keeps watch out by the door)
     const go = men.slice(0, Math.max(0, n - 1));
-    if (n > 1) men.slice(go.length).forEach((u, i) => { const p = wallSpot(i % 2 ? 1 : -1, 0.16 + Math.floor(i / 2) * 0.14); ev.push({ t: r2(from + i * 0.5), kind: 'move', unit: u.id, x: r2(p.x), z: r2(p.z), walk: true }); });
+    if (n > 1) men.slice(go.length).forEach((u, i) => { watch.push(u.id); const p = wallSpot(i % 2 ? 1 : -1, 0.16 + Math.floor(i / 2) * 0.14); ev.push({ t: r2(from + i * 0.5), kind: 'move', unit: u.id, x: r2(p.x), z: r2(p.z), walk: true }); });
     for (let r0 = 0; n > 1 && from + r0 * SEARCH < to; r0++) go.forEach((u, i) => {
       // (the last one first: he leaves the corner that the one before him goes to)
       const t = from + r0 * SEARCH + (go.length - 1 - i) * 0.8, p = spots[(Math.floor(i * n / go.length) + r0) % n];
@@ -352,5 +365,5 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
   for (const f of fighters) {
     if (a.takenIds.has(f.id) && !dragged.includes(f.id)) { dragged.push(f.id); if (!a.realHostage?.has(f.id)) ev.push({ t: r2(prevStageEnd - 2.5), kind: 'hostage', unit: f.id, by: insideCrew[0].id }); say(prevStageEnd - 2.1, 'raider', 'captive', insideCrew[0]); }
   }
-  return { strip, inAt: s, doneAt: prevStageEnd, captives: dragged, insideCrew, rooms: m };
+  return { strip, inAt: s, watch, doneAt: prevStageEnd, captives: dragged, insideCrew, rooms: m };
 }

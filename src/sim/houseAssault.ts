@@ -458,7 +458,7 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
         const liveAdults = adults.filter(u => liveAt(u.id, prev));
         if (prev > outroAt + 3) { if (pick === 1 && liveAdults.length) say(prev, 'defender', 'aftermath', liveAdults[k % liveAdults.length]); else say(prev, 'raider', 'leaving', crewNow[k % crewNow.length]); }
         else if (pick === 1 && liveAdults.length) say(prev, 'defender', DC[Math.floor(k / 3) % DC.length], liveAdults[k % liveAdults.length]);
-        else say(prev, 'raider', RC[Math.floor(k / 3 + pick) % RC.length], crewNow[(k + pick) % crewNow.length]);
+        else { const who = crewNow[(k + pick) % crewNow.length]; say(prev, 'raider', prev >= planned.inAt && planned.watch.includes(who.id) ? 'porch' : RC[Math.floor(k / 3 + pick) % RC.length], who); }
       }
       prev = Math.max(prev, t);
     }

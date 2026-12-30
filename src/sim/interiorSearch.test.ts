@@ -3,7 +3,7 @@ import { decorateBreach } from './breach';
 import { game, HOUSE, prepared, yardSolid } from './cutFixtures';
 import { buildGrid, houseEntered, planHouseAssault } from './houseAssault';
 import { LineDirector } from './raidDialogue';
-import { analyzeHouse, standSpots } from './houseRooms';
+import { analyzeHouse, crewSpots, floorOf, openFloor, standSpots, STAND_GAP } from './houseRooms';
 import { stageRaid } from './raidCutscene';
 import type { Battle, BattleEvent } from './battleTypes';
 import { LONG_TEST_MS } from '../testTime';
@@ -25,11 +25,11 @@ describe('the crew in the rooms', () => {
   it('spreads over the floor: spots a step apart, on open floor, out of the doorways', () => {
     const g = game(1, 13), H = analyzeHouse(buildGrid({ box: HOUSE, blocked: yardSolid(g, [HOUSE]), seed: 1 })!)!;
     for (const r of H.rooms) {
-      const l = standSpots(H, [r.id], 6);
+      const l = crewSpots(H, floorOf(H, [r.id]), 6);
       expect(l.length).toBeGreaterThan(0);
-      l.forEach((p, i) => { expect(H.free(p.x, p.z)).toBe(true); expect(H.roomAt(p.x, p.z)).toBe(r.id); for (const q of l.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThanOrEqual(0.3 - 1e-9); });
+      l.forEach((p, i) => { expect(H.free(p.x, p.z)).toBe(true); expect(H.roomAt(p.x, p.z)).toBe(r.id); for (const q of l.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThanOrEqual(STAND_GAP - 1e-9); });
     }
-    expect(standSpots(H, H.rooms.map(r => r.id), 14).length).toBeGreaterThan(8);
+    expect(standSpots(H, openFloor(H), 14).length).toBeGreaterThan(8);
   });
   it('keeps moving through the rooms it has cleared, and does not stand in a knot', { timeout: LONG_TEST_MS }, () => {
     const all = fights(); let searched = 0;

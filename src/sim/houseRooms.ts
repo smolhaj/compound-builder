@@ -9,7 +9,7 @@ export interface Pt { x: number; z: number }
 export interface Room { id: number; cells: number[]; c: Pt; area: number }
 /** A doorway: where it is, the rooms either side (-1 = outside), and its axis (`pass` is the unit vector people walk through it along). */
 export interface Doorway { id: number; at: Pt; a: number; b: number; pass: Pt; width: number }
-export interface HouseRooms { grid: Grid; rooms: Room[]; doors: Doorway[]; roomAt: (x: number, z: number) => number; at: (idx: number) => Pt; free: (x: number, z: number) => boolean }
+export interface HouseRooms { grid: Grid; /** Floor too small to be a room, walled or furnished off from the rest: beside a bed, behind a counter. Somebody can hide there. */ nooks: Pt[][]; rooms: Room[]; doors: Doorway[]; roomAt: (x: number, z: number) => number; at: (idx: number) => Pt; free: (x: number, z: number) => boolean }
 
 const N4: ReadonlyArray<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const cx = (g: Grid, i: number) => g.x0 + (i + 0.5) * CELL, cz = (g: Grid, j: number) => g.z0 + (j + 0.5) * CELL;
@@ -66,7 +66,7 @@ export function analyzeHouse(g: Grid): HouseRooms | null {
     rooms.push({ id, cells: q, c: { x: 0, z: 0 }, area: q.length });
   }
   // (specks: furniture shadows and closets too small to be a room are folded away)
-  const keep = rooms.filter(r => r.cells.length >= 14);
+  const keep = rooms.filter(r => r.cells.length >= 14), nooks = rooms.filter(r => r.cells.length >= 4 && r.cells.length < 14).map(r => r.cells.map(c => ({ x: cx(g, c % nx), z: cz(g, Math.floor(c / nx)) })));
   if (keep.length < 1) return null;
   const remap = new Map<number, number>();
   keep.forEach((r, i) => remap.set(r.id, i));
@@ -93,7 +93,7 @@ export function analyzeHouse(g: Grid): HouseRooms | null {
   }
   const roomAt = (x: number, z: number) => { const i = Math.floor((x - g.x0) / CELL), j = Math.floor((z - g.z0) / CELL); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : rm[idx(i, j)]; };
   const free = (x: number, z: number) => { const i = Math.floor((x - g.x0) / CELL), j = Math.floor((z - g.z0) / CELL); return i >= 0 && j >= 0 && i < nx && j < nz && g.free[idx(i, j)] === 1; };
-  return { grid: g, rooms: keep, doors, roomAt, at: c => ({ x: cx(g, c % nx), z: cz(g, Math.floor(c / nx)) }), free };
+  return { grid: g, nooks, rooms: keep, doors, roomAt, at: c => ({ x: cx(g, c % nx), z: cz(g, Math.floor(c / nx)) }), free };
 }
 
 /** The door of a room toward `toward` (a room id, or -1 for outside), or null. */
@@ -193,13 +193,20 @@ export function hideSpots(h: HouseRooms, room: number, n: number): Pt[] {
   return out;
 }
 
+/** Every open floor cell of the house that can be walked to. */
+export function openFloor(h: HouseRooms): Pt[] {
+  const g = h.grid, out: Pt[] = [];
+  for (let k = 0; k < g.nx * g.nz; k++) if (g.inside[k] && g.reach[k] && g.free[k]) out.push({ x: cx(g, k % g.nx), z: cz(g, Math.floor(k / g.nx)) });
+  return out;
+}
+/** How far men in a house stand from each other: 6 ft where the floor allows it, 3 ft in a small cabin that has little open floor between its furniture. */
+export const STAND_GAPS = [0.3, 0.22, 0.15] as const, STAND_GAP = STAND_GAPS[2];
 /**
- * Places for up to `n` people to stand in these rooms, each `gap` or more from every other (and from `taken`): the first in the middle of the floor, each next one the farthest from
- * those before it, so a crew fills a room to its corners and does not stand in a knot. Fewer than `n` when the rooms do not hold them. In a fixed order; `off` floor cells round a doorway are left free.
+ * Places for up to `n` people to stand on this floor, each `gap` or more from every other (and from `taken`): the first in the middle, each next one the farthest from those before it, so a
+ * crew fills a room to its corners and does not stand in a knot. Fewer than `n` when it does not hold them. In a fixed order; the doorways are left free.
  */
-export function standSpots(h: HouseRooms, rooms: readonly number[], n: number, gap = 0.3, taken: readonly Pt[] = []): Pt[] {
-  const inDoor = (p: Pt): boolean => h.doors.some(d => Math.hypot(d.at.x - p.x, d.at.z - p.z) < 0.2);
-  const cells = rooms.flatMap(r => h.rooms[r]?.cells ?? []).map(h.at).filter(p => !inDoor(p) && [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06]].every(([dx, dz]) => h.free(p.x + dx, p.z + dz)));
+export function standSpots(h: HouseRooms, floor: readonly Pt[], n: number, gap = STAND_GAP, taken: readonly Pt[] = []): Pt[] {
+  const cells = floor.filter(p => !h.doors.some(d => Math.hypot(d.at.x - p.x, d.at.z - p.z) < 0.16));
   const out: Pt[] = []; if (!cells.length) return out;
   const c = { x: cells.reduce((a, p) => a + p.x, 0) / cells.length, z: cells.reduce((a, p) => a + p.z, 0) / cells.length };
   const far = new Float64Array(cells.length).fill(Infinity), mark = (p: Pt): void => cells.forEach((q, i) => { far[i] = Math.min(far[i], Math.hypot(q.x - p.x, q.z - p.z)); });
@@ -213,3 +220,11 @@ export function standSpots(h: HouseRooms, rooms: readonly number[], n: number, g
   }
   return out;
 }
+/** Spots for `n` as far apart as this floor lets them be (`STAND_GAPS`): the widest gap that holds them all, else the closest. */
+export function crewSpots(h: HouseRooms, floor: readonly Pt[], n: number, taken: readonly Pt[] = []): Pt[] {
+  let l: Pt[] = [];
+  for (const gap of STAND_GAPS) { l = standSpots(h, floor, n, gap, taken); if (l.length >= n) break; }
+  return l;
+}
+/** The open floor of some of the rooms. */
+export const floorOf = (h: HouseRooms, rooms: readonly number[]): Pt[] => rooms.flatMap(r => h.rooms[r]?.cells ?? []).map(h.at);

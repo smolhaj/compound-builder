@@ -23,7 +23,7 @@ import { capturePlace } from './director';
 import { spreadApart, offWall, escapeSolid, standApart, STAND_APART, clearSpotAround } from './spread';
 import { MUZZLE, OWN_BOX, TORSO, WALL_POST, faceNormal, lineOfFire } from './lineOfFire';
 import { chooseCover, dropsProne, type Round } from './coverChoice';
-import { getViolence, poolRadius, spatter, stain, woundPatch, woundSpot } from './bloodFx';
+import { getViolence, POOL_MAX, poolRadius, STAIN_GLSL, spatter, stain, woundPatch, woundSpot } from './bloodFx';
 import { buildVehicle } from '../props/vehicleGeometry';
 import { InvasionFx } from './InvasionFx';
 import { ShellFx } from './ShellFx';
@@ -246,6 +246,7 @@ export class BattleRenderer {
   private readonly _trLines: THREE.LineSegments;
   /** Blood, wound patches and bandages: flat discs, one instanced mesh (no extra draw call while idle: count 0). */
   private readonly _bloodMesh: THREE.InstancedMesh;
+  private readonly _bloodSoft: THREE.InstancedBufferAttribute;
   private _stains: Stain[] = [];
   /** What the picture shows of a wound: graphic (default) or restrained (View menu); read when a fight starts. */
   private _graphic = true;
@@ -305,6 +306,14 @@ export class BattleRenderer {
     this._trLines.frustumCulled = false;
     this._group.add(this._trLines);
     this._bloodMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide }), MAX_STAINS + 80);
+    // (a stain has a soft rim of its own shape and lets the boards or the grass through: `STAIN_GLSL`; a bandage or a dropped rifle in the same draw stays flat)
+    this._bloodSoft = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STAINS + 80), 1); this._bloodMesh.geometry.setAttribute('aSoft', this._bloodSoft);
+    { const m = this._bloodMesh.material as THREE.MeshBasicMaterial;
+      m.onBeforeCompile = sh => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSoft;\nvarying float vSoft;\nvarying vec2 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoft = aSoft; vSpot = position.xy;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSoft;\nvarying vec2 vSpot;').replace('#include <color_fragment>', `#include <color_fragment>${STAIN_GLSL}`);
+      };
+      m.customProgramCacheKey = () => 'battle-stain'; }
     this._bloodMesh.count = 0; this._bloodMesh.frustumCulled = false; this._bloodMesh.userData = { noSSAO: true };
     // (in the scene graph only while a fight plays, so the idle scene's draw-call census does not grow)
     this._rods = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), MAX_TRACERS);
@@ -803,7 +812,7 @@ export class BattleRenderer {
         const u = U_(e.unit);
         if (u) {
           u.dead = true; u.wound = 1; this._tint(u); u.y = 0; u.fallAt = this.time + 0.3; this._lieDown(u);
-          if (this._graphic) this._stain({ x: u.x, y: this._floor(u.x, u.z) + 0.009, z: u.z, r: 0.01, stretch: 1.25, rot: u.rot, color: 0x4a0908, born: this.time + 0.7, r1: u.def.side === 'home' ? 0.115 : 0.095 });
+          if (this._graphic) this._stain({ x: u.x, y: this._floor(u.x, u.z) + 0.009, z: u.z, r: 0.01, stretch: 1.25, rot: u.rot, color: 0x4a0908, born: this.time + 0.7, r1: POOL_MAX[u.def.side] });
         }
         break;
       }
@@ -1101,6 +1110,8 @@ export class BattleRenderer {
       const hex = u.def.side === 'raider' ? (nightRing ? 0xd9573a : 0xff3b30) : (nightRing ? 0x78a8d6 : 0x4aa8ff);   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
       // (a man lying flat is marked round his middle, not round his hands)
       const back = u.posture === 'flat' && !u.crawl ? PRONE_BACK * (u.gs ?? 1) : 0;
+      // (none on the boards of a house or a porch: a handful of men in a small room lie under a pattern of overlapping hoops)
+      if (u.y < 0.05 && gy - u.y - this._ground(u.x, u.z) > 0.03) continue;
       this._rings.add(u.x - Math.sin(u.rot) * back, u.z - Math.cos(u.rot) * back, gy - this._ground(u.x, u.z), k, d, hex, nightRing ? 0.92 : 0.95, u.def.side === 'raider');
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
       this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
@@ -1144,21 +1155,23 @@ export class BattleRenderer {
   private _drawBlood(): void {
     const m = this._bloodMesh;
     let k = 0;
-    const put = (x: number, y: number, z: number, rx: number, ry: number, color: number, yaw: number, flat: boolean, pitchYaw = 0) => {
+    const put = (x: number, y: number, z: number, rx: number, ry: number, color: number, yaw: number, flat: boolean, pitchYaw = 0, soft = 0) => {
       if (k >= m.instanceMatrix.count) return;
       this._e.set(flat ? -Math.PI / 2 : 0, flat ? pitchYaw : yaw, 0, 'YXZ');
       this._q.setFromEuler(this._e);
       this._m.compose(this._v.set(x, y, z), this._q, this._s.set(rx, ry, 1));
-      m.setMatrixAt(k, this._m); m.setColorAt(k, this._c.setHex(color)); k++;
+      m.setMatrixAt(k, this._m); m.setColorAt(k, this._c.setHex(color)); this._bloodSoft.setX(k, soft); k++;
     };
     for (const s of this._stains) {
       if (!this._graphic && !s.prop) continue;
       let r = s.born != null ? (this.time < s.born ? 0 : Math.max(0.004, poolRadius(this.time - s.born, s.r1 ?? s.r))) : s.r;
       if (s.clean) r *= Math.max(0, 1 - (this.time - s.clean.t0) / s.clean.secs);
       if (r <= 0.002) continue;
-      if (s.wall) put(s.x, s.y, s.z, r, r * s.stretch, s.color, Math.atan2(s.wall.nx, s.wall.nz), false);
-      else put(s.x, s.y, s.z, r * s.stretch, r, s.color, 0, true, s.rot);
+      const soft = s.prop ? 0 : 1 + Math.abs((s.x * 12.9898 + s.z * 78.233) % 6);
+      if (s.wall) put(s.x, s.y, s.z, r, r * s.stretch, s.color, Math.atan2(s.wall.nx, s.wall.nz), false, 0, soft);
+      else put(s.x, s.y, s.z, r * s.stretch, r, s.color, 0, true, s.rot, soft);
     }
+    this._bloodSoft.needsUpdate = true;
     if (!this._graphic) { m.count = k; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; return; }
     // on the figures: the wound as a dark patch on the shirt, then a pale bandage with the blood coming through
     const vw = this.viewer;
@@ -1171,7 +1184,7 @@ export class BattleRenderer {
         const patch = woundPatch(u.rot, vw ? vw.x - u.x : fx, vw ? vw.z - u.z : fz, mk.sev, gs); if (!patch) return;
         const { r, yaw, out } = patch, x = u.x + fx * out + fz * 0.03 * gs * w.side, z = u.z + fz * out - fx * 0.03 * gs * w.side, y = gy + w.h * 0.28 * gs;
         if (bandaged) { put(x, y, z, r * 1.5, r * 1.15, 0xe7dfcd, yaw, false); put(x + fx * 0.004, y, z + fz * 0.004, r * 0.7, r * 0.55, 0x8a1212, yaw, false); }
-        else put(x, y, z, r, r * 1.2, 0x560808, yaw, false);
+        else put(x, y, z, r * 1.25, r * 1.5, 0x560808, yaw, false, 0, 1 + i);
       });
     }
     m.count = k;
