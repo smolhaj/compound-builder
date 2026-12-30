@@ -13,6 +13,7 @@ import { waiters } from './stalls';
 import { projectNeedsYou } from './projectsAlert';
 import { migrate } from './save/migrations';
 import { todoKey, whatToDo } from './whatToDo';
+import { plansNeed } from './guidance';
 import { DIFFICULTY } from './difficulty';
 import { FT_PER_M } from './units';
 import {
@@ -152,6 +153,16 @@ describe('legacy works: the building of one', () => {
 });
 
 describe('legacy works: fire, death and the next generation', () => {
+  it('the plans order asks for the stage the masons are paid for, never the years ahead', () => {
+    const g = place(), before = JSON.stringify(plansNeed(g)), st = stake(g, 'stone_chapel'), w = workOf(g, st.id)!;
+    for (const k of Object.keys(g.stock)) (g.stock as unknown as Record<string, number>)[k] = 0;
+    const bare = place(); for (const k of Object.keys(bare.stock)) (bare.stock as unknown as Record<string, number>)[k] = 0;
+    expect(plansNeed(g)).toEqual(plansNeed(bare)); void before;
+    st.stage = 1; w.stage = 1; w.paid = 2; w.stone = 'cut';
+    const one = Object.values(plansNeed(g)).reduce((a, n) => a + n, 0) - Object.values(plansNeed(bare)).reduce((a, n) => a + n, 0);
+    const bill = Object.values(BLUEPRINTS.stone_chapel.stages[1].materials).reduce((a, n) => a + n!, 0);
+    expect(one).toBeGreaterThan(0); expect(one).toBeLessThanOrEqual(bill + 1);
+  });
   it('a payment or an answer with the clock stopped changes the card\'s key', () => {
     const g = place(), st = stake(g, 'stone_chapel'), w = workOf(g, st.id)!, keys = new Set([todoKey(g)]);
     w.paid = 1; keys.add(todoKey(g)); answerWork(g, st.id, { q: 'stone', a: 'local' }); keys.add(todoKey(g)); answerWork(g, st.id, { q: 'names', a: 'lost' }); keys.add(todoKey(g)); answerWork(g, st.id, { q: 'door', a: 'county' }); keys.add(todoKey(g));
