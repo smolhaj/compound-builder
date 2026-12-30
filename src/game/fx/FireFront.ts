@@ -11,7 +11,7 @@
  */
 import * as THREE from 'three';
 import { FIRE_HALF, fireLine, firePoint, writeFireMask, type FireLine } from '../../engine/world/season/fireMask';
-import { flameSprite, puffSprite, sparkSprite } from '../../engine/world/fx/fxSprites';
+import { puffSprite, sparkSprite } from '../../engine/world/fx/fxSprites';
 import type { GameState } from '../../sim/state';
 import { FRONT_LATEST_DAY } from '../../sim/fireResponse';
 
@@ -31,7 +31,7 @@ export function fuelAt(seed: number, du: number): number {
 }
 
 /** The flames of the line `radius` from the camp: `n` places along it, close enough to join, one card deep, a few spot fires ahead and small ones behind (deterministic from the seed). */
-export function fireFrontPlan(seed: number, az: number, cx: number, cz: number, radius = 44, n = 210): FirePoint[] {
+export function fireFrontPlan(seed: number, az: number, cx: number, cz: number, radius = 44, n = 270): FirePoint[] {
   const r = rand(seed, 3, 91.7), l = lineAt(seed, az, cx, cz, radius), out: FirePoint[] = [];
   const put = (du: number, off: number, w: number, h: number, i: number, tongue: boolean, rank: number, heat = 1): void => {
     const p = firePoint(l, du, off, FLAT), end = Math.max(0, 1 - Math.max(0, Math.abs(du) - FIRE_HALF * 0.6) / (FIRE_HALF * 0.4));
@@ -40,9 +40,9 @@ export function fireFrontPlan(seed: number, az: number, cx: number, cz: number, 
   for (let i = 0; i < n; i++) {
     const du = ((i + 0.5 + (r(i) - 0.5) * 0.9) / n - 0.5) * 2 * FIRE_HALF, fuel = fuelAt(seed, du);
     // the low running flames that make the line one line
-    put(du, (r(i + 300) - 0.4) * 0.7, 1.3 + 0.9 * r(i + 600), 0.35 + (0.5 + 1.1 * fuel) * fuel * (0.6 + 0.8 * r(i + 900)), i, false, r(i + 1200) * (0.4 + 0.6 * fuel));
+    put(du, (r(i + 300) - 0.4) * 0.7, 1.1 + 0.8 * r(i + 600), 0.55 + (0.8 + 1.7 * fuel) * fuel * (0.6 + 0.8 * r(i + 900)), i, false, r(i + 1200) * (0.4 + 0.6 * fuel));
     // the tall ones where there is brush or a tree in it
-    if (fuel > 0.42 && r(i + 1500) < 0.75 * fuel) put(du + (r(i + 1800) - 0.5) * 0.7, 0.2 + r(i + 2100) * 0.7, 0.8 + 0.6 * r(i + 2400), (1.1 + 2.1 * fuel * fuel) * (0.6 + 0.75 * r(i + 2700)), i + 5000, true, r(i + 3000) * fuel);
+    if (fuel > 0.42 && r(i + 1500) < 0.6 * fuel) put(du + (r(i + 1800) - 0.5) * 0.7, 0.2 + r(i + 2100) * 0.7, 1.3 + 1.1 * r(i + 2400), (2 + 2.8 * fuel * fuel) * (0.6 + 0.75 * r(i + 2700)), i + 5000, true, r(i + 3000) * fuel);
   }
   for (let i = 0; i < 9; i++) put((r(i + 3300) - 0.5) * 1.3 * FIRE_HALF, -1.5 - 4.5 * r(i + 3400), 0.6 + 0.5 * r(i + 3500), 0.3 + 0.5 * r(i + 3600), i + 7000, false, 0.5 * r(i + 3700), 0.9);
   for (let i = 0; i < 22; i++) put((r(i + 3800) - 0.5) * 1.6 * FIRE_HALF, 1 + 8 * r(i + 3900) ** 1.6, 0.45 + 0.4 * r(i + 4000), 0.2 + 0.4 * r(i + 4100), i + 8000, false, 0.55 + 0.45 * r(i + 4200), 0.7);
@@ -71,9 +71,9 @@ export function emberAt(e: EmberPoint, t: number, toward: [number, number]): { x
 export interface SmokePuff { du: number; off: number; fx: number; fz: number; x: number; z: number; rise: number; size: number; shade: number; /** How high its column climbs (1 = the usual). */ body: number; /** Part of the low bank between the columns (`smokeBank`). */ bank?: boolean }
 
 /** Smoke climbs fast off the fire and bends over; the wind has the more of it the higher it is. (The same sums are in SMOKE_VERT.) */
-const SMOKE_TOP = 25, SMOKE_REACH = 40;
+const SMOKE_TOP = 23, SMOKE_REACH = 46;
 export const smokeRise = (life: number, body: number): number => 0.8 + SMOKE_TOP * body * (1 - Math.pow(1 - life, 1.7));
-export const smokeDrift = (life: number): number => SMOKE_REACH * Math.pow(life, 1.55);
+export const smokeDrift = (life: number): number => SMOKE_REACH * Math.pow(life, 1.3);
 
 /** The smoke off the line: `plumes` uneven columns along it, each `puffs` puffs that climb, widen and shear downwind (`wind`, a unit step; away from the camp when nobody says). */
 export function smokePlan(seed: number, az: number, cx: number, cz: number, radius = 44, plumes = 9, puffs = 34, wind: readonly [number, number] = bearingDir(az)): SmokePuff[] {
@@ -81,7 +81,7 @@ export function smokePlan(seed: number, az: number, cx: number, cz: number, radi
   for (let i = 0; i < plumes; i++) {
     const at = ((i + 0.5 + (r(i) - 0.5) * 0.7) / plumes - 0.5) * 1.75 * FIRE_HALF, body = 0.45 + 0.35 * fuelAt(seed, at) + 0.45 * r(i + 60);
     for (let k = 0; k < puffs; k++) {
-      const shade = k / (puffs - 1), du = at + (r(i * 97 + k + 200) - 0.5) * 1.9 * FIRE_HALF / plumes * 2, off = 0.5 + r(i * 97 + k + 1200) * 2.5, p = firePoint(l, du, off, FLAT), b = body * (0.8 + 0.4 * r(i * 97 + k + 2200)), drift = smokeDrift(shade);
+      const shade = k / (puffs - 1), du = at + (r(i * 97 + k + 200) - 0.5) * 2.7 * FIRE_HALF / plumes, off = 0.5 + r(i * 97 + k + 1200) * 2.5, p = firePoint(l, du, off, FLAT), b = body * (0.8 + 0.4 * r(i * 97 + k + 2200)), drift = smokeDrift(shade);
       out.push({ du, off, fx: p.x, fz: p.z, x: p.x + wind[0] * drift, z: p.z + wind[1] * drift, rise: smokeRise(shade, b), size: 0.7 + 0.6 * r(i * 97 + k + 3200), shade, body: b });
     }
   }
@@ -148,35 +148,29 @@ const FLAME_VERT = /* glsl */`
     float on = smoothstep( 0.0, 0.12, iBurn.z - ( 1.0 - uLevel ) * 1.05 + 0.06 ) * smoothstep( uGap.z, uGap.z + 4.0, distance( iFoot.xz, uGap.xy ) );
     float h = iCard.y * ( 0.4 + 0.6 * uLevel ) * on;
     vec3 up = normalize( vec3( 0.0, 1.0, 0.0 ) - back * 0.85 * look * max( look, 0.0 ) );
-    vec3 p = iFoot + back * 0.12 + right * position.x * iCard.x * ( 0.4 + 0.6 * on ) + up * ( position.y * h - 0.06 ) + vec3( uWind.x, 0.0, uWind.y ) * 0.32 * h * position.y * position.y;
+    vec3 p = iFoot + back * 0.12 + right * position.x * iCard.x * ( 0.4 + 0.6 * on ) + up * ( position.y * h - 0.06 ) + vec3( uWind.x, 0.0, uWind.y ) * min( 0.22 * h, 0.45 ) * position.y * position.y;   // (a lean, capped: a long bend made hooks of the tall ones)
     vQ = vec2( position.x + 0.5, position.y ); vSeed = iCard.z; vHeat = iCard.w; vW = iCard.x; vH = h; vTongue = iBurn.x;
     gl_Position = on < 0.01 ? vec4( 2.0, 2.0, 2.0, 1.0 ) : projectionMatrix * viewMatrix * vec4( p, 1.0 );
   }
 `;
 const FLAME_FRAG = /* glsl */`
-  uniform sampler2D uFlame; uniform float uTime; uniform float uNight;
+  uniform float uTime; uniform float uNight;
   varying vec2 vQ; varying float vSeed; varying float vW; varying float vH; varying float vTongue; varying float vHeat;
   ${NOISE}
   void main() {
-    float sd = vSeed * 91.0, v = vQ.y, t, a;
-    float n1 = vn( vec2( v * 3.0 - uTime * ( 1.6 + 1.2 * h2( vec2( sd, 1.0 ) ) ), sd ) ), n2 = vn( vec2( v * 8.0 - uTime * 3.6, sd * 1.7 + 5.0 ) );
-    if ( vTongue > 0.5 ) {
-      // a tall flame: the shared sprite, its sides torn by scrolling noise that grows toward the tip, so no two match
-      vec2 uv = vec2( 0.5 + ( vQ.x - 0.5 ) * 1.1 + ( ( n1 - 0.5 ) * 0.6 + ( n2 - 0.5 ) * 0.28 ) * ( 0.1 + v ), v * ( 1.0 + ( vn( vec2( vQ.x * 5.0 + sd, uTime * 2.4 + sd ) ) - 0.5 ) * 0.5 * v ) );
-      t = texture2D( uFlame, uv ).a * step( 0.0, uv.x ) * step( uv.x, 1.0 ) * step( uv.y, 1.0 );
-    } else {
-      // a stretch of low flames: one foot on the ground, many licking tips whose heights run up and down
-      float x = vQ.x * vW * 2.6 + sd + ( vn( vec2( vQ.x * 4.0 + sd, v * 2.5 * vH - uTime * 2.3 ) ) - 0.5 ) * 1.3 * v;
-      float tip = 0.2 + 0.55 * vn( vec2( x, uTime * 1.5 + sd ) ) + 0.35 * vn( vec2( x * 2.7, uTime * 2.7 ) );
-      tip *= smoothstep( 0.0, 0.3, vQ.x ) * smoothstep( 1.0, 0.7, vQ.x );
-      t = smoothstep( 0.0, 0.45, tip - v ) * ( 0.65 + 0.5 * vn( vec2( x * 1.6, v * 4.0 * vH - uTime * 3.1 ) ) );
-    }
-    float heat = clamp( t * ( 1.2 - v * 1.05 ) * ( 0.6 + 0.5 * vHeat ) + ( n2 - 0.5 ) * 0.3, 0.0, 1.0 );
+    // fire is noise that climbs: the card is hottest at its foot, and where the rising noise is strong it reaches up and lets go in licks. Scaled in world units, so a tall
+    // flame has more licks in it and not bigger ones, and neighbors run into each other
+    float sd = vSeed * 91.0, v = vQ.y, X = vQ.x * vW + sd, Y = v * vH;
+    X += ( vn( vec2( X * 1.1, Y * 0.9 - uTime * 1.4 ) ) - 0.5 ) * 0.9 * min( 1.0, Y );
+    float n = 0.5 * vn( vec2( X * 1.9, Y * 0.95 - uTime * 1.7 ) ) + 0.32 * vn( vec2( X * 4.6, Y * 2.1 - uTime * 3.1 ) + 7.0 ) + 0.18 * vn( vec2( X * 10.0, Y * 4.4 - uTime * 4.6 ) + 3.0 );
+    float side = abs( vQ.x * 2.0 - 1.0 ), env = ( 1.0 - v ) * ( vTongue > 0.5 ? 1.0 - pow( side, 1.6 ) * ( 0.35 + 0.65 * v ) : 1.0 ) - smoothstep( 0.55, 1.0, side ) * 0.75;
+    float t = env * 1.15 + ( n - 0.5 ) * 1.9 * ( 0.35 + 0.65 * v ) - 0.12, a;
+    float heat = clamp( t * ( 0.75 + 0.2 * vHeat ) + ( n - 0.5 ) * 0.5, 0.0, 1.0 );
     vec3 col = mix( ${v3(FLAME_RAMP.rim)}, ${v3(FLAME_RAMP.body)}, smoothstep( 0.08, 0.5, heat ) );
-    col = mix( col, ${v3(FLAME_RAMP.core)}, smoothstep( 0.62, 1.0, heat ) );
-    a = smoothstep( 0.04, 0.45, t ) * ( 1.0 - 0.45 * v ) * 0.94;
+    col = mix( col, ${v3(FLAME_RAMP.core)}, smoothstep( 0.55, 1.05, heat ) );
+    a = smoothstep( 0.0, 0.42, t ) * ( 1.0 - 0.35 * v ) * 0.94;
     if ( a < 0.004 ) discard;
-    col *= mix( vec3( 1.0 ), vec3( 1.45, 1.65, 0.5 ), uNight );   // (the night grade cools and flattens: brighter and more yellow going in, it comes out as fire and not as pink paper)
+    col *= mix( vec3( 1.0 ), vec3( 1.35, 1.35, 0.5 ), uNight );   // (the night grade cools and flattens: brighter and more yellow going in, it comes out as fire and not as pink paper)
     gl_FragColor = vec4( col, a );
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -191,14 +185,15 @@ const SMOKE_VERT = /* glsl */`
   void main() {
     float life = aBank > 0.5 ? aPuff.x : fract( aPuff.x + uTime * 0.011 ), body = aPuff.y, lump = 0.75 + 0.5 * fract( aPuff.w * 7.13 );
     float rise = aBank > 0.5 ? aPuff.y : 0.8 + ${SMOKE_TOP.toFixed(1)} * body * ( 1.0 - pow( 1.0 - life, 1.7 ) ), sway = sin( uTime * 0.35 + aPuff.w * 9.0 );
-    vec3 p = position + vec3( uWind.x, 0.0, uWind.y ) * ( ${SMOKE_REACH.toFixed(1)} * pow( life, 1.55 ) * ( 1.0 - aBank ) + 0.5 * sway * ( life + 0.3 * aBank ) ); p.y += rise;
+    vec3 p = position + vec3( uWind.x, 0.0, uWind.y ) * ( ${SMOKE_REACH.toFixed(1)} * pow( life, 1.3 ) * ( 1.0 - aBank ) + 0.5 * sway * ( life + 0.3 * aBank ) ); p.y += rise;
     vRot = aPuff.w; vFoot = 1.0 - 0.65 * smoothstep( 0.1, 0.5, life );
-    vK = mix( smoothstep( 0.0, 0.05, life ) * pow( 1.0 - life, 1.25 ), 0.42, aBank );
+    vK = mix( smoothstep( 0.0, 0.05, life ) * ( 1.0 - life ) * ( 1.0 - 0.35 * life ), 0.5, aBank );
     vec3 day = mix( vec3( 0.05, 0.042, 0.037 ), vec3( 0.40, 0.355, 0.315 ), smoothstep( 0.04, 0.7, life ) ), dark = mix( vec3( 0.03, 0.021, 0.016 ), vec3( 0.075, 0.05, 0.04 ), life );
     float under = pow( 1.0 - life, 5.0 ) * mix( 0.13, 0.5 * ( 1.0 - 0.55 * aBank ), uNight ) * uLevel;
     vC = mix( day, dark, uNight ) * lump + vec3( 1.0, 0.38, 0.06 ) * under + vec3( 1.0, 0.4, 0.13 ) * 0.09 * uNight * uLevel * exp( -3.0 * life );
     vec4 mv = modelViewMatrix * vec4( p, 1.0 );
-    gl_PointSize = min( 620.0, aPuff.z * mix( 5.5 + 19.0 * life, 1.0, aBank ) * uScale * 1.15 / max( 0.5, -mv.z ) );
+    vK *= smoothstep( 3.0, 16.0, -mv.z );   // (a puff in the lens is a smear: it thins out before it gets there)
+    gl_PointSize = min( 620.0, aPuff.z * mix( 8.5 + 17.0 * life, 1.15, aBank ) * uScale * 1.15 / max( 0.5, -mv.z ) );
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -211,14 +206,14 @@ const SMOKE_FRAG = /* glsl */`
     // near the ground the smoke is torn by the fire's own wind: the puff's outline is pushed about by slow noise that climbs with it, so no round shape is left
     vec2 sd = vec2( vRot * 7.3, vRot * 3.1 ), up = vec2( 0.0, uTime * 0.12 );
     vec2 w = vec2( vn( gl_PointCoord * 3.2 + sd + up ), vn( gl_PointCoord * 3.2 + sd.yx + up + 17.0 ) ) - 0.5, w2 = vec2( vn( gl_PointCoord * 7.5 + sd + up * 2.0 ), vn( gl_PointCoord * 7.5 + sd.yx + up * 2.0 + 9.0 ) ) - 0.5;
-    vec2 push = ( w * 0.75 + w2 * 0.3 ) * vFoot;
+    vec2 push = ( w * 0.42 + w2 * 0.2 ) * vFoot;
     r += push; q += push;
     vec2 edge = smoothstep( vec2( 0.0 ), vec2( 0.16 ), gl_PointCoord ) * smoothstep( vec2( 0.0 ), vec2( 0.16 ), 1.0 - gl_PointCoord );   // (the pushed outline fades before the sprite's square ends)
     float t = texture2D( uPuff, clamp( r, 0.0, 1.0 ) ).a * mix( 1.0, edge.x * edge.y, vFoot );
     // a torn edge: two octaves of per-puff value noise erode the sprite's alpha (the outline breaks into wisps and the body is mottled), so the billows are ragged, not soft discs
     float nz = 0.62 * vn( r * 4.0 + vec2( vRot * 3.7, vRot * 1.9 ) ) + 0.38 * vn( r * 11.0 + vec2( vRot * 5.3, vRot * 2.3 ) );
     t *= smoothstep( 1.0, 0.25, length( q ) * 2.0 );   // (from above the puffs at the foot stand apart: with the sprite's own rim they read as balls)
-    t *= mix( 0.38 + 1.05 * nz, 1.5 * smoothstep( 0.2, 0.8, nz ), vFoot * 0.8 );   // (multiplied, not thresholded: a hard cut printed the disc rims)
+    t *= mix( 0.38 + 1.05 * nz, 1.5 * smoothstep( 0.15, 0.8, nz ), vFoot * 0.45 );   // (multiplied, not thresholded: a hard cut printed the disc rims)
     float a = pow( t, 1.5 ) * uOp * vK;   // (soft edges and heavy overlap: the billows merge into one rising column that thins with height)
     if ( a < 0.01 ) discard;
     // lit from above: the top of each billow is lighter, its underside and thick middle darker
@@ -254,12 +249,12 @@ export class FireFront {
   constructor() {
     // the smoke is drawn first and normally blended (it darkens the sky behind the fire); the flames cover it
     const sz = new THREE.Vector2();
-    this.u = { uPuff: { value: puffSprite() }, uFlame: { value: flameSprite() }, uScale: { value: 400 }, uOp: { value: 0.92 }, uTime: { value: 0 }, uLevel: { value: 0 }, uNight: { value: 0 }, uWind: { value: this.wind }, uGap: { value: new THREE.Vector4(0, 0, 13, 0) } };
+    this.u = { uPuff: { value: puffSprite() }, uScale: { value: 400 }, uOp: { value: 0.92 }, uTime: { value: 0 }, uLevel: { value: 0 }, uNight: { value: 0 }, uWind: { value: this.wind }, uGap: { value: new THREE.Vector4(0, 0, 13, 0) } };
     const mat = (vertexShader: string, fragmentShader: string, use: string[]): THREE.ShaderMaterial => new THREE.ShaderMaterial({ uniforms: Object.fromEntries(use.map(k => [k, this.u[k]])), vertexShader, fragmentShader, transparent: true, depthWrite: false, fog: false });
     this.smoke = new THREE.Points(new THREE.BufferGeometry(), mat(SMOKE_VERT, SMOKE_FRAG, ['uPuff', 'uScale', 'uOp', 'uTime', 'uLevel', 'uNight', 'uWind']));
     this.smoke.onBeforeRender = r => { const t = r.getRenderTarget(); if (t) sz.set(t.height, t.height); else r.getDrawingBufferSize(sz); this.u.uScale.value = sz.y * 0.5; };
     this.smoke.frustumCulled = false; this.smoke.renderOrder = 7; this.group.add(this.smoke);
-    this.flame = new THREE.Mesh(new THREE.InstancedBufferGeometry(), mat(FLAME_VERT, FLAME_FRAG, ['uFlame', 'uTime', 'uLevel', 'uNight', 'uWind', 'uGap']));
+    this.flame = new THREE.Mesh(new THREE.InstancedBufferGeometry(), mat(FLAME_VERT, FLAME_FRAG, ['uTime', 'uLevel', 'uNight', 'uWind', 'uGap']));
     (this.flame.material as THREE.ShaderMaterial).side = THREE.DoubleSide;
     this.flame.frustumCulled = false; this.flame.renderOrder = 8; this.group.add(this.flame);
     this.embers = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: sparkSprite(), size: 0.22, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
@@ -283,13 +278,13 @@ export class FireFront {
     if (!on && burnt <= 0.01) { writeFireMask(null); return; }
     const [dx, dz] = bearingDir(az), d = Math.round(pose.d * 10) / 10, line = fireLine(seed, dx, dz, cx, cz, d, ground(cx, cz));
     const flick = 0.9 + 0.06 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 17.9 + 1);
-    writeFireMask(line, on ? level * (0.22 + 0.78 * night) * flick : 0, on ? Math.min(1, level * 1.4) * (0.5 + 0.5 * night) : 0);
+    writeFireMask(line, burnt, on ? level * (0.22 + 0.78 * night) * flick : 0, on ? Math.min(1, level * 1.4) * (0.5 + 0.5 * night) : 0);
     if (!on) return;
     const key = `${seed}|${az.toFixed(3)}`;
     if (key !== this.key) {
       this.key = key; this.laid = '';
       const [wx, wz] = fireWind(dx, dz); this.wind.set(wx, wz);
-      this.pts = fireFrontPlan(seed, az, cx, cz); this.puffs = [...smokeBank(seed, az, cx, cz), ...smokePlan(seed, az, cx, cz, 44, 14, 22, [wx, wz])]; this.emb = emberPlan(seed, az, cx, cz); this.feet = new Float32Array(this.emb.length * 3);
+      this.pts = fireFrontPlan(seed, az, cx, cz); this.puffs = [...smokeBank(seed, az, cx, cz), ...smokePlan(seed, az, cx, cz, 44, 15, 26, [wx, wz])]; this.emb = emberPlan(seed, az, cx, cz); this.feet = new Float32Array(this.emb.length * 3);
       const attr = (n: number, k: number, v: (i: number) => number[]): THREE.BufferAttribute => { const a = new Float32Array(n * k); for (let i = 0; i < n; i++) a.set(v(i), i * k); return new THREE.BufferAttribute(a, k); };
       const inst = (k: number, v: (i: number) => number[]): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(attr(this.pts.length, k, v).array, k);
       const f = this.flame.geometry as THREE.InstancedBufferGeometry;

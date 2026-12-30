@@ -6,7 +6,7 @@
  * Off (`uFireA.w` = 0) nothing is masked: every other ruined world is ruined everywhere.
  */
 type V4 = { x: number; y: number; z: number; w: number };
-/** uFireA = (bearing x, bearing z, offset, on); uFireB = (the head's place across the line, seed phase, light 0..1, coals 0..1). */
+/** uFireA = (bearing x, bearing z, offset, 0 = off or 1 + the ash falling ahead of it); uFireB = (the head's place across the line, seed phase, light 0..1, coals 0..1). */
 const A: V4 = { x: 0, y: -1, z: 0, w: 0 };
 const B: V4 = { x: 0, y: 0, z: 0, w: 0 };
 export const FIRE_UNIFORMS = { uFireA: { value: A }, uFireB: { value: B } } as const;
@@ -44,10 +44,10 @@ export function firePoint(l: FireLine, du: number, off: number, ground: (x: numb
   return { x, y: ground(x, z), z };
 }
 
-/** Once a frame: the line now (null = no mask), the light it throws (0..1) and how much of it still glows as coals. */
-export function writeFireMask(l: FireLine | null, light = 0, coals = 0): void {
+/** Once a frame: the line now (null = no mask), how much ash its smoke drops on the land ahead of it (0..1), the light it throws (0..1) and how much of it still glows as coals. */
+export function writeFireMask(l: FireLine | null, ash = 0, light = 0, coals = 0): void {
   if (!l) { A.w = 0; B.z = B.w = 0; return; }
-  A.x = l.dx; A.y = l.dz; A.z = l.c; A.w = 1;
+  A.x = l.dx; A.y = l.dz; A.z = l.c; A.w = 1 + Math.max(0, Math.min(1, ash));
   B.x = l.u0; B.y = l.ph; B.z = light; B.w = coals;
 }
 
@@ -62,6 +62,8 @@ float seaFireS( vec3 p ) {
 }
 /** 0-1: the fire has been over this ground (1 everywhere when no line is drawn). */
 float seaBurntK( vec3 p ) { return uFireA.w < 0.5 ? 1.0 : smoothstep( -0.35, 0.5, seaFireS( p ) ); }
+/** The same for a crown: ahead of the line the leaves still take the dust of its smoke (a clean summer green under that sky read as lime). */
+float seaBurntLeafK( vec3 p ) { return max( seaBurntK( p ), 0.34 * ( uFireA.w - 1.0 ) ); }
 /** The line's light on a surface at p facing n: strong and close at its foot, a broad faint wash beyond, more on the side that faces it. */
 vec3 seaFireLight( vec3 p, vec3 n ) {
   float s = seaFireS( p ), du = p.z * uFireA.x - p.x * uFireA.y - uFireB.x;

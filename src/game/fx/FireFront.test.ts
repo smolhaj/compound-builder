@@ -54,13 +54,13 @@ import { FireFront, FLAME_RAMP, EMBER_LAST, FRONT_CROSS, firePose, frontPassed }
 import { FIRE_UNIFORMS, fireLine, firePoint, fireS } from '../../engine/world/season/fireMask';
 describe('wildfire flames keep their color (polish 152)', () => {
   it('cover what is behind them instead of adding to it, no color in the ramp is near white, and every flame stands on the ground', () => {
-    const f = new FireFront(), flame = f.group.children.find(o => o instanceof THREE.Mesh && (o.material as THREE.ShaderMaterial).uniforms?.uFlame) as THREE.Mesh;
+    const f = new FireFront(), flame = f.group.children.find(o => o instanceof THREE.Mesh) as THREE.Mesh;
     expect((flame.material as THREE.ShaderMaterial).blending).toBe(THREE.NormalBlending);
     for (const [r, g, b] of Object.values(FLAME_RAMP)) { expect(r).toBeLessThanOrEqual(1); expect(b).toBeLessThan(0.25 * r); expect(g).toBeLessThan(0.7 * r); }
     const hill = (x: number, z: number) => 2 + 0.06 * x + Math.sin(z * 0.1);
     f.update(7, Math.PI, 10, 20, { d: 44, level: 1, over: 0 }, 3, hill);
     const geo = flame.geometry as THREE.InstancedBufferGeometry, foot = geo.getAttribute('iFoot'), card = geo.getAttribute('iCard');
-    expect(geo.instanceCount).toBe(foot.count); expect(foot.count).toBeLessThan(420);
+    expect(geo.instanceCount).toBe(foot.count); expect(foot.count).toBeLessThan(480);
     for (let i = 0; i < foot.count; i++) { expect(foot.getY(i)).toBeCloseTo(hill(foot.getX(i), foot.getZ(i)), 4); expect(card.getY(i)).toBeGreaterThan(0); }
     f.dispose(); expect(FIRE_UNIFORMS.uFireA.value.w).toBe(0);
   });

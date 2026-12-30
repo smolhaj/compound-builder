@@ -209,13 +209,13 @@ export const SEA_VEG_TREE = /* glsl */`
   #ifdef USE_INSTANCING
     seaH = seaTreeHash(instanceMatrix[3].xz);
     if ( uSeaDomeI.x > 0.5 ) seaDomeKv = seaDomeK( instanceMatrix[3].xyz );
-    seaBurnKv = seaBurntK( instanceMatrix[3].xyz );
+    seaBurnKv = seaBurntLeafK( instanceMatrix[3].xyz );
   #endif
   float seaBare = 0.0;
   #ifdef SEA_DECID
     seaBare = seaBareFor(seaH);
   #else
-    seaBare = 1.0 * uRuinT.w * ( 1.0 - seaDomeKv ) * seaBurnKv;   // (the ruined world: dead conifers lose most of their needles)
+    seaBare = 1.0 * uRuinT.w * ( 1.0 - seaDomeKv ) * smoothstep( 0.35, 0.6, seaBurnKv );   // (the ruined world: dead conifers lose most of their needles)
   #endif
   vSeaBare = seaBare;
 `;
@@ -507,7 +507,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
   // a wildfire's light on what stands near its line, and the coals it leaves in the black just behind it
   if ( uFireB.z + uFireB.w > 0.002 ) {
     vec3 fiP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz, fiN = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
-    totalEmissiveRadiance += ( diffuseColor.rgb + 0.02 ) * seaFireLight( fiP, fiN ) * ( 1.0 - seaDomeM );
+    totalEmissiveRadiance += ( min( diffuseColor.rgb, vec3( 0.2 ) ) + 0.02 ) * seaFireLight( fiP, fiN ) * ( 1.0 - seaDomeM );
 #if defined( SEA_MUD ) && !defined( SEA_MUD_UV )
     float fiS = seaFireS( fiP );
     if ( fiS > -0.5 && fiS < 9.0 ) {
@@ -605,7 +605,7 @@ export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.I
       #if defined( USE_INSTANCING_COLOR ) && defined( USE_INSTANCING )
         if (color.r > 0.5) {
           vec4 farH = seaTreeHash(instanceMatrix[3].xz);
-          seaBurnKv = seaBurntK( instanceMatrix[3].xyz );
+          seaBurnKv = seaBurntLeafK( instanceMatrix[3].xyz );
           vColor.rgb = color.rgb * seaLeaf(instanceColor.rgb, farH);
           vFarBare = vec4( position * mat3( length( instanceMatrix[0].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[1].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[2].xyz ) ) * 9.0, seaBareFor(farH) );
         }

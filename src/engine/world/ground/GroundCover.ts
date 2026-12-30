@@ -83,7 +83,8 @@ const CARD_RAW = /* glsl */`
 vec4 gcBase = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float gcD = length(gcBase.xz - uGcCenter);
 float gcFade = 1.0 - smoothstep(uGcFade.x, uGcFade.y, gcD);
-float gcSnowB = max( uSeaB.x, uWx.y );   // (the season's snow, or the weather's own lying snow: cover that fell on bare ground buries the litter and bends the blades too)
+float gcSnowB = max( uSeaB.x, uFireA.w > 0.5 ? 0.0 : uWx.y );   // (a wildfire's fall is char, not snow: it whitened the live grass ahead of the line)
+// (the season's snow, or the weather's own lying snow: cover that fell on bare ground buries the litter and bends the blades too)
 float gcDor = uSeaB.y;
 float gcFall = uSeaA.x;
 float gcVis = 1.0, gcHy = 1.0;
@@ -157,7 +158,7 @@ else if (gcIs(4.0)) gcT = uGcStone * (0.8 + 0.4 * aRand) * 1.25;
 else if (gcIs(5.0)) { gcT = aCol * mix(1.0, 0.5, uSeaD.z); }
 else if (gcIs(6.0)) gcT = vec3(0.2, 0.12, 0.06);
 else if (gcIs(7.0)) { gcVis = clamp(0.35 + gcDry * 0.8 - aRand * 0.5, 0.0, 1.0); gcT = vec3(0.36, 0.28, 0.14) * (0.8 + 0.4 * aRand); }
-vGcSnow = clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95);
+vGcSnow = clamp(max(uSeaB.x, uFireA.w > 0.5 ? 0.0 : uWx.y) * 1.2, 0.0, 0.95);
 // lying snow buries most of the litter (the decals that stay are mostly snow-colored): leaf, thatch and gravel silhouettes in gray-blue on white read as dark puddles and footprints across the snow
 gcVis *= 1.0 - 0.99 * vGcSnow;
 // a burned yard keeps its ash flakes, scorched twigs and scuffs on show whatever the season would have dropped
