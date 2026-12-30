@@ -5,7 +5,7 @@ import { counterEdge, counterInputs, counterOdds, edgeWord } from '../sim/dome/l
 import { linksOf } from '../sim/dome/linkGraph';
 import { doorHoldLine } from '../sim/terrainFx';
 import { hidePreview } from '../sim/bunkerHide';
-import { optIndex } from '../sim/seasonalEncounters';
+import { optIndex, seasonalShort } from '../sim/seasonalEncounters';
 import { fightOdds, hideFoundChance, postureOf, type Stance } from '../sim/encounters';
 import { deterLine, deterrence } from '../sim/deterrence';
 import { askQuestion, carryLines, carryOf, MAX_QUESTIONS, QUESTIONS } from '../sim/newcomers';
@@ -154,6 +154,8 @@ export function GateCard() {
   const gate = g.game.gate;
   const e = gate.pending;
   const cut = g.cutscene;
+  // a visitor's offer the shelf cannot meet says so on its button, and is not the lit one
+  const short = useMemo(() => new Map((e?.seasonal ? e.stances : []).map(st => [st, seasonalShort(g.game, e!, st)] as const)), [e, g.game]);
   // a raid plays as a cutscene (ui/CutsceneOverlay): the card takes the stance, then Watch; nothing else shows till the report
   if (cut && cut.phase !== 'prompt') return null;
   if (e) {
@@ -260,9 +262,10 @@ export function GateCard() {
         {feed?.risky && <div data-testid="take-in-cost" style={{ marginTop: 10, padding: '7px 10px', borderRadius: 7, border: '1px solid #c0584a', background: 'rgba(192,88,74,0.16)', fontSize: 13, fontWeight: 600 }}>{feed.line}</div>}
         <div data-testid={cut ? 'stance-buttons' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, ...(cut ? { flex: '0 0 auto', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 5 } : {}) }}>
           {e.stances.filter(st => !(e.kind === 'kin' && st === 'build_first')).map((st, i) => (
-            <button key={st} disabled={st === 'hide' && p.bunker && !hidePreview(g.game, e, 0).viable} data-testid={`stance-${st}`} style={cut ? { ...button(st === picked), outline: st === picked ? '2px solid #d8c9a0' : undefined, background: st === picked ? '#4a4a3c' : '#2e302a', color: '#eee' } : button(i === 0 && !feed?.risky)} title={cut ? label(st)[1] : undefined} onClick={() => (cut ? g.chooseStance(st) : g.answer(st))}>
+            <button key={st} disabled={st === 'hide' && p.bunker && !hidePreview(g.game, e, 0).viable} data-testid={`stance-${st}`} style={cut ? { ...button(st === picked), outline: st === picked ? '2px solid #d8c9a0' : undefined, background: st === picked ? '#4a4a3c' : '#2e302a', color: '#eee' } : button(!feed?.risky && st === e.stances.find(x => !short.get(x)))} title={cut ? label(st)[1] : undefined} onClick={() => (cut ? g.chooseStance(st) : g.answer(st))}>
               <div style={{ fontWeight: 600 }}>{label(st)[0]}</div>
               {!cut && <div style={{ fontSize: 12, opacity: 0.75 }}>{label(st)[1]}</div>}
+              {!cut && short.get(st) && <div data-testid="opt-short" style={{ fontSize: 12, color: '#e6b45c', marginTop: 2 }}>▲ {short.get(st)}</div>}
             </button>
           ))}
         </div>

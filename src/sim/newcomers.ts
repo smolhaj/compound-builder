@@ -641,7 +641,7 @@ export function resolveShelter(s: GameState, e: Encounter, stance: Stance): Outc
     n.disposition = Math.min(100, n.disposition + 8);
     g.humanity = Math.min(100, g.humanity + (sh.why === 'fire' || sh.why === 'hungry' || sh.why === 'sick' ? 6 : 4));
     lifeOf(s, n).history.push({ day, text: `Sheltered with the family (${sh.why}).`, known: true, how: 'seen' });
-    const where = r() < 0.5 ? 'the kids drag in the quilts' : 'a pot goes on the stove';
+    const where = r() < 0.5 ? (people.some(p => p.age < 15) ? 'the kids drag in the quilts' : 'they carry in their own quilts') : 'a pot goes on the stove';   // (play 189: three people near sixty and their kids)
     return { title: 'The door is open', text: `${who} come in out of the weather: ${where}. About ${pluralize(sh.days, 'day')}.`, tone: 'good', lines };
   }
   // turned away

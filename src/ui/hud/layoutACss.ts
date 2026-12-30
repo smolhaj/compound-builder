@@ -61,6 +61,8 @@ ${D}>div[style*="overflow-y: auto"]{animation:cb-scroll-fade linear both;animati
 .cb-a ::selection{background:rgba(216,201,160,.35)}
 .cb-a button:not(:disabled):active{filter:brightness(.92);translate:0 1px}
 .cb-a button:disabled{cursor:not-allowed}
+/* a button's words are in the window's own letters, not the browser's Arial (play 189: Save now, Hire a guard, the disaster cards' answers) */
+.cb-a button,.cb-a input,.cb-a select{font-family:inherit}
 .cb-a input:disabled,.cb-a select:disabled{cursor:not-allowed;opacity:.55}
 .cb-a input[type=range]{accent-color:var(--cb-color-accent)}
 .cb-a input[type=checkbox],.cb-a input[type=radio]{accent-color:var(--cb-color-accent)}

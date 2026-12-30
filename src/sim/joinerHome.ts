@@ -41,7 +41,7 @@ import { ownsAt } from './land';
 import { CELL, KIT, footprint } from '../game/buildkit/kit';
 import type { Encounter } from './encounters';
 import type { Extras } from './newcomers';
-import { pluralize } from './words';
+import { materialCount, pluralize } from './words';
 
 // ─────────────────────────────────────────────────────────────────────────
 // State
@@ -159,9 +159,9 @@ export function kitItems(brings: Partial<Stock> | undefined, extras: Extras | un
   if (fd >= 1) out.push([foodWords(fd), `${foodWords(fd)} for themselves (cans, staples)`]);
   const other = (Object.entries(brings ?? {}) as Array<[keyof Stock, number]>).filter(([k, n]) => n > 0 && !(FOODS as string[]).includes(k as string) && k !== 'tent');
   const sup = other.filter(([k]) => ['meds', 'fuel', 'hygiene', 'hardware', 'vehicle_parts', 'lids', 'feed', 'seed', 'seed_heirloom'].includes(k as string));
-  if (sup.length) out.push(['supplies', `supplies: ${sup.map(([k, n]) => `${n} ${MATERIALS[k as MaterialId]?.name.toLowerCase() ?? k}`).join(', ')}`]);
-  const live = other.filter(([k]) => ['goat', 'sheep', 'rabbit'].includes(k as string));
-  if (live.length) out.push([live.map(([k, n]) => `${n} ${k}`).join(' and '), `livestock: ${live.map(([k, n]) => `${n} ${k}`).join(', ')}`]);
+  if (sup.length) out.push(['supplies', `supplies: ${sup.map(([k, n]) => materialCount(k as MaterialId, n, MATERIALS[k as MaterialId]?.name ?? k)).join(', ')}`]);
+  const live = other.filter(([k]) => ['goat', 'sheep', 'rabbit'].includes(k as string)).map(([k, n]) => (k === 'sheep' ? `${n} sheep` : pluralize(n, k as string)));
+  if (live.length) out.push([live.join(' and '), `livestock: ${live.join(', ')}`]);
   if ((brings?.tent ?? 0) > 0) out.push(['a tent', 'a tent']);
   if (extras?.guns?.length) out.push([extras.guns.length === 1 ? 'a gun' : `${extras.guns.length} guns`, `${extras.guns.map(g => GUN[g]?.name ?? g).join(', ')} (legal to own; not on any shop's books)`]);
   if (extras?.dogs) out.push([extras.dogs === 1 ? 'a dog' : `${extras.dogs} dogs`, extras.dogs === 1 ? 'a dog' : `${extras.dogs} dogs`]);

@@ -47,6 +47,8 @@ export type GoalStatus = 'todo' | 'underway' | 'done';
 
 /** Under the starter button: it only proposes; nothing is placed or spent until you press Place all. */
 export const STARTER_NOTE = 'It shows a plan for the roof, water and power with the cost first. Nothing is placed until you press Place all, and you can change the plan first.';
+/** The same on a place bought with a house: its plan holds no roof and often no well (play 189: the note promised both over a list of solar, a garden, a cellar and a fence). */
+export const starterNote = (s: GameState): string => s.structures.some(st => st.pre && isHome(st.kind)) ? STARTER_NOTE.replace('the roof, water and power', 'what this place still lacks,') : STARTER_NOTE;
 
 /** The one primary button: a normal suggestion action, or the starter-compound proposal (the HUD opens it). */
 export type GoalAct = { type: 'starter' } | SuggestionAct;
@@ -277,11 +279,13 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
   if (base.met) return base;
   if (op.done) return base;
   // nothing of your own on the land yet and the starter proposal still has something to say: that one click does the right thing for the whole first hour
-  if (!anyOwnPlaced(s) && starterFits(s) && id !== 'fence') return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' }, note: STARTER_NOTE } };
+  if (!anyOwnPlaced(s) && starterFits(s) && id !== 'fence') return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' }, note: starterNote(s) } };
   if (placed) {
     const o = order();
     if (o) return { ...base, act: o };
     if (id === 'roof' && nudge && placedOf(s, 'roof').some(h => h.id === nudge.id)) return { ...base, act: { label: nudge.lines.length ? `Order and hire a crew (~${usd(nudge.totalUsd)})` : `Hire a crew (~${usd(nudge.usd)})`, act: { type: 'crew', id: nudge.id, ...(nudge.lines.length ? { lines: nudge.lines } : {}) } } };
+    // (play 189: the Food row had worked out a crew for the half-dug garden and the goal dropped it, so a family with town jobs read "Planting" for two months with nothing to press)
+    if (id === 'food' && op.act?.act.type === 'crew') return { ...base, act: { label: op.act.label, act: op.act.act } };
     return base;
   }
   if (id === 'roof') {
@@ -296,7 +300,7 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
     return { ...base, ...(et ? { line: `${base.line.replace(/\.$/, '')}. ${et.line}.` } : {}), ...(kind ? { act: { label: `Stake a ${adv?.name ?? (kind === 'cottage' ? 'cottage' : 'cabin')} (~${usd(kitCost(s, kind))}${adv ? `, ${pluralize(adv.beds, 'bed')}` : ''})`, act: { type: 'stake' as const, kind }, ...(buildOff(s, kind) ? { off: buildOff(s, kind)! } : {}) } } : op.act ? { act: { label: op.act.label, act: op.act.act } } : {}) };
   }
   if (id === 'fence') {
-    if (!anyOwnPlaced(s) && starterFits(s)) return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' }, note: STARTER_NOTE } };
+    if (!anyOwnPlaced(s) && starterFits(s)) return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' }, note: starterNote(s) } };
     const kind = (['woven_wire', 'barbed_wire', 'split_rail'] as const).find(k => !perimeterOff(s, k));
     if (kind) return { ...base, act: { label: `Draw a ${PERIMETER[kind].name.replace(/ \(.*\)/, '').toLowerCase()} around the house (about ${usd(costPer100m(kind) * 30.48 / 100)} per 100 ft)`, act: { type: 'tool', tool: `fence:${kind}` } } };
     return { ...base, act: { label: 'Open Defense: walls and gates', act: { type: 'open', right: 'defense', page: 'walls' } } };

@@ -4,7 +4,7 @@
  * Derived from the state only: no new mechanic, nothing is locked behind it.
  * The HUD draws it on top of the Build tab (sim/guidance.ts has the rest).
  */
-import { runFinished, type Pt } from './perimeter';
+import { runFinished, type Pt, UTILITY_LINES } from './perimeter';
 import { homeBeds, isHome } from './blueprints';
 import { daysOfFood, peopleHere, wholeFoodDays } from './needs';
 import { foodNudge } from './spendGuard';
@@ -115,7 +115,9 @@ export function defenseLine(s: GameState, d: DefenseReport, done: boolean): stri
   const head = `${d.label}, ${d.score} of 100`;
   if (done) return head;
   const open = d.walls.find(c => c.id === 'line' && !c.ok);
-  const gap = !s.perimeter.some(r => runFinished(r)) ? (s.perimeter.some(r => !runFinished(r) && !['power_cable', 'water_pipe', 'drain'].includes(r.kind)) ? 'the fence is going up' : 'no fence yet')
+  // (the pipe and cable of a house that came with the land are runs too, and are no fence: play 189 read "the fence has gaps" on open ground)
+  const lines = s.perimeter.filter(r => !UTILITY_LINES.includes(r.kind));
+  const gap = !lines.some(r => runFinished(r)) ? (lines.length ? 'the fence is going up' : 'no fence yet')
     : open ? 'the fence has gaps'
     : d.detection < 30 ? 'nobody on watch'
     : d.fight.some(c => !c.ok) ? 'too few armed'
