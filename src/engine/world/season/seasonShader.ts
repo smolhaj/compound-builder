@@ -403,18 +403,15 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
 #endif
     vec3 seRg = uRuinG.xyz * ( 0.8 + 0.4 * seN1 );
 #if defined( SEA_MUD ) && !defined( SEA_MUD_UV )
-    // burnt or ash-covered earth close up (it was one smooth brown): black burned patches, gray ash lying in the hollows between them, char grit and the odd straw of stubble that did not
-    // take. Each scale fades out once its cell is under about three pixels; pale ground (frost) keeps its own look
+    // burnt or ash-covered earth close up (it was one smooth brown): black burned patches, gray ash lying in the hollows between them, and char grit. Each scale fades out once its cell is under about three pixels; pale ground (frost) keeps its own look
     float seRd = ( 1.0 - smoothstep( 0.2, 0.45, uRuinG.y ) ) * seUp;
     if ( seRd > 0.01 ) {
-      float seR1 = seaNoise( seP.xz * 0.62 + 3.3 ) * 0.6 + seaNoise( seP.xz * 2.3 + 8.1 ) * 0.4;
-      float seR2 = seaNoise( seP.xz * 0.9 + 21.7 ) * 0.55 + seaNoise( seP.xz * 5.1 + 1.9 ) * 0.45;
-      float seF1 = 1.0 - smoothstep( 0.12, 0.4, seFw * 5.1 ), seF2 = 1.0 - smoothstep( 0.12, 0.4, seFw * 19.0 ), seF3 = 1.0 - smoothstep( 0.12, 0.4, seFw * 58.0 );
-      seRg *= mix( 1.0, 0.45, smoothstep( 0.52, 0.68, seR1 ) * seRd * ( 0.35 + 0.65 * seF1 ) );
-      seRg = mix( seRg, vec3( 0.17, 0.162, 0.152 ), smoothstep( 0.56, 0.78, seR2 ) * 0.6 * seRd * ( 0.3 + 0.7 * seF1 ) );
+      float seF0 = 1.0 - smoothstep( 0.1, 0.35, seFw * 0.9 ), seF1 = 1.0 - smoothstep( 0.12, 0.4, seFw * 5.1 ), seF2 = 1.0 - smoothstep( 0.12, 0.4, seFw * 19.0 ), seF3 = 1.0 - smoothstep( 0.12, 0.4, seFw * 58.0 );
+      float seR1 = seaNoise( seP.xz * 0.62 + 3.3 ) * 0.62 + mix( 0.5, seaNoise( seP.xz * 2.3 + 8.1 ), seF1 ) * 0.38;
+      float seR2 = seaNoise( seP.xz * 0.9 + 21.7 ) * 0.62 + mix( 0.5, seaNoise( seP.xz * 5.1 + 1.9 ), seF1 ) * 0.38;
+      seRg *= mix( 1.0, 0.45, smoothstep( 0.46, 0.74, seR1 ) * seRd * seF0 );
+      seRg = mix( seRg, vec3( 0.17, 0.162, 0.152 ), smoothstep( 0.46, 0.84, seR2 ) * 0.6 * seRd * ( 0.35 + 0.65 * seF1 ) * seF0 );
       seRg *= 1.0 + seRd * ( ( seaNoise( seP.xz * 19.0 + 4.7 ) - 0.5 ) * 0.7 * seF2 + ( seaNoise( seP.xz * 58.0 + 0.6 ) - 0.5 ) * 0.8 * seF3 );
-      float seSt = smoothstep( 0.74, 0.84, seaNoise( vec2( seP.x * 44.0 + seP.z * 9.0, seP.z * 15.0 - seP.x * 3.0 ) ) ) * smoothstep( 0.45, 0.7, seaNoise( seP.xz * 1.3 + 13.0 ) );
-      seRg = mix( seRg, vec3( 0.2, 0.145, 0.075 ), seSt * 0.65 * seRd * seF2 );
     }
 #endif
     diffuseColor.rgb = mix( diffuseColor.rgb, seRg, seRk );
