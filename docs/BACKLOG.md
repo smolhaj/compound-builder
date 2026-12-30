@@ -808,7 +808,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (ring166, for raidroad153, frame `whole/04-whole-prompt`) "Trucks at the mailbox. Men get out and spread along the fence." is read over the pump house roof and an empty fence: neither a truck nor a man is in the frame while the player chooses.
 - [S] (ring166, frames `whole/14-after-0`, `whole/15-after-1`) The clock goes back a minute between the raid's report (12:07 PM) and the HUD behind the next card (12:06).
 
-- [S] (trees165) The woodland oak and maple crown shell is a 9 x 6 sphere: from right under a full summer crown its flat facets show as a green bowl between the leaf cards. A finer underside (or fewer shell faces below and more cards) would hide it; watch the triangle budget.
 - [M] (courtship167, `c/w3-apprentice-build-13h-0` frame, Low) Helpers on a building site are still the old block figures with yellow hats, a head broader than the family beside them; one carries a board straight through Rowan's back, and one stands inside arm's reach of Elena. Use the family's figure kit and keep them off the family's work spots.
 
 ## County fair 168 (2026-12-29)
@@ -816,6 +815,8 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (fair168, by reading) No quilt exists in the game: the entry is a woven wool blanket. A quilt from worn clothes would give a family with no sheep a craft entry.
 - [S] (fair168) Homes not built by `buildGabled` (yurt, container, dome) hang no ribbons; the Farm Season page still lists them.
 - [S] (fair168, `home-log_house-day` frame) By day the log house's inside walls are nearly black with bright chinking between the logs: the daytime interior light is low in the walls-up view.
+- [S] (trees171, winter aerial) Bare hardwoods from the air are opener than they were but still read as brown clumps: at 30 to 60 units the mid version is one leaf shell plus 31 cards. A true haze needs alpha or more, thinner cards; Low has under 1 MB of heap left on the mountain scene.
+- [S] (trees171, winter aerial) The round broadleaf crowns beyond the lot (`FarTreeRenderer`, 20-face blobs) have holes in winter now but keep a ball's outline.
 - [M] (legacy169, owner question) A fourth legacy work for a place with a creek: a covered stone bridge or a mill dam. Left out on purpose (a covered bridge, a grain mill and a hydro plant are already drawn); it would reuse `sim/legacyDefs.ts` as it is.
 - [S] (legacy169) When raiders fire a stone building the report says "It burned to the ground", but a stone house and the legacy works keep their walls (`encounters.ts`, `raidFire.ts`; `housingStyles.keepsWalls` knows).
 - [S] (legacy169) The library's faster lessons count only on Standard, like everything in `lessonQuality`; on Cozy and Hardcore the library gives its seed, its night and its pride.
