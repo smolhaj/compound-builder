@@ -42,8 +42,6 @@ import { installShadowEdgeFade } from './shadow/shadowEdge';
 export type Quality = 'high' | 'medium' | 'low';
 /** Low tier at night: how much of the light rig is taken off at full night (no post grade to darken it), and how much of the high-camera night lift it keeps. */
 const LOW_NIGHT_DIM = 0.45;
-/** Indoors by day the sky's fill is this much stronger again (log walls and iron stoves were black beside a bright window). */
-const INDOOR_EYE = 1.3;
 const LOW_NIGHT_LIFT = 0.7;
 
 /** Weather the scene responds to (WeatherRenderer outputs; extras optional). */
@@ -108,8 +106,6 @@ export class WorldScene {
    * where rooms are lit only by their own lamps). Scales sun, sky, fill, rim and the environment.
    */
   outdoorLight = 1;
-  /** 0-1: the eye is indoors by day (HomesteadWorld.tick): it opens to the room, so the sky's fill and the bounce off the floor come up. */
-  indoorEye = 0;
   private _fillLight: THREE.DirectionalLight;
   private _rimLight: THREE.DirectionalLight;
   private _daySkyColor = 0x87ceeb;
@@ -686,11 +682,6 @@ export class WorldScene {
     if (low && wn > 0) {
       const k = 1 - LOW_NIGHT_DIM * wn;
       this._sunLight.intensity *= k; this._hemiLight.intensity *= k; this._fillLight.intensity *= k; this._rimLight.intensity *= k;
-    }
-    const eye = this.indoorEye * (1 - wn);
-    if (eye > 0.001) {
-      this._hemiLight.intensity *= 1 + INDOOR_EYE * eye;
-      this._hemiLight.groundColor.lerp(tmp.setRGB(0.34, 0.28, 0.21), 0.8 * eye);   // (boards and rugs, not the meadow's green)
     }
     if (this.outdoorLight < 0.999) {
       const k = this.outdoorLight;

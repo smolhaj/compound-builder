@@ -47,7 +47,7 @@ describe('longRuns', () => {
     expect(short.length).toBeGreaterThan(3);
     expect(longRuns(f)).toEqual(f);
     expect(longRuns([...short, ...far])).toEqual(far);
-    expect(buildCliffGeometry(short, 0x8a8478, 'low')).toBeNull();
+    expect(longRuns(short)).toEqual([]);
   });
 });
 

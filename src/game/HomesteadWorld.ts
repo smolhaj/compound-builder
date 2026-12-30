@@ -145,7 +145,7 @@ import { PERIMETER, hasSkirt, runGrowth, runProgress, underground, wallLength, t
 import { bankedGround, closestOnLine, earthworkReach, padMean, type Earthwork } from './parcel/parcelTerrain';
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
-import { cliffFaces } from './terrain/cliffFaces';
+import { cliffFaces, longRuns } from './terrain/cliffFaces';
 import { CUT, CUT_FACE_DEPTH, cutFaces, cutOffsets, portalBoxes, portalCuttings, type PortalCut } from './terrain/portalCuts';
 import { cuttingBox } from './parcel/parcelTerrain';
 import { CliffWalls } from './terrain/CliffWalls';
@@ -1747,7 +1747,7 @@ export class HomesteadWorld {
   private _lotFeatures(rocks: RockSpec[], q: Quality, blocked: (x: number, z: number) => boolean, rockColor: number): void {
     const lot = this.parcel.lot!, h = this.home, pad = 4;
     const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
-    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock);
+    this._faces ??= longRuns(cliffFaces(lot.h, (x, z) => this.parcel.naturalH(x, z), rect, {}, lot.rock));
     const faces = this._faces;
     this._cliffLook = { color: rockColor, q };
     this._buildCliffs();
@@ -2704,15 +2704,6 @@ export class HomesteadWorld {
       if (yg && inYard(yg, b.placed.x, b.placed.z, x, z, pad + 0.15)) return true;
       const bores = this._fieldBores.get(b.placed.id) ?? 0;
       if (yg && bores > 0) { const dx = x - b.placed.x, dz = z - b.placed.z; if (inField(yg, bores, dx * yg.et[0] + dz * yg.et[1], dx * yg.er[0] + dz * yg.er[1] - yg.r - YARD_GAP, pad + 0.15)) return true; }
-    }
-    return false;
-  }
-
-  /** Is this point (the camera's) in the rooms of a finished home? */
-  private _eyeIndoors(p: { x: number; y: number; z: number }): boolean {
-    for (const b of this._built.values()) {
-      const r = b.fpBody;
-      if (p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1 && b.finished && !b.under && !b.cover && KIT[b.placed.kind].sleeps > 0 && p.y > b.padY && p.y < b.padY + 0.95) return true;   // (two floors)
     }
     return false;
   }
@@ -4725,7 +4716,6 @@ export class HomesteadWorld {
     const cam = this._ws.camera.position;
     const below = cam.y < this.groundAt(cam.x, cam.z) - 0.12;
     this._ws.outdoorLight += ((below ? 0.04 : 1) - this._ws.outdoorLight) * Math.min(1, dt * 6);
-    this._ws.indoorEye += ((!below && this._eyeIndoors(cam) ? 1 : 0) - this._ws.indoorEye) * Math.min(1, Math.max(0.1, dt * 3));
     const p = this.seasons.update({ locationId: this.climate, doy, totalDays, mode, dt, overlay });
     writeSeasonUniforms(p, climateFor(this.climate));
     writeWaterLock(waterLock);

@@ -32,7 +32,7 @@ export interface AuditWorld { g: GameState; world: HomesteadWorld; scene: THREE.
 
 function stubScene(): { ws: unknown; scene: THREE.Scene } {
   const scene = new THREE.Scene();
-  const ws = { scene, camera: new THREE.PerspectiveCamera(50, 1.6, 0.01, 4000), setSite() {}, invalidateShadows() {}, renderer: { localClippingEnabled: false }, outdoorLight: 1, indoorEye: 0, sunDirection: new THREE.Vector3(0.3, 0.8, 0.2).normalize(), nightFactor: 0, push() {}, quality: 'medium' };
+  const ws = { scene, camera: new THREE.PerspectiveCamera(50, 1.6, 0.01, 4000), setSite() {}, invalidateShadows() {}, renderer: { localClippingEnabled: false }, outdoorLight: 1, sunDirection: new THREE.Vector3(0.3, 0.8, 0.2).normalize(), nightFactor: 0, push() {}, quality: 'medium' };
   ws.camera.position.set(-40, 30, -40);   // (far outside the compound, so near-camera detail layers stay quiet)
   return { ws, scene };
 }
