@@ -7,7 +7,8 @@
  * (real seconds x the speed factor, capped at 4, like the delivery truck); nothing is saved: the parties are a function of the seed.
  */
 import { raidRoad } from '../sim/roadSide';
-import { pastRoadEnd, roadAt, roadStretch, type CountyRoad } from './region/countyRoad';
+import { crownLift } from '../engine/world/roads/RoadRibbon';
+import { pastRoadEnd, ROAD_W, roadAt, roadStretch, type CountyRoad } from './region/countyRoad';
 import * as THREE from 'three';
 import { compactGeometry } from '../engine/world/geometry/compactGeometry';
 import { buildTrafficGeometries, PAINT, RAIDER_PAINT, TINTED, type VehicleKind } from './props/trafficGeometry';
@@ -481,7 +482,8 @@ export class RoadTraffic {
         let lat = m.lat;
         if (parked) lat = kind === 'walker' || kind === 'cart' ? -VERGE + (m.lat > 0 ? 0 : 0.02) * 0 + ((i % 3) - 1) * 0.07 : -SHOULDER;   // (a car pulls right off the lane: nearer in the passing traffic went through its side)
         else lat += this._swerve(z, lat, kind);
-        const a = this._at(z, lat);
+        const a = this._at(z, lat), lift = crownLift(lat, ROAD_W);
+        a.y += lift;
         if (!near(a.x, a.z)) return;
         const walking = kind === 'walker' || kind === 'cart';
         const yaw = a.yaw + (dir < 0 ? Math.PI : 0) + (parked && walking ? (i % 2 ? 1.2 : -1.3) : 0);
@@ -496,15 +498,16 @@ export class RoadTraffic {
         const col = this._color(kind, s, m);
         // (four wheels on the road as it is drawn: a rig 60 ft long pitched by the slope at its middle stood with its tail in the air)
         const four = !walking && kind !== 'bicycle' && kind !== 'motorcycle' ? this._pose(kind, a.x, a.z, yaw) : null;
-        if (four) a.y = four.y;
+        if (four) a.y = four.y + lift;
         if (!put(kind, a.x, a.y, a.z, yaw, four ? four.pitch : pitch, col, four ? four.roll : 0, fade < 1 ? fade : 1)) return;
-        if (kind === 'bicycle' || kind === 'motorcycle') person(who, s, 'ride', !!m.loaded, a.x - Math.sin(yaw) * 0.045, a.y + (kind === 'motorcycle' ? 0.02 : -0.01), a.z - Math.cos(yaw) * 0.045, yaw, kind === 'motorcycle' ? 0 : went, fade < 1 ? fade : 1);
+        if (kind === 'bicycle' || kind === 'motorcycle') person(who, s, 'ride', !!m.loaded, a.x, a.y, a.z, yaw, kind === 'motorcycle' ? 0 : went, fade < 1 ? fade : 1);
         // people riding in the bed
         if (m.riders > 0 && kind !== 'military' && kind !== 'bus') {
           for (let r = 0; r < m.riders; r++) {
-            const bz = -0.26 + (r % 2) * 0.12 - (r > 1 ? 0.14 : 0), bx = r % 2 ? 0.08 : -0.08;
-            const cy = Math.cos(yaw), sy = Math.sin(yaw);
-            if (person(`${who}:${r}`, s, 'sit', false, a.x + bx * cy + bz * sy, a.y + 0.1, a.z - bx * sy + bz * cy, yaw + 0.3 * (r - 1), 0)) this._afoot.push({ kind: 'walkerPack', x: a.x + bx * cy + bz * sy, y: a.y + 0.1, z: a.z - bx * sy + bz * cy, yaw: yaw + 0.3 * (r - 1) });
+// (the first two with their backs to the cab, the rest between them against the tailgate)
+            const back = r < 2, bz = back ? -0.17 : -0.35, bx = back ? (r ? 0.085 : -0.085) : 0, cy = Math.cos(yaw), sy = Math.sin(yaw), bed = kind === 'flatbed' ? 0.2 : 0.17;
+            const px = a.x + bx * cy + bz * sy, pz = a.z - bx * sy + bz * cy, py = a.y + bed, face = back ? yaw + Math.PI : yaw;
+            if (r < 3 && person(`${who}:${r}`, s, 'sit', false, px, py, pz, face, 0)) this._afoot.push({ kind: 'walkerPack', x: px, y: py, z: pz, yaw: face });
           }
         }
         if (lightsOn && !walking && kind !== 'bicycle' && kind !== 'tractor' || (lightsOn && kind === 'tractor')) {
@@ -528,7 +531,7 @@ export class RoadTraffic {
       const a = this._at(c.z, c.lat);
       if (c.kind === 'walker' || !near(a.x, a.z)) continue;
       const kind = c.kind, f = this._pose(kind, a.x, a.z, a.yaw + c.yaw);
-      put(kind, a.x, f.y, a.z, a.yaw + c.yaw, f.pitch, TINTED.has(c.kind) ? (c.kind === 'semi' ? 0xffffff : PAINT[Math.floor(c.tint * PAINT.length) % PAINT.length]) : 0xffffff, f.roll);
+      put(kind, a.x, f.y + crownLift(c.lat, ROAD_W), a.z, a.yaw + c.yaw, f.pitch, TINTED.has(c.kind) ? (c.kind === 'semi' ? 0xffffff : PAINT[Math.floor(c.tint * PAINT.length) % PAINT.length]) : 0xffffff, f.roll);
     }
     this._lastUsed = used;
     this._batch.visible = used.size > 0;

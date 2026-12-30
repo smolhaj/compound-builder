@@ -30,7 +30,7 @@ try {
     const G = window.__cb.game, c = window.__cb.world.camp, g = structuredClone(G.getState().game);
     const day = Math.floor(g.clock.t / 7) * 7 + 7;
     g.clock.t = day + 4 / 24; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24));   // a Monday, 10 a.m.
-    const B = [['timber_cabin', 7, -5, 2], ['barn', 12, 1, 3], ['workshop', 7, 5, 1], ['root_cellar', 2.5, -9, 1], ['chicken_coop', 3, 8, 2], ['greenhouse', 13, 8, 2]], out = [];
+    const B = [['timber_cabin', 7, -5, 2], ['barn', 13, -3.5, 3], ['workshop', 7, 5, 1], ['root_cellar', 2.5, -9, 1], ['chicken_coop', 3, 8, 2], ['greenhouse', 13, 8, 2]], out = [];
     g.crews ??= [];
     B.forEach(([kind, dx, dz, stage], i) => {
       const id = `q${i}`, st = { id, kind, x: c.x + dx, z: c.z + dz, rot: 0, stage, done: 0, supplied: true, permit: 'ok' };
@@ -52,10 +52,10 @@ try {
   await page.evaluate(() => window.__cb.store.getState().setQuality('medium'));
   if (want('crew')) for (const [h, tag] of [[11, 'day'], [19.7, 'dusk']]) {
     await hour(h);
-    await above(cx + 2, cz + 5, 32, 0.65); await shot(`crew-${tag}-1-usual`);
-    await above(cx, cz, 11, 0.5, 0.9); await shot(`crew-${tag}-2-near`);
+    await above(cx + 2, cz + 3, 17, 0.7); await shot(`crew-${tag}-1-usual`);
+    await above(cx, cz, 6.5, 0.55, 0.9); await shot(`crew-${tag}-2-near`);
     await eye(cx + 2.4, cz + 2.4, cx, cz); await shot(`crew-${tag}-3-eye`);
-    await eye(cx + 1.7, cz - 0.4, cx + 0.6, cz - 0.1); await shot(`crew-${tag}-4-wall`);
+    await eye(cx + 0.9, cz + 2.3, cx, cz + 1.3, 0.24); await shot(`crew-${tag}-4-wall`);
     const [, bx, bz] = sites[1]; await eye(bx + 2.6, bz + 2.8, bx, bz); await shot(`crew-${tag}-5-barn`);
     const [, wx, wz] = sites[2]; await eye(wx + 2.2, wz + 2, wx, wz); await shot(`crew-${tag}-6-workshop`);
   }
@@ -72,8 +72,8 @@ try {
     await page.waitForTimeout(600);
     await above(at[0], at[1], 20, 0.6); await shot('road-1-usual');
     await eye(at[0] - 1.8, at[1] + 1.2, at[0], at[1] - 0.2); await shot('road-2-walkers');
-    await eye(at[0] - 1.8, at[1] + 3.2, at[0], at[1] + 2); await shot('road-3-riders');
-    await eye(at[0] - 1.2, at[1] + 4.6, at[0], at[1] + 3.6); await shot('road-4-bed');
+    await eye(at[0] - 1.0, at[1] + 2.6, at[0], at[1] + 1.75, 0.2); await shot('road-3-riders');
+    await eye(at[0] - 0.9, at[1] + 4.7, at[0], at[1] + 3.8, 0.42); await shot('road-4-bed'); await above(at[0], at[1] + 3.7, 3.2, 0.8); await shot('road-5-bed-above');
   }
   if (want('table')) {
     await hour(12);
@@ -93,7 +93,7 @@ try {
     for (const [i, [dx, dz]] of [[1.1, 0.5], [-1.1, 0.5], [0.4, 1.2], [0.4, -1.2]].entries()) { await eye(k.x + dx, k.z + dz, k.x, k.z, 0.26); await shot(`table-${i + 1}`); }
   }
   if (want('felt')) {
-    for (const [kind, day] of [['pandemic', 30], ['grid_down', 12]]) {
+    for (const [kind, day] of [['invasion', 20], ['mass_exodus', 10], ['zombies', 10]]) {
       await page.goto(`http://localhost:${port}/?lowrender&clean&seed=7&region=plains&feltkind=${kind}&feltday=${day}`);
       await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 400000 });
       await page.waitForTimeout(4000); await hour(11);

@@ -22,6 +22,8 @@ const LADDER_LEAN = 0.2;
 export interface SiteSpec {
   /** Half the footprint across (x) and along (z), world units. */
   hx: number; hz: number;
+  /** How far the porch deck stands out from the front wall (the hands at the front work clear of it). */
+  porch?: number;
   /** Height of the building's eave (the ladder reaches it). */
   eave: number;
   stage: number; f: number; supplied: boolean;
@@ -93,7 +95,7 @@ export function siteDressPlan(sp: SiteSpec): SiteItem[] {
     // the front wall (a second hand takes the other half of it)
     const t = front.length ? -Math.sign(front[0]) * (0.25 + r() * 0.35) : (r() - 0.5) * 1.2;
     front.push(t);
-    items.push({ kind: 'worker', x: t * sp.hx, z: sp.hz + 0.14 + r() * 0.06, y: 0, rot: Math.PI, pose: pose(i), shirt, phase });
+    items.push({ kind: 'worker', x: t * sp.hx, z: sp.hz + (sp.porch ?? 0) + 0.14 + r() * 0.06, y: 0, rot: Math.PI, pose: pose(i), shirt, phase });
   }
   return items;
 }

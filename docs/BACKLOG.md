@@ -802,3 +802,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (ring166, frames `whole/14-after-0`, `whole/15-after-1`) The clock goes back a minute between the raid's report (12:07 PM) and the HUD behind the next card (12:06).
 
 - [S] (trees165) The woodland oak and maple crown shell is a 9 x 6 sphere: from right under a full summer crown its flat facets show as a green bowl between the leaf cards. A finer underside (or fewer shell faces below and more cards) would hide it; watch the triangle budget.
+
+- [S] (crews173, frame `after/road-2-walkers`) A handcart on the road rolls along by itself: nobody of its party has hold of the pull bar. Give the first walker the bar (and the pushing pose) when a party has a cart.
+- [S] (crews173) The cut stone, lumber and lamp of a site stand where the drive runs when a building is placed over it; the dressing does not know the drive.

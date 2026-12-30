@@ -66,3 +66,9 @@ describe('a small child on a bench', () => {
     expect(seatLift(1.05)).toBe(0);
   });
 });
+
+describe('the crew by a porch', () => {
+  it('works in front of the deck, not inside it', () => {
+    for (let seed = 1; seed < 30; seed++) for (const w of siteDressPlan({ ...spec, porch: 0.42, seed })) if (w.kind === 'worker' && w.z > spec.hz) expect(w.z).toBeGreaterThan(spec.hz + 0.42 + 0.1);
+  });
+});

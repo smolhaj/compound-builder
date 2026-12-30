@@ -3577,7 +3577,7 @@ export class HomesteadWorld {
     let did = 0;
     for (let i = 0; i < Math.min(st.stage, stages.length); i++) did += stages[i].hours;
     if (!done) did += st.supplied ? st.done : 0;
-    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
+    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, porch: Math.max(0, def.porch), eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
     if (old) disposeSiteDress(old);
     const g = buildSiteDress(items, st.id, hashStr(st.id));
     if (g) b.group.add(g);

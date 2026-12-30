@@ -122,22 +122,37 @@ function rv(): Piece[] {
   return p;
 }
 
+/** A bar from one point to another in the machine's middle plane (or off it by x): frame tubes, forks, spokes. */
+const bar = (y0: number, z0: number, y1: number, z1: number, w: number, x = 0): G => new THREE.BoxGeometry(w, w, Math.hypot(y1 - y0, z1 - z0)).rotateX(-Math.atan2(y1 - y0, z1 - z0)).translate(x, (y0 + y1) / 2, (z0 + z1) / 2);
+/** A spoked wheel: the tire a ring one can see through. */
+const spoked = (r: number, tire: number, z: number): Piece[] => [
+  { g: new THREE.TorusGeometry(r - tire, tire, 5, 14).rotateY(Math.PI / 2).translate(0, r, z), c: BLACK },
+  { g: bar(0.012, z, 2 * r - 0.012, z, 0.004), c: CHROME }, { g: bar(r, z - r + 0.012, r, z + r - 0.012, 0.004), c: CHROME },
+];
+
+/** A standard motorcycle, 7 ft long. The rider is a figure: his seat is 0.15 up at z -0.035, his hands at 0.175 and z 0.07, his feet on the pegs. */
 function motorcycle(): Piece[] {
-  const p: Piece[] = [
-    { g: wheel(0.055, 0.025, 0, 0.14).rotateY(0), c: BLACK }, { g: wheel(0.055, 0.025, 0, -0.14), c: BLACK },
-    { g: box(0.07, 0.07, 0.2, 0, 0.09, 0), c: WHITE }, { g: box(0.05, 0.05, 0.1, 0, 0.16, 0.03), c: WHITE },
-    { g: box(0.16, 0.012, 0.012, 0, 0.21, 0.1), c: CHROME }, { g: box(0.025, 0.1, 0.025, 0, 0.1, 0.13), c: CHROME },
-    { g: box(0.03, 0.02, 0.01, 0, 0.17, 0.17), c: LAMP },
+  return [
+    ...spoked(0.055, 0.011, 0.13), ...spoked(0.055, 0.013, -0.12),
+    { g: box(0.045, 0.05, 0.075, 0, 0.045, 0.005), c: 0x4a4c50 }, { g: box(0.06, 0.02, 0.03, 0, 0.07, 0.012), c: CHROME },          // the engine
+    { g: bar(0.06, -0.12, 0.13, -0.02, 0.012), c: BLACK }, { g: bar(0.05, 0.04, 0.155, 0.075, 0.012), c: BLACK },                    // the frame
+    { g: box(0.042, 0.035, 0.085, 0, 0.12, 0.028), c: WHITE }, { g: box(0.036, 0.02, 0.12, 0, 0.122, -0.07), c: BLACK },              // the tank and the seat
+    { g: box(0.026, 0.01, 0.075, 0, 0.115, 0.13), c: WHITE }, { g: box(0.03, 0.012, 0.075, 0, 0.118, -0.135), c: WHITE },             // the fenders
+    { g: bar(0.055, 0.13, 0.175, 0.078, 0.008, 0.018), c: CHROME }, { g: bar(0.055, 0.13, 0.175, 0.078, 0.008, -0.018), c: CHROME },  // the fork
+    { g: box(0.13, 0.009, 0.009, 0, 0.172, 0.072), c: CHROME }, { g: box(0.032, 0.03, 0.022, 0, 0.137, 0.105), c: LAMP },
+    { g: bar(0.04, 0.0, 0.05, -0.15, 0.013, 0.032), c: CHROME },                                                                    // the exhaust
   ];
-  return p;
 }
 
+/** A bicycle: a diamond frame, 26 inch wheels, a rack behind the saddle. */
 function bicycle(): Piece[] {
-  const p: Piece[] = [
-    { g: wheel(0.055, 0.012, 0, 0.115), c: BLACK }, { g: wheel(0.055, 0.012, 0, -0.115), c: BLACK },
-    { g: box(0.014, 0.014, 0.23, 0, 0.1, 0), c: WHITE }, { g: box(0.012, 0.08, 0.012, 0, 0.1, -0.05), c: WHITE }, { g: box(0.1, 0.01, 0.01, 0, 0.19, 0.1), c: CHROME },
+  return [
+    ...spoked(0.055, 0.006, 0.09), ...spoked(0.055, 0.006, -0.095),
+    { g: bar(0.05, -0.02, 0.125, -0.045, 0.008), c: WHITE }, { g: bar(0.12, -0.04, 0.135, 0.055, 0.008), c: WHITE }, { g: bar(0.05, -0.02, 0.125, 0.057, 0.008), c: WHITE },
+    { g: bar(0.055, -0.095, 0.05, -0.02, 0.006), c: WHITE }, { g: bar(0.055, -0.095, 0.12, -0.042, 0.006), c: WHITE },
+    { g: bar(0.055, 0.09, 0.17, 0.052, 0.007), c: CHROME }, { g: box(0.1, 0.008, 0.008, 0, 0.17, 0.055), c: CHROME },
+    { g: box(0.03, 0.012, 0.05, 0, 0.13, -0.045), c: BLACK }, { g: box(0.03, 0.005, 0.075, 0, 0.118, -0.105), c: CHROME },
   ];
-  return p;
 }
 
 /** The raiders' truck: an old pickup with a bull bar, plates on the bed sides, roof lamps and a whip antenna with a rag on it. */
