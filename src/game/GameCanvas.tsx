@@ -623,7 +623,7 @@ export function GameCanvas() {
     let camBefore: { x: number; y: number; z: number; radius: number; pitch: number; yaw: number } | null = null, camBack = false;
     let prevPhase: string | null = null;
     let promptGoal: Orbit | null = null;
-    let promptAt = -1, skipScene = useCutsceneView.getState().skipScene, skipAll = useCutsceneView.getState().skipAll;
+    let promptAt = -1, promptT = 0, skipScene = useCutsceneView.getState().skipScene, skipAll = useCutsceneView.getState().skipAll;
     let battleView: { x: number; z: number; radius: number; pitch: number } | null = null;
     const oasis = new OasisState();
     const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a severe-weather look (ice glaze, blizzard, heat) as sim/weatherThreats would draw it. */ threat?: ThreatLook; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
@@ -751,7 +751,7 @@ export function GameCanvas() {
       // the prompt: the camera settles low in the yard, looking down the drive; you can still orbit
       if (cs?.phase === 'prompt') {
         if (promptAt < 0) {
-          promptAt = now; promptGoal = null;
+          promptAt = now; promptT = 0; promptGoal = null;
           // the crew the line speaks of stands at the road while the player reads and chooses (sim/promptScene.ts), and the camera settles on it
           try {
             const e = game.gate.pending, w = e && !useBattleStore.getState().battle ? promptScene(game, e, cs.hour) : null;
@@ -763,7 +763,8 @@ export function GameCanvas() {
             }
           } catch (err) { console.warn('the picture behind the gate card failed; the card stands', err); }
         }
-        if (now - promptAt < 2600) {
+        promptT += dt;   // (the eased time, not the wall clock: a slow machine draws few frames and stopped halfway there)
+        if (promptT < 2.6) {
           const h = homeSpot(), k = Math.min(1, dt * 2), v = promptGoal ?? { x: h.x, z: h.z + 7, radius: 6.5, pitch: 0.16, yaw: Math.PI };
           cam.target.x += (v.x - cam.target.x) * k; cam.target.z += (v.z - cam.target.z) * k;
           cam.target.y += (world.groundAt(cam.target.x, cam.target.z) + 0.15 - cam.target.y) * k;

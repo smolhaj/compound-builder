@@ -19,6 +19,18 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 /** The most men drawn while they wait (the card says how many there are). */
 const MOST = 8;
 
+/** A spot beside a truck instead of in it (where the drive bends, a place off to the side of it is across the truck's bed): out over its nearer side. */
+function clearOf(p: { x: number; z: number }, trucks: readonly BattleVehicle[]): { x: number; z: number } {
+  let q = p;
+  for (const t of trucks) {
+    const c = Math.cos(t.rot), s = Math.sin(t.rot), dx = q.x - t.x, dz = q.z - t.z, side = dx * c - dz * s, along = dx * s + dz * c;
+    if (Math.abs(side) >= 0.34 || Math.abs(along) >= 0.62) continue;
+    const to = side < 0 ? -0.36 : 0.36;
+    q = { x: r2(t.x + to * c + along * s), z: r2(t.z - to * s + along * c) };
+  }
+  return q;
+}
+
 /** The crew where the prompt's line says it is, or null when nobody is out on the road (a break-in). */
 export function promptScene(s: GameState, e: Pick<Encounter, 'kind' | 'size' | 'id' | 'day' | 'armed' | 'temper'>, hour: number): Battle | null {
   const { picture } = promptView(s, e, hour);
@@ -40,7 +52,7 @@ export function promptScene(s: GameState, e: Pick<Encounter, 'kind' | 'size' | '
     const p = picture.trucks === 0 ? at(front + 0.7 * i, sd * (0.18 + 0.12 * (i % 3)))
       : picture.stop === 'gate' && i === 0 ? at(line + 0.45, 0)
         : at(Math.max(line + 0.55, front - 0.75 + 0.3 * (i % 3)), sd * (0.55 + 0.62 * k));
-    units.push({ id: `r${i}`, side: 'raider', ...p, post: 'open' });
+    units.push({ id: `r${i}`, side: 'raider', ...clearOf(p, trucks), post: 'open' });
   }
   const night = isNight(hour), bare: Battle = { night, units, events: [], duration: 1 };
   const style = crewStyle(e.kind, e.size, e.temper ?? 'desperate', e.armed ?? true, s.seed * 131 + e.day * 7 + 1);   // (the seed `stageRaid` dresses them by: the same men come on)

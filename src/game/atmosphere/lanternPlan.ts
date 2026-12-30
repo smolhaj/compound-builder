@@ -10,6 +10,10 @@ import { phaseWeights } from '../../engine/world/sky/dayPhase';
 
 export interface Lantern { x: number; z: number; /** Height above the ground (world units). */ y: number; /** 1 = the gate lamp, 0.55 = a wall lantern. */ size: number; gate: boolean; /** Unit vector pointing out of the compound (for the post's offset). */ ox: number; oz: number }
 
+/** How large the body (WallLanterns.ts) is drawn. */
+export const lanternScale = (l: Pick<Lantern, 'size' | 'gate'>): number => l.size * (l.gate ? 2.2 : 1.7);
+/** How far the pole runs down below the lantern's foot (body units, times `lanternScale`): longer than the tallest wall is high, so its foot is in the ground. */
+export const POLE = 1.05;
 export const WALL_SPACING = 5;
 export const MAX_LANTERNS = 96;
 

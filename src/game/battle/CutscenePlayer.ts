@@ -48,6 +48,8 @@ export interface PlayerDeps {
   gates?: { begin(): void; end(): void; set(closed: number, latched: boolean): void; stage(): GateSpot | null };
 }
 
+/** Seconds after a battle's last moment at which its scene goes on to the quiet after it. */
+const FIGHT_OVER = 4.5;
 /** The height of a cabin's walls (a storey of a residential building is about 0.5): where flames burn while the roof is cut away. */
 const EAVES = 0.5;
 
@@ -178,7 +180,7 @@ export class CutscenePlayer {
       useBattleStore.getState().playBattle(this._ready(c.battles[seg.scene]));
     }
     battle.hold = !loc.done && seg.kind === 'lead';
-    battle.linger = !loc.done && seg.kind === 'tail';
+    battle.linger = !loc.done && (seg.kind === 'fight' || seg.kind === 'tail');   // (the picture runs from the fight into the quiet after it: no empty frame in between)
     const envoyNow = !loc.done && !!plan.scenes[seg.scene]?.envoy;
     if (this._dir.envoy !== envoyNow) { this._dir.envoy = envoyNow; this._dir.shot = null; }
     if (this._dir.leadIn !== battle.hold) { this._dir.leadIn = battle.hold; this._dir.shot = null; }
@@ -206,7 +208,7 @@ export class CutscenePlayer {
       if (battle.playing) this._seen = true;
       const bt = battle.playing ? battle.time : this._seen ? seg.realLen : 0;
       this._real = Math.max(this._real, seg.real0 + Math.min(seg.realLen, bt));
-      if ((this._seen && !battle.playing) || bt >= seg.realLen) this._real = Math.max(this._real, seg.real0 + seg.realLen + 1e-6);
+      if ((this._seen && !battle.playing) || bt >= Math.min(seg.realLen, (battle.battle?.duration ?? Infinity) + FIGHT_OVER)) this._real = Math.max(this._real, seg.real0 + seg.realLen + 1e-6);
     } else {
       if (!loc.done) this._real += dt;
     }
@@ -290,7 +292,7 @@ export class CutscenePlayer {
     const seen = seenIn(poseAt(shot, this._time), battle.playing ? battle.actors() : [], this._dir.marks, this._boxes, this.d.ground);
     if (shownIn(namedIn(line), seen)) { this._trueFor = { shot, line }; return line; }
     const end = plan.scenes[sg.scene].ending;
-    return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun');
+    return captionFor(line, seen, sg.kind, end === 'breached' || end === 'overrun', Math.floor(shot.since));
   }
 
   /** QA: the gate's pose the last frame (sim/lockdown.ts lockPose). */

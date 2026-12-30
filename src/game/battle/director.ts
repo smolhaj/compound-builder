@@ -474,7 +474,7 @@ const SEEN_PX = 8;
 export function seenIn(pose: { eye: V3; look: V3; fov: number }, actors: readonly Actor[], marks: { trucks: readonly { x: number; z: number }[]; fires: readonly { x: number; z: number }[] }, boxes: readonly Box[], ground: Ground): Seen {
   const { eye, look, fov } = pose, solid = boxes.filter(b => b.kind !== 'brush');
   const clear = (p: V3): boolean => inFrame(eye, look, fov, p) && !blockedBetween(eye, p, solid, ground);
-  const count = (side: Actor['side']): number => { let n = 0; for (const a of actors) { if (a.side !== side || a.gone || (a.dead && side === 'raider')) continue; const c = chestOf(a, ground); if (figurePx(eye, c, fov) >= SEEN_PX && clear(c)) n++; } return n; };
+  const count = (side: Actor['side']): number => { let n = 0; for (const a of actors) { if (a.side !== side || a.gone || (a.dead && side === 'raider')) continue; const c = chestOf(a, ground), d = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z); if (figurePx(eye, c, fov) * Math.min(2.4, Math.max(1, d / 16)) >= SEEN_PX && clear(c)) n++;   /* (far figures are drawn larger: BattleRenderer) */ } return n; };
   const place = (l: readonly { x: number; z: number }[], h: number): boolean => l.some(p => clear({ x: p.x, y: ground(p.x, p.z) + h, z: p.z }));
   return { crew: count('raider'), family: count('home'), truck: place(marks.trucks, MARK_H), fire: place(marks.fires, MARK_H) };
 }

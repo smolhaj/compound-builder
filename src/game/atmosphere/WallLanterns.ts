@@ -8,10 +8,7 @@
  */
 import * as THREE from 'three';
 import type { PerimeterRun } from '../../sim/perimeter';
-import { lanternPlan, lanternLevel, type Lantern } from './lanternPlan';
-
-/** How far the pole runs down below the lantern's foot (body units; a lantern is drawn at 0.94 to 2.2 times this). */
-export const POLE = 1.05;
+import { lanternPlan, lanternLevel, lanternScale, POLE, type Lantern } from './lanternPlan';
 
 const BODY = (() => {
   // (the pole goes on down past the wall top and into the ground: `POLE` at a wall lantern's size is taller than the tallest wall)
@@ -109,7 +106,7 @@ export class WallLanterns {
     const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     this.plan.forEach((l, i) => {
       const x = l.x + l.ox * 0.03, z = l.z + l.oz * 0.03, y = this._ground(l.x, l.z) + l.y;
-      const s = l.size * (l.gate ? 2.2 : 1.7);
+      const s = lanternScale(l);
       mat.compose(new THREE.Vector3(x, y, z), q, sc.set(s, s, s));
       m.setMatrixAt(i, mat);
       // the glow sits at the lamp glass
