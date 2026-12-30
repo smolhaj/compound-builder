@@ -578,14 +578,14 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null, qua
 #ifdef GROUND_FINE
             // at a walker's feet the sheet above is magnified past its own texels and blurs to a carpet: the same blades again at their true size (about 3 in long), standing
             // over darker thatch and soil that shows in the gaps between them, gone before a blade is under a pixel
-            float nearT = (1.0 - smoothstep(3.0, 11.0, camB)) * (1.0 - smoothstep(0.004, 0.012, length(fwidth(xz)))) * (1.0 - smoothstep(0.3, 0.5, slope)) * (1.0 - 0.8 * smoothstep(0.22, 0.55, vForest)) * (1.0 - smoothstep(0.1, 0.5, uSnowCover));
+            float nearT = (1.0 - smoothstep(3.0, 11.0, camB)) * (1.0 - smoothstep(0.003, 0.009, length(fwidth(xz)))) * (1.0 - smoothstep(0.3, 0.5, slope)) * (1.0 - 0.8 * smoothstep(0.22, 0.55, vForest)) * (1.0 - smoothstep(0.1, 0.5, uSnowCover));
             if (nearT > 0.01) {
-              vec4 bd3 = texture2D(uGDetail, vec2(xz.x * 0.28 + xz.y * 0.96, -xz.x * 0.96 + xz.y * 0.28) * 1.13);
+              vec4 bd3 = texture2D(uGDetail, vec2(xz.x * 0.28 + xz.y * 0.96, -xz.x * 0.96 + xz.y * 0.28) * 1.9);
               float thin = smoothstep(0.42, 0.7, rNoise(xz * 1.9 + 17.0) * 0.6 + rNoise(xz * 5.3) * 0.4 + 0.22 * uDry);   // where the sward is open
-              float gapT = (1.0 - smoothstep(0.2, 0.42, bd3.a)) * (0.45 + 0.55 * thin);
+              float gapT = (1.0 - smoothstep(0.2, 0.42, bd3.a)) * (0.3 + 0.7 * thin);
               vec3 soilT = mix(vec3(0.075, 0.056, 0.036), uDryGrass * 0.5, 0.25 + 0.5 * uDry);
-              vec3 bl = col * (0.42 + 1.3 * bd3.g) * mix(vec3(1.0), vec3(1.12, 1.0, 0.78), smoothstep(0.55, 0.75, bd3.r));
-              col = mix(col, mix(bl, soilT * (0.8 + 0.5 * bd3.g), gapT * 0.75), nearT);
+              vec3 bl = col * (0.5 + 1.12 * bd3.g) * mix(vec3(1.0), vec3(1.12, 1.0, 0.78), smoothstep(0.55, 0.75, bd3.r));
+              col = mix(col, mix(bl, soilT * (0.8 + 0.5 * bd3.g), gapT * 0.62), nearT);
             }
 #endif
           }
@@ -699,11 +699,17 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null, qua
           rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(1.0, 0.98, 0.95), max(0.4 * sheer, 0.55 * (1.0 - smoothstep(0.85, 0.95, uDry))));   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
 #ifdef GROUND_FINE
-          // joints: the face breaks into blocks along dark cracks, laid from the side like the rest (ground190: with only the flutes and streaks a steep face was drawn-out grain)
+          // blocks: the face is jointed rock, laid up in rough courses (each its own tone, its own depth of crack), seen square on from the side it faces
+          // (ground190: with only the flutes and streaks a steep face was drawn-out grain)
           {
-            float jw = 1.0 - smoothstep(0.03, 0.09, length(fwidth(vRPos)));
-            float jA = abs(rTriN(vRPos, tw, 2.1) - 0.5), jB = abs(rTriN(vRPos + 7.3, tw, 4.7) - 0.5);
-            rockC *= 1.0 - jw * (0.45 * (1.0 - smoothstep(0.0, 0.045, jA)) + 0.28 * (1.0 - smoothstep(0.0, 0.05, jB)));
+            vec2 jp = tw.x > tw.z ? vRPos.zy : vRPos.xy;
+            jp += (vec2(rNoise(jp * 0.9 + 3.0), rNoise(jp * 0.9 + 41.0)) - 0.5) * 0.7 + (vec2(rNoise(jp * 3.7), rNoise(jp * 3.7 + 19.0)) - 0.5) * 0.16;
+            float jr = floor(jp.y * 2.3), jh = rHash(vec2(jr, 3.0));
+            float jx = jp.x * (0.9 + 0.9 * jh) + jh * 7.0, jc = floor(jx), jt = rHash(vec2(jc, jr));
+            vec2 je = vec2(fract(jx), fract(jp.y * 2.3)); je = min(je, 1.0 - je) / vec2(0.9 + 0.9 * jh, 2.3);   // (units to the nearest joint)
+            float jpx = length(fwidth(vRPos)), jo = 0.012 + 0.03 * rHash(vec2(jc + 9.0, jr));
+            float jk = (1.0 - smoothstep(0.05, 0.2, jpx)) * smoothstep(0.22, 0.42, slope);
+            rockC *= mix(1.0, (0.84 + 0.32 * jt) * (1.0 - 0.5 * (1.0 - smoothstep(jo * 0.3, jo + jpx, min(je.x, je.y))) * smoothstep(0.25, 0.6, rNoise(jp * 1.7 + 11.0))), jk);
           }
 #endif
           // vertical streaks where water runs

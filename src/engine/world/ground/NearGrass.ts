@@ -32,7 +32,7 @@ float ngH = aLook.x * mix(1.0, 0.7, gcDor);
 float ngW = (0.06 + 0.5 * uGcWind) * (sin(uGcTime * 1.55 + gcBase.x * 0.9 + gcBase.z * 0.55) * 0.6 + 0.35 + sin(uGcTime * 5.3 + aRand * 40.0) * 0.25 * uGcWind) * 0.35 * position.y * position.y;
 vec3 transformed = gcBase.xyz + vec3((ngP.x + 0.95 * ngW * ngH) * gcVis, position.y * ngH * gcVis, (ngP.y + 0.3 * ngW * ngH) * gcVis);
 // dark at the root, where the blades shade each other, and light at the tip; each blade its own tone
-vNgCol = gcG * (0.5 + 0.8 * position.y) * (0.78 + 0.44 * aBlade);
+vNgCol = gcG * (0.5 + 0.95 * position.y) * (0.78 + 0.44 * aBlade);
 `;
 const PARS = /* glsl */`
 attribute vec4 aSpot;
@@ -56,7 +56,7 @@ export function clumpGeometry(blades = 9): THREE.InstancedBufferGeometry {
   const pos: number[] = [], bl: number[] = [], idx: number[] = [];
   const h = (i: number): number => { const s = Math.sin(i * 78.233 + 4.1) * 43758.5453; return s - Math.floor(s); };
   for (let i = 0; i < blades; i++) {
-    const a = (i + 0.7 * h(i)) / blades * Math.PI * 2, r0 = 0.012 + 0.03 * h(i + 31), out = 0.012 + 0.036 * h(i + 57), tall = 0.6 + 0.4 * h(i + 83), w = 0.0017 + 0.0011 * h(i + 97);
+    const a = (i + 0.7 * h(i)) / blades * Math.PI * 2, r0 = 0.012 + 0.045 * h(i + 31), out = 0.012 + 0.036 * h(i + 57), tall = 0.6 + 0.4 * h(i + 83), w = 0.0021 + 0.0013 * h(i + 97);
     const c = Math.cos(a), s = Math.sin(a), t = a + 1.1 + h(i + 11), wx = Math.cos(t) * w, wz = Math.sin(t) * w, b = pos.length / 3;
     const at = (r: number, y: number, k: number): void => { for (const sg of k ? [-1, 1] : [0]) { pos.push(c * r + sg * k * wx, y, s * r + sg * k * wz); bl.push(h(i + 5)); } };
     at(r0, 0, 1); at(r0 + out * 0.35, tall * 0.55, 0.8); at(r0 + out, tall, 0);

@@ -1,5 +1,5 @@
 /**
- * The ground itself (ground190): the near meadow at eye level with a person, the feet, the steepest bank near the house, the end of a built drive, and the place from above.
+ * The ground itself (ground190): the near meadow at eye level with a person, the feet, a steep bank near the house, the end of a built drive, and the place from above.
  *   flock /tmp/cb.lock timeout 900 node scripts/meadowShots.mjs <outDir> [port]
  * env: REGIONS=mountain_west.1,desert.0 (region.listing)  TIERS=medium  VIEWS=meadow,feet,bank,bankup,drive,above,high  HOUR=10  DOY=165  SEED=2  VP=1280x800
  *      ROOT=<another checkout> (before / after: the poses come from the ground, so they are the same)  Q=<extra query>  CENSUS=1 (print what the cover draws)
@@ -38,12 +38,13 @@ try {
           qa.pose = { x: ex, z: ez, y: gy(ex, ez) + 0.5, lx: (x + e[0]) / 2, ly: gy(x, z), lz: (z + e[1]) / 2 }; return true;
         }
         if (v.startsWith('bank')) {
-          // the steepest open ground within 40 units of the camp, looked at from below it
+          // ground near 1 : 1.2 within 40 units of the camp, looked at from below it
           let best = null;
           for (let a = 0; a < 64; a++) for (let r = 5; r < 45; r += 0.7) {
             const x = c.x + Math.cos(a * Math.PI / 32) * r, z = c.z + Math.sin(a * Math.PI / 32) * r, gx = (gy(x + 0.5, z) - gy(x - 0.5, z)), gz = (gy(x, z + 0.5) - gy(x, z - 0.5)), g = Math.hypot(gx, gz);
             if (world.stream?.depthAt?.(x, z) > 0) continue;
-            if (!best || g > best.g) best = { x, z, g, gx: gx / (g || 1), gz: gz / (g || 1) };
+            if (g > 1.1) continue;   // (a bank, not a cliff)
+            if (!best || Math.abs(g - 0.8) < Math.abs(best.g - 0.8)) best = { x, z, g, gx: gx / (g || 1), gz: gz / (g || 1) };
           }
           const b = best, r = v === 'bankup' ? 9 : 2.6, ex = b.x - b.gx * r, ez = b.z - b.gz * r;
           world.qaFigure?.(b.x - b.gx * 1.3 + b.gz * 0.5, b.z - b.gz * 1.3 - b.gx * 0.5);

@@ -412,8 +412,8 @@ export function planChunk(ix: number, iz: number, profile: GroundProfile, qualit
 
 /** The blades at a walker's feet (NearGrass): how far they reach, clumps per square unit where the grass is thick, and the most drawn at once. */
 export const NEAR: Record<'medium' | 'high', { reach: number; clumps: number; max: number }> = {
-  medium: { reach: 2.4, clumps: 90, max: 1100 },
-  high: { reach: 3.2, clumps: 120, max: 2400 },
+  medium: { reach: 2.2, clumps: 190, max: 1500 },
+  high: { reach: 3, clumps: 230, max: 3000 },
 };
 export const NEAR_CHUNK = 1.5;
 /** Clump stride: x, y, z, rot, height, rand. */
@@ -447,7 +447,7 @@ export function planNear(ix: number, iz: number, profile: GroundProfile, q: 'med
     if (Math.min(ks[k], ks[k + 1], ks[k + W], ks[k + W + 1]) <= 0) continue;
     const mix = (f: Float32Array): number => (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + W] * (1 - a) + f[k + W + 1] * a) * b;
     const gx = (hs[k + 1] - hs[k]) / st, gz = (hs[k + W] - hs[k]) / st, sl = 1 - 1 / Math.hypot(gx, 1, gz);
-    const x = x0 + u * st, z = z0 + v * st, patch = 0.35 + 1.0 * vnoise(x * 1.1, z * 1.1, 61);
+    const x = x0 + u * st, z = z0 + v * st, patch = 0.4 + 0.95 * vnoise(x * 1.1, z * 1.1, 61);
     if (rr > mix(ks) * patch * (1 - smooth(0.12, 0.3, sl))) continue;
     out.push(x, mix(hs) - 0.005, z, ra * 6.2832, (0.03 + 0.035 * rs * (0.4 + patch)) * profile.grassHeight, rj);
   }
