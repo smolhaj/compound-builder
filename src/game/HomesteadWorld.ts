@@ -370,6 +370,9 @@ function floodPool(y: number): THREE.Group {
 /** Scenery people drawn at once at the most, and how far from the camera, by quality tier. */
 const FOLK = { low: { most: 24, range: 90 }, medium: { most: 48, range: 150 }, high: { most: 72, range: 220 } } as const;
 
+/** The pavement's approach slab at the end of a drawn-in bridge (units; 24 ft). */
+const SLAB = 1.2;
+
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
   readonly parcel: ParcelTerrain;
@@ -1127,7 +1130,7 @@ export class HomesteadWorld {
    * plain ground under a bridge is the creek bed). A rock bore is left out: over it, the hill is the top.
    */
   readonly roadTopAt = (x: number, z: number): number => {
-    if (this.countyGaps.length && Math.abs(x - this.county.x(z)) < ROAD_W * 0.62) { const g = onGap(this.countyGaps, z); if (g) return Math.max(this._deckY(g, z), this.groundAt(x, z)); }
+    if (this.countyGaps.length && Math.abs(x - this.county.x(z)) < ROAD_W * 0.62 && this.countyGaps.some(g => z > g.z0 - SLAB && z < g.z1 + SLAB)) return this.countyY(x, z);
     if (this._drive && !this._bridgeDown) {
       const spans = this.plan.structures.filter(sx => sx.kind === 'bridge1' || sx.kind === 'bridge'), y = spans.length ? roadYAlong(this.plan.pts, spans, x, z) : null;
       if (y !== null) return Math.max(y, this.groundAt(x, z));
@@ -1274,8 +1277,15 @@ export class HomesteadWorld {
   }
   /** Height of the county road's surface at (x, z): the deck over a gap (or the bank where it stands higher, as `roadTopAt`), else the ground. */
   countyY(x: number, z: number): number {
-    const g = this.countyGaps.length ? onGap(this.countyGaps, z) : null;
-    return g ? Math.max(this._deckY(g, z), this.groundAt(x, z)) : this.groundAt(x, z);   // (at the abutments the bank comes up to the deck and a little over it)
+    if (!this.countyGaps.length) return this.groundAt(x, z);
+    const g = onGap(this.countyGaps, z), y = this.groundAt(x, z);
+    if (g) return Math.max(this._deckY(g, z), y);   // (at the abutments the bank comes up to the deck and a little over it)
+    // (an approach slab: the ground's cells cannot hold the drop at an abutment, so the pavement is carried from the deck's end out onto the bank)
+    for (const q of this.countyGaps) if (q.ends) {
+      const far = z < q.z0 ? q.z0 - z : z - q.z1;
+      if (far < SLAB) { const end = z < q.z0 ? 0 : 1, s = end ? 1 : -1, z0 = end ? q.z1 : q.z0, out = this.groundAt(this.county.x(z0 + s * SLAB), z0 + s * SLAB); return Math.max(y, q.ends[end] + (out - q.ends[end]) * far / SLAB); }
+    }
+    return y;
   }
 
   /** Road + driveway ribbons draped on the rendered terrain, and the gate. */

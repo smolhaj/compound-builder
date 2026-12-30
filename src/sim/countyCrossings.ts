@@ -85,6 +85,8 @@ export const onGap = (gaps: readonly CountyGap[], z: number): CountyGap | null =
 export interface GradeInput {
   /** The natural ground along the road, and where it is wet. */
   h(z: number): number; wet(z: number): boolean;
+  /** The highest ground across the width of the road there (absent: `h`): a deck laid on a slantwise bank rests on its high side. */
+  top?(z: number): number;
   /** The road's height station by station from z0 to z1 (one a unit) with this deck in it. */
   profile(deck: CountyGap | null, z0: number, z1: number): ArrayLike<number>;
 }
@@ -125,7 +127,7 @@ export function keepAtGrade(g: CountyGap, o: GradeInput, lim: Approach = APPROAC
   let deep = zs[0]; for (const z of zs) if (o.h(z) < o.h(deep)) deep = z;
   const a0 = Math.max(g.z0, wetZ.length ? wetZ[0] - BANK_PAD : deep - BANK_PAD), b0 = Math.min(g.z1, wetZ.length ? wetZ[wetZ.length - 1] + BANK_PAD : deep + BANK_PAD), mid = (a0 + b0) / 2;
   // (the deck lies on the crown of the bank, which may stand a little inside its end: no turf comes up through it)
-  const crown = (z: number, d: number): number => Math.max(o.h(z), o.h(z + d / 2), o.h(z + d));
+  const top = o.top ?? o.h, crown = (z: number, d: number): number => Math.max(top(z), top(z + d / 2), top(z + d));
   // (and where the banks differ in height the low end stands on a fill, so the deck itself is no steeper than a road: a bridge down to a gorge floor lay like a ladder)
   const span = (z0: number, z1: number): CountyGap => {
     const a = crown(z0, 1), b = crown(z1, -1), fall = lim.grade * 0.95 * (z1 - z0);

@@ -166,9 +166,10 @@ function findGaps(p: ParcelTerrain, county: CountyLine): { long: CountyGap[]; no
   const past = (g: CountyGap): boolean => g.z1 >= f0 && g.z0 <= f1;
   if (!long.some(past)) return { long, now: long };
   const profile = (d: CountyGap | null, z0: number, z1: number): Float64Array => countyProfile(h, z => (d && onGap([d], z) ? countyDeckY(p, county, d, z) : null), z0, z1).y;
+  const top = (z: number): number => { const x = county.x(z); return Math.max(p.naturalH(x - 0.45, z), p.naturalH(x, z), p.naturalH(x + 0.45, z)); };
   let now = long;
   for (const lim of APPROACH) {
-    now = long.flatMap(g => { if (!past(g)) return [g]; const k = keepAtGrade(g, { h, wet, profile }, lim); return !k ? [] : k.z0 === g.z0 && k.z1 === g.z1 ? [g] : [{ ...k, ends: [countyDeckY(p, county, k, k.z0), countyDeckY(p, county, k, k.z1)] }]; });
+    now = long.flatMap(g => { if (!past(g)) return [g]; const k = keepAtGrade(g, { h, wet, top, profile }, lim); return !k ? [] : k.z0 === g.z0 && k.z1 === g.z1 ? [g] : [{ ...k, ends: [countyDeckY(p, county, k, k.z0), countyDeckY(p, county, k, k.z1)] }]; });
     let free = false; for (let z = Math.ceil(range[0]); z <= range[1] && !free; z++) free = openMouth(p, now, z);
     if (free) break;
   }
