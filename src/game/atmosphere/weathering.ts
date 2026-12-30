@@ -209,10 +209,14 @@ if ( uBd.x > 0.5 ) {
   // rain: the runs darken and shine
   bC *= 1.0 - 0.12 * uBd.y * bRun;
   roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.62, uBd.y * bRun * 0.8 );
-  // a cold dawn: rime speckle, most on what faces up
+  // a cold dawn: a dusting of rime, most on what faces up. Both how much of a surface it takes and how white it is follow the frost (firstlook174: the
+  // whiteness did not, so the lightest April frost printed full-white dots over a fifth of every wall and roof), and each grain fades out before it is under
+  // about three pixels, so from the air a frosted roof pales evenly instead of glittering
   if ( uBd.w > 0.01 ) {
-    float bR = wearNoise( bP.xz * 55.0 + bP.y * 31.0 ) * 0.6 + wearNoise( bP.xz * 140.0 - bP.y * 70.0 ) * 0.4;
-    float bRm = smoothstep( 0.62 - uBd.w * 0.35, 0.78 - uBd.w * 0.3, bR ) * ( 0.45 + 0.55 * max( bUp, 0.5 * bWall ) );
+    float bFw = length( fwidth( bP ) );
+    float bR = mix( 0.5, wearNoise( bP.xz * 55.0 + bP.y * 31.0 ), 1.0 - smoothstep( 0.2, 0.7, bFw * 55.0 ) ) * 0.6
+      + mix( 0.5, wearNoise( bP.xz * 140.0 - bP.y * 70.0 ), 1.0 - smoothstep( 0.2, 0.7, bFw * 140.0 ) ) * 0.4;
+    float bRm = smoothstep( 0.62 - uBd.w * 0.35, 0.78 - uBd.w * 0.3, bR ) * ( 0.45 + 0.55 * max( bUp, 0.5 * bWall ) ) * smoothstep( 0.0, 0.5, uBd.w );
     bC = mix( bC, vec3( 0.86, 0.91, 0.97 ), bRm * 0.8 );
     roughnessFactor = mix( roughnessFactor, 0.55, bRm * 0.5 );
   }

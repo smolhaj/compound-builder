@@ -188,6 +188,9 @@ varying float vGcSnow;
 const FRAG_MAP = /* glsl */`
 vec4 gcTex = texture2D(uGcAtlas, vGcUv, -0.5);
 if (gcTex.a < 0.5) discard;
+// (firstlook174: the clear texels between the blades are black, so every smaller mip averages black into the plant: from the air a tuft is one texel, half
+// clear, and printed at half its brightness, a black speck on the meadow. Dividing by the coverage gives the plant's own tone back at every size)
+gcTex.rgb = min(gcTex.rgb / gcTex.a, vec3(1.0));
 vec3 gcCol = vGcTint * (0.22 + 1.0 * gcTex.r) * (vGcFlag > 0.5 ? 1.0 : 1.2);   // (gfx116: the blades read 2 to 3 times darker than the lawn they stand on at dusk, black specks over every meadow; the flowers keep their color)
 if (vGcFlag > 0.5) {
   float pm = smoothstep(0.55, 0.85, gcTex.g);
