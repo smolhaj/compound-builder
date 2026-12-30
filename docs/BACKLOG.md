@@ -887,3 +887,7 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.
 - [S] (firstlook174, coordinator, `new_england.0-open` frame) Pale lines cross the meadows of the New England start like chalk on the grass: say what they are (a lane, a wall line?) and draw it, or drop them.
 - [S] (pets186) At the plainest level of detail a dog, a wolf and a cougar still show a step where the neck tube enters the chest (`animalRoster.mjs`, column lod2).
+- [S] (camp188, OWNER QUESTION) At true size the disasters' roadside set is a few pixels in the default orbit view (a camp shows as specks of color); it used to be drawn up to 3.6 times too big there. If it should read from above, mark it (a label or a light), not by size.
+- [S] (camp188) On a hillside with no level ground by the road a checkpoint shows only its flag, wire, sign and men (frame `lawless: checkpoint`): cut a small level pad, or step the barriers.
+- [S] (camp188) A refugee camp's hearth has no fire at night (`game/felt/propShapes.ts` `hearth`): the felt layer has room for six fires, all given to smoke and pyres.
+- [S] (camp188) Boards and logs a flood leaves by the creek can still end up under the drawn water (`dam_flood`, `water_war` frames).

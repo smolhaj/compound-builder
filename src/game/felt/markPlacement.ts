@@ -164,9 +164,12 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
     if (p.type === 'flag' && out.props.some(q => q.type === 'flag' && Math.hypot(q.x - x, q.z - z) < 1.5)) return false;   // (two poles side by side, one cloth through the other)
     { const [cx, cz] = h.creekNear(x, z); if (Math.hypot(cx - x, cz - z) < 4 && h.groundAt(x, z) < h.creekWaterY(x, z) + 0.05) return false; }   // the creek's edge, drawn wider than its channel
     const c = Math.cos(p.rot) * f.w, n = -Math.sin(p.rot) * f.w;
-    // not on a bank: a thing that lies on the ground leans at most about 22 degrees (`prop`), so on a steeper one it would sink into the hill
-    if (FOOT[p.type]?.lies && Math.abs(h.groundAt(x + c, z + n) - h.groundAt(x - c, z - n)) > 0.4 * 2 * f.w) return false;
-    if (FOOT[p.type]?.lies && Math.hypot(h.groundAt(x + 0.3, z) - h.groundAt(x - 0.3, z), h.groundAt(x, z + 0.3) - h.groundAt(x, z - 0.3)) > 0.4 * 0.6) return false;
+    // not on a bank: concrete and stacked bags only where the ground is nearly level (about 11 degrees; a barrier on a steeper one looked tipped over), the rest up to 22
+    if (FOOT[p.type]?.lies) {
+      const most = p.type === 'barrier' || p.type === 'sandbags' ? 0.2 : 0.4, e = Math.max(f.w, f.d);
+      if (Math.abs(h.groundAt(x + c, z + n) - h.groundAt(x - c, z - n)) > most * 2 * f.w) return false;
+      if (Math.hypot(h.groundAt(x + e, z) - h.groundAt(x - e, z), h.groundAt(x, z + e) - h.groundAt(x, z - e)) > most * 2 * e) return false;
+    }
     return !h.stands?.(x, z, r) && !(f.w > 2 * f.d && (h.stands?.(x + c, z + n, f.d) || h.stands?.(x - c, z - n, f.d)));
   };
   /**
@@ -256,7 +259,7 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
           const second = !m.id.endsWith('.0');
           lay(m, along(near(a.s) + (second ? 0.9 : 0)), second
             ? [{ type: 'sandbags', dx: -0.32, dz: 0, rot: jitter(r, 0.2), on: true }, { type: 'sandbags', dx: 0.34, dz: 0.1, rot: jitter(r, 0.3), on: true }, { type: 'wire', dx: h.roadHalf + 0.72, dz: -0.35, rot: jitter(r, 0.4) }, { type: 'wire', dx: -h.roadHalf - 0.72, dz: -0.35, rot: jitter(r, 0.4) }]
-            : [...[-1, 0, 1].map((i): Piece => ({ type: 'barrier', dx: i * 0.54, dz: jitter(r, 0.06), rot: jitter(r, 0.08), on: true })), ...[-0.42, 0.08, 0.5].map((dx): Piece => ({ type: 'cone', dx, dz: -0.42 + jitter(r, 0.14), rot: r() * 3, on: true }))], 4.8, true);
+            : [...[-1, 0, 1].map((i): Piece => ({ type: 'barrier', dx: i * 0.54, dz: jitter(r, 0.06), rot: jitter(r, 0.08), on: true })), ...[-0.42, 0.08, 0.5].map((dx): Piece => ({ type: 'cone', dx, dz: -0.42 + jitter(r, 0.14), rot: r() * 3, on: true }))], 9.6, true);
         } else if (a.at === 'creek') { const c = around(...h.creekPt(h.size * 0.5), 2, 12, r, true); if (c) lay(m, (dx, dz) => [c[0] + dx, c[1] + dz], [{ type: 'plank', dx: 0, dz: 0, rot: r() * 3, color: 0x7a5c3a }, { type: 'sign', dx: 0.55, dz: 0.25, rot: jitter(r, 1), color: 0xcfc4a6, look: 'NO/WATER' }], 3.2); }
         break;
       }
@@ -266,7 +269,7 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
           { type: 'barrier', dx: -0.27, dz: -0.55, rot: jitter(r, 0.1), on: true }, { type: 'barrier', dx: 0.27, dz: 0.55, rot: jitter(r, 0.1), on: true },
           { type: 'sandbags', dx: e + 0.52, dz: -0.42, rot: Math.PI }, { type: 'sandbags', dx: e + 0.17, dz: 0, rot: -Math.PI / 2 }, { type: 'sandbags', dx: e + 0.62, dz: 0.42, rot: 0 },
           { type: 'flag', dx: e + 0.98, dz: 0.2, rot: WIND, look: flags[0] },
-          { type: 'wire', dx: -e - 0.55, dz: -0.5, rot: jitter(r, 0.2) }, { type: 'wire', dx: -e - 0.5, dz: 0.55, rot: jitter(r, 0.2) }], 6.4, true);
+          { type: 'wire', dx: -e - 0.55, dz: -0.5, rot: jitter(r, 0.2) }, { type: 'wire', dx: -e - 0.5, dz: 0.55, rot: jitter(r, 0.2) }], 9.6, true);
         if (!set) break;
         const [sx, sz] = [set.x - e - 0.3, set.z - 1.5];
         lay(m, (dx, dz) => [sx + dx, sz + dz], [{ type: 'sign', dx: 0, dz: 0, rot: Math.PI, look: 'STOP' }], 0.8);
