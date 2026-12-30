@@ -84,8 +84,8 @@ import { livingDogs } from '../sim/pets';
 import { dogModelId } from './wildlife/models/dogs';
 import { demoBattle } from './battle/demoBattle';
 import { promptOrbit, type Orbit } from './battle/promptView';
-import { nearLine, ranchGateBoxes } from './battle/nearLine';
-import { DRIVE_W } from './region/access';
+import { nearLine } from './battle/nearLine';
+import { cutObstaclesOf } from './battle/cutObstacles';
 import { promptScene } from '../sim/promptScene';
 import { setViewPeel } from '../engine/world/trees/viewPeel';
 import { CutscenePlayer } from './battle/CutscenePlayer';
@@ -96,13 +96,13 @@ import { questioningBattle } from '../sim/questioningScene';
 import { useQuestionStore } from '../store/questionStore';
 import { useDrawerStore } from '../store/drawerStore';
 import { RaidDamageRenderer, type GlassHome } from './props/RaidDamageRenderer';
-import { carBoxes, coverBoxes, eyeOutOfTrees, obstaclesOf, plankLeafBoxes, treeBoxes, yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './battle/cameraObstacles';
-import { YARD, YARD_CORDS, YARD_LIGHT_H } from './props/yardGeometry';
+import { eyeOutOfTrees, plankLeafBoxes, treeBoxes } from './battle/cameraObstacles';
 import { shellsOf } from './battle/domeStruts';
 import { detailTier } from './buildkit/buildingDetail';
 import { liveBreach, withDamageGaps } from './battle/liveBreach';
 import { decorateBreach } from '../sim/breach';
 import { planHouseAssault } from '../sim/houseAssault';
+import { houseSeen } from '../sim/houseSeen';
 import { routeScene, gatePortals } from '../sim/cutLive';
 import { voiceMoments } from '../sim/momentVoices';
 import { deadSilent } from '../sim/deadSilent';
@@ -211,7 +211,10 @@ export function GameCanvas() {
     // compile every shader the first view needs on the browser's parallel compile threads, behind the loading screen, not on the first frame
     bootMark('survey');
     // the raid layer's lights (a fixed set at zero intensity, so a fight never recompiles the lit shaders) are in the scene before the warm-up counts them
-    const battle = new BattleRenderer(ws.scene, world.roadTopAt, () => useGameStore.getState().game.people);
+    // (indoors and on a porch the people of a raid stand on the boards: seated on the ground under the house they were sunk to the shins in its floor)
+    let raised: ReturnType<typeof world.raisedFloors> = [];
+    const raidFloor = (x: number, z: number): number => { const y = world.roadTopAt(x, z); for (const f of raised) { const dx = x - f.x, dz = z - f.z; if (dx * dx + dz * dz < f.r * f.r) return Math.max(y, world.walkHeight(x, z)); } return y; };
+    const battle = new BattleRenderer(ws.scene, world.roadTopAt, () => useGameStore.getState().game.people, raidFloor);
     boot('Compiling shaders', 0.85); await warmShaders(ws);
     bootMark('shaders1');
     if (cancelled) { window.removeEventListener('resize', resize); battle.dispose(); world.dispose(); weather.dispose(); ws.dispose(); return; }
@@ -574,7 +577,7 @@ export function GameCanvas() {
       if (!navSolidCache || navSolidCache.sig !== sig || now - navSolidCache.at > 60000) navSolidCache = { sig, at: now, fn: (x: number, z: number) => world.walkBlocked(x, z, 0.04) };
       return navSolidCache.fn;
     };
-    const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...carBoxes(world.parkedCars()), ...ranchGateBoxes(useGameStore.getState().game, DRIVE_W), ...world.roadBridgeBoxes(), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
+    const cutObstacles = () => (raised = world.raisedFloors(), cutObstaclesOf(world, ws.scene, useGameStore.getState().game, homeSpot(), !!qa.noCover));
     const player = new CutscenePlayer({ battle, ground: world.roadTopAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles, leaves: () => plankLeafBoxes(useGameStore.getState().game), near: nearLine(() => useGameStore.getState().game),
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
@@ -588,14 +591,14 @@ export function GameCanvas() {
             const home = g.structures.find(x => isFinished(x) && isHome(x.kind) && KIT[x.kind]);
             const seed = g.seed * 131 + Math.round(b0.duration * 7);
             const carries = b0.events.some(e => e.kind === 'rocket' || e.kind === 'throw');
-            const dir = new LineDirector(seed);   // (one picker for the break and the house: no line twice, and none the earlier scenes of this cutscene said)
+            const dir = new LineDirector(seed); dir.house = houseSeen(g);   // (one picker for the break and the house: no line twice, and none the earlier scenes of this cutscene said)
             for (const other of useGameStore.getState().cutscene?.battles ?? []) if (other !== b0) dir.noteAll(other);
             b = decorateBreach(b0, g.perimeter, hs, seed, carries, dir);
             const nameOf = (id: string) => { const pid = b0.units.find(u => u.id === id)?.personId; const p = pid ? g.people.find(q => q.id === pid) : undefined; return (p as { first?: string } | undefined)?.first; };
             if (home) b = planHouseAssault(b, { box: footprint(KIT[home.kind], home.x, home.z, home.rot, false), blocked: solid, seed, dir, nameOf, childIds: new Set(g.people.filter(p => p.kid && p.age < 15).map(p => p.id)) });
           }
           // the human moments the sim marks (a reload, a man frozen with fear, a flare, a friend dragged in) get a voice where the sim wrote none
-          const g2 = useGameStore.getState().game, d2 = new LineDirector(g2.seed * 977 + Math.round(b0.duration * 5));
+          const g2 = useGameStore.getState().game, d2 = new LineDirector(g2.seed * 977 + Math.round(b0.duration * 5)); d2.house = houseSeen(g2);
           for (const other of useGameStore.getState().cutscene?.battles ?? []) if (other !== b0) d2.noteAll(other);
           b = voiceMoments(b, d2, id => { const pid = b0.units.find(u => u.id === id)?.personId; const p = pid ? g2.people.find(q => q.id === pid) : undefined; return (p as { first?: string } | undefined)?.first; });
         } catch (err) { console.warn('cutscene staging failed; playing the plain scene', err); b = b0; }

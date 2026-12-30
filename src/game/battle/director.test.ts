@@ -557,8 +557,8 @@ describe('talk at the gate is one picture', () => {
   it('both sides are whole in the frame from the first line to the last, over the wall between them, and it does not cut between lines a second and a half apart', () => {
     const seen = talk();
     expect(seen).toHaveLength(5);
-    for (const { s, who, t } of seen.filter(x => x.who !== 'r1')) { expect(s.talk, `${t}`).toBe(true); expect(s.subjects, `${t}`).toContain(who); }
-    expect(new Set(seen.slice(0, 4).map(x => x.s)).size).toBe(1);
+    for (const { s, who, t } of seen) { expect(s.talk, `${t}`).toBe(true); if (who !== 'r1') expect(s.subjects, `${t}`).toContain(who); }
+    expect(new Set(seen.map(x => x.s)).size).toBe(1);
     const s = seen[0].s;
     for (const a of folk().slice(0, 2)) { expect(inFrame(s.eye, s.look, s.fov, { x: a.x, y: 0.17, z: a.z })).toBe(true); expect(blockedBetween(s.eye, { x: a.x, y: 0.17, z: a.z }, wall(), ground)).toBe(false); }
   });

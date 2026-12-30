@@ -3934,6 +3934,13 @@ export class HomesteadWorld {
   private _cars: CarBox[] = [];
   /** The vehicles standing in the open yard, as boxes (the cutscene camera keeps out of them). */
   parkedCars(): readonly CarBox[] { return this._cars; }
+  /** The objects whose boxes the cutscene camera has from the game itself (buildings and their batch, wall and fence runs) or that show nothing above the ground. */
+  solidsKnown(): Set<THREE.Object3D> {
+    const own = new Set<THREE.Object3D>([this._batch.group]);
+    for (const b of this._built.values()) own.add(b.group);
+    for (const g of [...this._buried.values(), ...[...this._runGroups.values()].map(r => r.group), this._earth, this._pins]) if (g) own.add(g);
+    return own;
+  }
   private _carKey = '';
 
   /** Life on the county road: ambient traffic by the collapse clock, and the parties that are real encounters on their way (game/RoadTraffic.ts). */
@@ -4483,6 +4490,17 @@ export class HomesteadWorld {
       } else if (!b.cover && this.onBuilding(x, z, r, false) && footprintHas(b, x, z, r)) return true;
     }
     return false;
+  }
+
+  /** The finished buildings with a floor raised a step or two off the ground (a house on its foundation, not a tower's cab), as circles that hold the footprint, the porch and its steps: where the people of a raid stand on boards (`walkHeight`). Read once per scene. */
+  raisedFloors(): Array<{ x: number; z: number; r: number }> {
+    const out: Array<{ x: number; z: number; r: number }> = [];
+    for (const b of this._built.values()) {
+      const def = KIT[b.placed.kind];
+      if (!b.finished || b.cover || b.under || def.climbs || def.floorY <= 0.02 || def.floorY > 0.35) continue;
+      out.push({ x: b.placed.x, z: b.placed.z, r: Math.hypot(def.cellsX * CELL / 2, def.cellsZ * CELL / 2 + def.porch + 0.9) });
+    }
+    return out;
   }
 
   /**
