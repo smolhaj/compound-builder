@@ -72,6 +72,17 @@ export const crownRadius = (t: Pick<ForestTreeSpec, 'kind' | 'scale' | 'sx'>): n
 /** How far a crown may reach over a building before the tree is not planted: its centre stands at least this fraction of the radius off the footprint. */
 export const CROWN_OVER = 0.65;
 
+/** Does its foliage begin low, where a truck or a walker would push through it? Junipers, mesquite and palo verde, open-grown conifers, the wide flat live oaks and young trees; not a tall crown over the road. */
+export const lowCrown = (t: Pick<ForestTreeSpec, 'kind' | 'scale' | 'sy' | 'stand'>): boolean =>
+  t.kind === 'juniper' || t.kind === 'mesquite' || t.kind === 'paloverde' || (t.kind === 'conifer' && !t.stand) || (t.kind === 'broad' && t.sy < 0.86) || t.scale < 0.7;
+/** The turn of a truck at the mouth of a drive: no crown of any height within this of it (units; 26 ft). */
+export const MOUTH_OPEN = 1.3;
+/** Is this tree clear of the ways in? `onWay(x, z, pad)`: on a road or a drive, `pad` out from its edge; `mouths`: where the drives meet the county roads. */
+export function clearOfWays(t: Pick<ForestTreeSpec, 'x' | 'z' | 'kind' | 'scale' | 'sx' | 'sy' | 'stand'>, onWay: (x: number, z: number, pad: number) => boolean, mouths: ReadonlyArray<readonly [number, number]>): boolean {
+  const r = crownRadius(t);
+  return !mouths.some(m => Math.hypot(t.x - m[0], t.z - m[1]) < MOUTH_OPEN + r) && !(lowCrown(t) && onWay(t.x, t.z, r));
+}
+
 const inOrchard = (b: ParcelTerrain['orchard'], x: number, z: number): boolean => !!b && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
 
 export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[] {

@@ -87,14 +87,17 @@ export function profileAt(p: CountyProfile, z: number): number | null {
 }
 
 /** The bed along the road: stations every step, none under a deck. */
-export function countyBedOf(p: CountyProfile, x: (z: number) => number, gaps: readonly CountyGap[], half: (z: number) => number = () => COUNTY_HALF): RoadBed {
+export function countyBedOf(p: CountyProfile, x: (z: number) => number, gaps: readonly CountyGap[], half: (z: number) => number = () => COUNTY_HALF, share = true): RoadBed {
   const pts: BedStation[] = [], skip: boolean[] = [];
   for (let i = 0; i < p.y.length; i++) {
     const z = p.z0 + i * p.step;
     pts.push({ x: x(z), z, y: p.y[i], half: half(z), reach: COUNTY_REACH });
     skip.push(gaps.some(g => z >= g.z0 && z <= g.z1));
+    // (a drawn-in bridge: the bench runs right up to the abutment at the deck's own level; it used to stop at the last whole station, and the raw bank stood over the road between the two)
+    for (const g of gaps) if (g.ends) for (const [e, y, out] of [[g.z0, g.ends[0], -0.02], [g.z1, g.ends[1], 0.02]] as const) if (out < 0 ? e > z && e <= z + p.step : e >= z && e < z + p.step) { const at = [{ z: e, s: true }, { z: e + out, s: false }].sort((a, b) => a.z - b.z); for (const q of at) { pts.push({ x: x(q.z), z: q.z, y, half: half(q.z), reach: COUNTY_REACH }); skip.push(q.s); } }
   }
   // (the sim's parcel and the world's grade the same road: one bed, 0.45 MB, serves both; a bed is never written after it is made)
+  if (!share) return new RoadBed(pts, skip);
   if (!lastBed?.madeFrom(pts, skip)) lastBed = new RoadBed(pts, skip);
   return lastBed;
 }

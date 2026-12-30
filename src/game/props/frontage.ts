@@ -190,6 +190,20 @@ function pinGeo(): THREE.BufferGeometry[] {
   return out;
 }
 
+/** The steepest a poured sidewalk leans across its width (rise over run): on a cut bank or the side of a fill there is none. */
+const WALK_LEAN = 0.25;
+/** The stretches of a walk that lie on ground level enough across to pour one: along a bank it broke up into scraps of concrete with grass through them. */
+function pourable(run: Pt[], ground: (x: number, z: number) => number): Pt[][] {
+  const out: Pt[][] = []; let cur: Pt[] = [];
+  for (const [x, z] of run) {
+    const hw = WALK_W / 2, l = ground(x - hw, z), m = ground(x, z), r = ground(x + hw, z);
+    if (Math.max(Math.abs(l - r) / WALK_W, Math.abs(m - (l + r) / 2) / hw) <= WALK_LEAN) { cur.push([x, z]); continue; }
+    if (cur.length > 3) out.push(cur); cur = [];
+  }
+  if (cur.length > 3) out.push(cur);
+  return out;
+}
+
 export interface FrontageGroup extends THREE.Group { setBlocked(blocked: (x: number, z: number) => boolean): void }
 
 export function buildFrontage(plan: FrontagePlan, ground: (x: number, z: number) => number, blocked: (x: number, z: number) => boolean = () => false): FrontageGroup {
@@ -197,7 +211,7 @@ export function buildFrontage(plan: FrontagePlan, ground: (x: number, z: number)
   const conc: THREE.BufferGeometry[] = [];
   const strip_ = (run: Pt[], hw: number, h: number) => { const g = strip(run, hw, h, ground, 0.8); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); conc.push(g); };
   for (const r of plan.curbs) strip_(r, CURB_W / 2, CURB_H);
-  for (const r of plan.walks) strip_(r, WALK_W / 2, WALK_H);
+  for (const r of plan.walks) for (const q of pourable(r, ground)) strip_(q, WALK_W / 2, WALK_H);
   if (plan.apron) conc.push(apronGeo(plan.apron, WALK_H + 0.012, ground));
   if (conc.length) {
     const m = new THREE.Mesh(mergeGeometries(conc, false)!, kitMaterial('concrete'));

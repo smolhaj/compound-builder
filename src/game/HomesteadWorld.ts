@@ -14,7 +14,7 @@ import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
 import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
 import { trunkIndex, crownIndex } from './parcel/shrubClear';
 import { TreeIndex } from './parcel/treeIndex';
-import { CROWN_OVER, crownRadius, newKept, planParcelTrees, planUnderstory, type KeptGround, type ParcelTree } from './parcel/parcelTrees';
+import { CROWN_OVER, clearOfWays, crownRadius, newKept, planParcelTrees, planUnderstory, type KeptGround, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
 import { goodsKey, houseGoods } from '../sim/evenings';
@@ -375,6 +375,9 @@ function floodPool(y: number): THREE.Group {
 /** Scenery people drawn at once at the most, and how far from the camera, by quality tier. */
 const FOLK = { low: { most: 24, range: 90 }, medium: { most: 48, range: 150 }, high: { most: 72, range: 220 } } as const;
 const NO_TREES: readonly ParcelTree[] = [];
+
+/** The pavement's approach slab at the end of a drawn-in bridge (units; 24 ft). */
+const SLAB = 1.2;
 
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
@@ -1134,7 +1137,7 @@ export class HomesteadWorld {
    * plain ground under a bridge is the creek bed). A rock bore is left out: over it, the hill is the top.
    */
   readonly roadTopAt = (x: number, z: number): number => {
-    if (this.countyGaps.length && Math.abs(x - this.county.x(z)) < ROAD_W * 0.62) { const g = onGap(this.countyGaps, z); if (g) return Math.max(this._deckY(g, z), this.groundAt(x, z)); }
+    if (this.countyGaps.length && Math.abs(x - this.county.x(z)) < ROAD_W * 0.62 && this.countyGaps.some(g => z > g.z0 - SLAB && z < g.z1 + SLAB)) return this.countyY(x, z);
     if (this._drive && !this._bridgeDown) {
       const spans = this.plan.structures.filter(sx => sx.kind === 'bridge1' || sx.kind === 'bridge'), y = spans.length ? roadYAlong(this.plan.pts, spans, x, z) : null;
       if (y !== null) return Math.max(y, this.groundAt(x, z));
@@ -1232,6 +1235,8 @@ export class HomesteadWorld {
     return false;
   }
 
+  /** Where the drives meet the county roads. */
+  mouths(): Array<[number, number]> { const s = this._side?.plan.pts[0]; return s ? [this.access.drive[0], [s.x, s.z]] : [this.access.drive[0]]; }
   /** Is (x, z) on the county road or the driveway (plus `pad`)? */
   onAccess(x: number, z: number, pad = 0): boolean {
     if (onCountyRoad(this.county, x, z, pad)) return true;
@@ -1277,10 +1282,17 @@ export class HomesteadWorld {
   private _deckY(g: CountyGap, z: number): number {
     return countyDeckY(this.parcel, this.county, g, z);
   }
-  /** Height of the county road's surface at (x, z): the deck over a gap, else the ground. */
+  /** Height of the county road's surface at (x, z): the deck over a gap (or the bank where it stands higher, as `roadTopAt`), else the ground. */
   countyY(x: number, z: number): number {
-    const g = this.countyGaps.length ? onGap(this.countyGaps, z) : null;
-    return g ? this._deckY(g, z) : this.groundAt(x, z);
+    if (!this.countyGaps.length) return this.groundAt(x, z);
+    const g = onGap(this.countyGaps, z), y = this.groundAt(x, z);
+    if (g) return Math.max(this._deckY(g, z), y);   // (at the abutments the bank comes up to the deck and a little over it)
+    // (an approach slab: the ground's cells cannot hold the drop at an abutment, so the pavement is carried from the deck's end out onto the bank)
+    for (const q of this.countyGaps) if (q.ends) {
+      const far = z < q.z0 ? q.z0 - z : z - q.z1;
+      if (far < SLAB) { const end = z < q.z0 ? 0 : 1, s = end ? 1 : -1, z0 = end ? q.z1 : q.z0, out = this.groundAt(this.county.x(z0 + s * SLAB), z0 + s * SLAB); return Math.max(y, q.ends[end] + (out - q.ends[end]) * far / SLAB); }
+    }
+    return y;
   }
 
   /** Road + driveway ribbons draped on the rendered terrain, and the gate. */
@@ -1295,7 +1307,10 @@ export class HomesteadWorld {
     const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
     const line = roadLine(this.county, 1), te = this.county.end?.kind === 'tee' ? this.county.end : null;
     if (te) for (let z = te.z - te.dir * 0.6; te.dir * (te.z - z) < 14; z -= te.dir * 0.1) line.push([this.county.x(z), z]);
-    if (te) { line.sort((a, b) => a[1] - b[1]); for (let i = line.length - 1; i > 0; i--) if (line[i][1] - line[i - 1][1] < 0.04) line.splice(i, 1); }
+    // (close rows where the graded bed gives way to a deck, and where the drive's bank meets the road: between two rows a unit apart the ground stood through the pavement as patches of grass)
+    const close = [...this.countyGaps.filter(g => g.z1 > -40 && g.z0 < PARCEL_SIZE + 40).flatMap(g => [g.z0, g.z1]), this.access.drive[0][1]];
+    for (const at of close) for (let z = at - 2; z <= at + 2; z += 0.125) if (!pastRoadEnd(this.county, z)) line.push([this.county.x(z), z]);
+    line.sort((a, b) => a[1] - b[1]); for (let i = line.length - 1; i > 0; i--) if (line[i][1] - line[i - 1][1] < 0.04) line.splice(i, 1);
     const road = new THREE.Mesh(buildCrownedRibbon(line, ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
     const track = this._drive ? mat : trackMaterial(this.regionWorld.road === 'caliche' || this.regionWorld.drive === 'caliche');
     road.receiveShadow = true; this._roads.add(road);
@@ -1538,7 +1553,9 @@ export class HomesteadWorld {
     ];
     // (a lot with relief carries about twice the classic parcel's trees: Low plants a third of them, Medium most)
     // (a trunk is kept 0.6 u off a building; a big crown reaches 1 to 1.5 u, so a tree whose crown would cover much of a roof is not planted: it stands further off)
-    const crownClear = (t: ParcelTree) => { const r = crownRadius(t); return r < 0.5 || !this.onBuilding(t.x, t.z, CROWN_OVER * r, true, true); };
+    // (nor does a low crown reach over a road or a drive, or any crown over the mouth of one: they were kept off by the trunk alone, and a mesquite stood on the turn)
+    const mouths = this.mouths(), onWay = (x: number, z: number, pad: number) => this.onAccess(x, z, pad);
+    const crownClear = (t: ParcelTree) => { const r = crownRadius(t); return clearOfWays(t, onWay, mouths) && (r < 0.5 || !this.onBuilding(t.x, t.z, CROWN_OVER * r, true, true)); };
     const specs = plantAll(this.parcel.lot ? (q === 'low' ? 0.35 : q === 'medium' ? 0.85 : 1) : q === 'low' ? 0.5 : 1, blocked).filter(crownClear);
     for (const t of specs) t.y = this.terrain.surfaceAt(t.x, t.z) - 0.03;
     this._planted = specs;
@@ -1742,6 +1759,7 @@ export class HomesteadWorld {
     const { sage, willow, rocks } = placeShrubs(this._shrubSites.sites, {
       blocked, inKillZone: (x, z) => this._inKillZone(x, z), onPerimeterLine: (x, z, pad) => this.onPerimeterLine(x, z, pad),
       trunkClear: trunkIndex(this.treeSpecs), underCrown: crownIndex(this.treeSpecs),   // (collide-18: no clump or sage stands inside a trunk)
+      onWay: (x, z, pad) => this.onAccess(x, z, pad),
       sown: (x, z) => this.terrain.coverAt(x, z).field > 0.3, groundAt: this.groundAt,
     });
     this.sage.build(sage, q);

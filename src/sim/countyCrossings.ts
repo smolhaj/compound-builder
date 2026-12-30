@@ -16,6 +16,8 @@ export interface CountyGap {
   /** Water runs under it (the creek, a lake): the deck is kept above the surface. */
   wet: boolean;
   lengthM: number;
+  /** A bridge drawn in to the water (`keepAtGrade`): its deck's height at each end, up to which the road's bench is cut (absent: a bridge from rim to rim). */
+  ends?: [number, number];
 }
 
 export interface GapOptions {
@@ -78,3 +80,86 @@ export function deckY(g: CountyGap, zq: number, minY = -Infinity): number {
 
 /** Is z on a gap's deck? */
 export const onGap = (gaps: readonly CountyGap[], z: number): CountyGap | null => gaps.find(g => z >= g.z0 && z <= g.z1) ?? null;
+
+/** What `keepAtGrade` needs of the road past a gap. */
+export interface GradeInput {
+  /** The natural ground along the road, and where it is wet. */
+  h(z: number): number; wet(z: number): boolean;
+  /** The highest ground across the width of the road there (absent: `h`): a deck laid on a slantwise bank rests on its high side. */
+  top?(z: number): number;
+  /** The road's height station by station from z0 to z1 (one a unit) with this deck in it. */
+  profile(deck: CountyGap | null, z0: number, z1: number): ArrayLike<number>;
+}
+/** What a road is allowed on its way down to a bridge: its steepest (rise over run, station to station), and the tallest cut or fill on its line (units; 1 is 20 ft, what a county grades through: `GapOptions.minDepth`). */
+export interface Approach { grade: number; dig: number }
+/** The ordinary road grade with a little for a rounded sag; then, only where that leaves a whole front line under a bridge (a small lot in the mouth of a gorge), a road cut down into the gorge. */
+export const APPROACH: readonly Approach[] = [{ grade: 0.115, dig: 1 }, { grade: 0.16, dig: 1.6 }, { grade: 0.22, dig: 2.4 }, { grade: 0.28, dig: 3.6 }];
+/** A short bridge's deck ends this far past the water's edge (units; 9 ft: an abutment on the bank). */
+const BANK_PAD = 1.5;
+/** How far past a gap the approaches are looked at (units). */
+const APPROACH_RUN = 24;
+
+/** A deck drawn in to z0..z1, with the heights of its ends. */
+function spanOf(g: CountyGap, o: Pick<GradeInput, 'h' | 'top'>, lim: Approach): (z0: number, z1: number) => CountyGap {
+  // (the deck lies on the crown of the bank, which may stand a little inside its end: no turf comes up through it)
+  const top = o.top ?? o.h, crown = (z: number, d: number): number => Math.max(top(z), top(z + d / 2), top(z + d));
+  // (and where the banks differ in height the low end stands on a fill, so the deck itself is no steeper than a road: a bridge down to a gorge floor lay like a ladder)
+  return (z0, z1) => {
+    const a = crown(z0, 1), b = crown(z1, -1), fall = lim.grade * 0.95 * (z1 - z0);
+    const y0 = Math.max(a, Math.min(b - fall, a + lim.dig)), y1 = Math.max(b, Math.min(a - fall, b + lim.dig));
+    return { ...g, z0, z1, y0, y1, ends: [y0, y1], lengthM: (z1 - z0) * U };
+  };
+}
+
+/** The same bridge begun at the edge of the drop: one that starts back on the level ground before it dives under that ground and comes out through the lip. */
+export function fromTheRim(g: CountyGap, o: Pick<GradeInput, 'h' | 'top' | 'wet'>, lim: Approach): CountyGap {
+  const span = spanOf(g, o, lim), top = o.top ?? o.h, step = 0.5;
+  let a = g.z0, b = g.z1;
+  for (let n = 0; n < 3; n++) {
+    const d = span(a, b), over = (z: number): boolean => top(z) > d.y0 + (d.y1 - d.y0) * (z - d.z0) / (d.z1 - d.z0) + 0.02;
+    let a1 = a, b1 = b;
+    for (let z = a + step; z < b && !o.wet(z + BANK_PAD) && top(z) > d.y0 - 1; z += step) if (over(z)) a1 = z;
+    for (let z = b - step; z > a1 && !o.wet(z - BANK_PAD) && top(z) > d.y1 - 1; z -= step) if (over(z)) b1 = z;
+    if ((a1 === a && b1 === b) || b1 - a1 < 2 * BANK_PAD) break;
+    a = a1; b = b1;
+  }
+  return a === g.z0 && b === g.z1 ? g : span(a, b);
+}
+
+/**
+ * A road past somebody's front keeps to the ground (docs/DECISIONS.md, "Roads meet at the mouth"): the deck that `findCountyGaps` lays rim to rim
+ * is a viaduct over the whole floor of a wide shallow valley, though the water in it is a few steps across, and every gate on that floor
+ * was left under it. So the deck is drawn in to the water (each end by itself), as far as the road can come down to it and climb out at a road grade;
+ * where the walls are steeper than that the bridge keeps the length it needs. A dry cut the road can run through needs no bridge at all (null).
+ */
+export function keepAtGrade(g: CountyGap, o: GradeInput, lim: Approach = APPROACH[0]): CountyGap | null {
+  const step = 0.5, zs: number[] = [];
+  for (let z = g.z0; z <= g.z1 + 1e-6; z += step) zs.push(z);
+  const lo = Math.floor(g.z0 - APPROACH_RUN), hi = Math.ceil(g.z1 + APPROACH_RUN);
+  /** How much of the limit the road uses on one side of `mid` (0: both): 1 is all of it. */
+  const strain = (d: CountyGap | null, side: -1 | 0 | 1, mid: number, l: Approach): number => {
+    const y = o.profile(d, lo, hi); let m = 0;
+    for (let i = 0; i < y.length; i++) {
+      const z = lo + i;
+      if (side !== 0 && side * (z - mid) < 0) continue;
+      if (i + 1 < y.length) m = Math.max(m, Math.abs(y[i + 1] - y[i]) / l.grade);
+      if (!d || z < d.z0 || z > d.z1) m = Math.max(m, Math.abs(y[i] - o.h(z)) / l.dig);
+    }
+    return m;
+  };
+  const wetZ = g.wet ? zs.filter(z => o.wet(z)) : [];
+  // (never held to more than the long bridge had: beyond it the hill may be steeper than any road grade)
+  const most = Math.max(1, strain(g, 0, 0, lim) + 0.02);
+  if (!wetZ.length && strain(null, 0, 0, lim) <= most) return null;
+  let deep = zs[0]; for (const z of zs) if (o.h(z) < o.h(deep)) deep = z;
+  const a0 = Math.max(g.z0, wetZ.length ? wetZ[0] - BANK_PAD : deep - BANK_PAD), b0 = Math.min(g.z1, wetZ.length ? wetZ[wetZ.length - 1] + BANK_PAD : deep + BANK_PAD), mid = (a0 + b0) / 2;
+  const span = spanOf(g, o, lim);
+  let a = a0, b = b0;
+  while (a > g.z0 && strain(span(a, b), -1, mid, lim) > most) a = Math.max(g.z0, a - 1);
+  while (b < g.z1 && strain(span(a, b), 1, mid, lim) > most) b = Math.min(g.z1, b + 1);
+  // (the deck's own slope moved with its far end)
+  while (a > g.z0 && strain(span(a, b), -1, mid, lim) > most) a = Math.max(g.z0, a - 1);
+  return span(a, b);
+}
+/** The gap whose deck the road is held to at z: on it, or on the level approach (a unit long) at either end of a drawn-in one, so the road does not turn up sharply off the deck. */
+export const heldBy = (gaps: readonly CountyGap[], z: number): CountyGap | null => onGap(gaps, z) ?? gaps.find(g => !!g.ends && z >= g.z0 - 1 && z <= g.z1 + 1) ?? null;

@@ -68,7 +68,7 @@ export interface RoadInput {
   /** The land the road must stay on. */
   rect: Rect;
   /** The gate is on the property line x = `x`, anywhere in [zMin, zMax]; `band` is where the entrance is by habit (a field gate, the easement), tried first. */
-  frontage: { x: number; zMin: number; zMax: number; band?: [number, number] };
+  frontage: { x: number; zMin: number; zMax: number; band?: [number, number]; /** The gates the meander of the drive is reckoned from, where the drive is laid again from one of them (absent: these). */ was?: Omit<RoadInput['frontage'], 'was'> };
   /** County road centre x at z, and half its width. */
   county: (z: number) => number;
   roadHalf: number;
@@ -300,19 +300,20 @@ function buildGrid(inp: RoadInput, style: RoadStyle): GridData {
   const nx = gx1 - gx0 + 1, nz = gzMax - gz0 + 1;
   const N = nx * nz, H = new Float32Array(N), valid = new Uint8Array(N), wet = new Uint8Array(N), rockC = new Float32Array(N), coverC = new Float32Array(N), wander = new Float32Array(N);
   const creek = ground.creek ?? null, noise = valueNoise(inp.seed);
-  const gateOk = new Uint8Array(nz), gateBand = new Uint8Array(nz);
-  const band = frontage.band ?? [frontage.zMin, frontage.zMax];
-  for (let j = 0; j < nz; j++) {
-    const z = gz0 + j;
-    gateOk[j] = z >= Math.ceil(frontage.zMin) && z <= Math.floor(frontage.zMax) ? 1 : 0;
-    gateBand[j] = gateOk[j] && z >= Math.ceil(band[0]) && z <= Math.floor(band[1]) ? 1 : 0;
-  }
-  // (a creek in a turned frame may run out by the entrance: no gate where the apron would need a bridge of its own)
-  if (creek?.frame) {
-    const near = (j: number) => [0, 1.5, 3].some(d => creekDist(creek, gx1 + d, gz0 + j) < creek.halfWidth + 1.6);
-    for (let j = 0; j < nz; j++) if (near(j)) { gateOk[j] = 0; gateBand[j] = 0; }
-  }
-  if (!gateBand.some(v => v)) gateBand.set(gateOk);
+  const near = (j: number): boolean => !!creek?.frame && [0, 1.5, 3].some(d => creekDist(creek, gx1 + d, gz0 + j) < creek.halfWidth + 1.6);
+  /** The steps of the line a gate may stand at, and those it stands at by habit. */
+  const gates = (f: RoadInput['frontage']): { ok: Uint8Array; band: Uint8Array } => {
+    const ok = new Uint8Array(nz), by = new Uint8Array(nz), band = f.band ?? [f.zMin, f.zMax];
+    for (let j = 0; j < nz; j++) {
+      const z = gz0 + j;
+      // (a creek in a turned frame may run out by the entrance: no gate where the apron would need a bridge of its own)
+      ok[j] = z >= Math.ceil(f.zMin) && z <= Math.floor(f.zMax) && !near(j) ? 1 : 0;
+      by[j] = ok[j] && z >= Math.ceil(band[0]) && z <= Math.floor(band[1]) ? 1 : 0;
+    }
+    if (!by.some(v => v)) by.set(ok);
+    return { ok, band: by };
+  };
+  const { ok: gateOk, band: gateBand } = gates(frontage), guideBand = frontage.was ? gates(frontage.was).band : gateBand;
   const hw = creek ? creek.halfWidth + 0.35 : 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = gx0 + i, z = gz0 + j, k = j * nx + i;
@@ -342,7 +343,7 @@ function buildGrid(inp: RoadInput, style: RoadStyle): GridData {
   const widthM = creek ? creek.halfWidth * 2 * UNIT_M : 0;
   const crossKind = crossingFor(style, widthM);
   const crossUnits = creek ? structurePrice(crossKind, widthM).usd / USD_PER_UNIT : 0;
-  const gm = (Math.max(...[...gateBand].map((v, j) => (v ? j : -1))) + Math.min(...[...gateBand].map((v, j) => (v ? j : 1e9)))) / 2 + gz0;
+  const gm = (Math.max(...[...guideBand].map((v, j) => (v ? j : -1))) + Math.min(...[...guideBand].map((v, j) => (v ? j : 1e9)))) / 2 + gz0;
   const r2 = mulberry32(inp.seed * 7177 + 5);
   const len = Math.hypot(yard[0] - gx1, yard[1] - gm);
   const guide = style.curviness > 0 && !style.grid && len > 8
@@ -679,6 +680,13 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
   for (let it = 0; it < 6; it++) {
     for (let i = 1; i < n; i++) if (!anchor[i]) { const ds = s[i] - s[i - 1], g = lim[i] * ds; y[i] = clamp(y[i], y[i - 1] - g, y[i - 1] + g); }
     for (let i = n - 2; i >= 0; i--) if (!anchor[i]) { const ds = s[i + 1] - s[i], g = lim[i] * ds; y[i] = clamp(y[i], y[i + 1] - g, y[i + 1] + g); }
+  }
+  // (a bridge or a slab farther in may stand too high or too low to be reached at the limit from the county road, and the whole of what was missing was left as one step at the
+  // road's edge, up to 25 ft of it: it is spread over the way there, so the drive leaves the road on the grade the ground makes it take)
+  if (anchor[0] && Math.abs(y[1] - y[0]) > lim[1] * (s[1] - s[0]) + 1e-3) {
+    let G = lim[1];
+    for (let i = 1; i < n; i++) if (anchor[i]) G = Math.max(G, Math.abs(y[i] - y[0]) / s[i]);
+    for (let i = 1; i < n; i++) if (!anchor[i]) y[i] = clamp(y[i], y[0] - G * s[i], y[0] + G * s[i]);
   }
   // superelevation: the outside of a curve stands higher, up to 5 % (the heading change per unit, smoothed over ±1 unit)
   const bank = new Float64Array(n);

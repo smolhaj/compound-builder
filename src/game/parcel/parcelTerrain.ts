@@ -271,6 +271,9 @@ export class ParcelTerrain {
   readonly orchard: { x0: number; z0: number; x1: number; z1: number } | null = null;
   private readonly _home: { x0: number; z0: number; x1: number; z1: number };
 
+  /** The stretch of the county road the family's own front line runs along (z). */
+  get frontage(): [number, number] { return [this._home.z0, this._home.z1]; }
+
   /** `creek`: through the place (default) or off it; `timber`: how much timber against the usual (1); `region`: whose land. */
   constructor(seed: number, opts: { creek?: boolean; timber?: number; region?: RegionId; lot?: LotSpec | null; home?: { x0: number; z0: number; x1: number; z1: number }; layout?: SiteLayout | null } = {}) {
     this.layout = opts.layout ?? null;

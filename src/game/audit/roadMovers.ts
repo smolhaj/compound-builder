@@ -6,6 +6,7 @@ import { onFarmstead } from '../../engine/world/houses/farmstead';
 import { CORNER_R, ROAD_W, TURNAROUND_R, pastRoadEnd, roadAt, type CountyRoad } from '../region/countyRoad';
 import { fitVehiclePose, wheelBase } from '../props/vehiclePose';
 import { PARCEL_SIZE } from '../parcel/parcelTerrain';
+import { crownRadius, lowCrown } from '../parcel/parcelTrees';
 import { LANE } from '../../sim/roadTraffic';
 import type { HomesteadWorld } from '../HomesteadWorld';
 
@@ -54,6 +55,47 @@ export function roadMoverHits(w: HomesteadWorld, reach = 150): MoverHit[] {
     const a = leg[i - 1], b = leg[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
     for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (!wade(x, z)) at('truck', x, z, a[2] ?? t.surfaceAt(x, z)); }
   }
+  return out;
+}
+
+/**
+ * Coming in at the mouth of the drive: every step from the road's crown onto the drive, as each mover sees the ground (the traffic and whoever turns in from it on foot, a
+ * raid's crew, the delivery truck). `step` is the most any of them drops or climbs over `d` units (a car's wheelbase), `apart` the most two of them stand at different heights on one spot,
+ * `bump` the most the pavement of either lane kinks over a car's length anywhere along the front line (a bank standing over the road at the end of a bridge).
+ */
+export function mouthSteps(w: HomesteadWorld, d = 0.5): { step: number; apart: number; bump: number; bumpAt: number } {
+  const c = w.county, line = w.access.drive, [gx, gz] = line[0], way: Array<[number, number]> = [];
+  for (let x = c.x(gz) + LANE; x > gx + 0.1; x -= 0.1) way.push([x, gz]);
+  for (let i = 1; i < line.length && Math.hypot(line[i][0] - gx, line[i][1] - gz) < 5; i++) { const a = line[i - 1], b = line[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1)); for (let k = 0; k < n; k++) way.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+  const eyes: Array<(x: number, z: number) => number> = [(x, z) => (Math.abs(x - c.x(z)) < ROAD_W / 2 ? w.countyY(x, z) : w.groundAt(x, z)), w.roadTopAt, (x, z) => w.truck.surfaceAt(x, z)];
+  let step = 0, apart = 0;
+  const lag = Math.round(d / 0.1);
+  way.forEach(([x, z], i) => {
+    const y = eyes.map(f => f(x, z));
+    apart = Math.max(apart, Math.max(...y) - Math.min(...y));
+    if (i >= lag) { const [px, pz] = way[i - lag]; eyes.forEach((f, k) => { step = Math.max(step, Math.abs(y[k] - f(px, pz))); }); }
+  });
+  let bump = 0, bumpAt = 0;
+  for (let z = w.home.z0; z <= w.home.z1; z += 0.125) for (const o of [-LANE, LANE]) {
+    const f = (q: number): number => w.countyY(c.x(q) + o, q), k = Math.abs(f(z + 0.5) - 2 * f(z) + f(z - 0.5));
+    if (k > bump) { bump = k; bumpAt = z; }
+  }
+  return { step, apart, bump, bumpAt };
+}
+
+/**
+ * Anything planted that stands on a road, a drive or where they meet: a trunk or a low crown (juniper, mesquite, an open-grown fir, a young tree) over the surface, a crown of any
+ * height over the turn into the drive, a sage, a willow or a rock. Empty: nothing.
+ */
+export function plantedOnWays(w: HomesteadWorld): string[] {
+  const out: string[] = [], mouths = w.mouths(), at = (x: number, z: number): string => `at (${x.toFixed(1)}, ${z.toFixed(1)})`;
+  const nearMouth = (x: number, z: number, r: number): boolean => mouths.some(m => Math.hypot(x - m[0], z - m[1]) < 1 + r);
+  for (const t of w.treeSpecs) {
+    const r = crownRadius(t);
+    if (w.onAccess(t.x, t.z, lowCrown(t) ? r * 0.9 : 0.1)) out.push(`a ${t.kind} on the road ${at(t.x, t.z)}`);
+    else if (nearMouth(t.x, t.z, r)) out.push(`a ${t.kind} over the mouth ${at(t.x, t.z)}`);
+  }
+  for (const c of w.lowCover) if (w.onAccess(c.x, c.z, c.r * 0.9)) out.push(`${c.h === 0.12 ? 'a rock' : 'a shrub'} on the road ${at(c.x, c.z)}`);
   return out;
 }
 
