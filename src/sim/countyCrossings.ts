@@ -126,7 +126,11 @@ export function keepAtGrade(g: CountyGap, o: GradeInput, lim: Approach = APPROAC
   const a0 = Math.max(g.z0, wetZ.length ? wetZ[0] - BANK_PAD : deep - BANK_PAD), b0 = Math.min(g.z1, wetZ.length ? wetZ[wetZ.length - 1] + BANK_PAD : deep + BANK_PAD), mid = (a0 + b0) / 2;
   // (the deck lies on the crown of the bank, which may stand a little inside its end: no turf comes up through it)
   const crown = (z: number, d: number): number => Math.max(o.h(z), o.h(z + d / 2), o.h(z + d));
-  const span = (z0: number, z1: number): CountyGap => ({ ...g, z0, z1, y0: crown(z0, 1), y1: crown(z1, -1), lengthM: (z1 - z0) * U });
+  // (and where the banks differ in height the low end stands on a fill, so the deck itself is no steeper than a road: a bridge down to a gorge floor lay like a ladder)
+  const span = (z0: number, z1: number): CountyGap => {
+    const a = crown(z0, 1), b = crown(z1, -1), fall = lim.grade * 0.95 * (z1 - z0);
+    return { ...g, z0, z1, y0: Math.max(a, Math.min(b - fall, a + lim.dig)), y1: Math.max(b, Math.min(a - fall, b + lim.dig)), lengthM: (z1 - z0) * U };
+  };
   let a = a0, b = b0;
   while (a > g.z0 && strain(span(a, b), -1, mid, lim) > most) a = Math.max(g.z0, a - 1);
   while (b < g.z1 && strain(span(a, b), 1, mid, lim) > most) b = Math.min(g.z1, b + 1);
