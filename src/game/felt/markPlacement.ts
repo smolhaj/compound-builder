@@ -161,6 +161,8 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
     if (off < h.roadHalf + 0.1 + r && !(p.on && roadIn < 0.01)) return false;
     if (h.water(x, z) || h.water(x + r, z) || h.water(x - r, z) || h.water(x, z + r) || h.water(x, z - r)) return false;
     if (out.props.some(q => { const g = footOf(q); return !!g && Math.abs(q.x - x) < 1.4 && touch(f, g, 0.02); })) return false;
+    if (p.type === 'flag' && out.props.some(q => q.type === 'flag' && Math.hypot(q.x - x, q.z - z) < 1.5)) return false;   // (two poles side by side, one cloth through the other)
+    { const [cx, cz] = h.creekNear(x, z); if (Math.hypot(cx - x, cz - z) < 4 && h.groundAt(x, z) < h.creekWaterY(x, z) + 0.05) return false; }   // the creek's edge, drawn wider than its channel
     const c = Math.cos(p.rot) * f.w, n = -Math.sin(p.rot) * f.w;
     // not on a bank: a thing that lies on the ground leans at most about 22 degrees (`prop`), so on a steeper one it would sink into the hill
     if (FOOT[p.type]?.lies && Math.abs(h.groundAt(x + c, z + n) - h.groundAt(x - c, z - n)) > 0.4 * 2 * f.w) return false;
@@ -278,7 +280,7 @@ export function placeMarks(s: GameState, marks: readonly WorldMark[], h: PlaceHo
         let last: Prop | null = null;
         for (let i = 0; i < n; i++) {
           const [x, z] = shoulder(near(a.s) + i * 0.42, side);
-          if (i % 3 === 0 || i === n - 1) { const p = lay(m, (dx, dz) => [x - side * 0.18 + dx, z + dz], [{ type: 'post', dx: 0, dz: 0, rot: 0 }], 0)?.put[0] ?? null; tie(m, last, p, 'rope'); last = p; }
+          if (i % 3 === 0 || i === n - 1) { const p = lay(m, (dx, dz) => [x - side * 0.18 + dx, z + dz], [{ type: 'post', dx: 0, dz: 0, rot: 0 }], 0)?.put[0] ?? null; if (p) { if (last && Math.hypot(p.x - last.x, p.z - last.z) < 2.8) tie(m, last, p, 'rope'); last = p; } }
           lay(m, (dx, dz) => [x + side * 0.1 + dx, z + dz], [{ type: 'figure', dx: jitter(r, 0.1), dz: 0, rot: Math.PI + jitter(r, 0.8), scale: 0.8 + 0.12 * r(), color: [0x6a5f52, 0x44503f, 0x5a4a44, 0x4a5568][i % 4] }], 0.8);
         }
         break;

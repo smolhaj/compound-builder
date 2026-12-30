@@ -99,7 +99,7 @@ try {
     cb.store.setState({ hudHidden: true });
     const xs = ps.map(p => p.x), zs = ps.map(p => p.z), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
     const cy = ps.reduce((a, p) => a + p.y, 0) / ps.length, tall = ps.some(p => p.type === 'flag') ? 0.45 : 0.16, R = Math.max(tall > 0.4 ? 0.8 : 0.35, ...ps.map(p => Math.hypot(p.x - cx, p.z - cz)));
-    const D = Math.min(4.2, 1.1 + R * 1.5), near = t => Math.hypot(t.x - cx, t.z - cz) < D + 3, T = [...w.treeSpecs.filter(near), ...w.lowCover.filter(near).map(o => ({ x: o.x, z: o.z, scale: o.r * 1.6 }))];
+    const D = Math.min(4.2, 1.1 + R * 1.5), near = t => Math.hypot(t.x - cx, t.z - cz) < D + 3, T = [...w.treeSpecs.filter(near), ...w.lowCover.filter(near).map(o => ({ x: o.x, z: o.z, scale: o.r * 2.4 }))];
     let best = null;
     for (let k = 0; k < 16; k++) {
       const a = 0.6 + k / 16 * Math.PI * 2, ux = Math.sin(a), uz = Math.cos(a), x = cx + ux * D, z = cz + uz * D, y = gr(x, z) + 0.27;

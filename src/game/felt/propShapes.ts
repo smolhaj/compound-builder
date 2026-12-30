@@ -117,10 +117,10 @@ function jersey(color: number, seed: number): Part[] {
 
 /** Concertina wire: two coils wound against each other, 3 ft across, on two pickets. */
 function concertina(): Part[] {
-  const L = 0.8, R = 0.072, turns = 11, seg = 9, out: P3[] = [];
+  const L = 0.8, R = 0.072, turns = 11, seg = 12, out: P3[] = [];
   for (const dir of [1, -1]) for (let i = 0; i < turns * seg; i++) {
     const at = (k: number, w: number): P3 => { const a = k / seg * Math.PI * 2; return [-L / 2 + L * k / (turns * seg) + w, R * 0.96 + Math.sin(a) * R, Math.cos(a) * R * dir]; };
-    out.push(...quad(at(i, 0), at(i, 0.0055), at(i + 1, 0.0055), at(i + 1, 0)));
+    out.push(...quad(at(i, 0), at(i, 0.0045), at(i + 1, 0.0045), at(i + 1, 0)));
   }
   return [tris(out, 0x9aa1a6, true), ...[-1, 1].map(s => bar([s * L / 2, 0, 0], [s * L / 2, 0.2, 0], 0.005, 0x4a4238, 4))];
 }

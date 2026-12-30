@@ -88,7 +88,7 @@ describe('where the roadside set is laid (camp183)', () => {
         if (host.water(p.x, p.z)) bad.push(`${w} in the creek`);
         if (Math.abs(p.x - host.roadX(p.z)) < host.roadHalf) bad.push(`${w} on the county road`);
         if (Math.abs(p.y - host.groundAt(p.x, p.z)) > 0.03) bad.push(`${w} off the ground`);
-        for (let j = i + 1; j < feet.length; j++) { const o = feet[j]; if (o.f && touch(f, o.f)) bad.push(`${w} in a ${o.p.type}`); }
+        for (let j = i + 1; j < feet.length; j++) { const o = feet[j]; if (p.type === 'flag' && o.p.type === 'flag' && Math.hypot(p.x - o.p.x, p.z - o.p.z) < 1.4) bad.push(`${w}s cloth to cloth`); if (o.f && touch(f, o.f)) bad.push(`${w} in a ${o.p.type}`); }
       });
     }
     expect(bad).toEqual([]);
@@ -106,6 +106,11 @@ describe('where the roadside set is laid (camp183)', () => {
       if (p.type === 'barrier') expect(Math.abs(Math.cos(p.rot))).toBeGreaterThan(0.95);
       if (p.type === 'tape') expect(Math.abs(p.to![0])).toBeGreaterThan(Math.abs(p.to![2]) * 2);
     }
+  });
+  it('a line of people stands behind a rope', () => {
+    const q = lay('oil_shock', 14).filter(p => p.markId.startsWith('queue.'));
+    expect(q.filter(p => p.type === 'post').length).toBeGreaterThanOrEqual(2);
+    expect(q.some(p => p.type === 'tape' && p.look === 'rope')).toBe(true);
   });
   it('still lays a roadblock where the wall has pushed the marks out to the county road itself', () => {
     expect(lay('zombies', 7, { ...host, wallX: 71.9 }).filter(p => p.type === 'barrier').length).toBeGreaterThanOrEqual(3);
