@@ -40,8 +40,7 @@ describe('the HUD does not contradict itself', () => {
   });
   it('the raid report and the HUD clock show the same minute', () => {
     for (const h of [12 + 6.7 / 60, 0, 23.999, 2.25, 12 + 7 / 60]) {
-      const [hh, mm] = clock(h).split(':').map(Number);
-      expect(clockLabel(h)).toBe(`${hh % 12 === 0 ? 12 : hh % 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`);
+      expect(clock(h)).toBe(clockLabel(h));
     }
   });
   it('the look from the road is named as a look, and set beside the strength when the two part', () => {

@@ -144,9 +144,11 @@ export function claimOrder(s: GameState, keys: readonly string[]): void {
   for (const k of keys) {
     const m = s.stalls?.[k];
     if (!m) continue;
-    const was = m.bought;
+    const was = m.bought, held = claims(s).map(c => c.key);
     m.bought = s.clock.t;
-    if (!claims(s).some(c => c.key === k)) { if (was === undefined) delete m.bought; else m.bought = was; }
+    const now = new Set(claims(s).map(c => c.key));
+    if (!now.has(k) || held.some(x => !now.has(x))) {   // (never at the cost of a project that has its goods)
+      if (was === undefined) delete m.bought; else m.bought = was; }
   }
 }
 
