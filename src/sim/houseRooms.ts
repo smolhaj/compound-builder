@@ -205,7 +205,7 @@ export const STAND_GAPS = [0.3, 0.22, 0.15] as const, STAND_GAP = STAND_GAPS[2];
  * Places for up to `n` people to stand on this floor, each `gap` or more from every other (and from `taken`): the first in the middle, each next one the farthest from those before it, so a
  * crew fills a room to its corners and does not stand in a knot. Fewer than `n` when it does not hold them. In a fixed order; the doorways are left free.
  */
-export function standSpots(h: HouseRooms, floor: readonly Pt[], n: number, gap = STAND_GAP, taken: readonly Pt[] = []): Pt[] {
+export function standSpots(h: HouseRooms, floor: readonly Pt[], n: number, gap: number = STAND_GAP, taken: readonly Pt[] = []): Pt[] {
   const cells = floor.filter(p => !h.doors.some(d => Math.hypot(d.at.x - p.x, d.at.z - p.z) < 0.16));
   const out: Pt[] = []; if (!cells.length) return out;
   const c = { x: cells.reduce((a, p) => a + p.x, 0) / cells.length, z: cells.reduce((a, p) => a + p.z, 0) / cells.length };
