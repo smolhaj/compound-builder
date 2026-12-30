@@ -12,6 +12,13 @@ describe('phaseWeights', () => {
     expect(phaseWeights(18.7).golden).toBeCloseTo(1);
   });
 
+  it('has the dawn up at 06:00, the paused hour a new game opens on, and lets the sun off the night\'s rig (which is dark until night is under a half)', () => {
+    const w = phaseWeights(6);
+    expect(w.golden).toBeGreaterThan(0.85);
+    expect(w.night).toBeLessThan(0.15);
+    expect(phaseWeights(5.2).night).toBe(1);
+  });
+
   it('weights always sum to 1 and change continuously', () => {
     let prev = phaseWeights(0);
     for (let t = 0.05; t <= 24; t += 0.05) {

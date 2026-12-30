@@ -1,7 +1,8 @@
 // Scene-set capture for the raid cutscene (QA of the quiet scenes: burial, cleanup, vigil, hostage, white flag, parley, day and night).
 // Same deterministic pump as raidMovie.mjs, but the encounter day is found by what the staged raid contains, and a frame is saved every --every pumps
 // (default one a second). Each frame's overlay text (caption, scene label, hour, camera shot kind, audit) goes to log.json, so a frame can be read with its caption.
-//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|ram|probe|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
+//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|ram|probe|fires|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
+//   prompt.jpg is the gate card with the crew at the road behind it (--prompt-only stops there)
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -94,6 +95,7 @@ try {
         : find === 'hostage' ? (res !== 'overrun' && any(e => e.kind === 'hostage' && e.t < 60))   // (a yard grab in the first minute; an overrun assault's house fight starts after 100 s)
         : find === 'flag' ? any(e => e.kind === 'flag')
         : find === 'fire' ? any(e => e.kind === 'fire')
+        : find === 'fires' ? st.plan.scenes.some(sc => sc.kind === 'fires')   // (a night with a scene of fires at the road)
         : find === 'probe' ? st.plan.scenes[0].kind === 'probe'   // (the pair that tests the line comes first)
         : find === 'parley' ? any(e => e.kind === 'parley')
         : find === 'ram' ? any(e => e.kind === 'ram' && e.ok !== false)   // (the truck through the gate)
@@ -108,14 +110,17 @@ try {
   }, [hour0, wantDay, find, stance, size, temper, kind, fortress, hc, wall, args.includes('--side')]);
   console.log(JSON.stringify(info));
   await frames(10);
-  await page.waitForTimeout(3500);
-  await page.evaluate(s => { window.__cb.game.getState().chooseStance(s); window.__cb.game.getState().watchRaid(); }, stance);
-  await frames(3);
   const q0 = await page.evaluate(() => window.__cb.store.getState().quality);
   await page.evaluate(() => { window.__manual = true; });
-  await frames(0).catch(() => {});
   await page.waitForFunction(() => window.__q.length > 0, null, { polling: 100 });
-  await page.evaluate(() => { window.__fakeNow = performance.now(); window.__pump(16); window.__pump(16); });
+  // the gate card with the picture behind it (prompt.jpg): the camera has settled on the crew at the road
+  await page.evaluate(() => { const cb = window.__cb; window.__fakeNow = performance.now(); cb.qa.skipDraw = true; for (let i = 0; i < 45; i++) window.__pump(1000 / 12); cb.qa.skipDraw = false; window.__pump(16); window.__pump(16); });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${outDir}/prompt.jpg`, type: 'jpeg', quality: 85 });
+  console.log('prompt', await page.evaluate(() => { const c = window.__cb.game.getState().cutscene, w = window.__cb.battle.battle?.waiting; return `${c?.narration} | trucks ${w?.trucks.length ?? '-'} men ${window.__cb.battle.battle?.units.length ?? 0}`; }));
+  if (args.includes('--prompt-only')) { await browser.close(); vite.kill(); process.exit(0); }
+  await page.evaluate(s => { window.__cb.game.getState().chooseStance(s); window.__cb.game.getState().watchRaid(); }, stance);
+  await page.evaluate(() => { for (let i = 0; i < 3; i++) window.__pump(16); });
   console.log('phase', await page.evaluate(() => window.__cb.game.getState().cutscene?.phase));
   console.log('scenes', await page.evaluate(() => window.__cb.game.getState().cutscene?.plan?.scenes.map(sc => sc.kind).join(',')), 'totalReal', await page.evaluate(() => window.__cb.game.getState().cutscene?.plan?.totalReal));
   const seekList = (seekEv ?? '').split(';').filter(Boolean), perSeek = Number(opt('--per', 6));   // --seek-ev 'a;b;c' --per 6: several jumps in one launch (the start-up is minutes), `per` frames after each
