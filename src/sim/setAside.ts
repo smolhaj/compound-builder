@@ -21,6 +21,10 @@ import type { GameState } from './state';
 import { damageNoun, openDamage } from './raidDamage';
 import { sentenceName } from './kindName';
 import { legacyIdle } from './legacyDefs';
+import { bearingOf, bearingWord } from './compass';
+
+/** Feet to a world unit. */
+const FT_PER_UNIT = 20;
 
 type Bill = Partial<Stock>;
 const nameOf = (kind: string) => (KIT[kind]?.name ?? sentenceName(kind));
@@ -107,11 +111,26 @@ export function takeBill(s: GameState, key: string, bill: Bill): boolean {
   return true;
 }
 
+/** Where a project stands, as far as the ground knows (a building, or the middle of a wall run). */
+const placeOf = (s: GameState, p: { key: string; at: string | null }): { x: number; z: number } | null => {
+  const st = p.at && s.structures.find(x => x.id === p.at && !x.unplaced);
+  if (st) return st;
+  const r = p.key.startsWith('r:') ? s.perimeter.find(x => `r:${x.id}` === p.key) : undefined;
+  return r?.pts.length ? { x: r.pts.reduce((a, q) => a + q[0], 0) / r.pts.length, z: r.pts.reduce((a, q) => a + q[1], 0) / r.pts.length } : null;
+};
+/** Who holds the goods, seen from a project of the same name: "the other rain cistern, 90 ft west of this one" (two of them would read the same on the list, so the ground tells them apart). */
+function otherOne(s: GameState, name: string, own: OpenProject, held: OpenProject, alike: number): string {
+  const a = placeOf(s, own), b = placeOf(s, held), d = a && b ? Math.hypot(b.x - a.x, b.z - a.z) : 0;
+  if (!a || !b || d < 0.5) return `another ${name}`;
+  return `the ${alike > 2 ? '' : 'other '}${name}, ${Math.round(d * FT_PER_UNIT / 10) * 10} ft ${bearingWord(bearingOf(s.site, b.x - a.x, b.z - a.z))} of this one`;
+}
+
 /** "Waiting for 1 cubic yard of concrete (what is here was bought for the rain cistern)", or null when the project can have its materials. */
 export function waitText(s: GameState, key: string, bill: Bill): { text: string; miss: Bill } | null {
   if (canTake(s, key, bill)) return null;
   const cs = claims(s), miss = shortfall(freeStock(s, key, cs), bill);
   const held = cs.find(c => c.key !== key && Object.keys(miss).some(k => (c.shelf[k as MaterialId] ?? 0) > 0));
-  const own = held && openProjects(s).find(p => p.key === key)?.label === held.label;   // (two cisterns: not "bought for the rain cistern" on the rain cistern's own page)
-  return { miss, text: waitingFor(miss) + (held ? ` (what is here was bought for ${own ? 'another' : 'the'} ${held.label.replace(/^the /i, '').replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())})` : '') };
+  if (!held) return { miss, text: waitingFor(miss) };
+  const name = held.label.replace(/^the /i, '').replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()), all = openProjects(s), alike = all.filter(p => p.label === held.label), own = alike.find(p => p.key === key), it = alike.find(p => p.key === held.key);
+  return { miss, text: `${waitingFor(miss)} (what is here was bought for ${own && it ? otherOne(s, name, own, it, alike.length) : `the ${name}`})` };
 }

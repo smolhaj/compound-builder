@@ -95,6 +95,10 @@ export function planShrubSites(parcel: ParcelTerrain, rw: RegionWorld, rects: re
   return { scrub: Float64Array.from(scrub), willow: Float64Array.from(willow), rocks: Float64Array.from(rocks) };
 }
 
+/** How far from a fence or wall line a sage or understory plant of this size stands: its crown (`SAGE_CROWN` per unit of scale) and half the widest wall (a container, 8 ft), so none grows through the face of a wall. */
+export const SAGE_CROWN = 0.6;
+export const shrubLinePad = (s: number): number => Math.max(0.5, 0.22 + SAGE_CROWN * s);
+
 /** The shrubs and rocks standing now, on the sites the land allows. */
 export function placeShrubs(sites: ShrubSites, live: ShrubLive): { sage: ShrubSpec[]; willow: ShrubSpec[]; rocks: RockSpec[] } {
   const sage: ShrubSpec[] = [], willow: ShrubSpec[] = [], rocks: RockSpec[] = [];
@@ -111,14 +115,14 @@ export function placeShrubs(sites: ShrubSites, live: ShrubLive): { sage: ShrubSp
   for (let i = 0; i < c.length; i += SCRUB_N) {
     const x = c[i], z = c[i + 1], s = c[i + 2], tone = c[i + 4], code = c[i + 5];
     if (blocked(x, z) || !trunkClear(x, z, s) || underCrown(x, z)) continue;
-    if (code !== UNDERSTORY && (onPerimeterLine(x, z, 0.5) || sown(x, z))) continue;   // (no sage in a sown field)
+    if (onPerimeterLine(x, z, shrubLinePad(s)) || (code !== UNDERSTORY && sown(x, z))) continue;   // (no sage in a sown field)
     sage.push({ x, y: groundAt(x, z) - 0.01, z, s, rot: c[i + 3], tone });
     if (code === UNDERSTORY || s < 1.15) continue;
     // (the same stream the sites were judged with: the satellites' offsets first, then a turn and a tone for each that is planted)
     const sr = satelliteRnd(tone), sats = sageSatellites(s, sr);
     for (let j = 0; j < sats.length; j++) {
       const t = sats[j], qx = x + t.dx, qz = z + t.dz;
-      if (!(code & (1 << j)) || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || onPerimeterLine(qx, qz, 0.5) || sown(qx, qz)) continue;
+      if (!(code & (1 << j)) || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || onPerimeterLine(qx, qz, shrubLinePad(t.s)) || sown(qx, qz)) continue;
       sage.push({ x: qx, y: groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
     }
   }

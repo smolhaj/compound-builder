@@ -20,16 +20,17 @@ import { once } from './readOnce';
 
 /** Closest approach of a point to a polyline, and how far along it that is. */
 export function nearest(pts: readonly Pt[], x: number, z: number): { d: number; s: number } {
-  let best = { d: Infinity, s: 0 }, acc = 0;
+  let bd = Infinity, bs = 0, acc = 0, near2 = Infinity;
   for (let i = 1; i < pts.length; i++) {
-    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
-    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, l = Math.sqrt(l2);
+    const p = pts[i - 1], q = pts[i], ax = p[0], az = p[1];
+    const dx = q[0] - ax, dz = q[1] - az, l2 = dx * dx + dz * dz, l = Math.sqrt(l2);
     const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
-    const d = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
-    if (d < best.d) best = { d, s: acc + t * l };
+    const ex = x - (ax + dx * t), ez = z - (az + dz * t), e2 = ex * ex + ez * ez;
+    // (the plain square first: the exact distance only for a segment that can be the nearest)
+    if (e2 <= near2) { const d = Math.hypot(ex, ez); if (d < bd) { bd = d; bs = acc + t * l; near2 = e2 * (1 + 1e-9) + 1e-300; } }
     acc += l;
   }
-  return best;
+  return { d: bd, s: bs };
 }
 
 /** Points along the outer boundary of the owned rectangles (none where two of them meet), about `step` apart. */

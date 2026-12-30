@@ -28,10 +28,11 @@ export function stageOf(f: SizeFacts): Stage {
   return 'homestead';
 }
 
+/** `rings` walks every wall, so it is worked out only when it is read (a stage below 30 heads never asks). */
 export function sizeFacts(s: GameState): SizeFacts {
   const heads = s.personState.filter(ps => ps.needs.died == null && !ps.needs.left).length;
   const homes = s.structures.filter(st => isHome(st.kind) && isFinished(st)).length;
-  return { heads, homes, rings: ringCount(s) };
+  return { heads, homes, get rings() { return ringCount(s); } };
 }
 export const stageNow = (s: GameState): Stage => stageOf(sizeFacts(s));
 

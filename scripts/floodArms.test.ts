@@ -30,7 +30,7 @@ describe.skipIf(!N)('flood arms', () => {
         const m0 = g.money;
         for (const [id, c] of answers) { if (diff === 'cozy' && id !== 'f_prep') continue; resolveCard(g, id, c); }
         cost += m0 - g.money;
-        g.clock.t = g.disaster.hitAt; g.disaster.phase = 'active';
+        g.clock.t = g.disaster.hitAt; g.disaster.phase = 'impact';
         const a0 = (g.stock.goat ?? 0) + (g.stock.pig ?? 0);
         FX.dam_flood.onHit!(g); effectsDay(g);
         animals += a0 - ((g.stock.goat ?? 0) + (g.stock.pig ?? 0));

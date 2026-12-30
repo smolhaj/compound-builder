@@ -599,7 +599,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     // the prescriptions, three months ahead, once the news turns
     if (!LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 0) stockUpRx(s);
     // (SINKS=noop: a control that buys one $25 hygiene pack at the same moment, to show a purchase alone moves a run)
-    if (process.env.SINKS === 'noop' && !LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 15 && s.structures.some(x => isHome(x.kind) && isFinished(x)) && !s.stock.__noop) { (s.stock as Record<string, number>).__noop = 1; placeOrder(s, [{ material: 'hygiene', qty: 1 }]); }
+    if (process.env.SINKS === 'noop' && !LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 15 && s.structures.some(x => isHome(x.kind) && isFinished(x)) && !(s.stock as Record<string, number>).__noop) { (s.stock as Record<string, number>).__noop = 1; placeOrder(s, [{ material: 'hygiene', qty: 1 }]); }
     // (last resorts, optional: LASTRESORT=1, sim/lastResort.ts) once ordinary buying has failed: a convoy when food runs short, hired guns, a broker for anyone held
     if (process.env.LASTRESORT && !LAZY(strat) && s.clock.t >= s.disaster.hitAt) {
       if (daysOfFood(s) < 12) buyFreight(s);
