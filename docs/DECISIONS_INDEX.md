@@ -1271,14 +1271,15 @@ First row that names each save version (a row may bump several). Current value: 
 
 ### 2026-12-29
 
-- Owner-approved 2026-12-29 (save v164) ([row](DECISIONS.md#L891))
-- Ring 166: what the hands-on pass left open (defects only: no save bump, budgets untouched) ([row](DECISIONS.md#L892))
-- Ring 166, the wildfire watched from the warning on ([row](DECISIONS.md#L893))
+- Flood 172: things under a ruined sky keep their own color (look only: no rule or save change) ([row](DECISIONS.md#L891))
+- Owner-approved 2026-12-29 (save v164) ([row](DECISIONS.md#L892))
+- Ring 166: what the hands-on pass left open (defects only: no save bump, budgets untouched) ([row](DECISIONS.md#L893))
+- Ring 166, the wildfire watched from the warning on ([row](DECISIONS.md#L894))
 
 ### 2026-12-25
 
-- Trees 165: broadleaf trees short of leaves ([row](DECISIONS.md#L894))
-- Trees 165: cream streaks on new civic buildings ([row](DECISIONS.md#L895))
+- Trees 165: broadleaf trees short of leaves ([row](DECISIONS.md#L895))
+- Trees 165: cream streaks on new civic buildings ([row](DECISIONS.md#L896))
 
 ### 2026-12-29
 
