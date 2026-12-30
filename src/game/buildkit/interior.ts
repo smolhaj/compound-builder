@@ -617,16 +617,6 @@ export const Furniture = {
     add('enamel', new THREE.CylinderGeometry(0.14 * M, 0.17 * M, 0.38 * M, 12).translate(0.5 * M, 0.19 * M, 0));
   },
 
-  /** A hen (faces +z): body, tail, head, comb. */
-  hen(add: Add, color: KitMaterialId = 'paint_red'): void {
-    add(color, new THREE.SphereGeometry(0.13 * M, 8, 6).scale(1, 0.85, 1.25).translate(0, 0.22 * M, 0));
-    add(color, new THREE.ConeGeometry(0.08 * M, 0.18 * M, 6).rotateX(-0.8).translate(0, 0.32 * M, -0.15 * M));
-    add(color, new THREE.SphereGeometry(0.065 * M, 7, 6).translate(0, 0.36 * M, 0.13 * M));
-    add('paint_red', box(0.015 * M, 0.05 * M, 0.06 * M, 0, 0.41 * M, 0.13 * M));
-    add('straw', new THREE.ConeGeometry(0.02 * M, 0.05 * M, 5).rotateX(Math.PI / 2).translate(0, 0.35 * M, 0.2 * M));
-    for (const sx of [-1, 1]) add('straw', box(0.015 * M, 0.12 * M, 0.015 * M, sx * 0.05 * M, 0.02 * M, 0));
-  },
-
   // ── Garden ────────────────────────────────────────────────────────────
   /** Raised bed w × l (m) with crops of a kind. */
   raisedBed(add: Add, wm = 1.2, lm = 3.0, crop: 'greens' | 'tall' | 'squash' | 'roots' = 'greens'): void {

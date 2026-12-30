@@ -1,19 +1,17 @@
 /**
  * Farm & kitchen part 2 (docs/DECISIONS.md): the apiary (four hives behind a bear fence), the sugar shack
  * (evaporator house and a stand of maples with buckets) and the barnyard (loafing shed, fenced yard, trough, hay
- * rack, cows, goats and pigs). Procedural, layered for construction (shell.ts Parts). SCALE v2: 1 unit ≈ 6 m
+ * rack). Procedural, layered for construction (shell.ts Parts). SCALE v2: 1 unit ≈ 6 m
  * (M = 1 m), a person ≈ 0.28 tall.
  */
 import * as THREE from 'three';
 import { CELL, type KitPieceDef } from './kit';
 import { M } from './interior';
 import { box, Parts } from './shell';
-import type { KitMaterialId } from './materials';
 
 const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 8) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
 const ball = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, seg = 7) => new THREE.SphereGeometry(r, seg, Math.max(3, seg - 2)).scale(sx, sy, sz).translate(x, y, z);
 const hash = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-type Add = (m: KitMaterialId, g: THREE.BufferGeometry) => void;
 
 // ────────────────────────────────────────────────────
 // Apiary: four Langstroth hives on stands behind a bear fence
@@ -143,35 +141,8 @@ function sugarShack(def: KitPieceDef, seed = 1): THREE.Group {
 }
 
 // ────────────────────────────────────────────────────
-// Barnyard: loafing shed, fenced yard, trough, hay rack; a cow, goats and pigs
+// Barnyard: loafing shed, fenced yard, trough, hay rack (the animals in it: game/livestock/residents.ts)
 // ────────────────────────────────────────────────────
-
-/** A cow standing along local +x at (x, z), turned by `a` (Jersey tan, or a black-and-white Holstein). */
-function cowGeo(add: Add, x: number, z: number, a: number, black: boolean, grazing: boolean): void {
-  const T = (g: THREE.BufferGeometry) => g.rotateY(-a).translate(x, 0, z);
-  const hide: KitMaterialId = black ? 'hide_black' : 'hide_tan';
-  add(hide, T(box(0.5 * M * 2, 0.48 * M * 2, 0.34 * M * 2, 0, 0.5 * M * 2, 0)));
-  if (black) add('sheepwool', T(box(0.24 * M * 2, 0.34 * M * 2, 0.36 * M * 2, 0.06 * M * 2, 0.52 * M * 2, 0)));
-  add(hide, T(box(0.2 * M * 2, 0.22 * M * 2, 0.2 * M * 2, 0.36 * M * 2, grazing ? 0.4 * M * 2 : 0.7 * M * 2, 0).rotateZ(grazing ? -0.5 : 0)));
-  add('hide_pink', T(box(0.07 * M * 2, 0.08 * M * 2, 0.15 * M * 2, 0.5 * M * 2, grazing ? 0.34 * M * 2 : 0.62 * M * 2, 0)));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood_dark', T(box(0.06 * M * 2, 0.5 * M * 2, 0.06 * M * 2, sx * 0.18 * M * 2, 0, sz * 0.11 * M * 2)));
-  add('hide_pink', T(box(0.09 * M * 2, 0.07 * M * 2, 0.09 * M * 2, -0.04 * M * 2, 0.34 * M * 2, 0)));       // the udder
-  add(hide, T(box(0.03 * M * 2, 0.3 * M * 2, 0.03 * M * 2, -0.26 * M * 2, 0.26 * M * 2, 0)));                  // the tail
-}
-function goatGeo(add: Add, x: number, z: number, a: number, white: boolean): void {
-  const T = (g: THREE.BufferGeometry) => g.rotateY(-a).translate(x, 0, z);
-  const hide: KitMaterialId = white ? 'sheepwool' : 'hide_tan';
-  add(hide, T(box(0.3 * M * 2, 0.22 * M * 2, 0.16 * M * 2, 0, 0.28 * M * 2, 0)));
-  add(hide, T(box(0.12 * M * 2, 0.14 * M * 2, 0.1 * M * 2, 0.2 * M * 2, 0.42 * M * 2, 0)));
-  for (const sz of [-1, 1]) add('wood_dark', T(box(0.02 * M * 2, 0.08 * M * 2, 0.02 * M * 2, 0.19 * M * 2, 0.52 * M * 2, sz * 0.03 * M * 2)));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood_dark', T(box(0.03 * M * 2, 0.28 * M * 2, 0.03 * M * 2, sx * 0.1 * M * 2, 0, sz * 0.05 * M * 2)));
-}
-function pigGeo(add: Add, x: number, z: number, a: number): void {
-  const T = (g: THREE.BufferGeometry) => g.rotateY(-a).translate(x, 0, z);
-  add('hide_pink', T(ball(0.2 * M * 2, 0, 0.25 * M * 2, 0, 1.4, 0.95, 0.9, 8)));
-  add('hide_pink', T(ball(0.1 * M * 2, 0.26 * M * 2, 0.24 * M * 2, 0, 1, 0.9, 0.9, 6)));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('hide_pink', T(box(0.05 * M * 2, 0.14 * M * 2, 0.05 * M * 2, sx * 0.12 * M * 2, 0, sz * 0.07 * M * 2)));
-}
 
 function barnyard(def: KitPieceDef, seed = 1): THREE.Group {
   const p = new Parts(seed);
@@ -211,16 +182,7 @@ function barnyard(def: KitPieceDef, seed = 1): THREE.Group {
   p.add('blue_tank', box(0.22, 0.04, 0.07, -hw * 0.45, 0.0, sz1 + 0.1));
   p.add('pond_water', box(0.2, 0.002, 0.055, -hw * 0.45, 0.04, sz1 + 0.1));
   p.add('straw', new THREE.CylinderGeometry(0.05, 0.05, 0.07, 14).rotateZ(Math.PI / 2).translate(hw * 0.55, 0.05, hd - 0.12));
-  p.layer = 'decor';
-  const add: Add = (m, g) => p.add(m, g);
-  cowGeo(add, -pw * 0.3, (sz0 + sz1) / 2 + 0.02, 1.2, false, false);
-  cowGeo(add, pw * 0.05, (sz0 + sz1) / 2 + 0.04, 2.3, true, false);
-  goatGeo(add, pw * 0.34, (sz0 + sz1) / 2, 0.8, true);
-  goatGeo(add, pw * 0.4, (sz0 + sz1) / 2 + 0.08, 2.8, false);
-  for (let k = 0; k < 3; k++) goatGeo(add, -hw * 0.5 + k * 0.17, sz1 + 0.34 + 0.08 * hash(k, 1), hash(k, 2) * 6, k !== 1);
-  pigGeo(add, hw * 0.55, sz1 + 0.22, 0.4);
-  pigGeo(add, hw * 0.35, sz1 + 0.38, 3.6);
-  cowGeo(add, hw * 0.05, sz1 + 0.46, 0.2, true, true);
+  // (its cows, goats and pigs are drawn with the herd, game/livestock/residents.ts)
   p.collide({ x0: -hw, z0: sz0, x1: hw, z1: sz0 + 0.02 }, { x0: -hw, z0: sz0, x1: -hw + 0.02, z1: hd }, { x0: hw - 0.02, z0: sz0, x1: hw, z1: hd }, { x0: -hw, z0: hd - 0.02, x1: -0.12, z1: hd }, { x0: 0.12, z0: hd - 0.02, x1: hw, z1: hd });
   const g = p.finish();
   g.userData.chimneyTop = null;

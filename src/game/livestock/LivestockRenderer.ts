@@ -14,6 +14,8 @@ import { LODS, type Lod } from './animalKit';
 import { animalMaterial } from './animalMaterial';
 import { modelFor, modelOf, type ModelId } from './animalModels';
 import type { AnimalModel } from './animalParts';
+import { STAND_PITCH, STAND_ROLL, easeLean, leanTo } from './standLean';
+import type { PlacedResident } from './residents';
 
 const CAP = 64;
 /** Lying amount per second going down and getting up. */
@@ -67,10 +69,13 @@ interface Agent {
   lie: number;
   /** Homes this animal found no way to (across the creek, behind a wall): the plan picks another. */
   noWay: Set<string>; homeId: string | null;
+  /** The ground's lean under it (eased), so it stands with all four feet on a slope. */
+  lean?: [number, number];
 }
 
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpN = new THREE.Vector3();
-const tmpN2 = new THREE.Vector3(), tmpQ2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+/** How far (u) a building's own animals are drawn, by tier, and those behind its walls. */
+const RESIDENT_RANGE: Record<Quality, number> = { low: 16, medium: 40, high: 60 }, INDOOR_RANGE = 10;
 const hash = (s: string, k: number): number => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 10000) / 10000; };
 
 /**
@@ -349,21 +354,15 @@ export class LivestockRenderer {
   }
 
   /** Put one animal into its model / LOD batch. */
-  private _put(kind: StockKind, rooster: boolean, breed: number, x: number, y: number, z: number, rot: number, phase: number, gait: number, graze: number, seed: number, size: number, tone: number, li: number, nx = 0, nz = 0, lie = 0): void {
+  private _put(kind: StockKind, rooster: boolean, breed: number, x: number, y: number, z: number, rot: number, phase: number, gait: number, graze: number, seed: number, size: number, tone: number, li: number, nx = 0, nz = 0, lie = 0, lean: readonly [number, number] | null = null): void {
     const id = modelFor(kind, rooster ? 'rooster' : 'x'), b = this._batch(id, li), { model } = this._model(id);
     if (b.n >= CAP) return;
     const nb = model.spec.breeds.length, bi = ((breed % nb) + nb) % nb, sc = UNIT * size * (model.spec.breeds[bi].size ?? 1);
     tmpQ.setFromEuler(tmpE.set(0, rot, 0));
-    // a lying body follows the ground, but only a little, and unevenly: the slope is split along the body (nose up or down) and across it (rolled onto a side),
-    // the nose-to-tail part is held to LIE_PITCH (a body pitched head-down on a bank reads as tumbling) and the sideways part to LIE_TILT, then blended in
-    // with the lying amount; a body that has not yet turned to the contour (it turns at about 1.5 rad a second) is still held, so nothing is shown on its head
-    if (lie > 0.01 && (nx !== 0 || nz !== 0)) {
-      const fx = Math.sin(rot), fz = Math.cos(rot), along = nx * fx + nz * fz, across = nx * fz - nz * fx;
-      const pl = Math.tan(LIE_PITCH), rl = Math.tan(LIE_TILT), k = Math.min(1, lie);
-      const a = Math.max(-pl, Math.min(pl, along)) * k, c = Math.max(-rl, Math.min(rl, across)) * k;
-      tmpN2.set(a * fx + c * fz, 1, a * fz - c * fx).normalize();
-      tmpQ.premultiply(tmpQ2.setFromUnitVectors(UP, tmpN2));
-    }
+    // a standing body pitches with the slope, so all four feet are on the ground (standLean). A lying one follows it only a little, and unevenly: the slope is split
+    // along the body (nose up or down) and across it (rolled onto a side), the nose-to-tail part is held to LIE_PITCH (a body pitched head-down on a bank reads as
+    // tumbling) and the sideways part to LIE_TILT; blended by the lying amount
+    { const k = Math.min(1, lie); leanTo(tmpQ, rot, lean ? lean[0] : 0, lean ? lean[1] : 0, STAND_PITCH + (Math.tan(LIE_PITCH) - STAND_PITCH) * k, STAND_ROLL + (Math.tan(LIE_TILT) - STAND_ROLL) * k); }
     tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(sc, sc, sc));
     b.mesh.setMatrixAt(b.n, tmpM);
     b.anim.set([phase, gait, graze, seed], b.n * 4);
@@ -394,6 +393,40 @@ export class LivestockRenderer {
     for (const m of this._mats.values()) m.uniforms.uTime.value = this._time;
   }
 
+  private _residents: readonly PlacedResident[] = [];
+  private readonly _resState = new Map<string, { lie: number; graze: number }>();
+  /** The animals that belong to the finished buildings (residents.ts). */
+  setResidents(list: readonly PlacedResident[]): void {
+    this._residents = list;
+    const live = new Set(list.map(r => r.key));
+    for (const k of [...this._resState.keys()]) if (!live.has(k)) this._resState.delete(k);
+  }
+  /** Residents drawn in the last frame (tests / QA). */
+  residentsDrawn = 0;
+
+  /** A building's own animals: in their places, grazing or chewing the cud; one of the herd that stands on a spot takes the place of the one drawn there. */
+  private _drawResidents(cam: { x: number; z: number; y?: number }): void {
+    this.residentsDrawn = 0;
+    if (!this._residents.length) return;
+    const { at } = lodTier(this._quality), far = RESIDENT_RANGE[this._quality], c = this._c, night = !!c && (c.hour >= 21 || c.hour < 5.5);
+    for (const r of this._residents) {
+      const d = Math.hypot(r.wx - cam.x, r.wy - (cam.y ?? r.wy + 8), r.wz - cam.z);
+      if (d > (r.indoor ? INDOOR_RANGE : far)) continue;
+      const len = LOOK[r.kind].len;
+      let taken = false;
+      for (const a of this._agents.values()) if (Math.hypot(a.x - r.wx, a.z - r.wz) < (len + LOOK[a.kind].len) * 0.5) { taken = true; break; }
+      if (taken) continue;
+      let st = this._resState.get(r.key);
+      const lies = c && !c.raided && r.kind !== 'hen' && ((night && hash(r.key, 3) < 0.8) || restWant({ id: r.key, kind: r.kind }, c.hour, c.clock, false)) ? 1 : 0;
+      if (!st) this._resState.set(r.key, st = { lie: lies, graze: 0 });
+      st.lie = lies ? Math.min(1, st.lie + this._dt * LIE_DOWN) : Math.max(0, st.lie - this._dt * LIE_UP);
+      const eats = !night && !r.indoor && st.lie < 0.05 && Math.sin(this._time * 0.1 + hash(r.key, 5) * 49) > -0.1 ? 1 : 0;
+      st.graze += (eats - st.graze) * 0.06;
+      this._put(r.kind, !!r.rooster, r.breed, r.wx, r.wy, r.wz, r.wrot, 0, 0, st.graze, hash(r.key, 8), 0.95 + hash(r.key, 9) * 0.1, hash(r.key, 7), d < at[0] ? 0 : d < at[1] ? 1 : 2, 0, 0, st.lie);
+      this.residentsDrawn++;
+    }
+  }
+
   private _draw(herd: ReadonlyArray<{ id: string; kind: StockKind }>, ctx: LivestockCtx, cam?: { x: number; z: number; y?: number }): void {
     for (const b of this._batches.values()) b.n = 0;
     if (this._ownContact) this._contact.begin();
@@ -420,10 +453,12 @@ export class LivestockRenderer {
         a.rot += dd(t) * Math.min(1, this._dt * 1.5);
       }
       a.graze += ((a.lie > 0.05 ? 0 : want) - a.graze) * 0.06;
+      a.lean = a.shelter || a.inside ? [0, 0] : easeLean(a.lean, ctx.ground, a.x, a.z, Math.max(0.05, LOOK[a.kind].len * 0.3), Math.min(1, this._dt * 8));
       const d = cam ? Math.hypot(a.x - cam.x, gy - (cam.y ?? gy + 8), a.z - cam.z) : 0, li = d < at[0] ? 0 : d < at[1] ? 1 : 2;
       this._put(a.kind, a.kind === 'hen' && h.id === 'hen0', Math.floor(hash(a.id, 1) * 4), a.x, gy, a.z, a.rot, a.phase, a.gait, a.graze, hash(a.id, 8), a.size, a.tone, li,
-        sx, sz, a.lie);
+        sx, sz, a.lie, a.lean);
     }
+    if (cam) this._drawResidents(cam);
     this._flush();
   }
 
