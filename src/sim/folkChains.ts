@@ -644,6 +644,9 @@ function apply(s: GameState, c: SeasonalCard, f: Fx, r: () => number, day: numbe
   return lines;
 }
 
+/** What an answer of a folk card takes off the shelf (the gate card says so when it is not there: sim/seasonalEncounters.ts `seasonalShort`). */
+export const folkTake = (s: GameState, c: SeasonalCard, i: number): Partial<Stock> | null => folkOpts(s, c)[i]?.fx.take ?? null;
+
 /** Resolve a folk card's answer. The card is paid for or nothing is applied. */
 export function resolveFolk(s: GameState, c: SeasonalCard, i: number, r: () => number, day: number): Outcome {
   const o = folkOpts(s, c)[i];

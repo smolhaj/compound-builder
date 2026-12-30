@@ -72,9 +72,10 @@ const RANSOM: Partial<Record<Stance, [string, string]>> = {
   refuse: ['Refuse', 'Pay once and they come back every month. They may not ask again.'],
 };
 
-const box: CSSProperties = { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 460, maxWidth: 'calc(100vw - 32px)', background: 'rgba(24,22,18,0.97)', color: '#eee', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 12, padding: '18px 20px', zIndex: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.55)', fontSize: 13.5, maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' };
+/** (border-box: the height limit has to count the padding, or a long card is 6 px taller than the window and loses its first and last line: play 189) */
+export const gateBox: CSSProperties = { boxSizing: 'border-box', position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 502, maxWidth: 'calc(100vw - 32px)', background: 'rgba(24,22,18,0.97)', color: '#eee', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 12, padding: '18px 20px', zIndex: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.55)', fontSize: 13.5, maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' };
 /** The raid prompt: to the right, so the view down the drive stays open between the bars. */
-const raidBox: CSSProperties = { ...box, left: 'auto', right: 'clamp(12px, 3vw, 40px)', top: 'calc(clamp(54px, 12vh, 120px) + 12px)', transform: 'none', width: 'min(400px, calc(100vw - 24px))', maxHeight: 'calc(100vh - 2 * clamp(54px, 12vh, 120px) - 24px)', overflowY: 'hidden', display: 'flex', flexDirection: 'column', zIndex: 40, padding: '14px 16px' };
+const raidBox: CSSProperties = { ...gateBox, boxSizing: 'content-box', left: 'auto', right: 'clamp(12px, 3vw, 40px)', top: 'calc(clamp(54px, 12vh, 120px) + 12px)', transform: 'none', width: 'min(400px, calc(100vw - 24px))', maxHeight: 'calc(100vh - 2 * clamp(54px, 12vh, 120px) - 24px)', overflowY: 'hidden', display: 'flex', flexDirection: 'column', zIndex: 40, padding: '14px 16px' };
 const button = (primary: boolean): CSSProperties => ({ padding: '7px 12px', borderRadius: 7, border: primary ? '1px solid #d8c9a0' : '1px solid rgba(255,255,255,0.12)', cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontFamily: 'inherit', fontSize: 13.5, textAlign: 'left' });
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -167,7 +168,7 @@ export function GateCard() {
     const picked = cut ? cut.stance ?? defaultStance(e.stances, p) : null;
     const feed = cut ? null : takeInFood(g.game, e);   // never default to the harmful choice: thin food lights no button
     return (
-      <div style={cut ? raidBox : { ...box, ...dock }}>
+      <div style={cut ? raidBox : { ...gateBox, ...dock }}>
         <ScrollCue on={!!cut}>
         <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>{extraKicker(e.kind) ?? (e.seasonal ? e.seasonal.kicker : e.kind === 'break_in' ? 'In the night' : e.kind === 'ransom' ? 'Word about your child' : e.kind === 'trial_end' ? 'The camp outside the wall' : e.kind === 'guard_stay' ? 'The guard asks to stay' : e.kind === 'insider' ? 'Someone on the inside' : e.kind === 'kin' ? 'Family' : e.kind === 'shelter' ? 'Neighbors at the door' : e.kind === 'move_in' ? (e.title.startsWith('Time') ? 'The warning signs' : 'A decision') : e.kind === 'stranded' ? 'Caught in town' : e.neighbor ? 'A neighbor at the gate' : 'At the gate')}</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{e.title}</div>
@@ -283,7 +284,7 @@ export function GateCard() {
     const text = only ? SURRENDER_TEXT : AFTERMATH_TEXT;
     const title = a.wounded && sur ? `${heads} of them are in your hands` : only ? (sur === 1 ? 'One of them gave up' : `${sur} of them gave up`) : a.wounded ? `${a.wounded === 1 ? 'One of them is' : `${a.wounded} of them are`} still out there` : 'The bodies';
     return (
-      <div style={{ ...box, ...dock }}>
+      <div style={{ ...gateBox, ...dock }}>
         <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>After the shooting</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{title}</div>
         {sur > 0 && <div style={{ marginBottom: 4, opacity: 0.9 }}>{sur === 1 ? 'He dropped his gun and put his hands up. He is on his knees at the gate.' : 'They dropped their guns and put their hands up. They are on their knees at the gate, with someone watching them.'}</div>}
@@ -305,7 +306,7 @@ export function GateCard() {
   if (!c) return null;
   const color = c.tone === 'good' ? '#a8d080' : c.tone === 'bad' ? '#f08070' : '#e8c880';
   return (
-    <div style={{ ...box, ...dock }}>
+    <div style={{ ...gateBox, ...dock }}>
       <div style={{ height: 4, background: color, borderRadius: 2, marginBottom: 12 }} />
       <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 6 }}>{c.title}</div>
       <div style={{ marginBottom: 8, opacity: 0.9 }}>{c.text}</div>

@@ -10,6 +10,7 @@
  *  raidReport  what the aftermath card says: who was hurt, killed or taken, what
  *              was lost, how many raiders are left on the drive.
  */
+import { injuries } from './hurtCount';
 import { parkBehind } from './roadSide';
 import { raidBreakdown, raidHeadline, type RaidBreakdown } from './raidBreakdown';
 import { hasFence, withKnownWalls } from './perimeter';
@@ -269,7 +270,7 @@ export function raidReport(before: GameState, after: GameState, outcome: Outcome
     const b = before.personState.find(x => x.id === p.id)?.needs, a = after.personState[i]?.needs;
     if (!b || !a) return;
     if (a.died != null && b.died == null) (a.taken ? taken : killed).push(p.first);
-    else if (a.died == null && a.hurt.length > b.hurt.length) wounded.push(p.first);
+    else if (a.died == null && injuries(a) > injuries(b)) wounded.push(p.first);
   });
   const lost: Array<[string, number]> = [];
   for (const k of STOCK_LOSSES) { const d = Math.floor((before.stock[k] ?? 0) - (after.stock[k] ?? 0)); if (d > 0) lost.push([LOSS_WORDS[k][d === 1 ? 0 : 1], d]); }
@@ -279,7 +280,7 @@ export function raidReport(before: GameState, after: GameState, outcome: Outcome
   // the fight's timeline shows a defender going down; Cozy, a small family's last adult and a mercy turn that death into a wound when the outcome is applied (play 138: "People: 2 killed"
   // and "2 people in the family died" beside "Killed: no one" and "Hurt: Ruth, Hank, Ada"). The words follow what happened to the people.
   const softened = Math.max(0, (b?.raid?.loss.people.killed ?? 0) - killed.length);
-  const bd = bd0 && softened > 0 ? softenBreakdown(bd0, killed.length, softened, (b?.raid?.loss.people.wounded ?? 0) + softened, !!b?.raid?.linePassed) : bd0;
+  const bd = bd0 && softened > 0 ? softenBreakdown(bd0, killed.length, softened, wounded.length, !!b?.raid?.linePassed) : bd0;
   if (bd && bd.result === 'breached' && entered) bd.headline = raidHeadline({ result: 'breached', linePassed: true, wallHeld: false, familyKilled: 0, guardsKilled: 0, wounded: 0, entered });
   const card = b?.raid ? enteredText(outcome.text, b.raid, entered) : outcome.text;
   const said = softened > 0 ? card.replace(/\b\d+ killed\b/, `${killed.length > 0 ? `${killed.length} killed, ` : ''}${softened} badly wounded`) : card;

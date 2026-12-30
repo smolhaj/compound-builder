@@ -266,7 +266,7 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
   // the long-stock projects (wood, a second year of food, the medicine shelf) only opened a panel too: with the cash idle they carry a step of the same goods
   if (goal && middle && goal.act?.act.type === 'open' && !alarms.some(a => a.act?.act.type === 'order')) {
     const b = stockStep(s, fh.current!.id);
-    if (b && s.money >= b.usd * 3 && !spendCheckCommitted(s.money, b.usd, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: b.lines }, s, `${b.label} (about ${usdShort(b.usd)})`)!, note: 'Cash is sitting idle: one step of the way.' };
+    if (b && s.money >= b.usd * 3 && !spendCheckCommitted(s.money, b.usd, committedCrewWages(s)).below) goal.act = { ...fix({ type: 'order', lines: b.lines }, s, `${b.label} (about ${usdShort(b.usd)})`)!, note: 'One order of several: the bank can spare it.' };
   }
 
   // next steps: what the board says waits on the player, then the suggestions; while a goal is up only the urgent ones

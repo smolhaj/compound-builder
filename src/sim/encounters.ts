@@ -68,6 +68,7 @@ import { contagion, infect } from './effects';
 import type { Person, SkillId } from './family';
 import { dayIndex, hourOf, type GameState } from './state';
 import { MATERIALS, type MaterialId, type Stock } from './materials';
+import { injuries } from './hurtCount';
 import type { Battle } from './battleTypes';
 import { ruleWatch } from './rules';
 import { gateLead, isAway, recordBattle, resolveRansom, type RansomTerms } from './rescue';
@@ -1177,14 +1178,14 @@ export function resolve(s: GameState, stance: Stance): Outcome {
       if (via) { const run = s.perimeter.find(x => x.id === via.runId); if (run) run.revealed = true; }
       g.battle = b;
       const stockBefore = stockTotal(s);
-      const hurtBefore = new Set(s.personState.filter(ps => ps.needs.died == null && ps.needs.hurt.length > 0).map(ps => ps.id));
+      const hurtBefore = new Map(s.personState.map(ps => [ps.id, injuries(ps.needs)]));
       const aliveBefore = new Set(s.personState.filter(ps => ps.needs.died == null).map(ps => ps.id));
       const battleLines = applyBattle(s, b);
       lines.push(...battleLines);
       recordBattle(s, b, e.size, e.temper);
       if (b.result === 'repelled' || b.result === 'fled') {
         // honest about the cost: the fence held, but not everyone on the place walked away whole
-        const hurtNew = s.personState.filter(ps => ps.needs.died == null && ps.needs.hurt.length > 0 && !hurtBefore.has(ps.id)).length;
+        const hurtNew = s.personState.filter(ps => ps.needs.died == null && injuries(ps.needs) > (hurtBefore.get(ps.id) ?? 0)).length;
         const lostNew = s.personState.filter(ps => ps.needs.died != null && aliveBefore.has(ps.id)).length;   // killed in the fight: the card must not read as a clean hold
         const cost = heldCost(hurtNew, lostNew);
         title = `The fence held${cost.title}`; text = `${help ? `${listText(allies.map((a, i) => familyLabel(a.name).replace(/^the/, i ? 'the' : 'The')))} came over when they heard the shooting. ` : ''}${b.result === 'fled' ? 'They broke off and ran.' : 'None of them got past the fence.'}${cost.text}`; tone = hurtNew + lostNew > 0 ? 'mixed' : 'good';

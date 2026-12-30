@@ -492,16 +492,16 @@ export function arrivalOutlook(s: GameState, guests: readonly Person[]): Arrival
   for (const g of mine) kinds[g.spot.kind]++;
   const n = guests.length;
   const lines: string[] = [];
+  // (on the line the card shows, not under "more": "3 in beds" stood beside "no beds free", play 189)
+  const displaced = after.sleepers.filter(x => !ids.has(x.id) && before.sleepers.find(b => b.id === x.id && SPOT_ORDER.indexOf(b.spot.kind) < SPOT_ORDER.indexOf(x.spot.kind))).length;
   const bedsFree = before.bedsFree;
   lines.push(`Beds: ${bedsFree} free of ${before.cap.beds + before.cap.bunks}.${before.cap.couches > 0 ? ` Couches ${before.cap.couches}.` : ''} Floor room for ${before.cap.floorBags} bags. Tents ${before.cap.tents} (+ the wall tent).`);
   const roof = kinds.bed + kinds.bunk + kinds.couch + kinds.floor;
   const parts = SPOT_ORDER.filter(k => kinds[k] > 0).map(k => `${kinds[k]} ${k === 'bed' ? (kinds[k] === 1 ? 'in a bed' : 'in beds') : k === 'bunk' ? 'in bunks' : k === 'couch' ? 'on the couch' : k === 'floor' ? 'on the floor in bags' : k === 'tent' ? (kinds[k] === 1 ? 'in a tent' : 'in tents') : k === 'outbuilding' ? 'on the shop floor' : 'with nowhere to sleep'}`);
-  lines.push(`${n === 1 ? 'They' : 'They'} would sleep: ${parts.join(', ')}.`);
+  lines.push(`${n === 1 ? 'They' : 'They'} would sleep: ${parts.join(', ')}.${displaced > 0 ? ` ${displaced} of yours would give up a better place for them.` : ''}`);
   if (kinds.nowhere > 0) lines.push(`There is not room for all of them: ${kinds.nowhere} would sleep in the truck or on the porch.`);
   if (kinds.tent + kinds.outbuilding > 0) lines.push(tentNote(after.night, after.stove, kinds.tent + kinds.outbuilding));
   else if (kinds.nowhere === 0 && roof === n) lines.push('Everybody under a roof.');
-  const displaced = after.sleepers.filter(x => !ids.has(x.id) && before.sleepers.find(b => b.id === x.id && SPOT_ORDER.indexOf(b.spot.kind) < SPOT_ORDER.indexOf(x.spot.kind))).length;
-  if (displaced > 0) lines.push(`${displaced} of yours would give up a better place for them.`);
   const worst = Math.min(0, ...after.sleepers.map(x => x.morale));
   const own = mine.filter(x => x.own).length;
   const wantsOwn = guests.filter(wantsOwnPlace).length;

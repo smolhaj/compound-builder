@@ -205,7 +205,7 @@ export function MedicalSection() {
     {r.resist >= 1 && <Note tone="warn">Antibiotics have been used freely or stopped early: courses work {Math.round(Math.min(50, 12 * r.resist))} percent less well for now. Finish every course; keep the "serious cases" setting.</Note>}
     {r.needs.map((x, i) => <Note key={`${i}-${x}`} tone="warn">{x}</Note>)}
     {r.epidemic && <div style={{ marginTop: 3 }}>
-      <Note tone="warn">{r.epidemic.kind === 'flu' ? 'The flu is going around' : 'Dysentery is going around'} ({epidemicCountText(r.sickNow, r.epidemic.cases)}).{r.epidemic.quarantine ? ' The sick are being kept apart.' : ''}</Note>
+      <Note tone="warn">{r.epidemic.kind === 'flu' ? 'The flu is going around' : 'Dysentery is going around'}: {epidemicCountText(r.sickNow, r.epidemic.cases)}.{r.epidemic.quarantine ? ' The sick are being kept apart.' : ''}</Note>
       <div style={{ display: 'flex', gap: 4 }}>
         <button style={btn(r.epidemic.quarantine)} onClick={() => g.daily(d => setQuarantine(d, true))}>Keep the sick apart</button>
         <button style={btn(!r.epidemic.quarantine && r.epidemic.asked)} onClick={() => g.daily(d => setQuarantine(d, false))}>Continue</button>

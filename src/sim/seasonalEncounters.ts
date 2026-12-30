@@ -24,12 +24,12 @@ import { MATERIALS, type MaterialId, type Stock } from './materials';
 import type { Heard, RadioState, RumorKind } from './radio';
 import { domeImmune } from './domeShelter';
 import { recordFavor } from './neighborLedger';
-import { familyLabel, materialCount, countOf, pluralize } from './words';
+import { familyLabel, materialCount, countOf, pluralize, possessive } from './words';
 import { diffOf } from './difficulty';
 import { readKit } from './tools';
 import { CATS, resolveLetGo, resolveStray, strayWelcome } from './catCare';
 import { answerApprentice, answerCourtship } from './familyChoices';
-import { buildFolk, folkOpts, folkWeights, isFolk, resolveFolk, type FolkId } from './folkChains';
+import { buildFolk, folkOpts, folkWeights, isFolk, folkTake, resolveFolk, type FolkId } from './folkChains';
 import { ownBarn } from './barnWords';
 
 export type SeasonalId =
@@ -350,7 +350,7 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
     }
     case 'stray_heifer': {
       const home = homeNeighbors(s), n = home.length ? home[Math.floor(r() * home.length)] : null, who = n ? familyLabel(n.name) : 'somebody up the road';
-      return base('A strange heifer in the pasture', ['A brindle heifer with a torn ear tag is standing in the wet grass behind the barn, chewing like she has always lived there. A rail is down on the east fence, and it is not your rail.', `She looks like one of ${who}'s. Somebody will be walking the ditches for her by now.`], 1, {
+      return base('A strange heifer in the pasture', ['A brindle heifer with a torn ear tag is standing in the wet grass behind the barn, chewing like she has always lived there. A rail is down on the east fence, and it is not your rail.', `She looks like one of ${possessive(who)}. Somebody will be walking the ditches for her by now.`], 1, {
         kicker: 'After the thaw', nid: n?.id, who,
         opts: [
           ['Walk her home', 'Costs a morning on foot and a bit of rope. They will not forget it.'],
@@ -853,7 +853,8 @@ export function resolveSeasonal(s: GameState, e: Encounter, stance: Stance): Out
 export function seasonalShort(s: GameState, e: Encounter, stance: Stance): string | null {
   if (!e.seasonal) return null;
   lacked = null;
-  resolveSeasonal(structuredClone(s), e, stance);
+  if (isFolk(e.seasonal.id)) { const t = folkTake(s, e.seasonal, optIndex(e, stance)); if (t) has(s, t); }
+  else resolveSeasonal(structuredClone(s), e, stance);
   const want = lacked as Partial<Stock> | null; lacked = null;
   if (!want) return null;
   const short = (Object.entries(want) as Array<[MaterialId, number]>).filter(([k, n]) => s.stock[k] < n);

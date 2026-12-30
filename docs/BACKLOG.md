@@ -902,3 +902,8 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (play189) The shared disaster cards do not look at the place: "Buy a small solar array for the pump" ($3,700) beside 24.8 kW of panels, "Planting season" on February 13 in New England.
 - [S] (play189) A friendly neighbor who comes by with news gets the raiders' answers: "Offer something for peace", "A good negotiator can send them off with little" (`ui/stanceText.ts`).
 - [S] (play189, `c/13-arrival`) The card of a party at the gate is as tall as an 800 px window: it lies over the money, the food and half of the bottom bar while it asks about beds and food. Fold the vetting and the tent row.
+- [M] (play189, `d/08-people`) In a pandemic a crowded, rich place never gets over the flu: 11 to 20 of 21 sick on every day looked at for half a year, 3,033 cases, and "17 hurt or ill" stays the first row of What to do now, so nothing under it is read (a legacy work waiting to be paid is one of "+10 more").
+- [S] (play189) The row's button (Open People) does not say that Keep the sick apart is the one thing left to do.
+- [S] (play189, `d/09-build-legacy`) "Lay out a starter compound" heads the Build panel of a twelve-year place with 44 buildings.
+- [S] (play189) A folk chain set for fall can come up in spring: "The crop is in and the rows are turned under" on June 1 (`folkChains.ts`, Gil asks about the winter).
+- [S] (play189) The late-loading chip row (`SubPages.tsx`) has no DOM test: the repo has no DOM in Vitest, so only the reading of the pages is tested and the watching was checked in the browser.

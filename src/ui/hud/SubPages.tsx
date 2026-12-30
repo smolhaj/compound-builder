@@ -30,17 +30,24 @@ const chipStyle = (on: boolean): React.CSSProperties => ({
 
 const isEmpty = (el: Element): boolean => (el.textContent ?? '').trim() === '' && !el.querySelector('input,button,svg,img,canvas');
 
+/** The ids of the pages with something in them. */
+export const filledPages = (el: ParentNode): Set<string> => new Set([...el.querySelectorAll('[data-page]')].filter(p => !isEmpty(p)).map(p => p.getAttribute('data-page')!));
+const sameSet = (old: ReadonlySet<string> | null, now: ReadonlySet<string>): ReadonlySet<string> => (old && old.size === now.size && [...now].every(i => old.has(i)) ? old : now);
+
 export function DrawerPages({ drawer, alerts, always = false, children }: { drawer: DrawerId; /** A tone dot on a chip whose page wants attention. */ alerts?: Partial<Record<string, Tone>>; /** Keep every chip even if its page shows nothing (it shows its own empty state). */ always?: boolean; children: ReactNode }) {
   const saved = useDrawerStore(s => s.pages[drawer]), setPage = useDrawerStore(s => s.setPage), scale = useWorldStore(w => w.uiScale);
   const root = useRef<HTMLDivElement>(null);
   const [filled, setFilled] = useState<ReadonlySet<string> | null>(null);
   // which pages have anything in them (read after every render: the content changes as the game runs)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- no deps on purpose: the content changes as the game runs; setFilled bails out when nothing changed
+  useLayoutEffect(() => { if (root.current) setFilled(old => sameSet(old, filledPages(root.current!))); });
+  // a panel that arrives later (ui/lazyPiece.ts) fills its page without drawing this row again: with the clock stopped its chip never came (play 189: Years without Works and Album)
   useLayoutEffect(() => {
-    const el = root.current; if (!el) return;
-    const ids = [...new Set([...el.querySelectorAll('[data-page]')].filter(p => !isEmpty(p)).map(p => p.getAttribute('data-page')!))];
-    setFilled(old => (old && old.size === ids.length && ids.every(i => old.has(i)) ? old : new Set(ids)));
-  });
+    const el = root.current; if (!el || typeof MutationObserver === 'undefined') return;
+    const o = new MutationObserver(() => setFilled(old => sameSet(old, filledPages(el))));
+    o.observe(el, { childList: true, subtree: true });
+    return () => o.disconnect();
+  }, []);
   const seen = always ? null : filled;
   // (UX 120: nothing picked yet and a page wants attention: open on it, red before amber, not on the first page)
   // (read once, when the panel opens: a page that jumped whenever an alert came or went would take the player off what they are reading, or off the row they just fixed)

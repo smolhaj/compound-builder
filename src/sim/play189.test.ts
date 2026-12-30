@@ -12,6 +12,8 @@ import { seasonalDay, seasonalOf, seasonalShort } from './seasonalEncounters';
 import { diffLines, snapNow } from './felt/feed';
 import { sharedCards } from './felt/cardLibrary';
 import { kitItems } from './joinerHome';
+import { injuries } from './hurtCount';
+import { arrivalOutlook, housingShortfall } from './housing';
 import { holdWords, resolve } from './encounters';
 import { calOf, castFor, castWords } from './dailyWeather';
 
@@ -98,5 +100,16 @@ describe('play 189', () => {
     g.gate.pending = { id: 'e1', kind: 'trader', day: 0, title: 'A trader', dossier: [], size: 1, armed: false, strength: 0, wants: { firewood: 3 }, brings: { meds: 2 }, stances: ['trade', 'turn_away'] } as never;
     const o = resolve(g, 'trade');
     expect(o.lines[0]).toBe('Gave: 3 face cords of firewood'); expect(o.lines[1]).not.toBe('Got: 2 meds');
+  });
+  it('a raid report counts wounds, not the flu that was in the house', () => {
+    const flu = { what: 'flu', sev: 40, med: { kind: 'flu' } }, shot = { what: 'shot in the leg', sev: 40, med: { kind: 'wound' } }, bruise = { what: 'a bruised shoulder', sev: 10 };
+    expect(injuries({ hurt: [flu] })).toBe(0); expect(injuries({ hurt: [flu, shot, bruise] })).toBe(2);
+  });
+  it('newcomers who take a bed from the family say so on the line the card shows', () => {
+    const g = place(), elder = { ...structuredClone(g.people[0]), id: 'n1', age: 78, elder: true };
+    for (let i = 0; i < 14; i++) { const p = structuredClone(g.people[0]), ps = structuredClone(g.personState[0]); p.id = ps.id = `x${i}`; g.people.push(p); g.personState.push(ps); }
+    const o = arrivalOutlook(g, [elder]); expect(o.displaced).toBeGreaterThan(0);
+    expect(o.lines[1]).toContain(`${o.displaced} of yours would give up a better place`);
+    expect(operational(g).find(x => x.id === 'shelter')!.line).toMatch(new RegExp(`^${housingShortfall(g).noBed} without a bed`));
   });
 });

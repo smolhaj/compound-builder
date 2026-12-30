@@ -607,5 +607,5 @@ export function medReport(s: GameState): MedReport {
 /** "2 sick now (5 cases since it started)": distinct people first, the running tally only when it says more. */
 export function epidemicCountText(sickNow: number, cases: number): string {
   const now = sickNow === 0 ? 'nobody sick right now' : `${sickNow} sick now`;
-  return cases > sickNow ? `${now} (${pluralize(cases, 'case')} since it started)` : now;
+  return cases > sickNow ? `${now} (${pluralize(cases.toLocaleString('en-US'), 'case')} since it started)` : now;
 }

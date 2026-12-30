@@ -18,6 +18,7 @@ import { pluralize } from './words';
 import { domeWellHousehold } from './dome/live';
 import { crewNudge, foodCrewNudge } from './crewNudge';
 import { homeAdvice } from './homeAdvice';
+import { housingShortfall } from './housing';
 import { once } from './readOnce';
 
 export type OpId = 'shelter' | 'water' | 'power' | 'food' | 'defense';
@@ -63,7 +64,7 @@ function operationalNow(s: GameState, drive?: readonly Pt[], report?: DefenseRep
   const stuck = stuckProject(s), nudge = crewNudge(s), adv = homeAdvice(s);
   const shelterDone = homes.some(isFinished) && beds >= people;
   out.push({ id: 'shelter', label: 'Shelter', done: shelterDone,
-    line: shelterDone ? `${pluralize(beds, 'bed')} for ${people}` : homes.length === 0 ? 'No roof yet' : !homes.some(isFinished) ? (homes.some(h => h.roofLost) ? 'The roof is going back on' : 'Home going up') : `${people - beds} without a bed`,
+    line: shelterDone ? `${pluralize(beds, 'bed')} for ${people}` : homes.length === 0 ? 'No roof yet' : !homes.some(isFinished) ? (homes.some(h => h.roofLost) ? 'The roof is going back on' : 'Home going up') : `${housingShortfall(s).noBed || people - beds} without a bed`,
     ...(shelterDone ? {} : homes.length === 0 ? { act: stake(adv?.kind ?? 'timber_cabin', `Stake a ${adv?.name ?? 'cabin'}`) } : homes.some(isFinished) ? { act: stake(adv?.kind ?? 'cottage', `Add a ${adv?.name ?? 'cottage'}`) } : stuck?.at && homes.some(h => h.id === stuck.at) ? { act: { label: stuckAction(stuck), act: { type: 'order' as const, lines: stuck.lines } } } : nudge && homes.some(h => h.id === nudge.id) ? { act: { label: nudge.lines.length ? `Order and hire a crew (~$${nudge.totalUsd.toLocaleString('en-US')})` : `Hire a crew (~$${nudge.usd.toLocaleString('en-US')})`, act: { type: 'crew' as const, id: nudge.id, ...(nudge.lines.length ? { lines: nudge.lines } : {}) } } } : { act: { label: 'Projects', act: { type: 'select' as const, id: homes[0].id } } }) });
 
   // water
