@@ -699,17 +699,25 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null, qua
           rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(1.0, 0.98, 0.95), max(0.4 * sheer, 0.55 * (1.0 - smoothstep(0.85, 0.95, uDry))));   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
 #ifdef GROUND_FINE
-          // blocks: the face is jointed rock, laid up in rough courses (each its own tone, its own depth of crack), seen square on from the side it faces
-          // (ground190: with only the flutes and streaks a steep face was drawn-out grain)
+          // blocks: near-level beds of uneven thickness, broken across by near-vertical joints that do not run on from one bed to the next. Each block stands out or lies back
+          // (its own tone), its top edge catches the light, its foot is in the shade of the crack, and the cracks open, close and stop. All straight lines, laid from the side the face looks to.
+          // (ground190: with only the flutes and streaks a steep face was drawn-out grain, and joints cut from a noise's level lines were jigsaw pieces)
           {
-            vec2 jp = tw.x > tw.z ? vRPos.zy : vRPos.xy;
-            jp += (vec2(rNoise(jp * 0.9 + 3.0), rNoise(jp * 0.9 + 41.0)) - 0.5) * 0.7 + (vec2(rNoise(jp * 3.7), rNoise(jp * 3.7 + 19.0)) - 0.5) * 0.16;
-            float jr = floor(jp.y * 2.3), jh = rHash(vec2(jr, 3.0));
-            float jx = jp.x * (0.9 + 0.9 * jh) + jh * 7.0, jc = floor(jx), jt = rHash(vec2(jc, jr));
-            vec2 je = vec2(fract(jx), fract(jp.y * 2.3)); je = min(je, 1.0 - je) / vec2(0.9 + 0.9 * jh, 2.3);   // (units to the nearest joint)
-            float jpx = length(fwidth(vRPos)), jo = 0.012 + 0.03 * rHash(vec2(jc + 9.0, jr));
-            float jk = (1.0 - smoothstep(0.05, 0.2, jpx)) * smoothstep(0.22, 0.42, slope);
-            rockC *= mix(1.0, (0.84 + 0.32 * jt) * (1.0 - 0.5 * (1.0 - smoothstep(jo * 0.3, jo + jpx, min(je.x, je.y))) * smoothstep(0.25, 0.6, rNoise(jp * 1.7 + 11.0))), jk);
+            float bpx2 = length(fwidth(vRPos)), blockK = smoothstep(0.2, 0.4, slope);
+            vec2 js = tw.x > tw.z ? vRPos.zy : vRPos.xy;
+            js.y += js.x * 0.07 + (rNoise(vec2(js.x * 0.22, 5.0)) - 0.5) * 0.7;   // (the beds dip a little)
+            for (int lv = 0; lv < 2; lv++) {
+              float sc = lv == 0 ? 1.0 : 2.9, wt = (lv == 0 ? 1.0 : 0.6) * blockK * (1.0 - smoothstep(0.06 / sc, 0.24 / sc, bpx2));
+              if (wt < 0.01) continue;
+              float by = js.y * 1.7 * sc; by += 0.36 * sin(by * 1.9 + float(lv) * 2.0);
+              float br = floor(by), bt = fract(by), bh = rHash(vec2(br, 7.0 + float(lv)));
+              float bx = (js.x + js.y * 0.22 * (bh - 0.5)) * (0.7 + 0.9 * bh) * sc + bh * 19.0; bx += 0.34 * sin(bx * 1.7 + bh * 6.0);
+              float bc = floor(bx), bu = fract(bx), out0 = rHash(vec2(bc, br + float(lv) * 31.0)), wob = rNoise(js * 7.0 * sc);
+              float open = smoothstep(0.35, 0.7, rNoise(js * 0.8 * sc + 13.0));                  // where the rock has come apart
+              float foot = 1.0 - smoothstep(0.0, 0.05 + 0.2 * out0 * wob, bt), top = smoothstep(0.8 + 0.12 * wob, 1.0, bt);
+              float jn = step(0.3, rHash(vec2(bc + 3.0, br))) * (1.0 - smoothstep(0.0, 0.02 + 0.09 * wob * out0, bu));
+              rockC *= mix(1.0, (0.8 + 0.4 * out0) * (1.0 + 0.4 * top * (0.4 + out0)) * (1.0 - 0.6 * max(foot * (0.45 + 0.55 * open), jn * open)), wt);
+            }
           }
 #endif
           // vertical streaks where water runs
@@ -723,6 +731,13 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null, qua
           // a little lift so a shaded face keeps its colour in grey light
           rockC = rockC * 1.3 + vec3(0.02, 0.019, 0.02);
         }
+        #if NUM_DIR_LIGHTS > 0
+        {
+          // a face turned from the sun by day is lit by the sky and by the bright ground in front of it: without that second light it was near black, and blue (ground190)
+          float awayS = 1.0 - smoothstep(-0.1, 0.25, dot(normalize((viewMatrix * vec4(N, 0.0)).xyz), directionalLights[0].direction));
+          rockC *= mix(vec3(1.0), vec3(2.05, 1.85, 1.55), awayS * smoothstep(0.12, 0.35, slope) * (1.0 - clamp(uSnowNight, 0.0, 1.0)));
+        }
+        #endif
         col = mix(col, rockC, rk);
         // Snow: above the snow line, sticking to all but the steepest faces
         // (lower on shaded north faces, patchy along its edge, shed only by near-vertical rock)
