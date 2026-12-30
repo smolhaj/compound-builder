@@ -4,14 +4,17 @@
  * by the road planner (sim/roadState.ts), so the road is planned to the very
  * yard the world builds. Pure.
  */
-import { creekDist, creekNear } from '../../sim/creekLine';
+import { creekDist } from '../../sim/creekLine';
 import type { ParcelTerrain } from './parcelTerrain';
 import { lotStatsOf } from '../../sim/lotListing';
 
 export interface CampSpot { x: number; z: number; rot: number }
 
-/** Facing the creek, whichever way it lies: snapped to the quarter turn nearest it. */
-const campToward = (p: ParcelTerrain, x: number, z: number): number => { const [nx, nz] = creekNear(p.creek, x, z); return Math.round(Math.atan2(nx - x, nz - z) / (Math.PI / 2)) * Math.PI / 2; };
+/**
+ * Which way the camp is turned: always the same, because the house is (`improvementSpots` looks for its spot from the camp's -x, -z corner). The fire lies between the tent and the
+ * house, and the tent is abreast of the yard, not in front of the door (it was turned to the creek, and on most places stood between the yard and the house).
+ */
+const CAMP_ROT = Math.PI;
 
 export function pickCamp(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z1: number }): CampSpot {
   // the camp goes on open ground as if the lot were lightly wooded; the dense woods of the green regions are then cleared around it
@@ -67,11 +70,10 @@ function pickCampOn(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z
         const score = Math.hypot(x - cx, z - cz) + slope * (p.lot ? 25 : 40);
         if (score < bestScore) {
           bestScore = score;
-          // tent door toward the creek (or the road)
-          best = { x, z, rot: p.creekHome ? p.creek.frame ? campToward(p, x, z) : Math.atan2(0, p.creek.zAt(x) - z) : Math.PI / 2 };
+          best = { x, z, rot: CAMP_ROT };
         }
       }
     }
   }
-  return best ?? { x: cx, z: cz, rot: 0 };
+  return best ?? { x: cx, z: cz, rot: CAMP_ROT };
 }

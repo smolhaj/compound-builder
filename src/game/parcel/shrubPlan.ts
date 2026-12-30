@@ -96,7 +96,7 @@ export function planShrubSites(parcel: ParcelTerrain, rw: RegionWorld, rects: re
 }
 
 /** How far from a fence or wall line a sage or understory plant of this size stands: its crown (`SAGE_CROWN` per unit of scale) and half the widest wall (a container, 8 ft), so none grows through the face of a wall. */
-export const SAGE_CROWN = 0.6;
+export const SAGE_CROWN = 0.63;
 export const shrubLinePad = (s: number): number => Math.max(0.5, 0.22 + SAGE_CROWN * s);
 
 /** The shrubs and rocks standing now, on the sites the land allows. */

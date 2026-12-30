@@ -9,12 +9,15 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { registerNightDim } from '../buildkit/nightDim';
 import { kitMaterial, nightFilled } from '../buildkit/materials';
 
-/** Where things are in the camp (local, world units). */
+/**
+ * Where things are in the camp (local, world units). The house goes up off the camp's back left corner (improvementSpots), so the tent is pitched on the right with its
+ * long side along the way to it: from the yard the house shows past the tent, not behind it (tidy191: it stood in the middle and hid half the front).
+ */
 export const CAMP = {
-  tent: { x: 0, z: -0.45, w: 0.52, d: 0.7, wall: 0.17, ridge: 0.38 },
+  tent: { x: 0.6, z: -0.36, w: 0.52, d: 0.7, wall: 0.17, ridge: 0.38 },
   fire: { x: 0, z: 0.35 },
-  table: { x: 0.62, z: 0.05 },
-  barrel: { x: -0.42, z: -0.05 },
+  table: { x: -0.62, z: 0.05 },
+  barrel: { x: 0.2, z: -0.05 },
 } as const;
 
 let _canvas: THREE.MeshStandardMaterial | null = null;

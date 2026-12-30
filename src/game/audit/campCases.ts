@@ -20,7 +20,7 @@ const places: Array<[string, Site, number]> = [
   ...REGION_IDS.flatMap(r => [3, 11].flatMap(seed => [0, 1, 2, 3, 4].map(i => [`${r}#${i} seed ${seed}`, listings(seed, r)[i], seed] as [string, Site, number]))),
 ];
 
-/** `part` = [k, n]: this file runs every n-th place from k (camp.test.ts, camp2 and camp3 are [0,3] to [2,3]; every place is built from scratch, so three workers share the cost). */
+/** `part` = [k, n]: this file runs every n-th place from k (camp.test.ts and camp2 to camp6 are [0,6] to [5,6]; every place is built from scratch, so the workers share the cost). */
 export function campShard(part: readonly [number, number]): void {
 describe('the camp stands on the ground', () => {
   for (const [label, site, seed] of places.filter((_, i) => i % part[1] === part[0])) {

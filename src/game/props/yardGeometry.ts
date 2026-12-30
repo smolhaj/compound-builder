@@ -16,13 +16,13 @@ import { CAMP } from './campGeometry';
 export const YARD = {
   block: { x: -0.7, z: 0.52 },
   woodpile: { x: -0.97, z: 0.3 },
-  line: { x0: 0.42, x1: 0.98, z: -0.62, h: 0.27 },
-  tub: { x: 0.96, z: -0.3 },
+  line: { x0: -0.98, x1: -0.42, z: -0.62, h: 0.27 },
+  tub: { x: -0.9, z: -0.3 },
   grill: { x: 0.9, z: 0.6 },
   picnic: { x: 0.42, z: 0.78 },
   /** Log stools around the fire pit (seat top ≈ 0.075). */
   stools: [0, 1, 2, 3, 4, 5].map(k => { const a = k / 6 * Math.PI * 2 + 0.3; return { x: CAMP.fire.x + Math.cos(a) * 0.24, z: CAMP.fire.z + Math.sin(a) * 0.24 }; }),
-  poles: [{ x: -0.55, z: 0.86 }, { x: 0.98, z: 0.32 }, { x: 0.3, z: -0.12 }],
+  poles: [{ x: -0.55, z: 0.86 }, { x: 0.98, z: 0.32 }, { x: -0.3, z: -0.12 }],
 } as const;
 
 /** A solid yard prop as a camp-local box (the camera and the walker keep out of it); `top` is its height above the ground. */

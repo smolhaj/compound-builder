@@ -5,4 +5,4 @@
  */
 import { campShard } from './campCases';
 
-campShard([1, 3]);
+campShard([1, 6]);

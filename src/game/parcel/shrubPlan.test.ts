@@ -105,7 +105,7 @@ describe('shrub sites planned once, shrubs placed each time', () => {
     for (const geo of [1, 2, 3].flatMap(k => [buildSagePatch(k), buildDesertScrub(k)])) {
       const p = geo.getAttribute('position'); let r = 0;
       for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i)));
-      expect(r).toBeLessThanOrEqual(SAGE_CROWN + 0.02);
+      expect(r).toBeLessThanOrEqual(SAGE_CROWN);
       geo.dispose();
     }
     const [, t] = places[0], sites = planShrubSites(t, t.world, [HOME], inHome, 1);

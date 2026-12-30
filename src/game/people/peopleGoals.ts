@@ -299,14 +299,14 @@ export function dailyGoal(i: number, kid: boolean, task: TaskKind, hour: number,
         const [x, z] = inSite(st, 1.15, ((i % 3) - 1) * 0.5);
         return goal(x, z, FIG_POSE.KNEEL, faceTo(x, z, st.x, st.z), { work: true });
       }
-      const [x, z] = at(CAMP.table.x - 0.25 + (i % 2) * 0.1, CAMP.table.z + 0.2);
+      const [x, z] = at(CAMP.table.x + 0.25 - (i % 2) * 0.1, CAMP.table.z + 0.2);
       return goal(x, z, FIG_POSE.KNEEL, null, { work: true });
     }
     case 'pets': {
       // the dogs' bowls by the door: a pail of water, then a walk around the yard
       const walk = wobble(i, clock, 0.02) < 0.4;
       const a = wobble(i + 9, clock, 0.01) * Math.PI * 2;
-      const [x, z] = walk ? at(Math.cos(a) * 0.9, Math.sin(a) * 0.9 + 0.4) : at(CAMP.barrel.x - 0.25, CAMP.barrel.z + 0.2);
+      const [x, z] = walk ? at(Math.cos(a) * 0.9, Math.sin(a) * 0.9 + 0.4) : at(CAMP.barrel.x + 0.25, CAMP.barrel.z + 0.2);
       return goal(x, z, FIG_POSE.PAIL, null, { tool: FIG_TOOL.PAIL, walkPose: FIG_POSE.PAIL, work: !walk });
     }
     case 'laundry': {
