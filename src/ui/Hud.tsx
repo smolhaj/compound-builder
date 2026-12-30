@@ -329,6 +329,12 @@ export function Hud() {
   const [park, setPark] = useState({ tool: g.tool, open: dOpen, parked: !!g.tool });
   if (park.tool !== g.tool || park.open !== dOpen) setPark({ tool: g.tool, open: dOpen, parked: park.tool !== g.tool ? !!g.tool : false });
   const parked = park.parked;
+  const drawerShown = A && !!dOpen && !w.hudHidden && !parked;
+  // a drawer's body is drawn from the first time it opens (its panels load then) and stays, so its folds and scroll keep
+  const [been, setBeen] = useState<ReadonlySet<string>>(() => new Set());
+  const hostUp = drawerShown && dOpen ? hostOf(dOpen) : null;
+  if (hostUp && !been.has(hostUp)) setBeen(new Set([...been, hostUp]));
+  const drawn = (host: 'left' | 'right' | 'board'): boolean => !A || been.has(host);
   if (new URLSearchParams(location.search).has('clean')) return null;
   const game = g.game;
   const pond = pondLine(game);
@@ -351,13 +357,7 @@ export function Hud() {
 
   // layout A pieces: the drawer's frame, the action bar's alerts, and the footer that must stay visible when the drawer steps aside
   const tickerOn = !A && game.disaster.news.length > 0;
-  const drawerShown = A && !!dOpen && !w.hudHidden && !parked;
   const frame = (host: 'left' | 'right' | 'board' | 'guide') => drawerFrame(winW, winH, w.uiScale, tickerOn, drawerShown && !!dOpen && hostOf(dOpen) === host);
-  // a drawer's body is drawn from the first time it opens (its panels load then) and stays, so its folds and scroll keep
-  const [been, setBeen] = useState<ReadonlySet<string>>(() => new Set());
-  const hostUp = drawerShown && dOpen ? hostOf(dOpen) : null;
-  if (hostUp && !been.has(hostUp)) setBeen(new Set([...been, hostUp]));
-  const drawn = (host: 'left' | 'right' | 'board'): boolean => !A || been.has(host);
   const rawAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: suppliesAlert(game, foodAlert) ?? weekAskAlert(game)?.tone, utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
   // before anything is built every need is open: that is the start, not an emergency (sim/vitals.ts calmStart)
   const barAlerts: Partial<Record<DrawerId, Tone>> = calmStart(game) ? {} : rawAlerts;

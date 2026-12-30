@@ -50,7 +50,7 @@ describe('county road profile', () => {
 
 describe('one bed for one road', () => {
   it('serves the same bed to the sim and the world while nothing about the road differs, and a new one as soon as anything does', () => {
-    const p = countyProfile(bumpy, none, -50, 50), x = (z: number) => 90 + 0.1 * z, gap = [{ z0: -4, z1: 4 }] as Parameters<typeof countyBedOf>[2];
+    const p = countyProfile(bumpy, none, -50, 50), x = (z: number) => 90 + 0.1 * z, gap = [{ z0: -4, z1: 4, y0: 0, y1: 0, depth: 1, wet: false, lengthM: 48 }];
     const a = countyBedOf(p, x, gap);
     expect(countyBedOf(p, x, gap)).toBe(a);
     for (const b of [countyBedOf(p, z => x(z) + 0.01, gap), countyBedOf(p, x, []), countyBedOf(countyProfile(z => bumpy(z) + 0.1, none, -50, 50), x, gap), countyBedOf(p, x, gap, () => 0.9), countyBedOf(countyProfile(bumpy, none, -50, 60), x, gap)]) expect(b).not.toBe(a);

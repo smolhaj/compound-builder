@@ -50,6 +50,6 @@ Largest single things in the mountain scene at Low after this change (MB):
 | 1.2 | crops, hedges in the garden plots | |
 
 Spending guide: a new module costs about 1.5 times its minified size once it is loaded, a plain merged mesh 23 bytes a corner (15 without `uv`), a kept `Float32Array` its length times four.
-Put a new panel in a piece, not in an `import` at the top of `Hud.tsx` or `App.tsx`: `ui/lazyBoundaries.test.ts` fails when one of the late modules is reachable from the start.
+Put a new panel in a piece, not in an `import` at the top of `Hud.tsx` or `App.tsx`: `scripts/lazyBoundaries.test.ts` fails when one of the late modules is reachable from the start.
 
 How to look again: `node scripts/heapProbe.mjs --scene mountain --tier low`.

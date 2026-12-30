@@ -7,7 +7,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const SRC = join(__dirname, '..');
+const SRC = join(__dirname, '..', 'src');
 const LATE = ['ui/ShopWindow.tsx', 'ui/SetupScreen.tsx', 'ui/SaveLoadDialog.tsx', 'ui/SchedulePanel.tsx', 'ui/GateCard.tsx', 'ui/CutsceneOverlay.tsx', 'ui/BattleOverlay.tsx', 'ui/ReportCard.tsx', 'ui/DayCard.tsx', 'ui/felt/FeltCard.tsx', 'ui/felt/HitMoment.tsx',
   'ui/hud/FieldGuide.tsx', 'ui/hud/DefenseTab.tsx', 'ui/hud/ProjectsTab.tsx', 'ui/hud/BuildDrawer.tsx', 'ui/hud/BuildMenu.tsx', 'ui/hud/BoardDrawer.tsx', 'ui/hud/DomePanel.tsx', 'ui/hud/DomeSizeCard.tsx', 'ui/DomeSkirtCutaway.tsx',
   'ui/FarmTab.tsx', 'ui/PeoplePanel.tsx', 'ui/PantryPanel.tsx', 'ui/WorldPanels.tsx', 'ui/LegacyPanel.tsx', 'game/showcase.ts', 'game/grownScene.ts'];
