@@ -106,7 +106,9 @@ function heatRow(s: GameState): RunwayRow {
   if (regionFor(s.site).cold <= 0) return { id: 'heat', label: 'Heat', days: null, value: 'not needed', tone: 'good', detail: 'The climate here does not call for a fire.', fix: { label: 'Fuel shelf', act: shop('fuel') } };
   const d = w.days;
   const tone: RunwayTone = o.short >= 1 && toneOf(d, RUNWAY.heat) === 'good' ? 'warn' : toneOf(d, RUNWAY.heat);
-  return { id: 'heat', label: 'Heat', days: Math.floor(d), value: w.endless ? 'a year or more' : daysText(d), tone, detail: 'Seasoned firewood at the pace the stove burns it through the seasons. Green wood is not counted.', fix: { label: 'Firewood', act: shop('fuel') } };
+  // (no wood at all in May is not "160 days" of heat: it is none, and the stove wants it then)
+  const bare = s.stock.firewood < 0.5 && !w.endless && d >= 1;
+  return { id: 'heat', label: 'Heat', days: Math.floor(d), value: w.endless ? 'a year or more' : bare ? `no wood; the cold is ${daysText(d)} off` : daysText(d), tone, detail: 'Seasoned firewood at the pace the stove burns it through the seasons. Green wood is not counted.', fix: { label: 'Firewood', act: shop('fuel') } };
 }
 
 function medicineRow(s: GameState): RunwayRow {

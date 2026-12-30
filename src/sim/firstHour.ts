@@ -27,7 +27,7 @@ import { crewProblem, crewQuote } from './crews';
 import { eta, paceOf, weeksFor, weeksUntil } from './pace';
 import { permitHold } from './paperwork';
 import { committedCrewWages, FOOD_NUDGE_DAYS, foodNudge, spendCheck, spendCheckCommitted, usdShort } from './spendGuard';
-import { daysOfFood } from './needs';
+import { daysOfFood, peopleHere } from './needs';
 import { driveQuote, hookupProblem } from './improvements';
 import { TENT_PRICE, TENT_SEATS, housingShortfall } from './housing';
 import { POWER_BUILDINGS } from './hookups';
@@ -154,7 +154,7 @@ function cheapestHome(s: GameState): { kind: string; usd: number; beds: number }
 
 /** The home to stake when none is placed: the smallest that sleeps everyone, else the biggest that can be staked. */
 function homeToStake(s: GameState): string | null {
-  const need = Math.max(1, s.people.length);
+  const need = Math.max(1, peopleHere(s));
   const ok = ['cottage', 'timber_cabin'].filter(k => BLUEPRINTS[k] && !buildOff(s, k));
   return ok.find(k => (HOME_BEDS[k] ?? 0) >= need) ?? ok[ok.length - 1] ?? null;
 }
@@ -204,7 +204,7 @@ function paceLine(s: GameState, id: GoalId, kind?: string): string | null {
 
 /** What the list says about a goal when it is finished (the reward on the card). */
 function reward(s: GameState, id: GoalId): { title: string; line: string } {
-  const n = s.people.length;
+  const n = peopleHere(s);
   switch (id) {
     case 'roof': return { title: 'A roof over our heads', line: `${pluralize(Math.max(1, n), 'bed')} for ${n === 1 ? 'one' : 'all ' + n}. Nobody sleeps in the weather now.` };
     case 'water': return { title: 'Water on the place', line: 'A working well. The family no longer depends on a truck for the first thing it needs.' };
@@ -375,7 +375,7 @@ function firstHourNow(s: GameState, drive: readonly Pt[] | undefined, memory: Go
     const st: GoalStatus = isDone ? 'done' : status === 'underway' && !l.placed ? 'todo' : status;
     // a home that sleeps too few is a different, solvable goal: "a bed for everyone" (the same recommendation the Build list and the Housing panel give)
     const undersized = id === 'roof' && !isDone && s.structures.some(x => !x.unplaced && isHome(x.kind));
-    goals.push({ id, title: undersized ? 'A bed for everyone' : TITLE[id], status: st, line: isDone ? 'Done' : undersized && !l.placed ? `${Math.max(1, s.people.length - homeBeds(s))} without a bed` : l.line, ...(isDone || !l.act ? {} : { act: l.act }), why: whyText(s, id), reward: reward(s, id), pace,
+    goals.push({ id, title: undersized ? 'A bed for everyone' : TITLE[id], status: st, line: isDone ? 'Done' : undersized && !l.placed ? `${Math.max(1, peopleHere(s) - homeBeds(s))} without a bed` : l.line, ...(isDone || !l.act ? {} : { act: l.act }), why: whyText(s, id), reward: reward(s, id), pace,
       money: isDone ? null : moneyLine(s, id, l.act, l.placed) });
   }
   const done = goals.filter(g => g.status === 'done').length;

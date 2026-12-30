@@ -15,7 +15,7 @@ export function neighborBoardItems(s: GameState): NeighborBoardItem[] {
   const day = dayIndex(s.clock.t);
   const home = s.neighbors.filter(n => n.status === 'home' && n.members > 0);
   const due = home.map(n => ({ n, h: L.houses[n.id] })).filter(x => x.h && x.h.credit <= -EVEN && day - x.h.since >= DEBT_DAYS - 14).sort((a, b) => a.h.credit - b.h.credit)[0];
-  if (due) out.push({ id: 'nb:debt', text: `You owe ${word(due.n.name)} about $${Math.round(-due.h.credit)}: settle it before they stop trusting you`, tone: 'warn' });
+  if (due) out.push({ id: 'nb:debt', text: `You owe ${familyLabel(due.n.name)} about $${Math.round(-due.h.credit)}: settle it before they stop trusting you`, tone: 'warn' });
   const sore = home.map(n => ({ n, st: L.houses[n.id]?.grudge ?? 0 })).filter(x => x.st >= 1).sort((a, b) => b.st - a.st)[0];
   if (sore) out.push({ id: 'nb:grudge', text: grudgeLine(s, sore.n.id) ?? `${word(sore.n.name)} are sore over a debt`, tone: 'warn' });
   if (s.food.daysLeft < 7) {
