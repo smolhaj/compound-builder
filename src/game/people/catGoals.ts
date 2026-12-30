@@ -11,7 +11,7 @@ export interface CatCtx extends DogCtx {
   /** The barn the barn cats live in (center, rot, size), or null. */
   barn: { x: number; z: number; rot: number; w: number; d: number } | null;
 }
-export interface CatGoal { x: number; z: number; stance: Stance; face: number | null; frisky: boolean }
+export interface CatGoal { x: number; z: number; stance: Stance; face: number | null; frisky: boolean; /** Curled up on its cushion, at this height. */ bedY?: number }
 
 const hash = (s: string, k: number): number => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 10000) / 10000; };
 const local = (b: { x: number; z: number; rot: number }, lx: number, lz: number) => { const c = Math.cos(b.rot), s = Math.sin(b.rot); return { x: b.x + lx * c + lz * s, z: b.z - lx * s + lz * c }; };
@@ -27,6 +27,7 @@ export function catGoal(c: Cat, hour: number, day: number, ctx: CatCtx, clock: n
     const k = Math.floor(clock / 0.12 + hash(c.id, 3) * 40), a = hash(c.id + k, 4) * 6.28, r = Math.max(b.w, b.d) / 2 + 0.12 + 0.12 * hash(c.id + k, 5);
     return { x: b.x + Math.cos(a) * r, z: b.z + Math.sin(a) * r, stance: dawn ? 'sit' : 'lie', face: null, frisky: kit };
   }
+  { const bed = ctx.beds?.cat; if (bed?.id === c.id && (night || evening)) return { x: bed.x, z: bed.z, stance: 'lie', face: bed.rot, frisky: false, bedY: bed.y }; }
   if (house?.seats?.length && (night || evening)) {
     const sp = evening ? stovePlace(house, Math.floor(hash(c.id, 8) * 4)) : null;
     if (sp) return { x: sp.x, z: sp.z, stance: 'lie', face: house.rot + Math.PI / 2, frisky: false };

@@ -96,6 +96,8 @@ export interface AnimalGoal {
   across?: number;
   /** How it gets in: the spot outside the doorway it walks to by the route, the doorway in the wall, and just inside it. Set by `restSlots`. */
   entry?: Entry;
+  /** No room under the roof: it lies out for the night by the yard (`sleepOut`). */
+  out?: boolean;
 }
 
 /** The way in through a door: walk by the route to `stage` (clear of the wall), then straight in through `door` and `inner` to the rest spot. */
@@ -150,6 +152,58 @@ export function restSlots(herd: ReadonlyArray<{ id: string; kind: StockKind }>, 
       }
       s -= d;
     }
+  }
+}
+
+/** Who gets the roof first when it does not hold them all: the small ones; cattle sleep out. */
+const ROOF_ORDER: readonly StockKind[] = ['pig', 'rabbit', 'goat', 'sheep', 'cow', 'steer', 'hen'];
+/** Head a barnyard's shed (an open front, half a barn's depth) holds without them standing in each other: its rows as `restSlots` packs them. */
+function shedHolds(h: Home, list: ReadonlyArray<{ kind: StockKind }>, len: (k: StockKind) => number): number {
+  const width = 2 * Math.max(0.1, h.w / 2 - Math.max(0.12, Math.min(0.4, h.w * 0.22))), room = Math.max(0.1, h.d - 0.45 - Math.min(0.3, h.d * 0.25));
+  let used = 0, w = 0, deep = 0;
+  for (let i = 0; i < list.length; i++) {
+    const l = len(list[i].kind), wd = l * 0.45 + 0.05;
+    if (w + wd > width) { used += deep + 0.03; w = 0; deep = 0; }
+    w += wd; deep = Math.max(deep, l);
+    if (used + deep + 0.03 > room) return i;
+  }
+  return list.length;
+}
+/**
+ * A barnyard's shed is small: at night the ones it does not hold lie out, spread along the near edge of the pasture (or round the yard where there is none), a body's
+ * length and more apart, the young beside their mothers. On the alarm and in a storm they all crowd in as before. Run before `restSlots`. Pure (tested).
+ */
+export function sleepOut(herd: ReadonlyArray<{ id: string; kind: StockKind }>, goals: AnimalGoal[], homes: readonly Home[], c: HerdCtx, len: (k: StockKind) => number, free?: (x: number, z: number) => boolean): void {
+  if (c.raided || c.storm) return;
+  for (const h of homes) {
+    if (h.kind !== 'barnyard') continue;
+    const mine = herd.map((a, i) => ({ ...a, i })).filter(a => goals[a.i].home === h.id && !isYoung(a.id)).sort((a, b) => ROOF_ORDER.indexOf(a.kind) - ROOF_ORDER.indexOf(b.kind) || a.i - b.i);
+    const over = mine.slice(shedHolds(h, mine, len));
+    if (!over.length) continue;
+    const door = doorOf(h), px = -door.uz, pz = door.ux, P = c.pasture, spots: Pt[] = [], step = 0.62;
+    if (P) {
+      const l: Pt[] = [];
+      for (let x = P.x0 + 0.5; x < P.x1 - 0.4; x += step) for (let z = P.z0 + 0.5; z < P.z1 - 0.4; z += step) l.push([x, z]);
+      l.sort((a, b) => Math.hypot(a[0] - door.x, a[1] - door.z) - Math.hypot(b[0] - door.x, b[1] - door.z));
+      spots.push(...l.filter(([x, z]) => inRing(P.ring, x, z)));
+    }
+    // round the yard: rows out from the front and past the two sides
+    for (let r = 0; r < 7; r++) for (let k = 0; k < 11; k++) { const a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step + (r % 2) * step * 0.5, o = 0.55 + r * step; spots.push([door.x + door.ux * o + px * a, door.z + door.uz * o + pz * a]); }
+    const at = new Map<string, Pt>();
+    let s = 0;
+    for (const a of over) {
+      let p: Pt | null = null;
+      while (s < spots.length && !p) { const q = spots[s++], jx = q[0] + (hash(a.id, 51) - 0.5) * 0.2, jz = q[1] + (hash(a.id, 52) - 0.5) * 0.2; if (!free || free(jx, jz)) p = [jx, jz]; }
+      if (p) at.set(a.id, p);
+    }
+    const n: Partial<Record<StockKind, number>> = {};
+    for (const a of mine) n[a.kind] = (n[a.kind] ?? 0) + 1;
+    herd.forEach((a, i) => {
+      const g = goals[i], young = isYoung(a.id), p = at.get(young ? motherOf(a.id, n[a.kind] ?? 1) : a.id);
+      if (!p || !g.inside || g.home !== h.id) return;
+      const t = hash(a.id, 21) * 6.283;
+      g.x = p[0] + (young ? Math.cos(t) * 0.2 : 0); g.z = p[1] + (young ? Math.sin(t) * 0.2 : 0); g.inside = false; g.out = true; delete g.across;
+    });
   }
 }
 

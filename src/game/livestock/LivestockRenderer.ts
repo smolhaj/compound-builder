@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { ContactShadows } from '../../engine/world/fx/ContactShadows';
 import type { Pt } from '../../sim/pathRoute';
-import { animalGoal, doorOf, drawnHerd, entryOf, isYoung, restSlots, restWant, spareHead, strandedInBuilding, type AnimalGoal, type Home, type HerdCtx, type StockKind } from './livestockPlan';
+import { animalGoal, doorOf, drawnHerd, entryOf, isYoung, restSlots, restWant, sleepOut, spareHead, strandedInBuilding, type AnimalGoal, type Home, type HerdCtx, type StockKind } from './livestockPlan';
 import { slopePace } from '../paths/walkRoute';
 import { climbLimit, gradeBetween } from '../paths/groundMovers';
 import { LODS, type Lod } from './animalKit';
@@ -65,6 +65,8 @@ interface Agent {
   goingIn: boolean;
   /** Animation state: gait amplitude 0..1 and the grazing amount 0..1, both eased. */
   gait: number; graze: number;
+  /** Lying out for the night (livestockPlan `sleepOut`). */
+  rough?: boolean;
   /** Lying down 0..1 (eased): cows, sheep, goats and pigs chew the cud lying down in the warm hours. */
   lie: number;
   /** Homes this animal found no way to (across the creek, behind a wall): the plan picks another. */
@@ -225,6 +227,7 @@ export class LivestockRenderer {
     for (const h of herd) if (!isYoung(h.id)) adults[h.kind] = (adults[h.kind] ?? 0) + 1;
     this._c = c;
     const goals = herd.map(h => animalGoal(h, homes, c, this._agents.get(h.id)?.noWay, ctx.free, adults[h.kind] ?? 1));
+    sleepOut(herd, goals, homes, c, kind => LOOK[kind].len, ctx.free);
     spreadGoals(herd, goals, homes, ctx.free);
     restSlots(herd, goals, homes, kind => LOOK[kind].len);
     const byId = new Map(homes.map(h => [h.id, h]));
@@ -238,6 +241,7 @@ export class LivestockRenderer {
         this._agents.set(h.id, a);
       }
       if (ctx.inBuilding && strandedInBuilding(a, goal, ctx.inBuilding)) { a.x = goal.x; a.z = goal.z; a.via = []; a.viaFor = ''; a.wait = 0; }
+      a.rough = goal.out;
       this._step(a, goal, dt, k, ctx, byId);
     }
     this._separate(dt * k, ctx.free);
@@ -449,7 +453,7 @@ export class LivestockRenderer {
       const want = a.v < 0.01 && hash(a.id, 6) < 0.7 && Math.sin(this._time * 0.1 + hash(a.id, 5) * 9 + a.phase * 0.0 + (hash(a.id, 4) * 40)) > 0.1 ? 1 : 0;
       // (no animal lies down on a steep hillside: past about 23 degrees it stays on its feet, so nothing is shown lying across or down a bank)
       const sx = a.shelter ? 0 : (ctx.ground(a.x - 0.05, a.z) - ctx.ground(a.x + 0.05, a.z)) / 0.1, sz = a.shelter ? 0 : (ctx.ground(a.x, a.z - 0.05) - ctx.ground(a.x, a.z + 0.05)) / 0.1;
-      const c = this._c, wantLie = c && Math.hypot(sx, sz) < LIE_MAX_SLOPE && a.v < 0.01 && !a.shelter && !a.inside && !a.goingIn && restWant({ id: a.id, kind: a.kind }, c.hour, c.clock, c.raided, 8) ? 1 : 0;
+      const c = this._c, wantLie = c && Math.hypot(sx, sz) < LIE_MAX_SLOPE && a.v < 0.01 && !a.shelter && !a.inside && !a.goingIn && (restWant({ id: a.id, kind: a.kind }, c.hour, c.clock, c.raided, 8) || (a.rough && a.kind !== 'rabbit' && hash(a.id, 53) < 0.85)) ? 1 : 0;
       // (a steady rate, not an ease: the legs fold in order, so the sequence reads; about 2 s down, 1.5 s up)
       a.lie = this.forceLie !== null ? this.forceLie : wantLie ? Math.min(1, a.lie + this._dt * LIE_DOWN) : Math.max(0, a.lie - this._dt * LIE_UP);
       // (a lying animal turns to lie along the contour, as cattle do: facing straight down a bank, the slope lean would pitch its head down)

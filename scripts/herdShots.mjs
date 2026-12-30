@@ -22,18 +22,21 @@ try {
   const frames = () => page.evaluate(() => window.__cb.qa.renderNow());
   const run = (n, h) => page.evaluate(([n, h]) => { const { world, game } = window.__cb, g = game.getState().game; for (let i = 0; i < n; i++) { world.updatePeople(0.1, g, h, 1); world.updateLivestock(0.1, g, h, 1); } }, [n, h]);
   const shot = async name => { if (only && !only.split(',').some(o => name.includes(o))) return; await frames(); await frames(); await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88 }); lap(name); };
-  await page.evaluate(q => {
+  await page.evaluate(async ([q, HOUSE]) => {
+    window.__house = HOUSE;
     const cb = window.__cb, G = cb.game, c = cb.world.camp; G.getState().setSpeed(0);
     const g = structuredClone(G.getState().game);
     g.structures = g.structures.filter(x => Math.hypot(x.x - c.x, x.z - c.z) > 16);
-    for (const [kind, dx, dz] of [['farmhouse', -3, -4], ['sheep_barn', 8, -7], ['chicken_coop', -8, 1.5], ['barnyard', 3, 5], ['pond', -9, 9], ['timber_cabin', 11, 4]]) g.structures.push({ id: 'cb' + kind, kind, x: c.x + dx, z: c.z + dz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
+    for (const [kind, dx, dz] of [[HOUSE, -3, -4], ['sheep_barn', 8, -7], ['chicken_coop', -8, 1.5], ['barnyard', 3, 5], ['pond', -9, 9]]) g.structures.push({ id: 'cb' + kind, kind, x: c.x + dx, z: c.z + dz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
     Object.assign(g.stock, { goat: 14, cow: 11, steer: 1, sheep: 30, pig: 10, hen: 12 });
     g.farm ??= { greenhouses: {}, orchards: {}, ponds: {}, yard: {} }; g.farm.ponds = { ...g.farm.ponds, cbpond: { ...(g.farm.ponds?.cbpond ?? {}), trout: 400, crayfish: 1200 } };
+    const { adoptDog } = await import('/src/sim/pets.ts'), { adoptCat } = await import('/src/sim/catCare.ts');
+    adoptDog(g, { breed: 'collie', ageYears: 3 }); adoptCat(g, { home: 'house' });
     g.gate.next = 1e9; g.gate.pending = null; g.gate.card = null;
     G.setState({ game: g }); G.getState().advance(0.01);
     const st = cb.store.getState();
     st.setQuality(q); st.setHudHidden(true); st.setTimeOfDay(11); st.setDayOfYear(172); st.setSeasonMode('summer'); st.setWeatherMode('clear');
-  }, quality);
+  }, [quality, process.env.HOUSE ?? 'log_house']);
   await frames(); await run(200, 11);
   // the camera in a building's own frame (its lot's center, x across the front, z out of the front), looking at a local point; `who`: a person put at a local point
   const at = (kind, eye, look, h, who) => page.evaluate(([kind, eye, look, h, who]) => {
@@ -61,17 +64,41 @@ try {
     if (time === 'day') {
       await dio('pond', 1.6, 1.3, 0.5); await shot('pond-near-day');
       await dio('sheep_barn', 4.6, 0.95, 0.5, 'cutaway'); await shot('sheep-cutaway-day');
-      await dio('farmhouse', 3.4, 1.05, 0.5, 'cutaway'); await shot('house-cutaway-day');
-      await dio('timber_cabin', 1.7, 1.05, 2.6, 'cutaway'); await shot('cabin-cutaway-day');
-      await dio('timber_cabin', 0.8, 1.0, 0.4, 'cutaway'); await shot('cabin-pets-day');
+await page.evaluate(() => window.__cb.store.getState().setBuildingView('full'));
       await page.evaluate(() => window.__cb.store.getState().setBuildingView('full'));
     }
+    // the house dog and cat: on their own beds at night, curled up in their breed and coat; out by day
+    await page.evaluate(() => { const { world, cam, game, store } = window.__cb, g = game.getState().game; store.getState().setBuildingView('cutaway'); const b = world._built.get('cb' + window.__house), s = b.group.userData.petSlots[0] ?? { x: 0, z: 0 };
+      window.__cb.qa.pose = null; cam.target.set(b.placed.x + s.x + 0.1, b.group.position.y + 0.1, b.placed.z + s.z + 0.1); cam.radius = 1.0; cam.pitch = 0.95; cam.yaw = 0.5; });
+    await shot(`house-pets-${time}`);
+    await page.evaluate(() => window.__cb.store.getState().setBuildingView('full'));
     // the raid's yard dog
-    await page.evaluate(() => { const { battle, world, cam, game } = window.__cb, s = game.getState().game.structures.find(x => x.kind === 'farmhouse'); const P = battle.props; P.end?.(); battle._group.visible = true;
+    await page.evaluate(() => { const { battle, world, cam, game } = window.__cb, s = game.getState().game.structures.find(x => x.id === 'cb' + window.__house); const P = battle.props; P.end?.(); battle._group.visible = true;
       P.centerOf = () => ({ x: s.x + 2, z: s.z + 1.6 }); P.onEvent({ t: 0, kind: 'alarm', what: 'dog' }); for (let i = 0; i < 22; i++) P.update(0.05, () => null);
       const x = s.x + 2.7, z = s.z + 2.15, g = game.getState().game, a = world.family._agents.get(g.people.find(p => !p.kid).id); a.x = x + 0.3; a.z = z - 0.1; a.via = []; a.wait = 99; world.updatePeople(0.01, g, window.__h, 1);
       window.__cb.qa.pose = null; cam.placeEye(x + 0.2, z + 1.1, x + 0.12, z, 0.2); });
     await shot(`raid-dog-eye-${time}`);
     await page.evaluate(() => window.__cb.battle.props.end());
   }
+  // a herd standing on the steepest open ground near the camp, with a deer and a person: feet on the slope
+  const slope = await page.evaluate(() => {
+    const { world, cam, game, store } = window.__cb, G = world.groundAt, c = world.camp; window.__h = 11; store.getState().setTimeOfDay(11);
+    let best = null;
+    for (let x = c.x - 30; x < c.x + 30; x += 0.5) for (let z = c.z - 30; z < c.z + 30; z += 0.5) {
+      const g = (r) => Math.hypot((G(x + r, z) - G(x - r, z)) / (2 * r), (G(x, z + r) - G(x, z - r)) / (2 * r)), a = g(0.3), b = g(0.9);
+      if (a > 0.5 || b < 0.25 || world.onBuilding(x, z, 1)) continue;
+      const m = Math.min(a, b); if (!best || m > best.m) best = { m, x, z };
+    }
+    const { x, z } = best, gx = (G(x + 0.5, z) - G(x - 0.5, z)), gz = (G(x, z + 0.5) - G(x, z - 0.5)), l = Math.hypot(gx, gz), u = [gx / l, gz / l], v = [-u[1], u[0]], g = game.getState().game;
+    const L = world.livestock, pick = ['cow', 'steer', 'goat', 'sheep', 'pig', 'cow', 'goat'], used = new Set();
+    pick.forEach((k, i) => { const a = [...L._agents.values()].find(q => q.kind === k && !used.has(q.id) && !/y\d/.test(q.id)); if (!a) return; used.add(a.id);
+      const s = (i - 3) * 0.5, t = (i % 2) * 0.45 - 0.2; a.x = x + v[0] * s + u[0] * t; a.z = z + v[1] * s + u[1] * t; a.rot = Math.atan2(u[0], u[1]) + [0, Math.PI, 1.57, 0.6, Math.PI, 1.57, 0][i]; a.wait = 9999; a.via = []; a.shelter = null; a.inside = false; a.y = null; a.lie = 0; });
+    world.wildlife.spawnDebug('deer', x + u[0] * 0.8, z + u[1] * 0.8, Math.atan2(u[0], u[1]), true);
+    const a = world.family._agents.get(g.people.find(p => !p.kid).id); a.x = x - u[0] * 0.5 + v[0] * 0.3; a.z = z - u[1] * 0.5 + v[1] * 0.3; a.via = []; a.wait = 9999; world.updatePeople(0.01, g, 11, 1);
+    for (let i = 0; i < 40; i++) { world.updateLivestock(0.05, g, 11, 1); world.updateWildlife(0.01, g, 1); }
+    window.__s = { x, z, u, v }; window.__cb.qa.pose = null; cam.placeEye(x + v[0] * 2.6, z + v[1] * 2.6, x, z, 0.35); return best.m;
+  });
+  lap('slope ' + slope.toFixed(2)); await shot('slope-side');
+  await page.evaluate(() => { const { x, z, u, v } = window.__s; window.__cb.cam.placeEye(x - u[0] * 2.4 + v[0] * 0.8, z - u[1] * 2.4 + v[1] * 0.8, x, z, 0.4); });
+  await shot('slope-below');
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

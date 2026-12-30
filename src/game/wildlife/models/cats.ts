@@ -8,8 +8,8 @@ import { quadModel } from '../../livestock/animalQuad';
 import type { AnimalModel } from '../../livestock/animalParts';
 import { canid, hexLin, type Canid } from './predators';
 import { CAT_COATS } from '../../../sim/catCare';
-import { LODS, type V3 } from '../../livestock/animalKit';
-import { posePoint, type AnimState } from '../../livestock/animalPose';
+import type { V3 } from '../../livestock/animalKit';
+import { settle } from './dogs';
 
 const WHITE: V3 = [0.9, 0.88, 0.84];
 const mixc = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -32,16 +32,4 @@ const SPEC: Canid = {
   ear: { kind: 'prick', len: 0.07, wd: 0.06 }, tail: { kind: 'long', len: 0.42, thick: 0.7 }, tipAcc: true, paws: 1.1, withers: 0.25, length: 0.5, stride: 0.35, breeds: coats(), pets: true,
 };
 export const CAT_MODEL_ID = 'cat';
-function settle(m: AnimalModel): AnimalModel {
-  const g = m.build(LODS[0]), pos = g.attributes.position, sk = g.attributes.aSkin, rp = (m.spec.rootPose ??= {});
-  const lowest = (st: Partial<AnimState>): number => {
-    let lo = Infinity;
-    for (let i = 0; i < pos.count; i++) lo = Math.min(lo, posePoint(m.spec, [pos.getX(i), pos.getY(i), pos.getZ(i)], sk.getX(i), { phase: 0, gait: 0, graze: 0, seed: 0.3, time: 0.01, ...st })[1]);
-    return lo;
-  };
-  rp.sitDrop = 0; rp.lieDrop = 0;
-  rp.sitDrop = lowest({ graze: 1 }); rp.lieDrop = lowest({ lie: 1 });
-  g.dispose();
-  return m;
-}
 export const CAT_MODEL = (): AnimalModel => settle(quadModel(canid(SPEC)));

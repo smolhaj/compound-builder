@@ -19,8 +19,7 @@
  */
 import * as THREE from 'three';
 import type { KitMaterialId } from './materials';
-import { M, type Add } from './interior';
-import { curledPet } from './kitAnimals';
+import { M, petSlot, type Add } from './interior';
 
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 const cyl = (r: number, h: number, x: number, y: number, z: number, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
@@ -148,13 +147,14 @@ export const Clutter = {
     add('wood_mid', new THREE.SphereGeometry(0.1 * M, 8, 6).translate(0.1 * M, 0.1 * M, -0.25 * M));        // teddy
     add('wood_mid', new THREE.SphereGeometry(0.07 * M, 8, 6).translate(0.1 * M, 0.24 * M, -0.25 * M));
   },
+  /** The dog's bed. The dog on it is the family's own, drawn by people/DogRenderer when it lies there (`dog` false: a spare, nobody's place). */
   dogBed(add: Add, dog = true): void {
     add('quilt_red', new THREE.TorusGeometry(0.28 * M, 0.08 * M, 6, 14).rotateX(Math.PI / 2).translate(0, 0.08 * M, 0));
     add('linen', cyl(0.28 * M, 0.04 * M, 0, 0, 0, 14));
-    if (!dog) return;
-    curledPet((m, g) => add(m, g.translate(0, 0.035 * M, 0)), { size: 1, coat: 'wood_mid', mark: 'linen', dark: 'wood_dark', cat: false });
+    if (dog) petSlot(add, 'dog', 0.045 * M);
   },
-  cat(add: Add): void { curledPet(add, { size: 0.72, coat: 'wood_dark', mark: 'linen', dark: 'wood_dark', cat: true }); },
+  /** The cat's place on a seat: the family's own cat, drawn by people/CatRenderer when it lies there. */
+  cat(add: Add): void { petSlot(add, 'cat', 0); },
   guitar(add: Add): void {
     add('wood_mid', new THREE.CylinderGeometry(0.18 * M, 0.18 * M, 0.1 * M, 14).rotateX(Math.PI / 2).scale(1, 1.25, 1).translate(0, 0.22 * M, 0).rotateX(-0.25));
     add('wood_dark', box(0.05 * M, 0.55 * M, 0.03 * M, 0, 0.42 * M, 0.02 * M).rotateX(-0.25));
