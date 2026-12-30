@@ -84,7 +84,7 @@ import { innerPost } from './people/guardPost';
 import { postSpot } from './people/dogGoals';
 import { POND_CRAYFISH, POND_TROUT } from './buildkit/farmBuildings';
 import { LivestockRenderer } from './livestock/LivestockRenderer';
-import { flockShown, placeResidents, type PlacedResident } from './livestock/residents';
+import { placeResidents, type PlacedResident } from './livestock/residents';
 import { hostileAtGate, pastureOf, youngSeason, type Home, type Pasture } from './livestock/livestockPlan';
 import { ringsAround } from '../sim/rings';
 import { buildYard, yardBlockedLocal, yardSolidLocal, YARD, YARD_BOXES, type Yard } from './props/yardGeometry';
@@ -4084,19 +4084,19 @@ export class HomesteadWorld {
   }
 
   private _resKey = '';
-  /** The animals of the finished barnyards, sheep barns and coops (livestock/residents.ts), worked out again when one is built, moved or stocked. */
-  private _syncResidents(game: GameState): void {
-    const sheep = game.stock.sheep ?? 0, homes = [...this._built.values()].filter(b => b.finished && !b.under && (b.placed.kind === 'barnyard' || b.placed.kind === 'sheep_barn' || b.placed.kind === 'chicken_coop'));
-    const key = homes.map(b => `${b.placed.id}${b.placed.x},${b.group.position.y.toFixed(3)},${b.placed.z},${b.placed.rot}`).join('|') + `#${flockShown(sheep)}`;
+  /** The animals of the finished barnyards, sheep barns and coops (livestock/residents.ts), worked out again when one is built or moved. */
+  private _syncResidents(): void {
+    const homes = [...this._built.values()].filter(b => b.finished && !b.under && (b.placed.kind === 'barnyard' || b.placed.kind === 'sheep_barn' || b.placed.kind === 'chicken_coop'));
+    const key = homes.map(b => `${b.placed.id}${b.placed.x},${b.group.position.y.toFixed(3)},${b.placed.z},${b.placed.rot}`).join('|');
     if (key === this._resKey) return;
     this._resKey = key;
-    this.livestock.setResidents(homes.flatMap((b): PlacedResident[] => placeResidents(b.placed.id, b.placed.kind, b.placed.x, b.group.position.y, b.placed.z, b.group.rotation.y, sheep)));
+    this.livestock.setResidents(homes.flatMap((b): PlacedResident[] => placeResidents(b.placed.id, b.placed.kind, b.placed.x, b.group.position.y, b.placed.z, b.group.rotation.y)));
   }
 
   /** Livestock: out in the paddock by day, in the barn, coop or barnyard at night, in a storm and when the place is raided (the innermost shelter). */
   updateLivestock(dt: number, game: GameState, hour: number, speedK: number): void {
     const homes = this._animalHomes(game);
-    this._syncResidents(game);
+    this._syncResidents();
     const homeB = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).sort((a, b) => KIT[b.placed.kind].sleeps - KIT[a.placed.kind].sleeps)[0];
     const house: [number, number] = homeB ? [homeB.placed.x, homeB.placed.z] : [this.camp.x, this.camp.z];
     const coops = homes.filter(h => h.kind === 'chicken_coop').length;

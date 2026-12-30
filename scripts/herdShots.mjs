@@ -21,14 +21,14 @@ try {
   await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 300000 });
   const frames = () => page.evaluate(() => window.__cb.qa.renderNow());
   const run = (n, h) => page.evaluate(([n, h]) => { const { world, game } = window.__cb, g = game.getState().game; for (let i = 0; i < n; i++) { world.updatePeople(0.1, g, h, 1); world.updateLivestock(0.1, g, h, 1); } }, [n, h]);
-  const shot = async name => { if (only && !name.includes(only)) return; await frames(); await frames(); await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88 }); lap(name); };
+  const shot = async name => { if (only && !only.split(',').some(o => name.includes(o))) return; await frames(); await frames(); await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88 }); lap(name); };
   await page.evaluate(q => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp; G.getState().setSpeed(0);
     const g = structuredClone(G.getState().game);
     g.structures = g.structures.filter(x => Math.hypot(x.x - c.x, x.z - c.z) > 16);
-    for (const [kind, dx, dz] of [['farmhouse', -3, -4], ['sheep_barn', 8, -7], ['chicken_coop', -8, 1.5], ['barnyard', 3, 5], ['pond', -9, 9]]) g.structures.push({ id: 'cb' + kind, kind, x: c.x + dx, z: c.z + dz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
-    Object.assign(g.stock, { goat: 2, cow: 1, steer: 1, sheep: 30, pig: 1, hen: 6 });
-    if (g.farm) { g.farm.ponds ??= {}; g.farm.ponds.cbpond = { ...(g.farm.ponds.cbpond ?? {}), trout: 400, crayfish: 1200 }; }
+    for (const [kind, dx, dz] of [['farmhouse', -3, -4], ['sheep_barn', 8, -7], ['chicken_coop', -8, 1.5], ['barnyard', 3, 5], ['pond', -9, 9], ['timber_cabin', 11, 4]]) g.structures.push({ id: 'cb' + kind, kind, x: c.x + dx, z: c.z + dz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
+    Object.assign(g.stock, { goat: 14, cow: 11, steer: 1, sheep: 30, pig: 10, hen: 12 });
+    g.farm ??= { greenhouses: {}, orchards: {}, ponds: {}, yard: {} }; g.farm.ponds = { ...g.farm.ponds, cbpond: { ...(g.farm.ponds?.cbpond ?? {}), trout: 400, crayfish: 1200 } };
     g.gate.next = 1e9; g.gate.pending = null; g.gate.card = null;
     G.setState({ game: g }); G.getState().advance(0.01);
     const st = cb.store.getState();
@@ -49,17 +49,21 @@ try {
   for (const [time, h] of [['day', 11], ['night', 22.5]]) {
     await page.evaluate(h => { window.__h = h; window.__cb.store.getState().setTimeOfDay(h); }, h);
     await run(300, h);
+    if (time === 'day') lap('drawn: ' + await page.evaluate(() => { const L = window.__cb.world.livestock, n = {}; for (const a of L.animals()) n[a.kind] = (n[a.kind] ?? 0) + 1; return JSON.stringify({ walking: n, spare: L._spare }); }));
     await at('barnyard', [0.2, 2.3], [0, 0], 0.3, [0.45, 1.05]); await shot(`barnyard-eye-${time}`);
     await dio('barnyard', 3.2, 0.7, 0.6); await shot(`barnyard-near-${time}`);
     await dio('barnyard', 12, 0.8, 0.6); await shot(`barnyard-dio-${time}`);
+    await at('sheep_barn', [0.1, 3.4], [0, 0], 0.2); await shot(`sheep-door-${time}`);
     await at('sheep_barn', [0.4, 3.6], [0, 1.4], 0.42, [0.95, 2.35]); await shot(`sheep-eye-${time}`);
     await dio('sheep_barn', 4.4, 0.8, 0.5); await shot(`sheep-near-${time}`);
     await at('chicken_coop', [0.35, 1.5], [0, 0.2], 0.24, [-0.6, 0.62]); await shot(`coop-eye-${time}`);
     await dio('chicken_coop', 2.6, 0.7, 0.5); await shot(`coop-near-${time}`);
     if (time === 'day') {
-      await dio('pond', 3, 1.2, 0.5); await shot('pond-near-day');
+      await dio('pond', 1.6, 1.3, 0.5); await shot('pond-near-day');
       await dio('sheep_barn', 4.6, 0.95, 0.5, 'cutaway'); await shot('sheep-cutaway-day');
       await dio('farmhouse', 3.4, 1.05, 0.5, 'cutaway'); await shot('house-cutaway-day');
+      await dio('timber_cabin', 1.7, 1.05, 2.6, 'cutaway'); await shot('cabin-cutaway-day');
+      await dio('timber_cabin', 0.8, 1.0, 0.4, 'cutaway'); await shot('cabin-pets-day');
       await page.evaluate(() => window.__cb.store.getState().setBuildingView('full'));
     }
     // the raid's yard dog

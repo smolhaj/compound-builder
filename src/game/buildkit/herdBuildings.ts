@@ -151,7 +151,7 @@ function barnyard(def: KitPieceDef, seed = 1): THREE.Group {
   p.layer = 'stakes';
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('trim', box(0.012, 0.09, 0.012, sx * hw, -0.02, sz * hd));
   p.layer = 'foundation';
-  p.add('earth', box(W - 0.06, 0.008, D - 0.06, 0, -0.004, 0));
+  p.add('packed_earth', box(W - 0.06, 0.008, D - 0.06, 0, -0.004, 0));   // (trodden bare; the sod material glows a little at night for mounds, and lay here as a green pad)
   p.add('concrete', box(W - 0.2, 0.012, shedD, 0, 0, (sz0 + sz1) / 2));          // the shed's slab
   p.add('concrete', box(0.3, 0.012, 0.16, hw * 0.3, 0, hd - 0.25));                // the feeding apron
   // frame: the shed's posts and the stall partitions

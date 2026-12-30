@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { ContactShadows } from '../../engine/world/fx/ContactShadows';
 import type { Pt } from '../../sim/pathRoute';
-import { animalGoal, doorOf, drawnHerd, entryOf, isYoung, restSlots, restWant, strandedInBuilding, type AnimalGoal, type Home, type HerdCtx, type StockKind } from './livestockPlan';
+import { animalGoal, doorOf, drawnHerd, entryOf, isYoung, restSlots, restWant, spareHead, strandedInBuilding, type AnimalGoal, type Home, type HerdCtx, type StockKind } from './livestockPlan';
 import { slopePace } from '../paths/walkRoute';
 import { climbLimit, gradeBetween } from '../paths/groundMovers';
 import { LODS, type Lod } from './animalKit';
@@ -246,6 +246,7 @@ export class LivestockRenderer {
       const q = ctx.push(a.x, a.z, LOOK[a.kind].len * 0.3);
       if (q) { a.x = q[0]; a.z = q[1]; }
     }
+    for (const kind of Object.keys(LOOK) as StockKind[]) this._spare[kind] = spareHead(stock, coops, kind);
     this._draw(herd, ctx, cam);
   }
 
@@ -394,6 +395,8 @@ export class LivestockRenderer {
   }
 
   private _residents: readonly PlacedResident[] = [];
+  /** Head of each kind that is not drawn walking about: the most residents of the kind. */
+  private readonly _spare: Partial<Record<StockKind, number>> = {};
   private readonly _resState = new Map<string, { lie: number; graze: number }>();
   /** The animals that belong to the finished buildings (residents.ts). */
   setResidents(list: readonly PlacedResident[]): void {
@@ -409,7 +412,10 @@ export class LivestockRenderer {
     this.residentsDrawn = 0;
     if (!this._residents.length) return;
     const { at } = lodTier(this._quality), far = RESIDENT_RANGE[this._quality], c = this._c, night = !!c && (c.hour >= 21 || c.hour < 5.5);
+    const left = { ...this._spare };
     for (const r of this._residents) {
+      if ((left[r.kind] ?? 0) <= 0) continue;       // (every head of the kind is already on the ground)
+      left[r.kind]!--;
       const d = Math.hypot(r.wx - cam.x, r.wy - (cam.y ?? r.wy + 8), r.wz - cam.z);
       if (d > (r.indoor ? INDOOR_RANGE : far)) continue;
       const len = LOOK[r.kind].len;

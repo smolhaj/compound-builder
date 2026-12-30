@@ -10,7 +10,7 @@ const { buildLayers } = await import('../buildkit/buildings');
 const { KIT } = await import('../buildkit/kit');
 const { LODS } = await import('./animalKit');
 const { modelFor, modelOf } = await import('./animalModels');
-const { flockShown, placeResidents, residentsOf } = await import('./residents');
+const { placeResidents, residentsOf } = await import('./residents');
 const { LivestockRenderer, UNIT } = await import('./LivestockRenderer');
 
 /** The oriented box (center, axes, half sizes, height) of a resident, grown to the largest it is drawn (a lying body included in the width). */
@@ -33,7 +33,7 @@ function overlap(a: ReturnType<typeof boxOf>, b: ReturnType<typeof boxOf>): numb
 describe('the animals that belong to a building', () => {
   it('no two stand in each other', () => {
     for (const kind of ['barnyard', 'sheep_barn', 'chicken_coop']) {
-      const l = residentsOf(kind, 30), out: string[] = [];
+      const l = residentsOf(kind), out: string[] = [];
       for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
         if (Math.abs(l[i].y - l[j].y) > 0.03) continue;
         const o = overlap(boxOf(l[i]), boxOf(l[j]));
@@ -51,7 +51,7 @@ describe('the animals that belong to a building', () => {
         const m = o as THREE.Mesh, name = (m.material as THREE.Material).name;
         if (/straw|earth|concrete|gravel|decal/.test(name)) continue;        // (bedding and floors they stand on)
         const p = m.geometry.getAttribute('position');
-        for (const [i, r] of residentsOf(kind, 30).entries()) {
+        for (const [i, r] of residentsOf(kind).entries()) {
           const b = boxOf(r), top = r.y + modelOf(modelFor(r.kind, 'x')).withers * UNIT;
           for (let k = 0; k < p.count; k += 3) for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]) {
             v.set(0, 0, 0); for (let c = 0; c < 3; c++) v.addScaledVector(new THREE.Vector3().fromBufferAttribute(p, k + c), w[c]);
@@ -65,23 +65,29 @@ describe('the animals that belong to a building', () => {
     expect([...out]).toEqual([]);
   });
 
-  it('shows one of the flock per three head, ten at most, and turns with the building', () => {
-    expect([0, 1, 3, 4, 30, 90].map(flockShown)).toEqual([0, 1, 1, 2, 10, 10]);
-    expect(residentsOf('sheep_barn', 0).every(r => r.indoor)).toBe(true);
+  it('turns with the building', () => {
     const [a] = placeResidents('b', 'barnyard', 10, 2, 20, Math.PI / 2);
     const [r] = residentsOf('barnyard');
     expect(a.wx).toBeCloseTo(10 + r.z, 6); expect(a.wz).toBeCloseTo(20 - r.x, 6); expect(a.wy).toBeCloseTo(2 + r.y, 6);
   });
 
-  it('draws them near, not from afar, builds nothing before that, and gives the place to one of the herd', () => {
+  it('draws them near, not from afar, and only head the herd has to spare', () => {
     const scene = new THREE.Scene(), L = new LivestockRenderer(scene), before = scene.children.length;
     const c = { hour: 10, raided: false, storm: false, house: [0, 0], clock: 3.4, young: false, pasture: null } as unknown as Parameters<InstanceType<typeof LivestockRenderer>['update']>[4];
     const ctx = { ground: () => 0, via: () => [] };
     L.setResidents(placeResidents('b', 'barnyard', 0, 0, 0, 0));
-    L.update(0.1, {}, 0, [], c, ctx, 1, { x: 400, y: 5, z: 0 });
+    L.update(0.1, { cow: 20 }, 0, [], c, ctx, 1, { x: 400, y: 5, z: 0 });
     expect(L.residentsDrawn).toBe(0); expect(scene.children.length).toBe(before);
-    L.update(0.1, {}, 0, [], c, ctx, 1, { x: 0, y: 2, z: 3 });
-    expect(L.residentsDrawn).toBe(residentsOf('barnyard').length);
+    const big = { cow: 20, goat: 20, pig: 20 };
+    L.update(0.1, big, 0, [], c, ctx, 1, { x: 0, y: 2, z: 3 });
+    expect(L.residentsDrawn).toBeGreaterThan(5);
+    // never more animals on the ground than there are head: one cow and one pig over the eight that walk about, no goats at all
+    const few = { cow: 9, pig: 7, sow: 1, boar: 1 };
+    L.update(0.1, few, 0, [], c, ctx, 1, { x: 0, y: 2, z: 300 });
+    L.update(0.1, few, 0, [], c, ctx, 1, { x: 0, y: 2, z: 3 });
+    expect(L.animals().length + L.residentsDrawn).toBeLessThanOrEqual(18);
+    L.update(0.1, { cow: 8, goat: 5, pig: 8 }, 0, [], c, ctx, 1, { x: 0, y: 2, z: 3 });
+    expect(L.residentsDrawn).toBe(0);
     L.dispose();
   });
 });
