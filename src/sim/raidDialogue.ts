@@ -23,6 +23,7 @@ import { INTERIOR_LINES, type InteriorCtx } from './raidLinesInterior';
 import { MOMENT_LINES, type MomentCtx } from './raidLinesMoments';
 import { PEOPLE_LINES } from './raidLinesPeople';
 import { DOME_LINES, type DomeCtx } from './raidLinesDome';
+import { fitsHouse, type HouseSeen } from './houseSeen';
 
 export type Ctx = 'approach' | 'first_shots' | 'fight' | 'defender_hit' | 'mate_down' | 'raider_down' | 'retreat' | 'fire' | 'breach' | 'aftermath'
   | 'grief' | 'tend' | 'tended' | 'prisoner' | 'prisoner_reply' | 'looting' | 'held'
@@ -215,6 +216,9 @@ export class LineDirector {
   noteAll(b: Battle): void { for (const e of b.events) if (e.kind === 'say') this.note(e.text, e.who); }
   /** This scene has a truck with its headlights on: the lines about dark, silent vehicles are left out. */
   headlights = false;
+  /** The family's house: a line that names a room or a floor it does not have is left out (null: any house). */
+  house: HouseSeen | null = null;
+  suits(text: string): boolean { return !this.house || fitsHouse(text, this.house); }
   private readonly units = new Map<string, BattleUnit>();
   /** Tell the director who is who (a battle's units), so a defender's line is chosen for the person: a child, an untrained adult, a veteran. */
   noteUnits(us: readonly BattleUnit[]): void { for (const u of us) this.units.set(u.id, u); }
@@ -243,7 +247,7 @@ export class LineDirector {
     const sub = (t: string) => t.replace(/\{(\w+)\}/g, (_m, k: string) => vars[k] ?? (k === 'n' ? 'them' : k === 'item' ? 'supplies' : k));
     const need = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].every(m => !!vars[m[1]]);
     // by day nobody talks about headlights, flashlights or lanterns (the pools are shared; the hour of the scene decides)
-    const cand = all.filter(need).filter(t => o.night !== false || !NIGHT_ONLY_RE.test(t)).filter(t => !this.headlights || !LIGHTS_OUT_RE.test(t)).filter(t => t !== (o.speaker ? this.last.get(o.speaker) : undefined));
+    const cand = all.filter(need).filter(t => o.night !== false || !NIGHT_ONLY_RE.test(t)).filter(t => !this.headlights || !LIGHTS_OUT_RE.test(t)).filter(t => this.suits(t)).filter(t => t !== (o.speaker ? this.last.get(o.speaker) : undefined));
     // never a line this scene used; then not one the previous raid used; only when the pool is spent does it start over
     let fresh = cand.filter(t => !this.used.has(sub(t)));
     const unseen = fresh.filter(t => !RECENT.previous.has(sub(t)));
@@ -366,7 +370,7 @@ function voiceScene(b: Battle, ph: Phases, sc: VoiceScene, temper: RaiderTemper,
     const ctx = ctxAt(ph, e.t);
     const role: Role = side === 'home' ? 'defender' : 'raider';
     const repeat = dir.isUsed(e.text) || dir.lastOf(e.who!) === e.text;
-    if (!repeat && fits(e.text, ctx, side, style, b.night !== false) && !(dir.headlights && LIGHTS_OUT_RE.test(e.text))) { dir.note(e.text, e.who); spoke.push(e.t); events.push({ ...e, ctx }); continue; }
+    if (!repeat && fits(e.text, ctx, side, style, b.night !== false) && !(dir.headlights && LIGHTS_OUT_RE.test(e.text)) && dir.suits(e.text)) { dir.note(e.text, e.who); spoke.push(e.t); events.push({ ...e, ctx }); continue; }
     // a replacement for the moment (an event-bound line that merely repeats is swapped for the same kind of moment's line)
     const useCtx: Ctx = ctx === 'fight' && side === 'home' && /\b(hit|arm|leg|head)\b/i.test(e.text) ? 'defender_hit' : ctx === 'fight' && side === 'raider' && /hit|down/i.test(e.text) ? 'raider_down' : ctx;
     const line = dir.pick(role, useCtx, { speaker: e.who, variants: side === 'raider' ? variants : [], night: b.night }) ?? dir.pick(role, 'fight', { speaker: e.who });

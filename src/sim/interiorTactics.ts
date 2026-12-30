@@ -315,10 +315,12 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     const from = Math.max(prevStageEnd, busy) + 0.6, to = tI + D - 13, held = fighters.some(u => { const d = a.deaths.get(u.id); return d === undefined || d > from; });
     const men = insideCrew.filter(u => !hurtRaider.has(u.id)), mine = (held ? stages.slice(0, -1) : stages).map(q => q.room);
     const spots = mine.length ? standSpots(H, mine, 14) : [], n = spots.length;
-    if (n > 1) for (let r0 = 0; from + r0 * SEARCH < to; r0++) men.forEach((u, i) => {
-      if (i >= n) return;
-      const t = from + r0 * SEARCH + (men.length - 1 - i) * 0.8,   // (the last one first: he leaves the corner that the one before him goes to)
-        p = spots[(Math.floor(i * n / Math.min(n, men.length)) + r0) % n];
+    // (one corner is always free, so nobody walks to where another still stands; who is one too many keeps watch out by the door)
+    const go = men.slice(0, Math.max(0, n - 1));
+    if (n > 1) men.slice(go.length).forEach((u, i) => { const p = wallSpot(i % 2 ? 1 : -1, 0.16 + Math.floor(i / 2) * 0.14); ev.push({ t: r2(from + i * 0.5), kind: 'move', unit: u.id, x: r2(p.x), z: r2(p.z), walk: true }); });
+    for (let r0 = 0; n > 1 && from + r0 * SEARCH < to; r0++) go.forEach((u, i) => {
+      // (the last one first: he leaves the corner that the one before him goes to)
+      const t = from + r0 * SEARCH + (go.length - 1 - i) * 0.8, p = spots[(Math.floor(i * n / go.length) + r0) % n];
       if (t < to) ev.push({ t: r2(t), kind: 'move', unit: u.id, x: r2(p.x), z: r2(p.z), walk: true });
     });
   }

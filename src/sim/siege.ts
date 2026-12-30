@@ -35,6 +35,7 @@ import { crossings } from './roadGate';
 import { solidRun } from './breachMeans';
 import { mulberry32 } from './rng';
 import { landSeen, trueToLand, type LandSeen } from './captionLand';
+import { houseSeen, trueToHouse, type HouseSeen } from './houseSeen';
 import { crewStyle, sceneStyle, sceneTactic, styleCaption, type CrewStyle, type Tactic } from './raiderKinds';
 import { dayIndex, hourOf, type GameState } from './state';
 import { pluralize } from './words';
@@ -174,6 +175,8 @@ export interface SiegePlan {
   /** The crew's style (null: the dead, or a plan from before). */
   style?: CrewStyle | null;
   /** What stands on the place (sim/captionLand.ts): the captions name nothing else. Absent: an old plan, or one made without a place. */
+  /** The rooms of the family's house (sim/houseSeen.ts): the captions name no other. */
+  house?: HouseSeen;
   land?: LandSeen;
   /** False when no fence or wall stands on the place: captions then never say "along the fence". Absent (an old plan): fenced. */
   fenced?: boolean;
@@ -410,10 +413,10 @@ export function promptView(s: GameState, e: Pick<Encounter, 'kind' | 'size' | 'i
   if (e.kind === 'horde') return see(night
     ? pickOf(r, ['A low moan from the road, and the dog will not stop. Something is dragging itself up the drive.', 'Figures on the county road, a lot of them, walking slowly. You can hear them from the porch.'])
     : pickOf(r, ['A crowd shuffles along the county road toward the noise of the house.', 'Dozens of them, coming up the road in the heat.']), 'mailbox', 0);
-  if (e.kind === 'break_in') return { picture: null, line: pickOf(r, [
+  if (e.kind === 'break_in') return { picture: null, line: trueToHouse(pickOf(r, [
     dog ? 'The dog barks downstairs, and then glass breaks.' : 'A floorboard creaks downstairs. Someone is in the kitchen.',
     'Footsteps in the hall, then a drawer pulled out. The bedroom door is shut.',
-  ]) };
+  ]), houseSeen(s)) };
   const lines = night ? [
     see(dog ? 'The dog is at the window, hackles up. Headlights turn off the county road and slow at the mailbox.' : 'Headlights cross the ceiling. An engine idles at the end of the drive.', 'mailbox', 1),
     few ? see('One truck, lights off, rolls up the gravel with the window down.', 'drive', 1) : many ? see('Headlights at the end of the road. More than one truck.', 'mailbox', 2) : see('Two vehicles at the end of the drive. Doors shut, men talking low.', 'mailbox', 2),
@@ -432,7 +435,8 @@ export const promptNarration = (s: GameState, e: Pick<Encounter, 'kind' | 'size'
 /** Captions for the time-lapsed lead-in and tail of a scene. */
 export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 'gap' | 'fight', seed: number): string {
   const line = sceneCaptionRaw(plan, scene, part, seed);
-  return plan.land ? trueToLand(line, plan.land, unfenced) : plan.fenced === false ? unfenced(line) : line;
+  const l = plan.house ? trueToHouse(line, plan.house) : line;
+  return plan.land ? trueToLand(l, plan.land, unfenced) : plan.fenced === false ? unfenced(l) : l;
 }
 
 function sceneCaptionRaw(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 'gap' | 'fight', seed: number): string {

@@ -51,7 +51,7 @@ const N4: ReadonlyArray<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
  */
 export const FILL_RAIDER: Ctx[] = ['clear_room', 'search', 'pie_corner', 'rally'];
 /** What they say before the door gives (nobody calls a room empty from the yard). */
-const AT_DOOR: Ctx[] = ['stack_door', 'rally'];
+const AT_DOOR: Ctx[] = ['stack_door'], IN_YARD: Ctx[] = ['breach'];
 export const FILL_DEFENDER: Ctx[] = ['hold_room', 'rally', 'pie_corner'];
 
 export function buildGrid(ctx: AssaultCtx): Grid | null {
@@ -454,7 +454,7 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
       while (t - prev > 4.5) {
         prev += 3.2;
         const pick = k++ % 3;
-        const RC: Ctx[] = prev < planned.inAt ? AT_DOOR : FILL_RAIDER, DC: Ctx[] = FILL_DEFENDER;
+        const RC: Ctx[] = prev < planned.inAt - 6 ? IN_YARD : prev < planned.inAt ? AT_DOOR : FILL_RAIDER, DC: Ctx[] = FILL_DEFENDER;
         const liveAdults = adults.filter(u => liveAt(u.id, prev));
         if (prev > outroAt + 3) { if (pick === 1 && liveAdults.length) say(prev, 'defender', 'aftermath', liveAdults[k % liveAdults.length]); else say(prev, 'raider', 'leaving', crewNow[k % crewNow.length]); }
         else if (pick === 1 && liveAdults.length) say(prev, 'defender', DC[Math.floor(k / 3) % DC.length], liveAdults[k % liveAdults.length]);

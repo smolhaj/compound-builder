@@ -30,6 +30,16 @@ export function spatter(seed: number, x: number, z: number, dir: { x: number; z:
 /** A shirt stained by a wound: how far toward blood red (0-1), by how bad the wound is; graphic only. */
 export const stain = (wound: number, graphic: boolean): number => (graphic ? Math.min(0.85, 0.35 + 0.55 * wound) : Math.min(0.75, 0.25 + 0.5 * wound));
 
+/**
+ * The wound on somebody who is up: a small oval on the front of the shirt, turned with the body and not with the lens (it was a disc the size of a head that faced the camera, so from behind
+ * it hung in the air at a man's back). `rot` is his heading, (vx, vz) the way from him to the lens; null when his front is turned away: the stained shirt says it from there.
+ */
+export function woundPatch(rot: number, vx: number, vz: number, sev: number, gs: number): { yaw: number; r: number; out: number } | null {
+  const l = Math.hypot(vx, vz) || 1;
+  if ((Math.sin(rot) * vx + Math.cos(rot) * vz) / l < 0.2) return null;
+  return { yaw: rot, r: (0.006 + 0.005 * Math.min(1, sev / 70)) * gs, out: 0.027 * gs };
+}
+
 /** Where on a standing figure a wound patch sits, as a fraction of the figure's height above the feet, and which side it is on (-1, 0, 1). */
 export function woundSpot(part: 'head' | 'torso' | 'arm' | 'leg' | undefined, kneeling: boolean): { h: number; side: number } {
   const k = kneeling ? 0.62 : 1;

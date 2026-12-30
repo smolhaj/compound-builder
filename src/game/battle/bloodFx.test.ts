@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { poolRadius, spatter, stain, woundSpot } from './bloodFx';
+import { poolRadius, spatter, stain, woundPatch, woundSpot } from './bloodFx';
 
 describe('blood', () => {
   it('a pool spreads and then stops, and never passes its limit', () => {
@@ -22,5 +22,13 @@ describe('blood', () => {
     expect(woundSpot('head', false).h).toBeGreaterThan(woundSpot('torso', false).h);
     expect(woundSpot('torso', false).h).toBeGreaterThan(woundSpot('leg', false).h);
     expect(woundSpot('torso', true).h).toBeLessThan(woundSpot('torso', false).h);
+  });
+  it('a wound on somebody who is up is on the front of him: smaller than his chest, turned with him, and not drawn when he shows his back', () => {
+    for (const rot of [0, 1.2, -2.5]) {
+      const fx = Math.sin(rot), fz = Math.cos(rot), front = woundPatch(rot, fx * 3, fz * 3, 100, 1)!;
+      expect(front.yaw).toBe(rot); expect(front.r).toBeLessThan(0.014); expect(front.out).toBeLessThan(0.03);
+      expect(woundPatch(rot, -fx * 3, -fz * 3, 100, 1)).toBeNull();
+      expect(woundPatch(rot, fz * 3, -fx * 3, 100, 1)).toBeNull();
+    }
   });
 });

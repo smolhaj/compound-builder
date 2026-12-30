@@ -23,6 +23,7 @@ import { decorateDefenders } from './defenderMoments';
 import { lockFacts, planLockdown } from './lockdown';
 import { ASSAULT_EXTRA, houseAssaultWanted, houseEntered } from './houseAssault';
 import { enteredText } from './raidFacts';
+import { houseSeen, trueToHouse } from './houseSeen';
 import { raidClass, withPace } from './raidLength';
 import { decorateRaiders } from './raiderKinds';
 import { LineDirector, voiceCutscene, rotateRaidMemory } from './raidDialogue';
@@ -167,8 +168,9 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
   }
   // the words: one pass over the whole cutscene, so no line is said twice and a retreat is never called on the way in (sim/raidDialogue.ts)
   let drama: DramaInfo | null = null;
+  const rooms = houseSeen(game);
   if (e.kind !== 'break_in') {
-    const dir = new LineDirector(seed);
+    const dir = new LineDirector(seed); dir.house = rooms;
     battles = voiceCutscene(battles, { dir, seed, temper: e.temper ?? 'desperate', scenes, from: voiceFrom });
     // a dome over the home: the crew's time at the shell is staged (probes, frustration, the family watching; sim/dome/domeBeats.ts), and the marks stay on the shell
     if (battle) {
@@ -202,6 +204,8 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
     scenes = scenes.map((sc, i) => (i === last && ep.ending ? { ...sc, ending: ep.ending, ...(crewWon ? { entered } : {}), ...(ep.wake > 0 ? { wake: ep.wake } : {}) } : sc));
     if (drama) scenes = scenes.map((sc, i) => (i === drama!.scene ? { ...sc, wake: drama!.wake } : sc));
   }
+  // (what was written into a scene and not picked from the pools: the sim's own calls, a break-in's words. The bunker under the house has stairs of its own)
+  if (!outcome.bunker) battles = battles.map(b => (b.events.some(ev => ev.kind === 'say' && trueToHouse(ev.text, rooms) !== ev.text) ? { ...b, events: b.events.map(ev => (ev.kind === 'say' ? { ...ev, text: trueToHouse(ev.text, rooms) } : ev)) } : b));
   const broke = !!battle && battle.events.some(ev => ev.kind === 'breach') && battle.events.some(ev => ev.kind === 'end' && (ev.result === 'breached' || ev.result === 'overrun'));
   // lock it down (sim/lockdown.ts): was the gate open when the crew came, and the beat that shuts it at the end of the first scene's lead-in (presentation only)
   if (scenes[0] && scenes[0].lock === undefined && battles[0]) {
@@ -210,7 +214,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
     scenes = scenes.map((sc, i) => (i === 0 ? { ...sc, lock: planLockdown(lockFacts(game, { hour, seed, fight }), crew) } : sc));
   }
   scenes = withPace(scenes, raidClass({ scenes: scenes.length, crew: e.size, broke }));
-  const plan = { ...finishPlan(e.kind, hour, scenes, fresh.style), ...(fresh.fenced === false ? { fenced: false } : {}), land: { ...landSeen(game), truck: battles.some(b => !!b.vehicle || b.events.some(ev => ev.kind === 'ram')) } };
+  const plan = { ...finishPlan(e.kind, hour, scenes, fresh.style), ...(fresh.fenced === false ? { fenced: false } : {}), house: rooms, land: { ...landSeen(game), truck: battles.some(b => !!b.vehicle || b.events.some(ev => ev.kind === 'ram')) } };
   // the scenes before the assault are cosmetic fights that cost rounds, never blood
   let rounds = 0;
   for (const sp of spent) for (const [cal, n] of Object.entries(sp)) {

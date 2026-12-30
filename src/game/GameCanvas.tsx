@@ -101,6 +101,7 @@ import { detailTier } from './buildkit/buildingDetail';
 import { liveBreach, withDamageGaps } from './battle/liveBreach';
 import { decorateBreach } from '../sim/breach';
 import { planHouseAssault } from '../sim/houseAssault';
+import { houseSeen } from '../sim/houseSeen';
 import { routeScene, gatePortals } from '../sim/cutLive';
 import { voiceMoments } from '../sim/momentVoices';
 import { deadSilent } from '../sim/deadSilent';
@@ -589,14 +590,14 @@ export function GameCanvas() {
             const home = g.structures.find(x => isFinished(x) && isHome(x.kind) && KIT[x.kind]);
             const seed = g.seed * 131 + Math.round(b0.duration * 7);
             const carries = b0.events.some(e => e.kind === 'rocket' || e.kind === 'throw');
-            const dir = new LineDirector(seed);   // (one picker for the break and the house: no line twice, and none the earlier scenes of this cutscene said)
+            const dir = new LineDirector(seed); dir.house = houseSeen(g);   // (one picker for the break and the house: no line twice, and none the earlier scenes of this cutscene said)
             for (const other of useGameStore.getState().cutscene?.battles ?? []) if (other !== b0) dir.noteAll(other);
             b = decorateBreach(b0, g.perimeter, hs, seed, carries, dir);
             const nameOf = (id: string) => { const pid = b0.units.find(u => u.id === id)?.personId; const p = pid ? g.people.find(q => q.id === pid) : undefined; return (p as { first?: string } | undefined)?.first; };
             if (home) b = planHouseAssault(b, { box: footprint(KIT[home.kind], home.x, home.z, home.rot, false), blocked: solid, seed, dir, nameOf, childIds: new Set(g.people.filter(p => p.kid && p.age < 15).map(p => p.id)) });
           }
           // the human moments the sim marks (a reload, a man frozen with fear, a flare, a friend dragged in) get a voice where the sim wrote none
-          const g2 = useGameStore.getState().game, d2 = new LineDirector(g2.seed * 977 + Math.round(b0.duration * 5));
+          const g2 = useGameStore.getState().game, d2 = new LineDirector(g2.seed * 977 + Math.round(b0.duration * 5)); d2.house = houseSeen(g2);
           for (const other of useGameStore.getState().cutscene?.battles ?? []) if (other !== b0) d2.noteAll(other);
           b = voiceMoments(b, d2, id => { const pid = b0.units.find(u => u.id === id)?.personId; const p = pid ? g2.people.find(q => q.id === pid) : undefined; return (p as { first?: string } | undefined)?.first; });
         } catch (err) { console.warn('cutscene staging failed; playing the plain scene', err); b = b0; }

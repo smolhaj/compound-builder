@@ -46,7 +46,7 @@ describe('the crew in the rooms', () => {
       const at = new Map<string, { x: number; z: number }>();
       let near = 0, looks = 0;
       for (const e of indoors(plan)) { at.set(e.unit, e); const l = [...at.values()]; looks++; if (l.some((p, i) => l.slice(i + 1).some(q => Math.hypot(p.x - q.x, p.z - q.z) < 0.12))) near++; }
-      expect(near / looks, name).toBeLessThan(0.1);
+      expect(near / looks, `${name}: ${looks} looks, ${JSON.stringify([...at.values()].map(p => [p.x, p.z]))}`).toBeLessThan(0.1);
     }
     expect(searched).toBeGreaterThan(4);
   });

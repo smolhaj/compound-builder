@@ -23,7 +23,7 @@ import { capturePlace } from './director';
 import { spreadApart, offWall, escapeSolid, standApart, STAND_APART, clearSpotAround } from './spread';
 import { MUZZLE, OWN_BOX, TORSO, WALL_POST, faceNormal, lineOfFire } from './lineOfFire';
 import { chooseCover, dropsProne, type Round } from './coverChoice';
-import { getViolence, poolRadius, spatter, stain, woundSpot } from './bloodFx';
+import { getViolence, poolRadius, spatter, stain, woundPatch, woundSpot } from './bloodFx';
 import { buildVehicle } from '../props/vehicleGeometry';
 import { InvasionFx } from './InvasionFx';
 import { ShellFx } from './ShellFx';
@@ -1165,12 +1165,11 @@ export class BattleRenderer {
     for (const u of this._units.values()) {
       if (!u.marks?.length || u.dead || u.gone || u.layAt != null || u.carriedBy || u.def.machine || (u.crawl && this._isDown(u))) continue;   // (the spots are for someone upright: on one lying flat they hung in the air over the feet as red balls)
       const gs = u.gs ?? u.scale, gy = this._footY(u);
-      const fx0 = vw ? vw.x - u.x : Math.sin(u.rot), fz0 = vw ? vw.z - u.z : Math.cos(u.rot), fl = Math.hypot(fx0, fz0) || 1, fx = fx0 / fl, fz = fz0 / fl;
-      const yaw = Math.atan2(fx, fz);
+      const fx = Math.sin(u.rot), fz = Math.cos(u.rot);
       u.marks.forEach((mk, i) => {
         const w = woundSpot(mk.part, u.crouch), bandaged = u.bandagedAt != null && this.time >= u.bandagedAt && i === u.marks!.length - 1;
-        const x = u.x + fx * 0.04 * gs - fz * 0.035 * gs * w.side, z = u.z + fz * 0.04 * gs + fx * 0.035 * gs * w.side, y = gy + w.h * 0.28 * gs;
-        const r = (0.014 + 0.012 * Math.min(1, mk.sev / 70)) * gs;
+        const patch = woundPatch(u.rot, vw ? vw.x - u.x : fx, vw ? vw.z - u.z : fz, mk.sev, gs); if (!patch) return;
+        const { r, yaw, out } = patch, x = u.x + fx * out + fz * 0.03 * gs * w.side, z = u.z + fz * out - fx * 0.03 * gs * w.side, y = gy + w.h * 0.28 * gs;
         if (bandaged) { put(x, y, z, r * 1.5, r * 1.15, 0xe7dfcd, yaw, false); put(x + fx * 0.004, y, z + fz * 0.004, r * 0.7, r * 0.55, 0x8a1212, yaw, false); }
         else put(x, y, z, r, r * 1.2, 0x560808, yaw, false);
       });
