@@ -410,6 +410,50 @@ export function planChunk(ix: number, iz: number, profile: GroundProfile, qualit
   };
 }
 
+/** The blades at a walker's feet (NearGrass): how far they reach, clumps per square unit where the grass is thick, and the most drawn at once. */
+export const NEAR: Record<'medium' | 'high', { reach: number; clumps: number; max: number }> = {
+  medium: { reach: 2.2, clumps: 190, max: 1500 },
+  high: { reach: 3, clumps: 230, max: 3000 },
+};
+export const NEAR_CHUNK = 1.5;
+/** Clump stride: x, y, z, rot, height, rand. */
+export const NEAR_STRIDE = 6;
+/** Steps a side of the lattice the ground is asked on: a clump takes its height and cover from the four points round it (asking for each of 200 clumps cost more than the drawing). */
+const NEAR_STEPS = 6;
+
+/** Plan the clumps of one near chunk (NEAR_CHUNK square, origin (ix, iz) x NEAR_CHUNK): the same inputs always give the same grass. */
+export function planNear(ix: number, iz: number, profile: GroundProfile, q: 'medium' | 'high', sampler: CoverSampler, amount = 1): Float32Array {
+  const N = NEAR_STEPS, W = N + 1, st = NEAR_CHUNK / N, x0 = ix * NEAR_CHUNK, z0 = iz * NEAR_CHUNK;
+  const hs = new Float32Array(W * W), ks = new Float32Array(W * W);
+  // how much of a region's open cover is grass at all (the desert's is mostly brush and cactus)
+  let grass = 0, all = 0;
+  for (const [t, w] of profile.open) { all += w; if (t === CARD.TUFT || t === CARD.TALL || t === CARD.STRAW || t === CARD.CLOVER) grass += w; }
+  const share = Math.min(1, profile.openDensity) * (0.25 + 0.75 * grass / all);
+  let any = false;
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const x = x0 + i * st, z = z0 + j * st, s = sampler.at(x, z), k = j * W + i;
+    hs[k] = sampler.height(x, z);
+    if (s.lawn || s.density <= 0.02) { ks[k] = 0; continue; }
+    const wood = smooth(0.18, 0.55, s.forest);
+    ks[k] = (share * (1 - wood) + 0.18 * profile.woodDensity * wood) * s.density * (1 - smooth(0.04, 0.22, s.field)) * (1 - 0.95 * s.worn);
+    if (ks[k] > 0) any = true;
+  }
+  if (!any) return new Float32Array(0);
+  const out: number[] = [], r = rng(Math.imul(ix, 50331653) ^ Math.imul(iz, 12582917) ^ 0x1f123bb5), n = Math.round(NEAR_CHUNK * NEAR_CHUNK * NEAR[q].clumps * amount);
+  for (let m = 0; m < n; m++) {
+    const u = r() * N, v = r() * N, rr = r(), rs = r(), rj = r(), ra = r();
+    const i = Math.min(N - 1, Math.floor(u)), j = Math.min(N - 1, Math.floor(v)), a = u - i, b = v - j, k = j * W + i;
+    // (none at all beside a point that grows none: half a lattice step of give at a wall or a path's edge)
+    if (Math.min(ks[k], ks[k + 1], ks[k + W], ks[k + W + 1]) <= 0) continue;
+    const mix = (f: Float32Array): number => (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + W] * (1 - a) + f[k + W + 1] * a) * b;
+    const gx = (hs[k + 1] - hs[k]) / st, gz = (hs[k + W] - hs[k]) / st, sl = 1 - 1 / Math.hypot(gx, 1, gz);
+    const x = x0 + u * st, z = z0 + v * st, patch = 0.4 + 0.95 * vnoise(x * 1.1, z * 1.1, 61);
+    if (rr > mix(ks) * patch * (1 - smooth(0.12, 0.3, sl))) continue;
+    out.push(x, mix(hs) - 0.005, z, ra * 6.2832, (0.03 + 0.035 * rs * (0.4 + patch)) * profile.grassHeight, rj);
+  }
+  return new Float32Array(out);
+}
+
 /** The flower season: 0 (none) … 1 (full bloom) from the drawn season (shared uniforms' values). Mirrors the vertex shader. */
 export function flowerSeason(p: { fresh: number; bloom: number; fall: number; dormant: number; snow: number; dry: number }, springOnly: boolean): number {
   const grow = springOnly ? Math.min(1, p.bloom * 1.4 + p.fresh * 0.9) : Math.min(1, p.bloom + p.fresh * 0.5 + 0.7) * (1 - 0.55 * p.dry);

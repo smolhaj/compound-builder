@@ -18,6 +18,7 @@ import { worldUV } from '../buildkit/shell';
 import * as THREE from 'three';
 import { drapeLine } from '../paths/pathGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { DRIVE_WORN } from '../../engine/world/roads/roadTextures';
 import { buildRibbon, buildTurnaround } from '../../engine/world/roads/RoadRibbon';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { BED } from '../../sim/roadBed';
@@ -383,7 +384,9 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
     // (stations are added where the ground bulges between two of them: a two-track over lumpy ground dived under it and came up again, in torn pieces)
     const lift = o.built ? (o.joins ? 0.019 : 0.024) : 0.006, tail = b === n - 1 ? (o.endTaper ?? 0) * (w / o.driveW) : 0;   // (the two-track lies lower than a laid path, 0.016, so it passes under the gravel where they cross)
     line = drapeLine(line, ground, { half: line.map(() => w / 2), color: line.map(() => [1, 1, 1, 1] as const), lift }).line.map(q => [q[0], q[1]] as [number, number]);
-    const m = new THREE.Mesh(buildRibbon(line, w, ground, lift, 4, tail), o.built ? o.surface : o.track);
+    // (ground190: a built drive was cut off along a ruled line: gravel, then lawn. Its edge wears out into the grass now, as the county road's does)
+    const m = new THREE.Mesh(buildRibbon(line, o.built ? w * DRIVE_WORN : w, ground, lift, 4, tail), o.built ? o.surface : o.track);
+    if (o.built) m.renderOrder = -1;   // (see-through at its edge, so first among such things: under the tracks and shadows laid on it)
     if (o.built && o.grain) { const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * o.grain); }
     m.name = o.joins ? 'drive_ribbon2' : 'drive_ribbon'; m.receiveShadow = true; group.add(m);
     if (o.built && o.yard && o.endTaper && b === n - 1) {

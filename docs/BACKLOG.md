@@ -5,8 +5,12 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 
+## Ground 190 (2026-12-30): seen while redrawing the ground
+- [M] (ground190, owner question) New England's field walls are only a strip of rank growth now (the painted gray band was a chalk line from the air). Real tumbled fieldstone walls along the old field edges, with gaps where the drive, the paths and the buildings go, would be true to the place: worth one instanced draw and the routing round them?
+- [S] (ground190, `new_england.0-meadow`) Cattail heads by a creek are big square posts at eye level, and the wild phlox cards are one flat magenta: slimmer round heads, two tones on the petals.
+- [S] (ground190) The hay and pasture round a homestead count as crop land, so the blades at a walker's feet stop at their edge; let them grow in hay before it is cut.
+
 ## Lean start 182 (2026-12-30): seen while measuring the heap
-- [M] (lean182, by reading) `TerrainRenderer.coverAt` indexes the per-vertex forest and field shares with a grid-node number; since the adaptive mesh the vertices are in leaf order, so it reads some other vertex's share, or nothing past the end. Fix it with `vertexAt` and look at the ground cover, the sown test and the link fixtures again (the picture will change).
 - [S] (lean182, heap census) The orchard's blossom meshes (four colors, 0.93 MB, as much again in the batch) are built and held all year and drawn in spring: build them when the season turns.
 - [S] (lean182, heap census) Each forest set allocates instance room for every tree at every detail level (0.8 MB at Low, 1.6 at Medium): size a level to what its distance band can hold.
 - [M] (lean182, bundle map) The raid player, director and cutscene effects (about 150 kB) still load at boot: 26 QA scripts use `__cb.battle` and `__cb.player` at once. Give them one awaited hook, then load the code at the raid prompt.
@@ -838,14 +842,12 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (firstlook174) `qa.renderFull(tier)` on a `?lowrender` page built for another tier draws no ground cover: the tier change re-allocates it after the frame's own update. Load the page with `&looktier=<tier>` and the picture is right; older scripts that lift one frame have shown bare meadows.
 - [S] (firstlook174, `ozarks.0-closeup`, `plains.3-closeup`) Soft pale blobs lie on the shaded side wall of a farmhouse at dawn, the same five places on every one: find what draws them.
 - [S] (firstlook174) The opening frame was not looked at on High and Low after the fixes, nor in the eight other regions, nor on a page without `?lowrender` (`REAL=only scripts/firstLookShots.mjs`).
-- [S] (firstlook174, `final/mountain_west.1-open`) The steep wash east of the house is brown earth now, not rust, but it is still soft, with an ochre rim (the dry grass tone rises with the slope) and a drawn-out grain on its steepest part.
 - [S] (firstlook174, `final/plains.3-open`) A few small dark dots are still left round the house from the air (twigs and the darker tufts).
 - [S] (firstlook174, `closeup` at 08:00) The meadow on a frosty April morning goes blue-green once the dawn's gold is gone, until the rime burns off at 10.
 - [M] (legacy169, owner question) A fourth legacy work for a place with a creek: a covered stone bridge or a mill dam. Left out on purpose (a covered bridge, a grain mill and a hydro plant are already drawn); it would reuse `sim/legacyDefs.ts` as it is.
 - [S] (legacy169) When raiders fire a stone building the report says "It burned to the ground", but a stone house and the legacy works keep their walls (`encounters.ts`, `raidFire.ts`; `housingStyles.keepsWalls` knows).
 - [S] (legacy169) The library's faster lessons count only on Standard, like everything in `lessonQuality`; on Cozy and Hardcore the library gives its seed, its night and its pride.
 - [M] (legacy169) Where the banks and the roads never come back after a disaster (4 of 13 long wealthy runs) a legacy work can be staked and never paid for: idle bank money there still buys nothing. A way to pay the masons in goods (food, fuel, stone) at the family-alone pace would open the works to those places.
-- [S] (legacy169) The gravel turnaround at the camp end of the drive stops in a hard straight edge in the grass, seen at eye level from the side (terrain texture, there with or without a building beside it): the frames `county_library-side-day`, lower right.
 - [S] (legacy169) At night a room lamp inside a building lights the slate and shingle joints on the outside of its roof as thin bright lines (the lamp casts no shadow, and the normal map tilts toward it): seen from above and near. The legacy works' lamps now hang lower; the houses still show it.
 ## Raid lens 176 (2026-12-30)
 - [S] (raidlens176, `a1-day-plains/f00001`) The dog of a raid is seven plain boxes (`game/battle/SceneProps.ts`, `_dog`), standing beside well-modeled deer. `game/wildlife/models/dogs.ts` has a real one: build the battle's dog from it.
@@ -862,7 +864,7 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 ## Coordinator notes (2026-12-30)
 - [S] (trees171, coordinator) A few winter willow strands hang loose at the rim of the crown, and creek-bank thickets show dark holes in winter.
 - [S] (legacy169, coordinator) The scorched ground round a burned legacy work is a narrow rim; a building that size would blacken the yard well past its walls.
-- [S] (trees171, coordinator, winter wood frame) Close up, the flared foot of a hardwood trunk is a separate hard-edged skirt, with a clear step where it meets the trunk, and limbs leave the trunk as straight cones: blend the flare into the bark.
+- [S] (trees171, coordinator, winter wood frame; the flared foot is part of the bole since ground190) Limbs leave a hardwood's trunk as straight cones, with a visible joint: sweep the first foot of each scaffold limb out of the bole.
 - [S] (crews173, coordinator, `mass_exodus-day7-road` frame) A blue and tan pencil-shaped object as long as a truck stands by the trees left of the county road in a mass exodus: find what it is and draw it right.
 
 ## Supply 179 (2026-12-30): goods for stuck projects (`scripts/playQa.supply179.mjs`)
@@ -885,7 +887,6 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).
 - [S] (herd180) A raid sends the walking herd in, but the flock drawn in the sheep barn's paddock stays out in it.
 - [S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.
-- [S] (firstlook174, coordinator, `new_england.0-open` frame) Pale lines cross the meadows of the New England start like chalk on the grass: say what they are (a lane, a wall line?) and draw it, or drop them.
 - [S] (pets186) At the plainest level of detail a dog, a wolf and a cougar still show a step where the neck tube enters the chest (`animalRoster.mjs`, column lod2).
 - [S] (camp188, OWNER QUESTION) At true size the disasters' roadside set is a few pixels in the default orbit view (a camp shows as specks of color); it used to be drawn up to 3.6 times too big there. If it should read from above, mark it (a label or a light), not by size.
 - [S] (camp188) On a hillside with no level ground by the road a checkpoint shows only its flag, wire, sign and men (frame `lawless: checkpoint`): cut a small level pad, or step the barriers.

@@ -114,6 +114,39 @@ export function roadMaterial(surface: RoadSurface, lengthRepeat = 2): THREE.Mesh
   return mat;
 }
 
+/** Clump noise for a surface's worn edge. */
+const EDGE_NOISE = /* glsl */`
+        float vgH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vgN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vgH(i), vgH(i + vec2(1.0, 0.0)), f.x), mix(vgH(i + vec2(0.0, 1.0)), vgH(i + vec2(1.0, 1.0)), f.x), f.y); }`;
+
+/** How much wider than its lane a built drive is laid: its edge wears out into the grass over the difference and the first foot of the lane. */
+export const DRIVE_WORN = 1.14;
+const _drives = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
+/**
+ * A built drive's own copy of a surface (textures shared): across the ribbon it is whole in the middle and thins out at a ragged line at each side.
+ * (ground190: it was cut off along a ruled line, gravel and then lawn, and from beside it that read as a sheet laid on the grass.)
+ */
+export function driveMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const have = _drives.get(src);
+  if (have) return have;
+  const m = src.clone();
+  m.transparent = true;
+  addNightFill(m, VEG_NIGHT, ROAD_NIGHT_FILL, ROAD_NIGHT_TINT);
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>${EDGE_NOISE}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { float de = min(vMapUv.x, 1.0 - vMapUv.x) / 0.13; vec2 dp = vec2(vMapUv.x * 9.0, vMapUv.y * 30.0);
+          float dn = vgN(dp) * 0.5 + vgN(dp * 2.7 + 5.0) * 0.3 + vgN(dp * 7.1 + 9.0) * 0.2;
+          diffuseColor.a *= smoothstep(0.32, 0.62, de + (dn - 0.5) * 0.95) * smoothstep(0.0, 0.18, de); }`);
+  };
+  m.customProgramCacheKey = () => 'drive-nfu';
+  _drives.set(src, m);
+  return m;
+}
+
 const _verges = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
 /**
  * The county road's own copy of a surface (textures shared): vertex colors tint its shoulder toward the grass, and the shoulder's vertex alpha, broken up by
@@ -132,8 +165,7 @@ export function vergeMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStanda
     prev.call(m, sh, r);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        float vgH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float vgN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vgH(i), vgH(i + vec2(1.0, 0.0)), f.x), mix(vgH(i + vec2(0.0, 1.0)), vgH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+${EDGE_NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         #ifdef USE_COLOR_ALPHA
         { float va = vColor.a, vn = vgN(vec2(vMapUv.y * 46.0, va * 3.0)) * 0.6 + vgN(vec2(vMapUv.y * 131.0, va * 7.0 + 5.0)) * 0.4;

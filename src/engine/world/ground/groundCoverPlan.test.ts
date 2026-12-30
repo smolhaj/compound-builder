@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CARD, CARD_STRIDE, CHUNK, DENSITY, LIT, LITTER_STRIDE, STONE_STRIDE, flowerSeason, groundProfileFor, hash2, planChunk,
+  CARD, CARD_STRIDE, CHUNK, DENSITY, LIT, LITTER_STRIDE, STONE_STRIDE, flowerSeason, groundProfileFor, hash2, planChunk, planNear, NEAR, NEAR_CHUNK, NEAR_STRIDE,
   type CoverSample, type CoverSampler,
 } from './groundCoverPlan';
 import type { RegionKind } from '../terrain/regionalLandscape';
@@ -145,5 +145,31 @@ describe('under a dome (dome159)', () => {
     expect(mean(back)).toBeGreaterThan(mean(front) * 1.8);
     expect(p.litter.length).toBeGreaterThan(0);
     for (let o = 0; o < p.litter.length; o += LITTER_STRIDE) { expect(p.litter[o + 5]).toBe(LIT.SCUFF); expect(p.litter[o + 2]).toBeGreaterThan(z0); expect(p.litter[o + 2]).toBeLessThan(z0 + deep); }
+  });
+});
+
+describe('the blades at a walker\'s feet', () => {
+  const P = groundProfileFor('drumlin');
+  it('are planned the same every time, inside their chunk, on the ground they stand on', () => {
+    const a = planNear(2, -3, P, 'medium', flat({}, 0.1)), b = planNear(2, -3, P, 'medium', flat({}, 0.1));
+    expect(Array.from(a)).toEqual(Array.from(b));
+    expect(a.length / NEAR_STRIDE).toBeGreaterThan(40);
+    expect(a.length / NEAR_STRIDE).toBeLessThanOrEqual(Math.round(NEAR_CHUNK * NEAR_CHUNK * NEAR.medium.clumps));
+    for (let o = 0; o < a.length; o += NEAR_STRIDE) {
+      expect(a[o]).toBeGreaterThanOrEqual(2 * NEAR_CHUNK - 1e-4); expect(a[o]).toBeLessThanOrEqual(3 * NEAR_CHUNK + 1e-4);
+      expect(a[o + 1]).toBeCloseTo(a[o] * 0.1 - 0.005, 4);
+      expect(a[o + 4]).toBeLessThan(0.12);   // (under 2.5 ft: grass, not reeds)
+    }
+  });
+  it('stand nowhere the cover may not: a floor, a crop, a lawn, a trodden path, a steep bank', () => {
+    for (const over of [{ density: 0 }, { field: 1 }, { lawn: true }]) expect(planNear(0, 0, P, 'high', flat(over)).length).toBe(0);
+    expect(planNear(0, 0, P, 'high', flat({ worn: 1 })).length).toBeLessThan(planNear(0, 0, P, 'high', flat()).length * 0.15);
+    expect(planNear(0, 0, P, 'high', flat({}, 1.5)).length).toBe(0);
+    const half: CoverSampler = { height: () => 0, at: (x) => ({ forest: 0, field: 0, density: x < 0.7 ? 0 : 1, worn: 0 }) }, h = planNear(0, 0, P, 'high', half);
+    expect(h.length).toBeGreaterThan(0);
+    for (let o = 0; o < h.length; o += NEAR_STRIDE) expect(h[o]).toBeGreaterThan(0.7);
+  });
+  it('desert ground grows far fewer', () => {
+    expect(planNear(0, 0, groundProfileFor('desert'), 'high', flat()).length).toBeLessThan(planNear(0, 0, P, 'high', flat()).length * 0.6);
   });
 });

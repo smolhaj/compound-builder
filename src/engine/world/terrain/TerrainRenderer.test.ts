@@ -22,6 +22,24 @@ describe('the drawn ground after grading', () => {
   });
 });
 
+describe('the cover shares', () => {
+  it('coverAt reads the ground it is asked about, near and far, and after a regrade', () => {
+    let k = 1;
+    const forest = (x: number) => Math.min(1, Math.max(0, 0.5 + x / 400)) * k, field = (z: number) => Math.min(1, Math.max(0, 0.5 - z / 400));
+    const source = { sample: (x: number, z: number) => ({ h: 0, forest: forest(x), field: field(z) }) };
+    const t = new TerrainRenderer(new THREE.Scene());
+    try { t.build({ source, kind: 'drumlin', cx: 0, cz: 0, core: { x: 12, z: 12 }, quality: 'low' }); } catch (e) { if (!t.mesh) throw e; }
+    for (const [x, z] of [[0.3, 0.2], [-11, 7], [10.9, -11.7], [40, -60], [-90, 120], [150, 33], [-170, -160]]) {
+      const c = t.coverAt(x, z), far = Math.max(Math.abs(x), Math.abs(z)), tol = 0.006 + (far > 12 ? 0.1 * far / 400 * 2 : 0.4 / 400);
+      expect(Math.abs(c.forest - forest(x)), `forest ${x},${z}`).toBeLessThan(tol);
+      expect(Math.abs(c.field - field(z)), `field ${x},${z}`).toBeLessThan(tol);
+    }
+    k = 0.2; t.refresh(source, -6, -6, 6, 6);
+    expect(t.coverAt(1, 1).forest).toBeCloseTo(forest(1), 1);
+    expect(t.coverAt(11, 11).forest).toBeCloseTo(0.5 + 11 / 400, 1);
+  });
+});
+
 describe('terrainAxis', () => {
   it('is uniform in the core, grows outside it and spans ±R_MAX, sorted', () => {
     const a = terrainAxis(30, 50, 0.5, 1.07);

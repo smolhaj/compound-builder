@@ -15,7 +15,7 @@ import { SOUTH, SOUTH_PARS } from '../sky/southUniform';
 import { regionLookFor, type RegionKind, type RegionLook } from './regionalLandscape';
 import { CROP_SLOTS, cropSlotsFor, cropTexture } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
-import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, refreshNormals, retriangulate, vertexAt, type AdaptiveMesh } from './terrainLod';
+import { applySnaps, buildAdaptiveMesh, leafCorners, leafSurface, planLeaves, refreshNormals, retriangulate, vertexAt, type AdaptiveMesh } from './terrainLod';
 import { HEIGHT_FOG_GLSL, RUIN_FOG_POST, RUIN_FOG_PRE } from '../fog/heightFog';
 import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
@@ -70,6 +70,8 @@ export function terrainAxis(c: number, core: number, cell: number, growth: numbe
   }
   return [...right.slice().reverse().map(v => c - v), ...out, ...right.map(v => c + v)];
 }
+
+const LEAF = [0, 0, 0, 0];
 
 /** 1×1 "no farmland" mask. */
 const EMPTY_FARM = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
@@ -143,6 +145,14 @@ vec3 rStone(vec2 p, float dens) {
   float d = length(q);
   return vec3(1.0 - smoothstep(r * 0.72, r, d), rHash(i + 19.0), clamp(dot(q, vec2(-0.7, 0.7)) / max(r, 0.01), -1.0, 1.0));
 }
+#ifdef GROUND_FINE
+// Stones on a face of any steepness: laid out in the plane that faces the eye best (side planes for a bank), thinning out where two planes meet, so none is stretched or cut
+vec3 rStoneTri(vec3 p, vec3 w, float s, float dens) {
+  vec3 a = rStone(p.zy * s + 13.0, dens), b = rStone(p.xz * s, dens), c = rStone(p.xy * s + 29.0, dens);
+  a.x *= smoothstep(0.4, 0.6, w.x); b.x *= smoothstep(0.4, 0.6, w.y); c.x *= smoothstep(0.4, 0.6, w.z);
+  return a.x > b.x ? (a.x > c.x ? a : c) : (b.x > c.x ? b : c);
+}
+#endif
 // The region's crop mix on today's date (cropCalendar.ts): slot colors + cumulative shares
 uniform vec3 uCropC[6];
 uniform float uCropT[6];
@@ -174,7 +184,7 @@ function o_kudzu(look: RegionLook): string {
         }`;
 }
 
-export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { mat: THREE.MeshStandardMaterial; u: Record<string, THREE.IUniform> } {
+export function makeTerrainMaterial(look: RegionLook, waterY: number | null, quality: Quality = 'medium'): { mat: THREE.MeshStandardMaterial; u: Record<string, THREE.IUniform> } {
   const lin = (hex: number) => new THREE.Color(hex);
   const u: Record<string, THREE.IUniform> = {
     uGrass: { value: lin(0x557a3a) },
@@ -233,6 +243,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0 });
   // the thawed ground goes to mud in mud season (season patch, uSeaD.z)
   mat.defines = { ...mat.defines, SEA_MUD: '', SEA_LAWN: '' };
+  // the fine near ground (true-size blades, stones in the banks, joints in the rock): not on Low, whose ground shader stays the cheap one
+  if (quality !== 'low') mat.defines.GROUND_FINE = '';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.uniforms.uGDetail = groundUniforms.uGDetail;
@@ -259,7 +271,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // (the green patches among the cured grass were 15% darker and grayer than it, with a short edge: from the air they read as dark puddles across the meadow, so the green keeps more of
         // the field's brightness and the cured share never falls fully away inside it)
         vec3 col = uGrass * (0.88 + 0.26 * na) * (0.94 + 0.12 * nb);
-        float dry = uDry * smoothstep(0.15, 0.9, na * 0.8 + slope * 1.4 + 0.15 * nb);
+        float dry = uDry * smoothstep(0.15, 0.9, na * 0.8 + min(slope, 0.12 + 0.6 * uDry) * 1.4 + 0.15 * nb);   // (in green country a steep bank does not cure to gold: that was an ochre rim round every wash)
         col = mix(col, uDryGrass * (0.88 + 0.22 * nb), mix(dry, 1.0, 0.22 * uDry));
         // Macro patchwork the finer noise above cannot give (it repeats every few dozen yards, so a wide meadow read as one even sheet from the air): lush swales and wet hollows,
         // sun-cured knolls and the pale streaks of old drainage, at the size of a parcel and a pasture
@@ -395,13 +407,11 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             border = 1.0 - smoothstep(0.3, 0.9, e);
             eg = e;
             if (uStoneWalls > 0.5) {
-              // A New England stone wall is ~1 m of gray fieldstone in a strip
-              // of scrub / saplings, not a 10 m pale band (it read as a ghost
-              // road across the fields)
-              border = 1.0 - smoothstep(0.05, 0.2, e);
-              // (regress 142: a smooth pale line read as chalk on a sports field from the road; weathered stone is darker, lumpy, and tumbled into the grass here and there)
-              border *= (0.45 + 0.55 * smoothstep(0.25, 0.6, rNoise(xz * 5.0))) * smoothstep(0.12, 0.4, rNoise(xz * 0.35 + 9.0));
-              scrubK = 1.0 - smoothstep(0.2, 0.75, e);
+              // New England: an old field wall is fallen stone under a strip of rank grass and brush, so from any height the line reads as growth, darker than the hay on either side.
+              // (ground190: the stones were painted as a flat gray band here, and from the air it was a chalk line drawn over the meadow)
+              border = 0.0;
+              float gapW = smoothstep(0.3, 0.55, rNoise(xz * 0.16 + 9.0));
+              scrubK = (1.0 - smoothstep(0.1, 0.35 + 0.75 * rNoise(xz * 0.9 + 3.0), e)) * (0.35 + 0.65 * rNoise(xz * 2.3)) * gapW;
             }
             float ang = hsh * 6.2832;
             rowC = dot(xz, vec2(cos(ang), sin(ang)));
@@ -565,6 +575,19 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             vec3 bdet = mix(bd1.rgb, bd2.rgb, 0.5) * 2.0;
             // sweep-gfx: 0.75 read as diagonal brushed streaks on dry ground at eye level; 0.5 keeps the blade grain without the swirl
             col *= mix(vec3(1.0), bdet, 0.5 * nearB);
+#ifdef GROUND_FINE
+            // at a walker's feet the sheet above is magnified past its own texels and blurs to a carpet: the same blades again at their true size (about 3 in long), standing
+            // over darker thatch and soil that shows in the gaps between them, gone before a blade is under a pixel
+            float nearT = (1.0 - smoothstep(3.0, 11.0, camB)) * (1.0 - smoothstep(0.003, 0.009, length(fwidth(xz)))) * (1.0 - smoothstep(0.3, 0.5, slope)) * (1.0 - 0.8 * smoothstep(0.22, 0.55, vForest)) * (1.0 - smoothstep(0.1, 0.5, uSnowCover));
+            if (nearT > 0.01) {
+              vec4 bd3 = texture2D(uGDetail, vec2(xz.x * 0.28 + xz.y * 0.96, -xz.x * 0.96 + xz.y * 0.28) * 1.9);
+              float thin = smoothstep(0.42, 0.7, rNoise(xz * 1.9 + 17.0) * 0.6 + rNoise(xz * 5.3) * 0.4 + 0.22 * uDry);   // where the sward is open
+              float gapT = (1.0 - smoothstep(0.2, 0.42, bd3.a)) * (0.3 + 0.7 * thin);
+              vec3 soilT = mix(vec3(0.075, 0.056, 0.036), uDryGrass * 0.5, 0.25 + 0.5 * uDry);
+              vec3 bl = col * (0.5 + 1.12 * bd3.g) * mix(vec3(1.0), vec3(1.12, 1.0, 0.78), smoothstep(0.55, 0.75, bd3.r));
+              col = mix(col, mix(bl, soilT * (0.8 + 0.5 * bd3.g), gapT * 0.62), nearT);
+            }
+#endif
           }
         }
         // Forest canopy as seen from afar (the instanced trees stand on it nearer in)
@@ -631,9 +654,25 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float rg = rTriN(vRPos, tw, 1.3) * 0.6 + rTriN(vRPos, tw, 4.1) * 0.4;
           float sR = slope + (nb - 0.5) * 0.1 + (rg - 0.5) * 0.34 - uRockSlope + 0.12 * alpine;
           rk = mix(rk, smoothstep(0.0, 0.3, sR), closeK);
-          // (firstlook174: the bare earth is the rock's own tone, dulled, except in red-rock country: at full color it was a rust-orange smear on every steep Mountain West bank)
-          vec3 soilC = mix(vec3(dot(uRock, vec3(0.3, 0.55, 0.15))) * vec3(1.08, 1.0, 0.88), uRock, 0.35 + 0.65 * smoothstep(0.85, 0.95, uDry));
-          col = mix(col, mix(col * 0.72, soilC * vec3(0.62, 0.56, 0.48), 0.55) * (0.8 + 0.4 * rg), closeK * 0.7 * smoothstep(-0.2, 0.06, sR));
+          // The bare bank (ground190): earth the color of earth (the rock's own tone, dulled, except in red-rock country), showing between torn sods, never a half-mix of grass and soil:
+          // green and brown averaged is ochre, and it lay as a soft yellow smear round every wash. All of it is laid from the side (tw), so nothing is drawn out down the face.
+          vec3 soilC = mix(vec3(dot(uRock, vec3(0.3, 0.55, 0.15))) * vec3(1.1, 0.98, 0.82), uRock, 0.25 + 0.75 * smoothstep(0.85, 0.95, uDry)) * vec3(0.5, 0.46, 0.41);
+          float g1b = rTriN(vRPos, tw, 2.6), g2b = rTriN(vRPos, tw, 9.0);
+          soilC *= 0.68 + 0.36 * rg + 0.3 * g1b * g2b + 0.1 * nb;
+          float sod = smoothstep(-0.2, -0.02, sR + (g1b - 0.5) * 0.16 + (g2b - 0.5) * 0.07);
+#ifdef GROUND_FINE
+          float bpx = length(fwidth(vRPos));
+          // beds in the cut earth (level, as a bank shows them), then the stones it holds, fist to bucket, more of them toward the rock
+          soilC *= 1.0 + 0.16 * (rNoise(vec2(vRPos.y * 9.0 + 1.5 * rg, dot(xz, vec2(0.23, 0.19)))) - 0.5);
+          float grit = rTriN(vRPos, tw, 34.0);
+          soilC *= 1.0 + 0.4 * (grit - 0.5) * (1.0 - smoothstep(0.012, 0.03, bpx));
+          vec3 sb1 = rStoneTri(vRPos, tw, 6.5, 0.3 + 0.4 * smoothstep(-0.05, 0.2, sR)), sb2 = rStoneTri(vRPos, tw, 17.0, 0.45);
+          float k1 = sb1.x * (1.0 - smoothstep(0.05, 0.12, bpx)), k2 = sb2.x * (1.0 - smoothstep(0.018, 0.045, bpx));
+          vec3 stC = mix(vec3(dot(uRock, vec3(0.33))), uRock, 0.5);
+          soilC = mix(soilC, stC * (0.5 + 0.45 * sb2.y) * (0.85 + 0.35 * sb2.z), k2 * 0.8);
+          soilC = mix(soilC, stC * (0.48 + 0.5 * sb1.y) * (0.82 + 0.4 * sb1.z) * (0.85 + 0.3 * g2b), k1 * 0.9);
+#endif
+          col = mix(col, soilC, closeK * 0.92 * sod);
         }
         // rock: mottled, with faint bedding following the altitude
         float nearK = 1.0 - smoothstep(250.0, 500.0, camDc);   // fine detail only where it resolves
@@ -654,14 +693,36 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float sheer = smoothstep(0.3, 0.55, slope);
           // (across the face, whichever way it looks: along x + z the flutes ran at 45 degrees over the plan, and a cliff facing one way read from the air as a slanting smear; they also break up down the face)
           vec2 fw = vec2(tw.x, tw.z) / max(1e-3, tw.x + tw.z);
-          float flY = vRPos.y * 1.7 + 1.3 * rNoise(vRPos.xz * 0.8);
-          float col1 = rNoise(vec2(vRPos.z * 3.4, flY + 3.0)) * fw.x + rNoise(vec2(vRPos.x * 3.4, flY + 3.0)) * fw.y, col2 = rNoise(vec2(vRPos.z * 11.0, flY * 1.4)) * fw.x + rNoise(vec2(vRPos.x * 11.0, flY * 1.4)) * fw.y;
-          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.5)) * (0.72 + 0.56 * grain) * (1.0 + sheer * (0.6 * (col1 - 0.5) - 0.32 * smoothstep(0.58, 0.78, col2)));
+          float flY = vRPos.y * 2.7 + 1.3 * rNoise(vRPos.xz * 0.8);
+          float col1 = rNoise(vec2(vRPos.z * 3.4, flY + 3.0)) * fw.x + rNoise(vec2(vRPos.x * 3.4, flY + 3.0)) * fw.y, col2 = rNoise(vec2(vRPos.z * 7.0, flY * 1.9)) * fw.x + rNoise(vec2(vRPos.x * 7.0, flY * 1.9)) * fw.y;
+          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.5)) * (0.72 + 0.56 * grain) * (1.0 + sheer * (0.42 * (col1 - 0.5) - 0.26 * smoothstep(0.58, 0.78, col2)));
           rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(1.0, 0.98, 0.95), max(0.4 * sheer, 0.55 * (1.0 - smoothstep(0.85, 0.95, uDry))));   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
+#ifdef GROUND_FINE
+          // blocks: near-level beds of uneven thickness, broken across by near-vertical joints that do not run on from one bed to the next. Each block stands out or lies back
+          // (its own tone), its top edge catches the light, its foot is in the shade of the crack, and the cracks open, close and stop. All straight lines, laid from the side the face looks to.
+          // (ground190: with only the flutes and streaks a steep face was drawn-out grain, and joints cut from a noise's level lines were jigsaw pieces)
+          {
+            float bpx2 = length(fwidth(vRPos)), blockK = smoothstep(0.2, 0.4, slope);
+            vec2 js = tw.x > tw.z ? vRPos.zy : vRPos.xy;
+            js.y += js.x * 0.07 + (rNoise(vec2(js.x * 0.22, 5.0)) - 0.5) * 0.7;   // (the beds dip a little)
+            for (int lv = 0; lv < 2; lv++) {
+              float sc = lv == 0 ? 1.0 : 2.9, wt = (lv == 0 ? 1.0 : 0.6) * blockK * (1.0 - smoothstep(0.06 / sc, 0.24 / sc, bpx2));
+              if (wt < 0.01) continue;
+              float by = js.y * 1.7 * sc; by += 0.36 * sin(by * 1.9 + float(lv) * 2.0);
+              float br = floor(by), bt = fract(by), bh = rHash(vec2(br, 7.0 + float(lv)));
+              float bx = (js.x + js.y * 0.22 * (bh - 0.5)) * (0.7 + 0.9 * bh) * sc + bh * 19.0; bx += 0.34 * sin(bx * 1.7 + bh * 6.0);
+              float bc = floor(bx), bu = fract(bx), out0 = rHash(vec2(bc, br + float(lv) * 31.0)), wob = rNoise(js * 7.0 * sc);
+              float open = smoothstep(0.35, 0.7, rNoise(js * 0.8 * sc + 13.0));                  // where the rock has come apart
+              float foot = 1.0 - smoothstep(0.0, 0.05 + 0.2 * out0 * wob, bt), top = smoothstep(0.8 + 0.12 * wob, 1.0, bt);
+              float jn = step(0.3, rHash(vec2(bc + 3.0, br))) * (1.0 - smoothstep(0.0, 0.02 + 0.09 * wob * out0, bu));
+              rockC *= mix(1.0, (0.8 + 0.4 * out0) * (1.0 + 0.4 * top * (0.4 + out0)) * (1.0 - 0.6 * max(foot * (0.45 + 0.55 * open), jn * open)), wt);
+            }
+          }
+#endif
           // vertical streaks where water runs
-          float stY = alt * 1.1 + rNoise(vRPos.xz * 0.7) * 0.8, streak = rNoise(vec2(vRPos.z * 2.6, stY)) * fw.x + rNoise(vec2(vRPos.x * 2.6, stY)) * fw.y;
-          rockC *= 1.0 - 0.32 * smoothstep(0.55, 0.85, streak) * fineK * smoothstep(0.1, 0.35, slope);
+          float stY = alt * 1.8 + rNoise(vRPos.xz * 0.7) * 0.8, streak = rNoise(vec2(vRPos.z * 2.6, stY)) * fw.x + rNoise(vec2(vRPos.x * 2.6, stY)) * fw.y;
+          rockC *= 1.0 - 0.2 * smoothstep(0.55, 0.85, streak) * fineK * smoothstep(0.1, 0.35, slope);
           // lichen: yellow-green crust on the flatter ledges, patchy
           float lich = smoothstep(0.58, 0.74, rNoise(vRPos.xz * 1.1 + vRPos.y * 1.4) * 0.65 + rNoise(vRPos.xz * 4.0 + vRPos.y * 3.0) * 0.35);
           lich *= (1.0 - smoothstep(0.35, 0.8, slope)) * 0.8 + 0.2 * smoothstep(0.55, 0.7, grain);
@@ -670,6 +731,13 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           // a little lift so a shaded face keeps its colour in grey light
           rockC = rockC * 1.3 + vec3(0.02, 0.019, 0.02);
         }
+        #if NUM_DIR_LIGHTS > 0
+        {
+          // a face turned from the sun by day is lit by the sky and by the bright ground in front of it: without that second light it was near black, and blue (ground190)
+          float awayS = 1.0 - smoothstep(-0.1, 0.25, dot(normalize((viewMatrix * vec4(N, 0.0)).xyz), directionalLights[0].direction));
+          rockC *= mix(vec3(1.0), vec3(2.05, 1.85, 1.55), awayS * smoothstep(0.12, 0.35, slope) * (1.0 - clamp(uSnowNight, 0.0, 1.0)));
+        }
+        #endif
         col = mix(col, rockC, rk);
         // Snow: above the snow line, sticking to all but the steepest faces
         // (lower on shaded north faces, patchy along its edge, shed only by near-vertical rock)
@@ -825,10 +893,10 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             normal = normalize(normal + (viewMatrix * vec4(b3, 0.0)).xyz);
           }
           // rock face: strata ledges and chipped grain (finer than the grid above carries), near the camera only
-          float rkn = rk * (1.0 - snow) * (1.0 - smoothstep(60.0, 260.0, camD));
+          float rkn = max(rk, 0.6 * smoothstep(uRockSlope - 0.15, uRockSlope + 0.05, slope)) * (1.0 - snow) * (1.0 - smoothstep(60.0, 260.0, camD));
           if (rkn > 0.02) {
             float e2 = 0.1;
-            #define RF(q) (0.3 * (1.0 - smoothstep(0.3, 0.55, slope)) * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 1.6 * smoothstep(0.3, 0.55, slope) * sin(((q).x + (q).z) * 5.0 + rNoise(vec2((q).x + (q).z, (q).y * 0.15)) * 4.0) + 0.7 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
+            #define RF(q) (0.3 * (1.0 - smoothstep(0.3, 0.55, slope)) * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 0.45 * smoothstep(0.3, 0.55, slope) * sin(((q).x + (q).z) * 5.0 + rNoise(vec2((q).x + (q).z, (q).y * 0.9)) * 4.0) + 1.1 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
             float f0 = RF(vRPos);
             vec3 g2 = vec3(RF(vRPos + vec3(e2, 0.0, 0.0)) - f0, RF(vRPos + vec3(0.0, e2, 0.0)) - f0, RF(vRPos + vec3(0.0, 0.0, e2)) - f0) / e2;
             vec3 b2 = -(g2 - N * dot(g2, N)) * rkn * 0.03;
@@ -846,7 +914,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v13_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v14_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }
@@ -1005,7 +1073,7 @@ export class TerrainRenderer {
     for (let i = 0; i < nf.length; i++) nq[i] = Math.round(nf[i] * 32767);
     geo.setAttribute('normal', new THREE.BufferAttribute(nq, 3, true));
     geo.computeBoundingSphere();
-    const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null);
+    const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null, o.quality);
     const [fox, foz] = o.fieldOrigin ?? [o.cx, o.cz];
     (u['uFieldOrigin'].value as THREE.Vector2).set(fox, foz);
     if (o.quarters) (u['uQuarters'].value as THREE.Vector4).set(...o.quarters.home, ...o.quarters.pivot);
@@ -1073,23 +1141,27 @@ export class TerrainRenderer {
   }
 
   /** The ground's live grass colors (the ground cover tints from these same objects) and its dry share. */
-  groundColors(): { grass: THREE.Color; dryGrass: THREE.Color; dry: number; flush: THREE.Vector4; straw: THREE.Vector4 } | null {
+  groundColors(): { grass: THREE.Color; dryGrass: THREE.Color; dry: number; dull: number; flush: THREE.Vector4; straw: THREE.Vector4 } | null {
     if (!this._u || !this._look) return null;
-    return { grass: this._u['uGrass'].value as THREE.Color, dryGrass: this._u['uDryGrass'].value as THREE.Color, dry: this._look.dry, flush: this._u['uMeadG'].value as THREE.Vector4, straw: this._u['uMeadS'].value as THREE.Vector4 };
+    return { grass: this._u['uGrass'].value as THREE.Color, dryGrass: this._u['uDryGrass'].value as THREE.Color, dry: this._look.dry, dull: this._look.floor?.meadow ?? 0, flush: this._u['uMeadG'].value as THREE.Vector4, straw: this._u['uMeadS'].value as THREE.Vector4 };
   }
 
-  /** Forest and farmland shares (0..1) at the nearest grid vertex: what the ground cover reads. */
+  /**
+   * Forest and farmland shares (0..1) of the drawn ground at (x, z): the nearest corner of the leaf that covers it.
+   * (ground190: the vertices are in leaf order since the adaptive mesh, and this read them by grid-node number, so it gave some other place's share.)
+   */
   coverAt(x: number, z: number): { forest: number; field: number } {
-    const mesh = this._mesh, xs = this._gx, zs = this._gz;
-    if (!mesh || xs.length < 2) return { forest: 0, field: 0 };
-    const near = (a: number[], v: number): number => {
-      let lo = 0, hi = a.length - 1;
-      while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; }
-      return lo > 0 && v - a[lo - 1] < a[lo] - v ? lo - 1 : lo;
+    const mesh = this._mesh, am = this._am, xs = this._gx, zs = this._gz;
+    if (!mesh || !am || xs.length < 2) return { forest: 0, field: 0 };
+    const cell = (a: number[], v: number): number => {
+      let lo = 0, hi = a.length - 2;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= v) lo = m; else hi = m - 1; }
+      return lo;
     };
-    const k = near(zs, z) * xs.length + near(xs, x);
-    const aF = mesh.geometry.getAttribute('aForest') as THREE.BufferAttribute, aD = mesh.geometry.getAttribute('aField') as THREE.BufferAttribute;
-    return { forest: aF.getX(k), field: aD.getX(k) };
+    const k = am.cellLeaf[cell(zs, z) * (xs.length - 1) + cell(xs, x)], q = k * 4, lf = am.leaf;
+    const right = x - xs[lf[q]] > xs[lf[q + 1]] - x, low = z - zs[lf[q + 2]] > zs[lf[q + 3]] - z;
+    const v = leafCorners(am.index, k, LEAF)[(low ? 2 : 0) + (right ? 1 : 0)];
+    return { forest: (mesh.geometry.getAttribute('aForest') as THREE.BufferAttribute).getX(v), field: (mesh.geometry.getAttribute('aField') as THREE.BufferAttribute).getX(v) };
   }
 
   /**
