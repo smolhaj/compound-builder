@@ -837,3 +837,9 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (words175, by reading) A stray fed on the porch always moves into "the barn" (`resolveStray`, option 2, `home: 'barn'`), barn or no barn; taking it in asks first whether one stands.
 - [S] (words175, frame `play1/90-y3-projects`) A project that waits for one good is a red alarm on What to do now for 180 days beside $450k in the bank, once its first order went by: the row could take the order itself when the steward is on.
 - [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).
+
+## Supply 179 (2026-12-30): goods for stuck projects (`scripts/playQa.supply179.mjs`)
+- [S] (supply179) The cost chips on the disaster cards read bare after a number ("8 canned food", "2 lumber"): use `materialCount` (`ui/felt/FeltCard.tsx`, `costChips`, `costProblem`).
+- [S] (supply179, frame `qa1/10-tip-chip-dialog`) Hover cards are see-through: the lines under the date card show between its own ("4 to feed. Stock the shelf now" behind "Day 71"). A solid ground in `cardStyle` would end it.
+- [S] (supply179, by reading) The screens in the control room stamp their camera log in 24-hour time (`game/buildkit/controlScreens.ts`), as such recorders do; left as it is when the rest of the game went to AM and PM.
+- [S] (supply179) `scripts/*.test.ts` are not type-checked: a changed sim signature broke the balance harness at run time only (`fixBlocked`). Add them to a tsconfig.
