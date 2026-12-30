@@ -38,7 +38,8 @@ import {
   AIM_STANCE, CROUCH_LEGS, P, SADDLE_Y, SEAT_Y, SHOULDER_Y, SH_X, UPPER_ARM, FOREARM, THIGH, SHIN, type FigureLod,
   ELBOW_ZONE, KNEE_ZONE, SHOULDER_BLEND, HIP_BLEND, WRIST_BLEND, WRIST_Y,
 } from './figureDims';
-import { baseFigure } from './figureGeometry';
+import { buildFigure } from './figureGeometry';
+import { weldExact } from '../geometry/weldExact';
 import { RIFLE_ABOVE, RIFLE_AHEAD, RIFLE_BUTT, RIFLE_HOLD_GLSL, RIFLE_MUZZLE, RIFLE_TILT, AIM_TURN } from './rifleHold';
 
 export { FIG_SCALE, HIP_Y, SHOULDER_Y, SEAT_Y, SADDLE_Y } from './figureDims';
@@ -175,10 +176,13 @@ export function stridePhase(dist: number, scale: number, amp: number): number {
 /** How much higher a small person sits on a bench made for grown-ups: the pose's seat shrinks with the figure, the bench does not (feet off the ground). */
 export const seatLift = (scale: number): number => SEAT_Y * FIG_SCALE * Math.max(0, 1 - scale);
 
+/** The shared immutable base geometry of each LOD (positions, normals, aPL), each corner kept once: layers reference these attributes and add their own instance attributes. */
+const WELDED: Partial<Record<FigureLod, THREE.BufferGeometry>> = {};
 /** The figure geometry of one LOD (a new BufferGeometry sharing the immutable base attributes: position, normal, aPL). */
 export function buildFigureGeometry(lod: FigureLod = 'near'): THREE.BufferGeometry {
-  const base = baseFigure(lod).geometry, g = new THREE.BufferGeometry();
+  const base = (WELDED[lod] ??= weldExact(buildFigure(lod).geometry)), g = new THREE.BufferGeometry();
   for (const k of Object.keys(base.attributes)) g.setAttribute(k, base.attributes[k]);
+  g.setIndex(base.index);
   g.boundingSphere = base.boundingSphere;
   return g;
 }

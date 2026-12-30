@@ -4,6 +4,8 @@
  * 0.28 units ≈ 1.7 m. Every new prop, building and wall should get a line
  * here: if something drifts from human size, this fails.
  */
+import { LODS } from './livestock/animalKit';
+import { modelOf } from './livestock/animalModels';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
@@ -73,7 +75,7 @@ describe('human scale', () => {
   it('clutter and animals are life-size', () => {
     expect(size(a => Clutter.mug(a)).h).toBeLessThan(0.15);
     expect(size(a => Clutter.boots(a)).h).toBeLessThan(0.4);
-    expect(size(a => Furniture.hen(a)).h).toBeLessThan(0.55);
+    { const hen = modelOf('hen').build(LODS[2]); expect(hen.boundingBox!.max.y).toBeLessThan(0.55); hen.dispose(); }   // (the hens of the coop are the modeled ones, livestock/residents.ts)
     const dog = size(a => Clutter.dogBed(a, true)); expect(dog.w).toBeLessThan(1.0);
     expect(size(a => Clutter.laundryLine(a)).h).toBeGreaterThan(1.7);
     expect(size(a => Clutter.bike(a)).d).toBeLessThan(1.5);

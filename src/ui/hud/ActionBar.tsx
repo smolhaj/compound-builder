@@ -5,6 +5,7 @@
  * drawer (DrawerHost); a button whose panel has nothing to show yet is dimmed, never hidden. Alerts carry a glyph, so color
  * is never the only signal. Narrow windows drop the labels, then fold views and cameras into two menus (`barMode`).
  */
+import { warmDrawer } from './drawers/pieces';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useWorldStore } from '../../store/worldStore';
 import { useDrawerStore } from '../../store/drawerStore';
@@ -93,7 +94,7 @@ export function ActionBar({ alerts, why = {}, dim, fresh, tickerOn }: { alerts: 
       {isNew && <div style={{ color: tv.color('info') }}>{T.glyph.info} New: this just became useful</div>}
       {faded && <div style={{ color: tv.color('dim') }}>Nothing to show here yet. It fills in as you play.</div>}
     </>}>
-      <button type="button" data-testid={`bar-${d.id}`} data-open={on ? '1' : '0'} aria-pressed={on} aria-label={`${d.title} (${d.key})`} onMouseDown={noFocus} onClick={() => toggle(d.id)}
+      <button type="button" data-testid={`bar-${d.id}`} data-open={on ? '1' : '0'} aria-pressed={on} aria-label={`${d.title} (${d.key})`} onPointerEnter={() => warmDrawer(d.id)} onMouseDown={noFocus} onClick={() => toggle(d.id)}
         style={{ ...base, flexDirection: 'column', gap: 2, width: labels ? 54 : 36, height: 40, background: on ? tv.color('accent') : 'transparent', color: on ? tv.color('onAccent') : tv.color('text'), opacity: faded ? 0.62 : 1, fontSize: tv.font('fine'), fontWeight: T.weight.semi, lineHeight: 1, boxShadow: on ? tv.shadow(1) : 'none' }}>
         <BarIcon id={d.id as BarIconId} size={labels ? 17 : 18} />
         {labels && <span>{d.label}</span>}

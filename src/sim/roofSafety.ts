@@ -69,7 +69,7 @@ export function roofEmergencyDay(s: GameState): string[] {
   const since = (bare.roofLostAt ??= s.clock.t);
   if (s.clock.t - since < ROOF_GRACE_DAYS || crewProblem(s, bare)) return [];
   const lines = reroofLines(s, bare);
-  if (lines.length && (orderProblem(s, lines) || s.money < orderPrice(s, lines) + crewQuote(bare).usd * 0.25 || placeOrder(s, lines) === null)) return [];
+  if (lines.length && (orderProblem(s, lines) || s.money < orderPrice(s, lines) + crewQuote(bare).usd * 0.25 || placeOrder(s, lines, { for: [`s:${bare.id}`] }) === null)) return [];
   if (hireCrew(s, bare.id)) return [];
   return [`With the ${sentenceName(bare.kind)} roofless and nobody under a roof, the family ${lines.length ? 'ordered the roofing and ' : ''}hired a crew to put it back on.`];
 }

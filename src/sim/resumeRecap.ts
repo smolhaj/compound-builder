@@ -4,6 +4,7 @@
  * Pure.
  */
 import { calendarOf, dayIndex, hourOf, type GameState } from './state';
+import { clockLabel } from './clockText';
 import { suggestions } from './guidance';
 import { operational } from './operational';
 import { holdReason, isFinished, progress } from './construction';
@@ -40,8 +41,7 @@ export const dateText = (s: GameState): string => {
   const cal = calendarOf(s.clock), h = hourOf(s.clock.t);
   let m = 11;
   while (m > 0 && cal.doy <= MONTH_START[m]) m--;
-  const hh = Math.floor(h), ap = hh >= 12 ? 'PM' : 'AM';
-  return `${MONTHS[m]} ${cal.doy - MONTH_START[m]}, Year ${cal.year - s.clock.startYear + 1}, ${hh % 12 === 0 ? 12 : hh % 12}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')} ${ap}`;
+  return `${MONTHS[m]} ${cal.doy - MONTH_START[m]}, Year ${cal.year - s.clock.startYear + 1}, ${clockLabel(h)}`;
 };
 
 export function familyLine(s: GameState): { text: string; tone: Recap['familyTone'] } {

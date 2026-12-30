@@ -69,8 +69,8 @@ export class Overgrowth {
 
   constructor(scene: THREE.Scene) {
     this._mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-    this._weeds = new THREE.InstancedMesh(tuftGeometry(), this._mat, MAX_WEEDS);
-    this._saps = new THREE.InstancedMesh(saplingGeometry(), this._mat, MAX_SAPS);
+    this._weeds = new THREE.InstancedMesh(tuftGeometry(), this._mat, 1);   // (room for the rest, 0.17 MB, when something first runs wild: `build`)
+    this._saps = new THREE.InstancedMesh(saplingGeometry(), this._mat, 1);
     for (const m of [this._weeds, this._saps]) { m.count = 0; m.castShadow = m === this._saps; m.receiveShadow = true; m.frustumCulled = false; m.userData = { type: 'overgrowth' }; scene.add(m); }
   }
 
@@ -81,6 +81,7 @@ export class Overgrowth {
     key += `|${this._q}`;
     if (key === this._key) return;
     this._key = key;
+    if (areas.length && this._weeds.instanceMatrix.count < MAX_WEEDS) for (const [im, n] of [[this._weeds, MAX_WEEDS], [this._saps, MAX_SAPS]] as const) { im.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16); im.instanceColor = null; }
     const density = this._q === 'low' ? 5 : this._q === 'medium' ? 10 : 16;   // tufts per square unit at full growth
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const col = new THREE.Color();

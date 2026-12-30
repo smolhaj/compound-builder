@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { CAT_COATS, catAge, livingCats, type Cat } from '../../sim/catCare';
 import { AnimalBatches } from '../livestock/animalBatches';
 import { UNIT, type Quality } from '../livestock/LivestockRenderer';
+import { easeLean } from '../livestock/standLean';
 import { wildModelOf } from '../wildlife/wildModels';
 import { dayIndex, type GameState } from '../../sim/state';
 import { catGoal, type CatCtx } from './catGoals';
@@ -16,7 +17,7 @@ import type { Wp } from '../paths/linkRoute';
 const CAP = 8;
 const TROT = 0.55;
 
-interface Agent { x: number; z: number; rot: number; phase: number; stance: Stance; lie: number; sit: number; moving: boolean; dist?: number; via?: Wp[]; viaFor?: { x: number; z: number }; y?: number | null; wait?: number; retry?: number }
+interface Agent { x: number; z: number; rot: number; phase: number; stance: Stance; lie: number; sit: number; moving: boolean; dist?: number; via?: Wp[]; viaFor?: { x: number; z: number }; y?: number | null; lean?: [number, number]; wait?: number; retry?: number }
 export interface PreviewCat { cat: Cat; x: number; z: number; rot: number; stance: Stance; moving?: boolean; phase?: number }
 
 export class CatRenderer {
@@ -102,7 +103,9 @@ export class CatRenderer {
     const gy = a.y ?? ground(a.x, a.z), model = wildModelOf('cat');
     const tier = this._batches.tier(), cam = this._cam;
     const dd = cam ? Math.hypot(a.x - cam.x, gy - cam.y, a.z - cam.z) : 0, li = dd < tier.at[0] ? 0 : dd < tier.at[1] ? 1 : 2;
+    a.lean = a.y === null || a.y === undefined ? easeLean(a.lean, ground, a.x, a.z, 0.04, 0.2) : [0, 0];
     this._batches.put({
+      lean: a.lean,
       id: 'cat', breed: c.tone % CAT_COATS.length, x: a.x, y: gy, z: a.z, rot: a.rot, phase: a.phase, gait: a.moving ? 1 : 0, graze: a.sit * (1 - a.lie), seed, tone: seed,
       size: grow, lie: a.lie, alert: 0, wag: c.mood > 60 ? 1 : 0.2, li,
       nx: (ground(a.x - 0.05, a.z) - ground(a.x + 0.05, a.z)) / 0.1, nz: (ground(a.x, a.z - 0.05) - ground(a.x, a.z + 0.05)) / 0.1,

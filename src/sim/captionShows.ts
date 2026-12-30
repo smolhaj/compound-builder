@@ -28,13 +28,19 @@ export const shownIn = (n: Named, s: Seen): boolean => (!n.crew || s.crew > 0) &
 
 const PLAIN = {
   crewLead: ['They are out there, watching the house.', 'They have stopped, and they are looking this way.', 'Nobody out there is saying anything.'],
-  crewFight: ['They are still out there.', 'They are still in sight.', 'They are not gone yet.'],
+  // (a crew that stands off is most of a scene: many plain ones, all of them as true of a rush as of a wait, so none comes round twice in a minute)
+  crewFight: ['They are still out there.', 'It is not over yet.', 'They have not given up.', 'They are still in sight.', 'Nobody has called them off.', 'None of them has gone home.', 'They are not gone yet.', 'They did not come this far to turn round.'],
   crewTail: ['They go back the way they came.'],
+  crewHouse: ['They are in the house.', 'They go through the house, room by room.', 'Boots on the floorboards, from one room to the next.', 'The walls are thin. Every step is heard.'],
   crewIn: ['They are still on the place, and nobody is stopping them.'],
   familyLead: ['The family is at its posts, watching.', 'The family waits and does not talk.'],
-  familyFight: ['The family holds where it is.', 'The family keeps its heads down and its eyes open.', 'The family is still at its posts.'],
+  familyFight: ['The family holds where it is.', 'The family keeps its heads down and its eyes open.', 'Nobody on the place looks away.', 'The family is still at its posts.', 'Nobody on the place says much.', 'The family stays behind what cover it has.'],
   familyTail: ['Nobody on the place leaves their post yet.'],
 } as const;
+/** The words over the fight inside the house (its own cutaway pictures): never the scene's line about the wall and the yard outside. */
+export const houseCaption = (k: number): string => PLAIN.crewHouse[k % PLAIN.crewHouse.length];
+/** The words when a crew that broke the line goes (`shown`: the men are the picture; `loaded`: they took something). */
+export const goingCaption = (shown: boolean, loaded: boolean): string => shown ? loaded ? 'They go the way they came, with what they can carry.' : 'They go the way they came.' : loaded ? 'They are on their way out with what they can carry.' : 'They are on their way out.';
 /** A plain line that is true of the frame, for a shot that cannot show what the scene's own line names; none for a frame with nobody in it before the end. `k` turns the words over from shot to shot. */
 export function plainCaption(s: Seen, part: 'lead' | 'fight' | 'tail', inside = false, k = 0): string {
   const pick = (l: readonly string[]): string => l[k % l.length];

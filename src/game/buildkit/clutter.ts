@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import type { KitMaterialId } from './materials';
 import { M, type Add } from './interior';
+import { curledPet } from './kitAnimals';
 
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 const cyl = (r: number, h: number, x: number, y: number, z: number, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
@@ -151,15 +152,9 @@ export const Clutter = {
     add('quilt_red', new THREE.TorusGeometry(0.28 * M, 0.08 * M, 6, 14).rotateX(Math.PI / 2).translate(0, 0.08 * M, 0));
     add('linen', cyl(0.28 * M, 0.04 * M, 0, 0, 0, 14));
     if (!dog) return;
-    add('wood_mid', new THREE.CapsuleGeometry(0.11 * M, 0.3 * M, 4, 8).rotateZ(Math.PI / 2).rotateY(0.6).translate(0, 0.14 * M, 0));   // curled-up dog
-    add('wood_mid', new THREE.SphereGeometry(0.1 * M, 8, 6).translate(0.18 * M, 0.15 * M, 0.12 * M));
-    add('wood_dark', new THREE.SphereGeometry(0.05 * M, 6, 5).scale(1.4, 0.6, 0.8).translate(0.22 * M, 0.22 * M, 0.08 * M));
+    curledPet((m, g) => add(m, g.translate(0, 0.035 * M, 0)), { size: 1, coat: 'wood_mid', mark: 'linen', dark: 'wood_dark', cat: false });
   },
-  cat(add: Add): void {
-    add('wood_dark', new THREE.SphereGeometry(0.12 * M, 8, 6).scale(1.3, 0.7, 1).translate(0, 0.08 * M, 0));
-    add('wood_dark', new THREE.SphereGeometry(0.06 * M, 8, 6).translate(0.12 * M, 0.1 * M, 0.04 * M));
-    add('wood_dark', new THREE.TorusGeometry(0.12 * M, 0.02 * M, 5, 10, Math.PI).rotateX(Math.PI / 2).translate(-0.02 * M, 0.03 * M, 0));
-  },
+  cat(add: Add): void { curledPet(add, { size: 0.72, coat: 'wood_dark', mark: 'linen', dark: 'wood_dark', cat: true }); },
   guitar(add: Add): void {
     add('wood_mid', new THREE.CylinderGeometry(0.18 * M, 0.18 * M, 0.1 * M, 14).rotateX(Math.PI / 2).scale(1, 1.25, 1).translate(0, 0.22 * M, 0).rotateX(-0.25));
     add('wood_dark', box(0.05 * M, 0.55 * M, 0.03 * M, 0, 0.42 * M, 0.02 * M).rotateX(-0.25));

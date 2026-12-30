@@ -31,7 +31,7 @@ export interface InteriorArgs {
   pos: ReadonlyMap<string, Pt>;
   /** Sim wounds on the family (first time) and on the crew; the sim's kills with their times (events kept where they are). */
   hurtT: ReadonlyMap<string, number>; wounds: ReadonlyArray<Extract<BattleEvent, { kind: 'wound' }>>; deaths: ReadonlyMap<string, number>; takenIds: ReadonlySet<string>;
-  style?: CrewStyle; mercy: MercyData; /** The battle carries its own mercy data (a fixture, or the sim later): fates not in the sim's events follow it. */ explicitMercy?: boolean; /** Units the sim already led off (its own `hostage` events): the scene adds none. */ realHostage?: ReadonlySet<string>; seed: number; rng: () => number;
+  style?: CrewStyle; mercy: MercyData; /** The battle carries its own mercy data (a fixture, or the sim later): fates not in the sim's events follow it. */ explicitMercy?: boolean; /** Units the sim already led off (its own `hostage` events): the scene adds none. */ realHostage?: ReadonlySet<string>; /** Hiding people the sim's crew never found: nobody finds them in the scene, and no room with one of them in it is called clear. */ hid?: ReadonlySet<string>; seed: number; rng: () => number;
   say: (t: number, role: 'raider' | 'defender', c: Ctx, who?: BattleUnit, vars?: Record<string, string>) => void;
   nameOf: (id: string) => string | undefined;
   ev: BattleEvent[];
@@ -39,6 +39,8 @@ export interface InteriorArgs {
 export interface InteriorOut {
   /** Units whose sim moves after the break are replaced. */
   strip: Set<string>;
+  /** When the door gives. */
+  inAt: number;
   /** When the last room is cleared and the crew is ready for the ending beats. */
   doneAt: number;
   /** Units led off as captives (they leave with the crew). */
@@ -83,6 +85,8 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     if (from === undefined) continue;
     stages.push({ room: rm, door: doorBetween(H, from, rm)!, from });
   }
+  // (people the sim's crew never found: they are in the last room, and that is the one the crew does not get to)
+  const missed = a.hid?.size && civ.some(u => a.hid!.has(u.id)) && stages.length > 1 ? stages.pop()!.room : -1;
   const m = stages.length;
 
   // ── 1. the family goes in, the door is shut and barred ───────────────────────────────────────
@@ -97,7 +101,7 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
   const deepRooms = [...stages.map(s => s.room)].reverse();
   const hiders: Array<{ u: BattleUnit; room: number; at: Pt; how: 'closet' | 'corner' | 'under_bed'; t0: number }> = [];
   civ.forEach((u, i) => {
-    const room = deepRooms[i % Math.max(1, deepRooms.length)] ?? entry;
+    const room = missed >= 0 && a.hid!.has(u.id) ? missed : deepRooms[i % Math.max(1, deepRooms.length)] ?? entry;
     const spots = hideSpots(H, room, civ.length + 2);
     let at = spots[Math.floor(i / Math.max(1, deepRooms.length)) % Math.max(1, spots.length)] ?? nearestInRoom(H, room, a.door);
     // (a shielded child's friend goes to ground right beside them)
@@ -232,8 +236,8 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
     const leaveBy = k + 1 < m ? fbT + 2.3 + Math.max(1, Math.ceil(fitN / 2)) * 0.4 + 1.3 : 0;
     const holdersGone = Math.max(sk + (disc ? 3.6 : 2.4), k + 1 < m ? leaveBy + 0.6 : 0);
     const hidersHere = hiders.filter(x => x.room === room || (k === m - 1 && !stages.some(s2 => s2.room === x.room)));
-    let lastGone = holdersGone;
-    hidersHere.forEach((h, n) => {
+    let lastGone = hidersHere.some(h => h.room === room && a.hid?.has(h.u.id)) ? Infinity : holdersGone;
+    hidersHere.filter(h => !a.hid?.has(h.u.id)).forEach((h, n) => {
       const i = hiders.indexOf(h), searcher = insideCrew[(i + 1) % insideCrew.length];
       const deathT = a.deaths.get(h.u.id);
       const tf = deathT !== undefined ? Math.max(holdersGone + 0.6, deathT - 2.2) : holdersGone + 0.8 + n * 1.1;
@@ -320,5 +324,5 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
   for (const f of fighters) {
     if (a.takenIds.has(f.id) && !dragged.includes(f.id)) { dragged.push(f.id); if (!a.realHostage?.has(f.id)) ev.push({ t: r2(prevStageEnd - 2.5), kind: 'hostage', unit: f.id, by: insideCrew[0].id }); say(prevStageEnd - 2.1, 'raider', 'captive', insideCrew[0]); }
   }
-  return { strip, doneAt: prevStageEnd, captives: dragged, insideCrew, rooms: m };
+  return { strip, inAt: s, doneAt: prevStageEnd, captives: dragged, insideCrew, rooms: m };
 }

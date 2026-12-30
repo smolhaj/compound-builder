@@ -49,7 +49,7 @@ function buildCattle(f: Frame, lod: Lod): ReturnType<typeof toGeometry> {
   ];
   const body: Ring[] = rows.map(([z, top, bot, hw, fr, pw]) => bring(z, Y(top), Y(bot), hw * wd, fr, pw));
   out.push(tube(body, { seg, sub, capStart: true, capEnd: true }));
-  const bump = (c: V3, r: V3, col: V3 = [1, 1, 1], region: number = REGION.BODY, rings = 3) => lod.detail < 1 && out.push(blob([c[0], Y(c[1]), c[2]], r, { seg: Math.max(6, seg - 6), rings, col, coat: 1, region, skin: sk(R), flat: true }));
+  const bump = (c: V3, r: V3, col: V3 = [1, 1, 1], region: number = REGION.BODY, rings = 3, skn = sk(R)) => lod.detail < 1 && out.push(blob([c[0], Y(c[1]), c[2]], r, { seg: Math.max(6, seg - 6), rings, col, coat: 1, region, skin: skn, flat: true }));
   // brisket, and the shoulder muscle either side of the withers
   bump([0, 0.74, 0.74], [0.2 * wd, 0.2, 0.22]);
   if (dairy) for (const sx of [-1, 1]) {
@@ -58,8 +58,9 @@ function buildCattle(f: Frame, lod: Lod): ReturnType<typeof toGeometry> {
     bump([sx * 0.25 * wd, 1.12, 0.58], [0.07, 0.2, 0.22]);      // shoulder muscle
   }
   if (!dairy) {
-    bump([0, 1.49, 0.66], [0.14, 0.075, 0.34], [1, 1, 1], REGION.BODY, 5);   // the hump over the withers
-    bump([0, 1.38, 0.97], [0.09, 0.055, 0.28], [1, 1, 1], REGION.BODY, 5);                        // the crest along the top of the neck
+    bump([0, 1.45, 0.56], [0.15, 0.075, 0.27], [1, 1, 1], REGION.BODY, 5);   // the hump over the withers
+    bump([0, 1.42, 1.02], [0.085, 0.05, 0.24], [1, 1, 1], REGION.BODY, 5, sk(BONE.NECK));   // (on the neck's own bone: it goes down with the head)
+                           // the crest along the top of the neck
   }
   // --- neck: base buried in the shoulders; dairy slim and clean, beef short, thick and crested; a dewlap hangs under the throat
   const nk = f.neckThick;

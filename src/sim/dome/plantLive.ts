@@ -6,7 +6,7 @@
 import type { GameState } from '../state';
 import { dayIndex } from '../state';
 import { log } from '../economy';
-import { hasAll } from '../materials';
+import { canTake } from '../setAside';
 import type { DomeRef, DomeState } from './live';
 import { PLANT_SHORT, plantFx, plantUnits, repairSpec, rushUsd, type PlantCause, type PlantFx, type PlantKind, type PlantSpec, type PlantUnit } from './plantUnits';
 import { plantLayout } from './plant';
@@ -127,4 +127,4 @@ export function rushPlant(s: GameState, d: Ref, st: DomeState, jobId: string): s
 }
 
 /** Can the family itself work this job now (the parts are in the stockpile and the wait is over)? */
-export const jobReady = (s: GameState, j: RaidDamage): boolean => (j.readyDay === undefined || dayIndex(s.clock.t) >= j.readyDay) && (j.supplied || hasAll(s.stock, j.bill));
+export const jobReady = (s: GameState, j: RaidDamage): boolean => (j.readyDay === undefined || dayIndex(s.clock.t) >= j.readyDay) && (j.supplied || canTake(s, `d:${j.id}`, j.bill));

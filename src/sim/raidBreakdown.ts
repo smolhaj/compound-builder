@@ -86,9 +86,9 @@ function bestWall(g: GameState): PerimeterKind | null {
  * The one-sentence "why", derived from the real outcome: a hold never reads as clean when a defender was killed or hurt (playthru82: "the wall held and the defenders did the rest" next to "Killed: June").
  * Pure; words only, nothing here changes a fight.
  */
-export function raidHeadline(o: { result: RaidBreakdown['result']; linePassed: boolean; wallHeld: boolean; familyKilled: number; guardsKilled: number; wounded: number }): string {
+export function raidHeadline(o: { result: RaidBreakdown['result']; linePassed: boolean; wallHeld: boolean; familyKilled: number; guardsKilled: number; wounded: number; /** The crew got into the house, though it did not fall (sim/houseAssault.ts `houseEntered`). */ entered?: boolean }): string {
   const won = o.result === 'repelled' || o.result === 'fled';
-  if (!won) return o.result === 'breached' ? 'They broke the line and reached the yard; the houses held.' : 'They broke the line and overran the houses.';
+  if (!won) return o.result === 'breached' ? o.entered ? 'They broke the line and got into the house.' : 'They broke the line and reached the yard; the houses held.' : 'They broke the line and overran the houses.';
   const base = o.linePassed ? 'You drove them back out of the yard' : o.wallHeld ? 'The wall held' : 'The defenders held them at the line';
   const dead = o.familyKilled + o.guardsKilled;
   const cost = dead > 0
