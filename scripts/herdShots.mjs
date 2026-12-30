@@ -18,7 +18,8 @@ try {
   page.on('pageerror', e => console.error('pageerror:', e.message));
   page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text().slice(0, 300)); });
   await page.goto(`http://localhost:${port}/?seed=7&lowrender=1&clean`);
-  await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 300000 });
+  // (a dependency vite found late reloads its cache and fails the first load: load again)
+  await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 90000 }).catch(async () => { await page.reload(); await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 200000 }); });
   const frames = () => page.evaluate(() => window.__cb.qa.renderNow());
   const run = (n, h) => page.evaluate(([n, h]) => { const { world, game } = window.__cb, g = game.getState().game; for (let i = 0; i < n; i++) { world.updatePeople(0.1, g, h, 1); world.updateLivestock(0.1, g, h, 1); } }, [n, h]);
   const shot = async name => { if (only && !only.split(',').some(o => name.includes(o))) return; await frames(); await frames(); await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88 }); lap(name); };
@@ -67,6 +68,7 @@ try {
 await page.evaluate(() => window.__cb.store.getState().setBuildingView('full'));
       await page.evaluate(() => window.__cb.store.getState().setBuildingView('full'));
     }
+    if (time === 'night') await run(400, h);
     // the house dog and cat: on their own beds at night, curled up in their breed and coat; out by day
     await page.evaluate(() => { const { world, cam, game, store } = window.__cb, g = game.getState().game; store.getState().setBuildingView('cutaway'); const b = world._built.get('cb' + window.__house), s = b.group.userData.petSlots[0] ?? { x: 0, z: 0 };
       window.__cb.qa.pose = null; cam.target.set(b.placed.x + s.x + 0.1, b.group.position.y + 0.1, b.placed.z + s.z + 0.1); cam.radius = 1.0; cam.pitch = 0.95; cam.yaw = 0.5; });
