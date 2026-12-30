@@ -686,6 +686,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // the ruined world (season/seasonShader writeRuinUniforms): the mountains' snow melts or ashes over, and the open ground dies to the world's dead colour (not inside a dome)
         float ruinOut = 1.0;
         if ( uSeaDomeI.x > 0.5 ) ruinOut = 1.0 - seaDomeK( vRPos );
+        ruinOut *= seaBurntK( vRPos );   // (a wildfire: only behind its line)
         snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
         {

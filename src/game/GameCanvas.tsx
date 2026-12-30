@@ -33,9 +33,9 @@ import { getHitLive } from './felt/hitLive';
 import { useEffect, useRef } from 'react';
 import type { GameState, FellJob } from '../sim/state';
 import { MushroomCloud } from './fx/MushroomCloud';
-import { FireFront, fireFrontLevel } from './fx/FireFront';
+import { FireFront } from './fx/FireFront';
 import { collapseLook, withWeather } from '../sim/collapseLook';
-import { applyRuinSky, ruinOf, ruinOverlay, ruinUniforms, type RuinKind } from './fx/ruinedWorld';
+import { applyRuinSky, ruinOf, ruinOverlay, ruinUniforms, scorchBehind, type RuinKind } from './fx/ruinedWorld';
 import { shellBleachOf, shellFrostOf, shimmerOf, waterLockOf } from '../sim/climateLook';
 import { domeOf, stateOf } from '../sim/dome/live';
 import { setShellClimate } from './fx/DomeShell';
@@ -44,6 +44,7 @@ import { DomeInteriorLook } from './fx/DomeInteriorLook';
 import { breachOf } from '../sim/dome/interiorClimate';
 import { clearDomeMask, writeDomeDaylight } from '../engine/world/season/domeMask';
 import { writeRuinUniforms } from '../engine/world/season/seasonShader';
+import { writeFireMask } from '../engine/world/season/fireMask';
 import { setFigureCamera } from '../engine/world/people/figureKit';
 import type { ClimateOverlay } from '../engine/world/season/seasonState';
 import { OasisState } from './atmosphere/OasisState';
@@ -785,12 +786,13 @@ export function GameCanvas() {
       const ruinRaw = collapseLook(game);
       const ruin = ruinOf(game.disaster.kind, ruinRaw, qa.ruin ?? null);
       const lookRaw = applyRuinSky(ruinRaw, ruin);
-      { const ru = ruinUniforms(ruin); writeRuinUniforms(ru.tree, ru.ground, ru.snowKill); }   // (once a frame: the night sky, the ground's climate bend and the weather-adjusted look below all read it)
+      const front = fireFront.pose(game), burntOver = game.disaster.kind === 'wildfire' && !qa.ruin ? front.over : 1;   // (a wildfire: the land is black behind its line and alive ahead of it)
+      { const ru = ruinUniforms(qa.ruin ? ruin : scorchBehind(ruin, front)); writeRuinUniforms(ru.tree, ru.ground, ru.snowKill); }   // (once a frame: the night sky, the ground's climate bend and the weather-adjusted look below all read it)
       ws.setNightSky(moonPhase(dayOfYear + t / 24), (d0 => d0 + (1 - d0) * lookRaw.blackout)(skyDarkness(world.climate, false)));
       writeDomeDaylight(1 - ws.nightFactor);   // (the dome's warm self-light and lawn glow are daylight only)
       Object.assign(world.air, { hour: t, wind: weather.outputs.wind, daylight: 1 - ws.nightFactor * 0.85, dim: Math.max(0, Math.min(1, lookRaw.dim)), ash: Math.max(0, Math.min(1, Math.max(lookRaw.ash, lookRaw.scorch, (1 - lookRaw.dim) * 1.5, lookRaw.smoke * 0.5, lookRaw.fireGlow * 0.7))), viewportH: canvas.clientHeight || 800 });
       // the slow climate kinds bend the ground (scorched lawns, a lying snow pack, frozen still water) and the dome glass (frost, bleach)
-      climOverlay.scorch = lookRaw.scorch; climOverlay.snow = lookRaw.snowCover; climOverlay.freeze = lookRaw.freeze; climOverlay.dead = ruinOverlay(ruin).dead;
+      climOverlay.scorch = lookRaw.scorch; climOverlay.snow = lookRaw.snowCover; climOverlay.freeze = lookRaw.freeze; climOverlay.dead = ruinOverlay(ruin).dead * burntOver;
       world.tick(dt, dayOfYear, totalDays, seasonMode, climOverlay, waterLockOf(lookRaw.freeze));
       // (every sixth frame: cheap, and a paused or lowrender QA clock, whose dt is tiny, still reaches it)
       if (++shellAcc >= 6) {
@@ -854,8 +856,9 @@ export function GameCanvas() {
         mushroom.update((gs.clock.t - gs.disaster.hitAt) * 24);
       } else if (mushroom) { ws.scene.remove(mushroom.group); mushroom.dispose(); mushroom = null; }
       // a wildfire: the front on the hills toward the sky's fire glow, day and night (view layer, fx/FireFront.ts)
-      const burnLevel = gs.disaster.kind === 'wildfire' ? fireFrontLevel(gs.clock.t - gs.disaster.hitAt, Math.max(1, gs.disaster.hitAt - gs.disaster.warnAt)) : 0;
-      fireFront.update(gs.seed, look.az.fire, world.camp.x, world.camp.z, burnLevel, now / 1000, world.groundAt, ws.nightFactor);
+      const burnLevel = front.level;
+      if (gs.disaster.kind === 'wildfire' && !qa.ruin) fireFront.update(gs.seed, look.az.fire, world.camp.x, world.camp.z, front, now / 1000, world.groundAt, ws.nightFactor, ruin ? ruin.amt : 0);
+      else { fireFront.group.visible = false; writeFireMask(null); }
       // the collapse's look (sim/collapseLook.ts): ash and smoke thicken the sky, the sun dims, the grade takes a cast
       if (weatherMode !== 'off') {
         wx.cloud = Math.max(wx.cloud, look.cloud);

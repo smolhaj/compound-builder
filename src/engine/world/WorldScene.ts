@@ -605,7 +605,7 @@ export class WorldScene {
 
     // a fire front lights its own smoke, and the smoke lights the ground: under the smoke by day and most at dusk the sky's fill comes up, warm but not red, so the
     // houses, the drive and the people read against a dark red scene in which only the flames could be seen
-    const burn = Math.min(1, col.burn) * (0.75 * wd + wg + 0.35 * wn);
+    const burn = Math.min(1, col.burn) * (0.75 * wd + wg + 0.7 * wn);   // (at night the smoke over the front is the biggest lamp in the county: at 0.35 the yard and the near walls were black)
     if (burn > 0.001) {
       this._hemiLight.intensity += FIRE_FILL * burn;
       this._hemiLight.color.lerp(tmp.setRGB(1, 0.74, 0.52), 0.55 * burn);

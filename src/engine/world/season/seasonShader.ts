@@ -31,6 +31,7 @@
 import * as THREE from 'three';
 import type { SeasonClimate, SeasonParams } from './seasonState';
 import { DOME_DECL, DOME_UNIFORMS } from './domeMask';
+import { FIRE_DECL, FIRE_UNIFORMS } from './fireMask';
 
 type V4 = { x: number; y: number; z: number; w: number };
 const A: V4 = { x: 0, y: 0, z: 0, w: 0 };
@@ -56,6 +57,8 @@ export const SEASON_UNIFORMS = {
   uRuinG: { value: RG },
   // the climate-controlled dome interiors (domeMask.ts): a typed array and a plain object, shared by reference like the vec4s above
   ...DOME_UNIFORMS,
+  // a wildfire's line over the ground (fireMask.ts)
+  ...FIRE_UNIFORMS,
 } as const;
 
 /** Write the eased season into the shared uniforms. */
@@ -115,6 +118,7 @@ uniform vec4 uSeaX;
 uniform vec4 uRuinT;
 uniform vec4 uRuinG;
 ${DOME_DECL}
+${FIRE_DECL}
 #ifdef SEA_LAWN
 uniform sampler2D uSeaLawn;
 #endif
@@ -127,6 +131,8 @@ uniform sampler2D uSeaLawn;
 const SEA_LEAF_FUNCS = /* glsl */`
 /** 0-1: how much of the season the dome this tree stands in keeps off (SEA_VEG_TREE sets it from the tree's position; 0 = the open air). */
 float seaDomeKv = 0.0;
+/** 0-1: a wildfire has been over this tree's ground (SEA_VEG_TREE sets it; 1 = no line is drawn, the ruin is everywhere). */
+float seaBurnKv = 1.0;
 /** 1: this kind may blossom in spring; 0: it never does (poplars). */
 float seaBloomK = 1.0;
 vec4 seaTreeHash(vec2 p) {
@@ -139,7 +145,7 @@ float seaEverFor(vec4 h) { return step(fract(h.y * 5.31 + h.z * 2.17), uSeaD.x);
 float seaBareFor(vec4 h) { return clamp((uSeaA * (1.0 - seaDomeKv)).y * 1.35 - h.w * 0.35, 0.0, 1.0) * (1.0 - seaEverFor(h)); }
 /** The ruined world's dead foliage: the tree's own lightness, in the dead colour (ash grey, char, frost white, dust), outside the domes only. */
 vec3 seaRuinLeaf(vec3 c, vec4 h) {
-  float a = uRuinT.w * ( 1.0 - seaDomeKv );
+  float a = uRuinT.w * ( 1.0 - seaDomeKv ) * seaBurnKv;
   if ( a < 0.002 ) return c;
   float k = clamp( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.55, 1.3 );
   return mix( c, uRuinT.xyz * k * ( 0.7 + 0.6 * h.y ), a );
@@ -203,12 +209,13 @@ export const SEA_VEG_TREE = /* glsl */`
   #ifdef USE_INSTANCING
     seaH = seaTreeHash(instanceMatrix[3].xz);
     if ( uSeaDomeI.x > 0.5 ) seaDomeKv = seaDomeK( instanceMatrix[3].xyz );
+    seaBurnKv = seaBurntK( instanceMatrix[3].xyz );
   #endif
   float seaBare = 0.0;
   #ifdef SEA_DECID
     seaBare = seaBareFor(seaH);
   #else
-    seaBare = 1.0 * uRuinT.w * ( 1.0 - seaDomeKv );   // (the ruined world: dead conifers lose most of their needles)
+    seaBare = 1.0 * uRuinT.w * ( 1.0 - seaDomeKv ) * seaBurnKv;   // (the ruined world: dead conifers lose most of their needles)
   #endif
   vSeaBare = seaBare;
 `;
@@ -395,7 +402,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
   }
   // the ruined world: living green ground (lawns, yards, fields outside the domes) dies to the world's dead colour (ash, char, frost, dust)
   if ( uRuinG.w > 0.002 ) {
-    float seRk = clamp( uRuinG.w * 1.06, 0.0, 1.0 ) * ( 1.0 - seaDomeM );   // (all open ground, green or bare, goes to the dead colour: the old green-only mask left the bare-ground cells standing out as brick-red blocks from the air)
+    float seRk = clamp( uRuinG.w * 1.06, 0.0, 1.0 ) * ( 1.0 - seaDomeM ) * seaBurntK( seP );   // (all open ground, green or bare, goes to the dead colour: the old green-only mask left the bare-ground cells standing out as brick-red blocks from the air)
 #ifndef SEA_MUD
     // (that is the ground's color, not the color of what stands on it: with no mask every tent, shed, wall and woodpile was painted the same charcoal and stood as a black cut-out.
     // Things keep their own paint under a film of the fall: thick on flat tops, a trace on walls. Green flat things that are not the terrain, a turf roof or a plot, still die)
@@ -497,6 +504,19 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     // (upright faces take a third of it: on a dark steel gate the orange self-light was most of what showed, and read as brown planks)
     totalEmissiveRadiance += ( diffuseColor.rgb * vec3( 1.0, 0.5, 0.14 ) * 0.14 + vec3( 0.03, 0.015, 0.004 ) ) * seaDomeM * uSeaDomeI.w * mix( 0.3, 1.0, smoothstep( 0.6, 0.9, normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz ).y ) );   // (the warm self-light follows daylight: at night the inside is lit only by its lamps and windows)
   }
+  // a wildfire's light on what stands near its line, and the coals it leaves in the black just behind it
+  if ( uFireB.z + uFireB.w > 0.002 ) {
+    vec3 fiP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz, fiN = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
+    totalEmissiveRadiance += ( diffuseColor.rgb + 0.02 ) * seaFireLight( fiP, fiN ) * ( 1.0 - seaDomeM );
+#if defined( SEA_MUD ) && !defined( SEA_MUD_UV )
+    float fiS = seaFireS( fiP );
+    if ( fiS > -0.5 && fiS < 9.0 ) {
+      float fiF = length( fwidth( fiP.xz ) ), fiC = seaNoise( fiP.xz * 2.1 + 5.0 ) * 0.55 + mix( 0.5, seaNoise( fiP.xz * 7.3 + 1.7 ), 1.0 - smoothstep( 0.1, 0.3, fiF ) ) * 0.45;
+      float fiK = smoothstep( 0.5, 0.78, fiC + 0.34 * exp( - 1.6 * fiS * fiS ) ) * smoothstep( -0.5, 0.0, fiS ) * exp( -0.42 * max( fiS, 0.0 ) );
+      totalEmissiveRadiance += vec3( 1.0, 0.2, 0.012 ) * fiK * uFireB.w * ( 1.0 - seaDomeM );
+    }
+#endif
+  }
 #endif
 `;
 
@@ -568,7 +588,7 @@ export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.I
       .replace('#include <color_vertex>', /* glsl */`#include <color_vertex>
         vRuinK = 1.0;
         #if defined( USE_INSTANCING )
-          { float ruA = uRuinT.w; vec3 ruC = vColor.rgb; float ruL = clamp( dot( ruC, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.5, 1.3 );
+          { float ruA = uRuinT.w * seaBurntK( instanceMatrix[3].xyz ); vec3 ruC = vColor.rgb; float ruL = clamp( dot( ruC, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.5, 1.3 );
             vColor.rgb = mix( ruC, uRuinT.xyz * ruL * ( 0.8 + 0.4 * seaTreeHash( instanceMatrix[3].xz ).y ), ruA );
             // (the ruined world: a dead far conifer is mostly gone, ragged patches of its crown dropping out; the hash is per vertex, so whole facets go)
             vRuinK = fract( sin( dot( position.xyz * 37.0 + vec3( instanceMatrix[3].x, 0.0, instanceMatrix[3].z ) * 0.13, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ) - 0.9 * ruA; }
@@ -585,6 +605,7 @@ export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.I
       #if defined( USE_INSTANCING_COLOR ) && defined( USE_INSTANCING )
         if (color.r > 0.5) {
           vec4 farH = seaTreeHash(instanceMatrix[3].xz);
+          seaBurnKv = seaBurntK( instanceMatrix[3].xyz );
           vColor.rgb = color.rgb * seaLeaf(instanceColor.rgb, farH);
           vFarBare = vec4( position * mat3( length( instanceMatrix[0].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[1].xyz ), 0.0, 0.0, 0.0, length( instanceMatrix[2].xyz ) ) * 9.0, seaBareFor(farH) );
         }
