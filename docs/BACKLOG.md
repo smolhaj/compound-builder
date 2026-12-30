@@ -867,9 +867,9 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 
 ## Supply 179 (2026-12-30): goods for stuck projects (`scripts/playQa.supply179.mjs`)
 - [S] (supply179) The cost chips on the disaster cards read bare after a number ("8 canned food", "2 lumber"): use `materialCount` (`ui/felt/FeltCard.tsx`, `costChips`, `costProblem`).
-- [S] (supply179, frame `qa1/10-tip-chip-dialog`) Hover cards are see-through: the lines under the date card show between its own ("4 to feed. Stock the shelf now" behind "Day 71"). A solid ground in `cardStyle` would end it.
+- ~~[S] (supply179, frame `qa1/10-tip-chip-dialog`) Hover cards are see-through: the lines under the date card show between its own ("4 to feed. Stock the shelf now" behind "Day 71"). A solid ground in `cardStyle` would end it.~~ Done (tidy191, 2026-12-30): the solid panel color has no transparency any more (`ui/hud/tokens.ts`).
 - [S] (supply179, by reading) The screens in the control room stamp their camera log in 24-hour time (`game/buildkit/controlScreens.ts`), as such recorders do; left as it is when the rest of the game went to AM and PM.
-- [S] (supply179) `scripts/*.test.ts` are not type-checked: a changed sim signature broke the balance harness at run time only (`fixBlocked`). Add them to a tsconfig.
+- ~~[S] (supply179) `scripts/*.test.ts` are not type-checked: a changed sim signature broke the balance harness at run time only (`fixBlocked`). Add them to a tsconfig.~~ Done (tidy191, 2026-12-30): `tsconfig.scripts.json`, part of `tsc -b` (`npm run typecheck`).
 ## raidwake184 (2026-12-30)
 - [M] (raidwake184, `a1-ram-app`, Appalachia, road on a bridge) The drive meets the county road under a bridge two stories up: the crew "on the road" stands half on the deck and half on the grass below it, and a man who walks off the edge changes height in one step. Give a bridge approach a real junction, or keep the crew's posts off the span.
 - [S] (raidwake184, owner question) `breached` with `raid.reached === 'house'` covers two outcomes in the sim: the crew found people in the rooms (nine in ten of them), or the door held. Both take the house's goods at the full share. Should a crew whose way was barred still carry off the pantry?
@@ -887,5 +887,8 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (herd180) At the two far levels of detail the dogs, the cougar and the cat show a crease where the thigh and the shoulder meet the barrel (`animalRoster.mjs`, columns lod1 and lod2).
 - [S] (herd180) A raid sends the walking herd in, but the flock drawn in the sheep barn's paddock stays out in it.
 - [S] (herd180) A barnyard with no barn beside it takes the whole walking herd at night (30-odd head in 40 by 30 ft): they stand pressed into each other in and before the shed (`herdShots.mjs`, `barnyard-near-night`). `restSlots` needs a limit per building or a second row into the yard.
-- [S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.
+- ~~[S] (firstlook174, coordinator) On some starts the family tent hides most of the house at eye level: pitch it to the side.~~ Done (tidy191, 2026-12-30): it stands abreast of the yard (`props/campGeometry.ts`, `parcel/campSpot.ts`): seen straight on over 61 places it covered 52 percent of the house's front, now 32.
 - [S] (firstlook174, coordinator, `new_england.0-open` frame) Pale lines cross the meadows of the New England start like chalk on the grass: say what they are (a lane, a wall line?) and draw it, or drop them.
+## Tidy 191 (2026-12-30)
+- ~~[S] (raidwake184, coordinator, `b4-gate-mw` frames) A sage bush grows through the face of a container wall beside the gate (Mountain West, container wall, corner layout): clear plants off a wall's line on both sides.~~ Done (tidy191, 2026-12-30): a shrub keeps its own crown's width off every fence and wall line (`shrubLinePad`, `game/parcel/shrubPlan.ts`).
+- ~~[S] (raidwake184, coordinator, `b3-door-mw` frames) The alarm lamp in a daytime raid is a big flat red disc that shines through the roof of the house: make it a small lamp on the wall or gable.~~ Done (tidy191, 2026-12-30): a lamp on the wall that faces the crew (`game/battle/AlarmLamp.ts`).
