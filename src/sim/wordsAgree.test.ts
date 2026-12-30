@@ -99,9 +99,8 @@ describe('a well with nothing to run it is said once on the opening card', () =>
     const g = start(), rows = whatToDo(g).rows, says = rows.filter(r => /pump has no power/i.test(`${r.title} ${r.sub ?? ''}`));
     expect(rows.some(r => /^Well drilled/.test(r.title))).toBe(false);
     expect(says).toHaveLength(1);
-    expect(says[0].act).toBeTruthy();   // (whichever says it has the button)
-    if (says[0].kind !== 'goal') expect(says[0].title).toBe('The well pump has no power');
     expect(says[0].kind).toBe('goal');
+    expect(says[0].act?.act).toMatchObject({ type: 'stake', kind: 'solar_array' });   // (the row's button is not lost with it)
   });
 });
 

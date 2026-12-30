@@ -323,9 +323,9 @@ function readCard(s: GameState, ctx: TodoCtx): WhatToDo {
     return { ...r, snooze: n };
   };
   const all: TodoRow[] = [...lead.slice(0, 2), ...(beds && tiered ? [beds] : []), ...(goal ? [goal] : []), ...(beds && !tiered ? [beds] : []), ...later, ...lead.slice(2), ...steps].flatMap(r => { const c = r.kind === 'goal' ? r : calm(r); return c ? [c] : []; });
-  // (UX 120) the goal row already says "Pump has no power": the row for the well under it says nothing new and goes (it is back when the goal moves on, in its own words)
+  // (UX 120) the goal row already says "Pump has no power": the row for the well under it says nothing new and goes, its button to the goal (it is back when the goal moves on, in its own words)
   { const said = !!goal && /pump has no power/i.test(`${goal.title} ${goal.sub ?? ''}`), dry = needsHookup(s)[0]?.text === 'Pump has no power', at = all.findIndex(r => r.id === 'next:hookups');
-    if (dry && at >= 0) { if (said) all.splice(at, 1); else all[at] = { ...all[at], title: 'The well pump has no power', sub: all[at].title.replace(/^[^:]+: /, '') }; } }
+    if (dry && at >= 0) { if (said) { const [w] = all.splice(at, 1), k = all.findIndex(r => r.kind === 'goal'); if (w.act && k >= 0 && !DOES.has(all[k].act?.act.type ?? '')) all[k] = { ...all[k], act: w.act }; } else all[at] = { ...all[at], title: 'The well pump has no power', sub: all[at].title.replace(/^[^:]+: /, '') }; } }
   const seenIssue = new Set<string>(), seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
   let dropped = 0, orderRow = false;
   for (const r of all) {
