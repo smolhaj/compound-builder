@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Director, GRAVE_SUBJECT, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, captorFar, capturePlace, envoyWallPool, lookPitch, MAX_PITCH, minSubjectPx, WALL_IDLE_HOLD, type Actor, figurePx, chestOf } from './director';
+import { Director, GRAVE_SUBJECT, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, captorFar, capturePlace, envoyWallPool, lookPitch, MAX_PITCH, minSubjectPx, WALL_IDLE_HOLD, type Actor, figurePx, chestOf, crowdsCorner, type Shot } from './director';
 import type { Box } from './cameraObstacles';
+import type { BattleEvent } from '../../sim/battleTypes';
 
 const ground = () => 0;
 const house = { x: 0, y: 0, z: 0 };
@@ -531,5 +532,41 @@ describe('raids117 presentation rules', () => {
     let sawWall = false;
     for (let t = 0.5; t < 60; t += 0.5) { const s = d.update(t, [...home, ...raid], [], { x: 0, y: 0, z: 0 }, () => 0); if (s.kind === 'wall') { sawWall = true; expect(s.hold).toBeLessThanOrEqual(WALL_IDLE_HOLD + 1e-9); } }
     expect(typeof sawWall).toBe('boolean');
+  });
+});
+
+describe('talk at the gate is one picture', () => {
+  const folk = (): Actor[] => [
+    { id: 'h0', side: 'home', post: 'open', x: 0, y: 0, z: 8.2, dead: false, gone: false },
+    { id: 'r0', side: 'raider', x: 0.3, y: 0, z: 10.2, dead: false, gone: false },
+    { id: 'r1', side: 'raider', x: 1.1, y: 0, z: 10.6, dead: false, gone: false },
+  ];
+  const wall = (): Box[] => [-1, 1].map(s => ({ x0: s > 0 ? 0.5 : -9, x1: s > 0 ? 9 : -0.5, z0: 8.9, z1: 9.1, h: 0.45, kind: 'wall' as const }));
+  const talk = (shot = false) => {
+    const d = new Director(5), a = folk(), seen: Array<{ t: number; s: Shot; who: string }> = [];
+    d.setObstacles(wall());
+    for (let t = 0; t < 30; t += 0.25) {
+      const who = t === 18 ? 'h0' : t === 19.5 ? 'r0' : t === 21 ? 'h0' : t === 22.5 ? 'r0' : t === 24 ? 'r1' : null, ev: BattleEvent[] = [];
+      if (shot && t === 17) ev.push({ t, kind: 'shot', from: 'h0', to: 'r0', hit: false });
+      if (who) ev.push({ t, kind: 'say', text: 'x', who });
+      const s = d.update(t, a, ev, house, ground);
+      if (who) seen.push({ t, s, who });
+    }
+    return seen;
+  };
+  it('both sides are whole in the frame from the first line to the last, over the wall between them, and it does not cut between lines a second and a half apart', () => {
+    const seen = talk();
+    expect(seen).toHaveLength(5);
+    for (const { s, who, t } of seen.filter(x => x.who !== 'r1')) { expect(s.talk, `${t}`).toBe(true); expect(s.subjects, `${t}`).toContain(who); }
+    expect(new Set(seen.slice(0, 4).map(x => x.s)).size).toBe(1);
+    const s = seen[0].s;
+    for (const a of folk().slice(0, 2)) { expect(inFrame(s.eye, s.look, s.fov, { x: a.x, y: 0.17, z: a.z })).toBe(true); expect(blockedBetween(s.eye, { x: a.x, y: 0.17, z: a.z }, wall(), ground)).toBe(false); }
+  });
+  it('is not for a fight: with a shot just fired the lens goes to the one who speaks', () => { expect(talk(true).some(x => x.s.talk)).toBe(false); });
+  it('a figure by the lens at the side of the picture is a slab across the corner; one in the middle, or a few steps off, is not', () => {
+    const eye = { x: 0, y: 0.3, z: 0 }, look = { x: 0, y: 0.17, z: 5 };
+    expect(crowdsCorner(eye, look, 50, { x: 0.65, y: 0.17, z: 1 })).toBe(true);
+    expect(crowdsCorner(eye, look, 50, { x: 0.1, y: 0.17, z: 1 })).toBe(false);
+    expect(crowdsCorner(eye, look, 50, { x: 1.8, y: 0.17, z: 3 })).toBe(false);
   });
 });

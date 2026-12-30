@@ -23,7 +23,7 @@ export interface Carry { g: V3; p: number; yaw: number }
 export const CARRY = {
   low: { g: [-0.032, -0.07, 0.066], p: -0.24, yaw: 0.84 },
   /** (the muzzle ends under the chin: at 40 degrees up it stood in front of the face of anybody running toward the camera) */
-  high: { g: [-0.046, -0.135, 0.084], p: 0.58, yaw: 0.98 },
+  high: { g: [-0.046, -0.13, 0.084], p: 0.58, yaw: 1.05 },
   /** On one knee: `p` and `yaw` at person number 0, plus `KNEE_VARY` over the range. */
   knee: { g: [-0.05, -0.074, 0.118], p: 0.1, yaw: 0.9 },
   prone: { g: [-0.012, 0.085, 0.03], p: 0, yaw: 0 },

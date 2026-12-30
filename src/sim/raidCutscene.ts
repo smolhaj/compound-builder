@@ -21,7 +21,7 @@ import { resolve, type Outcome, type Stance } from './encounters';
 import { newDamage } from './raidDamage';
 import { decorateDefenders } from './defenderMoments';
 import { lockFacts, planLockdown } from './lockdown';
-import { ASSAULT_EXTRA, houseEntered } from './houseAssault';
+import { ASSAULT_EXTRA, houseAssaultWanted, houseEntered } from './houseAssault';
 import { enteredText } from './raidFacts';
 import { raidClass, withPace } from './raidLength';
 import { decorateRaiders } from './raiderKinds';
@@ -134,6 +134,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
   // did the sim's crew get into the house? The picture and the words both follow this one answer (sim/houseAssault.ts `houseEntered`)
   const entered = !!battle && houseEntered(battle, homeAt, new Set(game.people.filter(p => p.kid).map(p => p.id)));
   if (entered) finalScene.fight += ASSAULT_EXTRA;
+  else if (battle && houseAssaultWanted(battle)) finalScene.tail += ASSAULT_EXTRA;   // (they came to the door and it held: the same minutes on the clock, in the quiet after)
   const deco = (b: Battle, sc: Scene): Battle => {
     const style = sc.style ?? fresh.style;
     if (e.kind === 'break_in') return b;

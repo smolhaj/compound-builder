@@ -801,7 +801,7 @@ export class Director {
         const c0 = this.shot, inPic = (a: Actor): boolean => { if (!c0) return false; const p = poseAt(c0, time), c = chestOf(a, ground); return inFrame(p.eye, p.look, p.fov, c) && !blockedBetween(p.eye, c, this._shotBoxes(), ground); };
         // talk across the gate, nobody shooting: the two sides are one picture for as long as it goes on (a line every second and a half, a cut every three: his words ran over the back of the one before)
         if (c0?.talk && u && inPic(u)) { c0.hold = Math.min(TALK_MAX, Math.max(c0.hold, time - c0.since + TALK_MORE)); continue; }
-        if (u && !u.dead && !u.gone && !this.leadIn && !this.sealed && !this._quiet && time - this._shotAt > TALK_CALM && (!c0 || time - c0.since >= TALK_CUT)) {
+        if (u && live.includes(u) && !this.leadIn && !this.sealed && !this._quiet && time - this._shotAt > TALK_CALM && (!c0 || (time - c0.since >= TALK_CUT && !(c0.pinUntil !== undefined && time < c0.pinUntil)))) {
           const mate = [...(u.side === 'home' ? raiders : home)].sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0];
           if (mate && Math.hypot(mate.x - u.x, mate.z - u.z) < TALK_REACH) {
             const s = this._talkShot(u, mate, { since: time, hold: TALK_HOLD }, { boxes: this._shotBoxes(), brush: this._nightBrush(), shells: this._shells, ground, actors: new Map(live.map(a => [a.id, a])) });
