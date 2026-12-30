@@ -192,3 +192,24 @@ export function hideSpots(h: HouseRooms, room: number, n: number): Pt[] {
   for (const { p } of scored) { if (out.every(q => Math.hypot(q.x - p.x, q.z - p.z) >= 0.2)) out.push(p); if (out.length >= n) break; }
   return out;
 }
+
+/**
+ * Places for up to `n` people to stand in these rooms, each `gap` or more from every other (and from `taken`): the first in the middle of the floor, each next one the farthest from
+ * those before it, so a crew fills a room to its corners and does not stand in a knot. Fewer than `n` when the rooms do not hold them. In a fixed order; `off` floor cells round a doorway are left free.
+ */
+export function standSpots(h: HouseRooms, rooms: readonly number[], n: number, gap = 0.3, taken: readonly Pt[] = []): Pt[] {
+  const inDoor = (p: Pt): boolean => h.doors.some(d => Math.hypot(d.at.x - p.x, d.at.z - p.z) < 0.2);
+  const cells = rooms.flatMap(r => h.rooms[r]?.cells ?? []).map(h.at).filter(p => !inDoor(p) && [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06]].every(([dx, dz]) => h.free(p.x + dx, p.z + dz)));
+  const out: Pt[] = []; if (!cells.length) return out;
+  const c = { x: cells.reduce((a, p) => a + p.x, 0) / cells.length, z: cells.reduce((a, p) => a + p.z, 0) / cells.length };
+  const far = new Float64Array(cells.length).fill(Infinity), mark = (p: Pt): void => cells.forEach((q, i) => { far[i] = Math.min(far[i], Math.hypot(q.x - p.x, q.z - p.z)); });
+  for (const p of taken) mark(p);
+  while (out.length < n) {
+    let best = -1, v = out.length || taken.length ? gap : Infinity;
+    if (out.length || taken.length) far.forEach((d, i) => { if (d >= v) { v = d; best = i; } });
+    else cells.forEach((p, i) => { const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < v) { v = d; best = i; } });
+    if (best < 0) break;
+    out.push(cells[best]); mark(cells[best]);
+  }
+  return out;
+}

@@ -220,6 +220,10 @@ export class BattleRenderer {
 
   private readonly _scene: THREE.Scene;
   private readonly _ground: (x: number, z: number) => number;
+  /** What somebody stands on: the ground, or the boards of a house and its porch. */
+  private readonly _floor: (x: number, z: number) => number;
+  /** The height of his feet (a post's own height is from the ground: it is never added to a floor). */
+  private _footY(u: { x: number; z: number; y: number }): number { return (u.y < 0.05 ? this._floor(u.x, u.z) : this._ground(u.x, u.z)) + u.y; }
   private readonly _people: () => ReadonlyArray<{ id: string; shirt: number; body: 'f' | 'm'; kid?: boolean; age?: number; elder?: boolean }>;
   private readonly _layer: FigureLayer;
   private readonly _group = new THREE.Group();
@@ -282,8 +286,8 @@ export class BattleRenderer {
   private readonly _c = new THREE.Color();
 
   constructor(scene: THREE.Scene, ground: (x: number, z: number) => number,
-    people: () => ReadonlyArray<{ id: string; shirt: number; body: 'f' | 'm'; kid?: boolean; age?: number; elder?: boolean }>) {
-    this._scene = scene; this._ground = ground; this._people = people;
+    people: () => ReadonlyArray<{ id: string; shirt: number; body: 'f' | 'm'; kid?: boolean; age?: number; elder?: boolean }>, floor: (x: number, z: number) => number = ground) {
+    this._scene = scene; this._ground = ground; this._floor = floor; this._people = people;
     this._layer = new FigureLayer(scene, 64, 'battle');
     this._group.name = 'battle-fx';
     scene.add(this._group);
@@ -293,7 +297,7 @@ export class BattleRenderer {
     });
     this.shellFx = new ShellFx(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); }, tracer: (a, b) => this._tracer(a, b) });
     this.heavy = new HeavyFx(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); }, tracer: (a, b) => this._tracer(a, b) });
-    this.props = new SceneProps(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), glow: (i, p, k, c) => { const l = this._glows[i]; if (l) { l.position.copy(p); l.color.setHex(c); l.intensity = k; l.distance = 3 + k * 0.5; } }, shake: v => { this.shake = Math.max(this.shake, v); } });
+    this.props = new SceneProps(this._group, { ground, floor, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), glow: (i, p, k, c) => { const l = this._glows[i]; if (l) { l.position.copy(p); l.color.setHex(c); l.intensity = k; l.distance = 3 + k * 0.5; } }, shake: v => { this.shake = Math.max(this.shake, v); } });
     this.props.centerOf = () => ({ x: this._center.x, z: this._center.z });
     this._trGeo.setAttribute('position', new THREE.BufferAttribute(this._trPos, 3).setUsage(THREE.DynamicDrawUsage));
     this._trGeo.setDrawRange(0, 0);
@@ -557,7 +561,7 @@ export class BattleRenderer {
 
   /** Where a unit's chest is. */
   private _chest(u: U, out: THREE.Vector3): THREE.Vector3 {
-    return out.set(u.x, this._ground(u.x, u.z) + u.y + (u.crouch ? 0.12 : 0.2), u.z);
+    return out.set(u.x, this._footY(u) + (u.crouch ? 0.12 : 0.2), u.z);
   }
 
   private _roundCover: Round[] | null = null;
@@ -587,8 +591,8 @@ export class BattleRenderer {
   }
   private _fireBoxes(): ReadonlyArray<Box> { return (this._fire ??= this.fireSource()); }
   /** Where a rifle's muzzle is (the shoulder: SCALE v2, a person is 0.28 tall) and where a round aimed at someone lands (the chest). */
-  private _muzzle(u: U, out: THREE.Vector3): THREE.Vector3 { return out.set(u.x, this._ground(u.x, u.z) + u.y + (u.crouch ? MUZZLE.kneel : MUZZLE.stand) * u.scale, u.z); }
-  private _torso(u: U, out: THREE.Vector3): THREE.Vector3 { return out.set(u.x, this._ground(u.x, u.z) + u.y + (u.crouch ? TORSO.kneel : TORSO.stand) * u.scale, u.z); }
+  private _muzzle(u: U, out: THREE.Vector3): THREE.Vector3 { return out.set(u.x, this._footY(u) + (u.crouch ? MUZZLE.kneel : MUZZLE.stand) * u.scale, u.z); }
+  private _torso(u: U, out: THREE.Vector3): THREE.Vector3 { return out.set(u.x, this._footY(u) + (u.crouch ? TORSO.kneel : TORSO.stand) * u.scale, u.z); }
   /** Sand over the blood: every pool within a hand's breadth of the place shrinks away over `secs`. */
   private _cleanStains(x: number, z: number, secs: number): void {
     for (const s of this._stains) if (!s.prop && Math.hypot(s.x - x, s.z - z) < 0.45) s.clean = { t0: this.time, secs: Math.max(0.5, secs) };
@@ -609,7 +613,7 @@ export class BattleRenderer {
     if (!this._graphic) return;
     this._puff(p1, 0.01, 0.05, 0.3, 0.015, 0x8c1511, 0.8);
     const d = { x: p1.x - p0.x, z: p1.z - p0.z }, l = Math.hypot(d.x, d.z) || 1, seed = Math.floor(this.time * 1000) + this._stains.length;
-    for (const b of spatter(seed, p1.x, p1.z, d)) this._stain({ x: b.x, y: this._ground(b.x, b.z) + 0.006, z: b.z, r: b.r, stretch: b.stretch, rot: b.rot, color: 0x5e0d0b });
+    for (const b of spatter(seed, p1.x, p1.z, d)) this._stain({ x: b.x, y: this._floor(b.x, b.z) + 0.006, z: b.z, r: b.r, stretch: b.stretch, rot: b.rot, color: 0x5e0d0b });
     const far = new THREE.Vector3(p1.x + d.x / l * 0.8, p1.y, p1.z + d.z / l * 0.8);
     const w = lineOfFire(p1, far, this._fireBoxes(), this._ground, 0);
     if (w.blocked && w.at && w.by) {
@@ -653,11 +657,11 @@ export class BattleRenderer {
         if (u && !u.dead) {
           u.tx = u.x; u.tz = u.z; u.hands = true; u.crouch = false;
           // the weapon goes down at his feet: a dark rifle-length bar on the ground (0.1 units = 60 cm)
-          this._stain({ x: u.x + Math.cos(u.rot) * 0.08, y: this._ground(u.x, u.z) + 0.013, z: u.z - Math.sin(u.rot) * 0.08, r: 0.008, stretch: 11, rot: u.rot + 1.2, color: 0x2b2824, prop: true });
+          this._stain({ x: u.x + Math.cos(u.rot) * 0.08, y: this._floor(u.x, u.z) + 0.013, z: u.z - Math.sin(u.rot) * 0.08, r: 0.008, stretch: 11, rot: u.rot + 1.2, color: 0x2b2824, prop: true });
         }
         break;
       }
-      case 'lay': { const u = U_(e.unit); if (u && !u.dead && u.layAt == null) { u.tx = u.x; u.tz = u.z; u.layAt = this.time + 0.2; u.crouch = false; this._lieDown(u); if (this._graphic) this._stain({ x: u.x, y: this._ground(u.x, u.z) + 0.01, z: u.z, r: 0.01, stretch: 1.2, rot: u.rot, color: 0x4d0a09, born: this.time + 0.6, r1: 0.05 }); } break; }
+      case 'lay': { const u = U_(e.unit); if (u && !u.dead && u.layAt == null) { u.tx = u.x; u.tz = u.z; u.layAt = this.time + 0.2; u.crouch = false; this._lieDown(u); if (this._graphic) this._stain({ x: u.x, y: this._floor(u.x, u.z) + 0.01, z: u.z, r: 0.01, stretch: 1.2, rot: u.rot, color: 0x4d0a09, born: this.time + 0.6, r1: 0.05 }); } break; }
       case 'hide': { const u = U_(e.unit); if (u && !u.dead) { u.tx = e.x; u.tz = e.z; u.ty = 0; u.crouch = true; u.lean = 0; u.hideHow = e.how; } break; }
       case 'freeze': { const u = U_(e.unit); if (u && !u.dead) { u.tx = u.x; u.tz = u.z; u.hands = true; u.crouch = false; } break; }
       case 'shield': { const u = U_(e.unit), o = U_(e.over); if (u && o && !u.dead) { u.crouch = true; o.crouch = true; u.rot = Math.atan2(o.x - u.x, o.z - u.z); } break; }   // (the planner walks the shielder to a free spot beside the other)
@@ -692,7 +696,7 @@ export class BattleRenderer {
         // caught on the wire / the thorns / in the ditch: he stops where he is and crouches, a small cloud of dust
         const u = U_(e.unit); if (!u || u.dead) break;
         u.tx = u.x; u.tz = u.z; u.crouch = true;
-        this._puff(new THREE.Vector3(u.x, this._ground(u.x, u.z) + 0.05, u.z), 0.04, 0.3, 0.6, 0.03, 0x8a7a5c, 0.5);
+        this._puff(new THREE.Vector3(u.x, this._floor(u.x, u.z) + 0.05, u.z), 0.04, 0.3, 0.6, 0.03, 0x8a7a5c, 0.5);
         break;
       }
       case 'mine': {
@@ -790,7 +794,7 @@ export class BattleRenderer {
           if (e.part === 'leg') { if (u.limp || e.sev >= 45) u.crawl = true; u.limp = true; } else if (e.part === 'arm') u.sling = true; else if (e.part === 'torso' && e.sev >= 60) u.crawl = true;   // (a hit is felt: down on a knee, a hand to it, whatever else he is doing)
           if (this._graphic) {
             (u.marks ??= []).push({ part: e.part, sev: e.sev }); if (u.marks.length > 2) u.marks.shift();
-            this._stain({ x: u.x, y: this._ground(u.x, u.z) + 0.006, z: u.z, r: 0.008 + 0.012 * Math.min(1, e.sev / 60), stretch: 1.3, rot: u.rot, color: 0x5e0d0b });
+            this._stain({ x: u.x, y: this._floor(u.x, u.z) + 0.006, z: u.z, r: 0.008 + 0.012 * Math.min(1, e.sev / 60), stretch: 1.3, rot: u.rot, color: 0x5e0d0b });
           }
         }
         break;
@@ -799,7 +803,7 @@ export class BattleRenderer {
         const u = U_(e.unit);
         if (u) {
           u.dead = true; u.wound = 1; this._tint(u); u.y = 0; u.fallAt = this.time + 0.3; this._lieDown(u);
-          if (this._graphic) this._stain({ x: u.x, y: this._ground(u.x, u.z) + 0.009, z: u.z, r: 0.01, stretch: 1.25, rot: u.rot, color: 0x4a0908, born: this.time + 0.7, r1: u.def.side === 'home' ? 0.115 : 0.095 });
+          if (this._graphic) this._stain({ x: u.x, y: this._floor(u.x, u.z) + 0.009, z: u.z, r: 0.01, stretch: 1.25, rot: u.rot, color: 0x4a0908, born: this.time + 0.7, r1: u.def.side === 'home' ? 0.115 : 0.095 });
         }
         break;
       }
@@ -923,14 +927,14 @@ export class BattleRenderer {
   private _decal(x: number, z: number, r: number): void {
     const g = new THREE.CircleGeometry(Math.max(0.15, r * 0.6), 18).rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x1b1714, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-    m.position.set(x, this._ground(x, z) + 0.01, z);
+    m.position.set(x, this._floor(x, z) + 0.01, z);
     this._group.add(m);
     this._decals.push(m);
     // a few rubble chunks
     for (let i = 0; i < 5; i++) {
       const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.04), new THREE.MeshStandardMaterial({ color: 0x5a524a, roughness: 1 }));
       const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.8;
-      c.position.set(x + Math.cos(a) * d, this._ground(x, z) + 0.015, z + Math.sin(a) * d);
+      c.position.set(x + Math.cos(a) * d, this._floor(x, z) + 0.015, z + Math.sin(a) * d);
       c.rotation.y = a;
       this._group.add(c); this._decals.push(c);
     }
@@ -1004,7 +1008,7 @@ export class BattleRenderer {
       if (moving) u.phase = (u.phase + stridePhase(stepD, u.scale, Math.max(0.3, amp))) % 6283.19;
       if (n >= this._layer.capacity) break;
       this._layer.setWear(n, u.wear, u.seed);
-      const gy = this._ground(u.x, u.z) + u.y;
+      const gy = this._footY(u);
       // from far off the figures grow a little (up to 2.4x), so a crew at the end of the drive is still people, not specks
       const dv = this.viewer ? Math.hypot(u.x - this.viewer.x, gy - this.viewer.y, u.z - this.viewer.z) : 0;
       const gs = u.scale * Math.min(2.4, Math.max(1, dv / 16));
@@ -1030,7 +1034,7 @@ export class BattleRenderer {
       else if (u.sling && !u.dead) pose = FIG_POSE.CROSS;
       else if (u.armed && !u.dead && !u.def.civilian) { pose = FIG_POSE.RIFLE; tool = FIG_TOOL.RIFLE; }
       // (up on a deck his feet are on planks, whatever the ground does under it; beside a bridge edge the far point is another surface)
-      const rise = u.y > 0.06 ? 0 : (this._ground(u.x + Math.sin(u.rot) * 0.1, u.z + Math.cos(u.rot) * 0.1) - this._ground(u.x - Math.sin(u.rot) * 0.1, u.z - Math.cos(u.rot) * 0.1)) / 0.2, slope = Math.abs(rise) > 1.5 ? 0 : rise;
+      const rise = u.y > 0.06 ? 0 : (this._floor(u.x + Math.sin(u.rot) * 0.1, u.z + Math.cos(u.rot) * 0.1) - this._floor(u.x - Math.sin(u.rot) * 0.1, u.z - Math.cos(u.rot) * 0.1)) / 0.2, slope = Math.abs(rise) > 1.5 ? 0 : rise;
       // (the questioning's staging: a harsh question turns the prisoner's face away for a moment; the one who stands over him leans in)
       let look: number | undefined, pitch: number | undefined;
       if (u.flinchAt != null && !moving) { const k = this.time - u.flinchAt; if (k >= 0 && k < 2.6) look = -0.75 * Math.min(1, k / 0.2) * (1 - Math.max(0, Math.min(1, (k - 1.5) / 1.1))); }
@@ -1042,7 +1046,7 @@ export class BattleRenderer {
       if (flat) {
         // flat on the ground under fire: chest down, head and rifle toward the threat (he lies back from the spot he stood on), tilted with the ground under him
         const fx = Math.sin(u.rot), fz = Math.cos(u.rot), len = PRONE_LEN * gs, bx = u.x - fx * len, bz = u.z - fz * len;
-        const y0 = this._ground(bx, bz) + u.y, y1 = this._ground(u.x, u.z) + u.y;
+        const y0 = (u.y < 0.05 ? this._floor(bx, bz) : this._ground(bx, bz)) + u.y, y1 = this._footY(u);
         this._e.set(Math.PI / 2 - Math.atan2(y1 - y0, len), u.rot, 0, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(bx, y0 + 0.026 * gs, bz), this._q, this._s.setScalar(FIG_SCALE * gs));
@@ -1089,7 +1093,7 @@ export class BattleRenderer {
     this._rings.begin();
     for (const u of this._units.values()) {
       if (u.gone || u.dead || u.def.machine || ri >= 64 || this.battle?.scene || this.quiet) continue;   // (no ground markers in a scene filmed at eye level: the people are the picture)
-      const gy = this._ground(u.x, u.z) + u.y;
+      const gy = this._footY(u);
       // from afar the markers grow with the distance (a ring 0.22 wide is under a pixel at 30 units, and a sliver at a low angle)
       const d = this.viewer ? Math.hypot(u.x - this.viewer.x, gy - this.viewer.y, u.z - this.viewer.z) : 0;
       const k = Math.max(1, d / 8);
@@ -1097,7 +1101,7 @@ export class BattleRenderer {
       const hex = u.def.side === 'raider' ? (nightRing ? 0xd9573a : 0xff3b30) : (nightRing ? 0x78a8d6 : 0x4aa8ff);   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
       // (a man lying flat is marked round his middle, not round his hands)
       const back = u.posture === 'flat' && !u.crawl ? PRONE_BACK * (u.gs ?? 1) : 0;
-      this._rings.add(u.x - Math.sin(u.rot) * back, u.z - Math.cos(u.rot) * back, u.y, k, d, hex, nightRing ? 0.92 : 0.95, u.def.side === 'raider');
+      this._rings.add(u.x - Math.sin(u.rot) * back, u.z - Math.cos(u.rot) * back, gy - this._ground(u.x, u.z), k, d, hex, nightRing ? 0.92 : 0.95, u.def.side === 'raider');
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
       this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
       this._pips.setMatrixAt(ri, this._m);
@@ -1112,7 +1116,7 @@ export class BattleRenderer {
       const lk = u.def.look;
       const hsh = lk ? (lk.torch ? 0 : 3) : hashStr(u.def.id) % 4;   // (0 and 2: a lantern, 1: a flashlight, 3: nothing in hand; a styled raider carries a torch or nothing)
       if (hsh > 2) continue;
-      const gy = this._ground(u.x, u.z) + u.y, warm = hsh !== 1;
+      const gy = this._footY(u), warm = hsh !== 1;
       if (u.posture === 'flat') continue;   // (lying in wait: no light)
       // (both hands are on the rifle: the light hangs at the left hip, and in an unarmed man's hand; it used to float beside him)
       const out = u.armed ? 0.038 : 0.05, hx = u.x + Math.cos(u.rot) * out + Math.sin(u.rot) * 0.012, hz = u.z - Math.sin(u.rot) * out + Math.cos(u.rot) * 0.012, hy = gy + (u.posture === 'low' ? 0.06 : 0.115);
@@ -1160,7 +1164,7 @@ export class BattleRenderer {
     const vw = this.viewer;
     for (const u of this._units.values()) {
       if (!u.marks?.length || u.dead || u.gone || u.layAt != null || u.carriedBy || u.def.machine || (u.crawl && this._isDown(u))) continue;   // (the spots are for someone upright: on one lying flat they hung in the air over the feet as red balls)
-      const gs = u.gs ?? u.scale, gy = this._ground(u.x, u.z) + u.y;
+      const gs = u.gs ?? u.scale, gy = this._footY(u);
       const fx0 = vw ? vw.x - u.x : Math.sin(u.rot), fz0 = vw ? vw.z - u.z : Math.cos(u.rot), fl = Math.hypot(fx0, fz0) || 1, fx = fx0 / fl, fz = fz0 / fl;
       const yaw = Math.atan2(fx, fz);
       u.marks.forEach((mk, i) => {
@@ -1191,7 +1195,7 @@ export class BattleRenderer {
       const m = this._marks[i], u = this._units.get(m.unit);
       m.ttl -= dt;
       if (m.ttl <= 0 || !u) { this._group.remove(m.sprite); m.sprite.material.dispose(); this._marks.splice(i, 1); continue; }
-      m.sprite.position.set(u.x, this._ground(u.x, u.z) + u.y + 0.45 + Math.sin(this.time * 4) * 0.02, u.z);
+      m.sprite.position.set(u.x, this._footY(u) + 0.45 + Math.sin(this.time * 4) * 0.02, u.z);
       m.sprite.material.opacity = Math.min(1, m.ttl);
     }
     // tracers: a short bright streak racing from muzzle to target

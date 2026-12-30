@@ -13,7 +13,7 @@
  *             Hostile crews kick and search; merciful crews order them out.
  */
 import type { BattleEvent, BattleUnit, MercyData } from './battleTypes';
-import { analyzeHouse as _unused, clearOrder, doorBetween, holdSpots, hideSpots, nearestInRoom, pieSpots, stackSpot, type Doorway, type HouseRooms, type Pt } from './houseRooms';
+import { analyzeHouse as _unused, clearOrder, doorBetween, holdSpots, hideSpots, nearestInRoom, pieSpots, stackSpot, standSpots, type Doorway, type HouseRooms, type Pt } from './houseRooms';
 import type { CrewStyle } from './raiderKinds';
 import type { Ctx } from './raidDialogue';
 import { decideFates, type Found } from './mercy';
@@ -50,6 +50,8 @@ export interface InteriorOut {
   rooms: number;
 }
 
+/** Seconds a man looks through one corner of a cleared room before he goes on to the next. */
+const SEARCH = 6;
 /** Seconds between one carrier and the next taking a wounded man out through the same doorway. */
 const CARRY_GAP = 1.6;
 
@@ -179,9 +181,18 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
   const wounded = fighters.filter(u => a.hurtT.has(u.id) && !a.deaths.has(u.id));
   let holders = [...fighters];   // who is in the room being held
   let hold = dEntryHold;
+  /** Where man `k` stands in the room being cleared: spread over its floor, and who does not fit stays in a room already cleared, or out by the door. */
+  const places = new Map<number, Pt[]>();
   const cell = (room: number, k: number, n: number): Pt => {
-    const cells = H.rooms[room].cells; if (!cells.length) return H.rooms[room].c;
-    return H.at(cells[Math.floor((k + 0.5) / n * cells.length) % cells.length]);
+    let l = places.get(room);
+    if (!l) {
+      const before = stages.slice(0, Math.max(0, stages.findIndex(q => q.room === room))).map(q => q.room);
+      l = standSpots(H, [room], 6); if (l.length < 6 && before.length) l.push(...standSpots(H, before, 6 - l.length, 0.3, l));
+      for (let q = 0; l.length && l.length < 6; q++) l.push(wallSpot(q % 2 ? 1 : -1, 0.16 + Math.floor(q / 2) * 0.14));
+      places.set(room, l);
+    }
+    void n;
+    return l.length ? l[k % l.length] : H.rooms[room].c;
   };
   const shoot = (t0: number, t1: number, step: number, from: readonly BattleUnit[], to: readonly BattleUnit[], reply: boolean) => {
     if (!from.length || !to.length) return;
@@ -191,7 +202,7 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
       if (reply && r() < 0.45) ev.push({ t: r2(t + 0.3 + r() * 0.3), kind: 'shot', from: tg.id, to: f.id, hit: false });
     }
   };
-  let sk = s, prevStageEnd = s;
+  let sk = s, prevStageEnd = s, busy = s;
   for (let k = 0; k < m; k++) {
     const st = stages[k], room = st.room, dk = st.door;
     const rc = H.rooms[room].c;
@@ -257,6 +268,7 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
       void hold;
     });
     const stillHeld = k + 1 >= m && holders.some(u => { const d = a.deaths.get(u.id); return d === undefined || d > lastGone; });
+    if (Number.isFinite(lastGone)) busy = Math.max(busy, lastGone);
     const clearAt = lastGone + 0.5;
     if (Number.isFinite(clearAt) && clearAt <= sk + stageLen - 0.3 && !stillHeld) say(clearAt, 'raider', 'room_clear', insideCrew[0]);
     // the family falls back to the next room: wounded first, carried, with the committed covering
@@ -295,6 +307,20 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
       if (holders[1]) say(sk + 3.4, 'defender', 'rally', holders[1]);
     }
     prevStageEnd = sk + stageLen;
+  }
+
+  // the search: once the last room is theirs they go through what they have, each man on to another corner every few seconds, until the crew leaves (they stood where the last room was
+  // cleared, a knot of men in one doorway, for the best part of a minute). Not into a room that somebody of the family still holds.
+  {
+    const from = Math.max(prevStageEnd, busy) + 0.6, to = tI + D - 13, held = fighters.some(u => { const d = a.deaths.get(u.id); return d === undefined || d > from; });
+    const men = insideCrew.filter(u => !hurtRaider.has(u.id)), mine = (held ? stages.slice(0, -1) : stages).map(q => q.room);
+    const spots = mine.length ? standSpots(H, mine, 14) : [], n = spots.length;
+    if (n > 1) for (let r0 = 0; from + r0 * SEARCH < to; r0++) men.forEach((u, i) => {
+      if (i >= n) return;
+      const t = from + r0 * SEARCH + (men.length - 1 - i) * 0.8,   // (the last one first: he leaves the corner that the one before him goes to)
+        p = spots[(Math.floor(i * n / Math.min(n, men.length)) + r0) % n];
+      if (t < to) ev.push({ t: r2(t), kind: 'move', unit: u.id, x: r2(p.x), z: r2(p.z), walk: true });
+    });
   }
 
   // ── 4. the sim's fates for the people found: killed (a round, drawn as any other death), taken (led off), spared ──

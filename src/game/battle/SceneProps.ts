@@ -13,6 +13,8 @@ import { AftermathProps } from './AftermathProps';
 
 export interface PropHooks {
   ground: (x: number, z: number) => number;
+  /** What people stand on: the ground, or the boards of a house (absent: the ground). */
+  floor?: (x: number, z: number) => number;
   puff: (p: THREE.Vector3, r0: number, r1: number, life: number, rise: number, color: number, o0: number, glow?: boolean) => void;
   flash: (p: THREE.Vector3, k: number, color: number) => void;
   /** A steady light that stays where it is put (one per fire, a fixed few made with the renderer so the shaders never change): index, place, intensity, color. */
@@ -322,7 +324,7 @@ export class SceneProps {
     pivot.add(leaf);
     // the hinge is at one side of the opening; the leaf lies across it (closed) and swings in, against the way out
     const px = -e.nz, pz = e.nx;   // along the wall
-    pivot.position.set(e.x - px * DOOR_W / 2, this._h.ground(e.x, e.z) + 0.01, e.z - pz * DOOR_W / 2);
+    pivot.position.set(e.x - px * DOOR_W / 2, (this._h.floor ?? this._h.ground)(e.x, e.z) + 0.01, e.z - pz * DOOR_W / 2);
     pivot.rotation.y = Math.atan2(px, pz) - Math.PI / 2;   // leaf's +x runs along the wall
     this._group.add(pivot);
     // shut state: rotation 0 relative to the base yaw; open: swung inward by `open` radians
@@ -332,7 +334,7 @@ export class SceneProps {
   }
 
   private _doorEvent(e: Extract<BattleEvent, { kind: 'house_door' }>): void {
-    const d = this._ensureDoor(e), h = this._h, p = new THREE.Vector3(e.x, h.ground(e.x, e.z) + 0.18, e.z);
+    const d = this._ensureDoor(e), h = this._h, p = new THREE.Vector3(e.x, (h.floor ?? h.ground)(e.x, e.z) + 0.18, e.z);
     if (e.action === 'open') { d.target = 1.5; d.speed = 2.6; }
     else if (e.action === 'close') { d.target = 0; d.speed = 5; h.shake(0.04); }
     else if (!e.ok) {
@@ -366,7 +368,7 @@ export class SceneProps {
         // on the back, a little above the shoulder
         this._e.set(0, u.rot, 0);
         this._q.setFromEuler(this._e);
-        this._m.compose(new THREE.Vector3(u.x - Math.sin(u.rot) * 0.045, h.ground(u.x, u.z) + u.y + 0.17, u.z - Math.cos(u.rot) * 0.045), this._q, new THREE.Vector3(1, 1, 1));
+        this._m.compose(new THREE.Vector3(u.x - Math.sin(u.rot) * 0.045, (u.y < 0.05 ? h.floor ?? h.ground : h.ground)(u.x, u.z) + u.y + 0.17, u.z - Math.cos(u.rot) * 0.045), this._q, new THREE.Vector3(1, 1, 1));
         this._packs.setMatrixAt(n, this._m);
         this._packs.setColorAt(n, this._c.setHex(p.color));
         n++;
@@ -402,7 +404,7 @@ export class SceneProps {
         // held up in the right hand, the cloth streaming a little in the wind
         this._e.set(0, u.rot + Math.sin(this._tFlag * 3) * 0.08, 0);
         this._q.setFromEuler(this._e);
-        this._m.compose(new THREE.Vector3(u.x + Math.cos(u.rot) * 0.045, h.ground(u.x, u.z) + u.y + 0.06, u.z - Math.sin(u.rot) * 0.045), this._q, new THREE.Vector3(1, 1, 1));
+        this._m.compose(new THREE.Vector3(u.x + Math.cos(u.rot) * 0.045, (u.y < 0.05 ? h.floor ?? h.ground : h.ground)(u.x, u.z) + u.y + 0.06, u.z - Math.sin(u.rot) * 0.045), this._q, new THREE.Vector3(1, 1, 1));
         this._flagMesh.setMatrixAt(n++, this._m);
       }
       this._flagMesh.count = n; this._flagMesh.instanceMatrix.needsUpdate = true;
