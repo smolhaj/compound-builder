@@ -219,7 +219,7 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
   switch (id) {
     case 'harvest_hands': {
       const n = 3 + Math.floor(r() * 3);
-      return base('Harvest hands at the gate', [`${n} people walking the county road with bedrolls, asking at every farm if anyone needs hands for ${CROP[region] ?? 'the harvest'}.`, 'They look like they have done this before. They are watching your fields.'], n, {
+      return base('Harvest hands at the gate', [`${n} people walking the county road with bedrolls, asking at every farm if anyone needs hands for ${CROP[region] ?? 'the harvest'}.`, `They look like they have done this before. They are watching your ${s.structures.some(x => x.kind === 'field' && x.finishedAt !== null) ? 'fields' : 'garden'}.`], n, {
         kicker: 'Work for the season', foot: true,
         opts: [
           ['Hire them for the week', `Costs ${money(s, 120, { canned: 4 })} in wages and 6 cases of canned food for their meals. Gets about 14 baskets of fresh food and 2 bags of staples brought in, and they will remember you next harvest.`],

@@ -814,3 +814,9 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (fair168, by reading) No quilt exists in the game: the entry is a woven wool blanket. A quilt from worn clothes would give a family with no sheep a craft entry.
 - [S] (fair168) Homes not built by `buildGabled` (yurt, container, dome) hang no ribbons; the Farm Season page still lists them.
 - [S] (fair168, `home-log_house-day` frame) By day the log house's inside walls are nearly black with bright chinking between the logs: the daytime interior light is low in the walls-up view.
+## Words 175 (2026-12-30): a new game by hand, two months and on to the hit (`scripts/playQa.words175.mjs`, Appalachia, seed 7, lot 2)
+- [S] (words175, OWNER QUESTION) The HUD clock is 24-hour ("12:06") and the raid cards are 12-hour ("12:06 PM"). Pick one for the whole game.
+- [S] (words175) The disaster cards (`sim/felt/kinds/`) still name a barn on places with none ("Offer the barn and a stove", "the old tractor in the barn"): give them `ownBarn` (`sim/barnWords.ts`) when the felt card is built.
+- [S] (words175, by reading) A stray fed on the porch always moves into "the barn" (`resolveStray`, option 2, `home: 'barn'`), barn or no barn; taking it in asks first whether one stands.
+- [S] (words175, frame `play1/90-y3-projects`) A project that waits for one good is a red alarm on What to do now for 180 days beside $450k in the bank, once its first order went by: the row could take the order itself when the steward is on.
+- [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).

@@ -17,7 +17,7 @@
 import { householdsOf } from './quarters';
 import { addChoreWork, dailyOf, type Duty } from './daily';
 import { orderCost, orderProblem, payWith, placeOrder, prices } from './economy';
-import { daysOfFood, wholeFoodDays, KCAL, needOf } from './needs';
+import { wholeFoodDays, KCAL, needOf } from './needs';
 import { firewoodLead } from './heating';
 import { livingReserve, committedCrewWages } from './spendGuard';
 import { repairPump, replaceFried, SPARE_FOR } from './utilities';
