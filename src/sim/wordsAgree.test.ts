@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { newGame, dayIndex, type GameState } from './state';
+import { firstHour } from './firstHour';
+import { operational } from './operational';
+import { compoundBoard } from './compoundBoard';
+import { KCAL, needOf, wholeFoodDays } from './needs';
+import { familyTies } from './kin';
+import { labelOf, lookVsStrength } from './reputation';
+import { hasBarn, ownBarn } from './barnWords';
+import { buildFolk, folkOpts, FOLK_IDS } from './folkChains';
+import { planStructure } from './construction';
+import { passerRumor, roadOf, RETOLD_DAYS } from './roadPassers';
+import { landGives } from './landReadout';
+import { clockLabel } from './siege';
+import { clock } from '../ui/hud/dateText';
+import { materialCount } from './words';
+import { MATERIALS } from './materials';
+import type { Person } from './family';
+
+/** One fact, one wording: what two places of the HUD say about the same thing (words175). */
+describe('the HUD does not contradict itself', () => {
+  it('a pantry of 1.5 days is "1 day" on the goal, the checklist and the board', () => {
+    const g = newGame(11); g.structures = [];
+    for (const k of ['fresh', 'frozen', 'canned', 'staples'] as const) g.stock[k] = 0;
+    g.stock.canned = 1.5 * g.people.reduce((a, p) => a + needOf(p), 0) / KCAL.canned;
+    expect(wholeFoodDays(g)).toBe(1);
+    expect(firstHour(g).goals.find(x => x.id === 'food')!.line).toMatch(/^1 day of food on hand/);
+    expect(operational(g).find(o => o.id === 'food')!.line).toMatch(/1 day of food on hand/);
+    expect(compoundBoard(g).vitals.find(v => v.id === 'food')!.value).toMatch(/^1 day of food on hand/);
+  });
+  it('the raid report and the HUD clock show the same minute', () => {
+    for (const h of [12 + 6.7 / 60, 0, 23.999, 2.25, 12 + 7 / 60]) {
+      const [hh, mm] = clock(h).split(':').map(Number);
+      expect(clockLabel(h)).toBe(`${hh % 12 === 0 ? 12 : hh % 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`);
+    }
+  });
+  it('the look from the road is named as a look, and set beside the strength when the two part', () => {
+    expect(labelOf(0.7)).toBe('Looks like a fortress');
+    const t = lookVsStrength(0.7, { label: 'Vulnerable', score: 34, walls: [{ id: 'line', ok: false }] });
+    expect(t).toMatch(/In a fight: vulnerable, 34 of 100/);
+    expect(t).toMatch(/does not stop a crew, and the line is open/);
+    expect(lookVsStrength(0.7, { label: 'Hardened', score: 70 })).not.toMatch(/does not stop/);
+  });
+  it('a person page says who they are married to and whose child they are', () => {
+    const p = (id: string, first: string, o: Partial<Person> = {}) => ({ id, first, last: 'Reyes', ...o }) as Person;
+    const all = [p('a', 'Dana', { partner: 'b' }), p('b', 'Luis', { partner: 'a' }), p('c', 'Rowan', { parents: ['a', 'b'] })];
+    expect(familyTies(all[0], all)).toBe('married to Luis · parent of Rowan');
+    expect(familyTies(all[2], all)).toBe('child of Dana and Luis');
+    expect(familyTies(p('d', 'Sam'), all)).toBe('');
+  });
+  it('the Plains page gives no elk season, the Mountain West page does', () => {
+    const season = (region: 'plains' | 'mountain_west') => { const g = newGame(3); g.site.region = region; g.clock.startDoy = 120; return landGives(g).game.find(r => r.label === 'Season now')!.value; };
+    expect(season('plains')).not.toMatch(/elk/);
+    expect(season('mountain_west')).toMatch(/elk Sep to Oct/);
+  });
+  it('bulk goods carry their unit and things take a plural', () => {
+    const c = (id: keyof typeof MATERIALS, n: number) => materialCount(id, n, MATERIALS[id].name);
+    expect(c('lumber', 200)).toBe('200 bundles of lumber');
+    expect(c('concrete', 1)).toBe('1 cubic yard of concrete');
+    expect(c('tank', 2)).toBe('2 water tanks');
+    expect(c('tank', 1)).toBe('1 water tank');
+  });
+});
+
+describe('the barn is offered only where one stands', () => {
+  const cards = (g: GameState) => FOLK_IDS.filter(id => !id.startsWith('barnfire')).flatMap(id => (['good', 'bad'] as const).flatMap(mood => {
+    const e = buildFolk(g, id, 10, { mood }, () => 0.3), o = folkOpts(g, e.seasonal!);
+    return [e.title, ...e.dossier, ...o.flatMap(x => [x.name, x.title, x.text])].filter(t => /\bbarn\b/.test(t) && !/barn three nights after/.test(t));
+  }));
+  it('no folk card names the family\'s barn on a place with none; with one they do', () => {
+    const g = newGame(11); g.structures = [];
+    expect(hasBarn(g)).toBe(false);
+    expect(cards(g)).toEqual([]);
+    expect(ownBarn(g, 'A supper and a night in the barn')).toBe('A supper and a night under your roof');
+    const st = planStructure(g, 'barn', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
+    expect(cards(g).length).toBeGreaterThan(3);
+    expect(ownBarn(g, 'A supper and a night in the barn')).toBe('A supper and a night in the barn');
+  });
+});
+
+describe('a story is told once', () => {
+  it('no voice repeats what another said in the last weeks', () => {
+    const g = newGame(11); g.disaster.news = [];
+    const last = new Map<string, number>(); let n = 0;
+    for (let d = 0; d < 200; d++) {
+      g.clock.t += 1;
+      roadOf(g).recent = [{ day: dayIndex(g.clock.t), cls: 'traders', heads: 2, seen: true, id: 'a' } as never];
+      const src = ['The radio says', 'The neighbors say', 'A trucker says'][d % 3], x = passerRumor(g, src, 0);
+      if (!x) continue;
+      const said = x.text.slice(src.length); n++;
+      if (last.has(said)) expect(g.clock.t - last.get(said)!).toBeGreaterThanOrEqual(RETOLD_DAYS);
+      last.set(said, g.clock.t); g.disaster.news.push({ t: g.clock.t, text: x.text, tone: 1 });
+    }
+    expect(n).toBeGreaterThan(8);
+    expect(last.size).toBeGreaterThan(2);
+  });
+});

@@ -39,8 +39,10 @@ export function landGives(s: GameState): LandGives {
   const line = (sp: SpeciesId) => `${shortName(sp)} ${count(s, sp)}`;
   if (bigs.length) game.push({ label: 'Big game', value: `${bigs.map(line).join(', ')} on ${acres} acres`, tone: gameCount(s, 'big') < 2 ? 'warn' : undefined });
   if (bigs.length) game.push({ label: 'A kill feeds', value: bigs.map(sp => `${shortName(sp).toLowerCase()} ${daysFor(SPECIES[sp].meat * 2000)}`).join(', ') });
-  const deerOn = inSeason(s, 'deer') || (bigs.includes('elk') && inSeason(s, 'elk'));
-  if (bigs.length) game.push({ label: 'Season now', value: deerOn ? 'open (deer and elk: Sep to Nov, with a tag)' : 'closed (deer Oct to Nov, elk Sep to Oct)' });
+  // (only the animals that live here: the Plains page used to give an elk season with no elk)
+  const elk = bigs.includes('elk'), other = bigs.includes('deer') ? 'deer' : 'big game';
+  const open = [inSeason(s, 'deer') ? other : '', elk && inSeason(s, 'elk') ? 'elk' : ''].filter(Boolean);
+  if (bigs.length) game.push({ label: 'Season now', value: open.length ? `open for ${open.join(' and ')}, with a tag` : `closed (${other} Oct to Nov${elk ? ', elk Sep to Oct' : ''})` });
   if (smalls.length) game.push({ label: 'Small game', value: `${smalls.map(line).join(', ')}${inSeason(s, 'small') ? ', in season' : ', out of season'}` });
   if (R.game.includes('waterfowl')) game.push({ label: 'Waterfowl', value: !waterfowlHere(s) ? 'flies over: no creek or pond on the place' : waterfowlSeason(doy) ? 'down the flyway now: a shotgun and a small-game license' : 'back in the fall (Oct to Feb)' });
   const fish = R.game.filter(g => ['trout', 'bass', 'catfish', 'salmon', 'panfish'].includes(g));

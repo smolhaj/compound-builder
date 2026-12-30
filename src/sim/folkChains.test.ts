@@ -35,7 +35,7 @@ describe('folk chains', () => {
         const text = e.seasonal!.opts[i][1];
         expect(text).toBe(costText(o));
         expect(text).toMatch(/^Costs /);
-        for (const k of Object.keys(o.fx.take ?? {})) expect(text).toContain(k.replace(/_/g, ' '));
+        for (const k of Object.keys(o.fx.take ?? {})) expect(text).toContain(k === 'meds' ? 'medical kit' : k.replace(/_/g, ' '));   // (as the shop calls it)
       });
       const last = opts[opts.length - 1].fx;
       expect(last.take, `${id} last`).toBeUndefined();

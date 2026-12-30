@@ -65,8 +65,8 @@ export function goodRecord(s: GameState): number {
 /** How closed the look reads to a neighbor, 0-1 (0 until the fortress look passes the line). */
 export const closedLook = (p: Look): number => Math.max(0, Math.min(1, (p.fortress / 100 - REP.LOOK_LINE) / (1 - REP.LOOK_LINE)));
 
-export type RepLabel = 'Looks like a fortress' | 'Looks hard to rob' | 'Looks closed up' | 'Looks open';
-export const labelOf = (hard: number): RepLabel => (hard >= 0.65 ? 'Looks like a fortress' : hard >= 0.4 ? 'Looks hard to rob' : hard >= 0.2 ? 'Looks closed up' : 'Looks open');
+export type RepLabel = 'Looks like a fortress' | 'Looks hard to rob' | 'Looks closed up' | 'An open place';
+export const labelOf = (hard: number): RepLabel => (hard >= 0.65 ? 'Looks like a fortress' : hard >= 0.4 ? 'Looks hard to rob' : hard >= 0.2 ? 'Looks closed up' : 'An open place');
 /** The look and the strength are two measures: the road judges what it sees and hears, a crew at the line meets what is there. One line that sets them side by side. */
 export function lookVsStrength(hard: number, d: { label: string; score: number; walls?: ReadonlyArray<{ id: string; ok: boolean }> }): string {
   const open = d.walls?.some(c => c.id === 'line' && !c.ok), look = Math.round(hard * 100);
