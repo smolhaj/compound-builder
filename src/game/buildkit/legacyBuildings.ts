@@ -370,6 +370,7 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
     for (const at of [-0.56, 0.56]) head('front', at, 0.2, y0 + 0.575);
     // blind arches on the vault's walls, where there is no glass
     for (const [sd, ats] of [['back', [-0.56, 0, 0.56]], ['left', [-0.72]], ['right', [-0.72]]] as Array<[Side, number[]]>) for (const at of ats) {
+      p.add(DRESSED, onFace(box(0.2, 0.44, 0.006, 0, y0 + 0.12, 0), sd, hw, hd, at, 0.001), 'walls');   // (a dressed panel in it: the bare frame read as a window nobody had cut)
       for (const e of [-1, 1]) p.add(DRESSED, onFace(box(0.022, 0.44, 0.016, e * 0.11, y0 + 0.12, 0), sd, hw, hd, at, 0.004), 'walls');
       p.add(DRESSED, onFace(box(0.29, 0.04, 0.026, 0, y0 + 0.56, 0), sd, hw, hd, at, 0.004), 'walls');
     }

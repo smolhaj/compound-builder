@@ -97,6 +97,18 @@ export function ruinGeometry(p: RuinPlan, seed = 1): { solid: THREE.BufferGeomet
     K.push(smear(cx, z, 0, nz, yE, W, gh, 10, 6, 0.0065, (u, v) => (1 - v) * (0.45 + 0.45 * wob(u, i + 4)), -1));
   }
   for (const q of p.inner ?? []) K.push(smear(q.x, q.z, 0, q.nz, q.y, q.w, q.h, Math.ceil(q.w * 6), 4, 0.003, (u, v) => 0.74 + 0.2 * v + 0.08 * wob(u, 9)));
+  // the grass round it burned off: black at the wall foot, ragged, gone about 8 ft out
+  const M = 0.42, gd = (x: number, z: number): number => {
+    const dx = Math.max(x0 - x, 0, x - x1), dz = Math.max(z0 - z, 0, z - z1), d = Math.hypot(dx, dz);
+    return p.drum ? Math.min(d, Math.max(0, Math.hypot(x - p.drum.x, z - p.drum.z) - p.drum.r)) : d;
+  };
+  const gx0 = x0 - M, gx1 = x1 + M, gz0 = (p.drum ? Math.min(z0, p.drum.z - p.drum.r) : z0) - M, gz1 = z1 + M, gw = gx1 - gx0, gl = gz1 - gz0;
+  const grass = new THREE.PlaneGeometry(gw, gl, Math.ceil(gw * 11), Math.ceil(gl * 11)).rotateX(-Math.PI / 2).translate((gx0 + gx1) / 2, 0.008, (gz0 + gz1) / 2), gp = grass.getAttribute('position'), ga = new Float32Array(gp.count * 4), gc = new THREE.Color(0x120e0a);
+  for (let i = 0; i < gp.count; i++) {
+    const x = gp.getX(i), z = gp.getZ(i), reach = M * (0.62 + 0.2 * Math.sin(x * 5.1 + z * 2.3) + 0.14 * Math.sin(z * 9.7 - x * 6.1)), k = 1 - Math.min(1, gd(x, z) / reach);
+    ga[i * 4] = gc.r; ga[i * 4 + 1] = gc.g; ga[i * 4 + 2] = gc.b; ga[i * 4 + 3] = 0.86 * Math.pow(k, 0.8);
+  }
+  grass.deleteAttribute('uv'); grass.setAttribute('color', new THREE.BufferAttribute(ga, 4)); K.push(grass);
   // the floor under ash, a heap of slate and plaster down the middle, the timbers across it
   const in0 = x0 + t + 0.01, in1 = x1 - t - 0.01, iz0 = z0 + t + 0.01, iz1 = z1 - t - 0.01, iw = in1 - in0, id = iz1 - iz0;
   const heap = (ax: number, az: number, rx: number, rz: number, h: number, n: number) => {
