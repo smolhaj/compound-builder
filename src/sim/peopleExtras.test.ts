@@ -304,7 +304,7 @@ describe('drills', () => {
     autoPlan(g, { build: false, fell: false });
     const who = g.people.filter(p => dailyOf(g).plan.hours[p.id][15] === 'drill');
     expect(who.length).toBeGreaterThanOrEqual(1);
-    expect(dailyOf(g).plan.notes?.[who[0].id]).toMatch(/Drill at 15:00/);
+    expect(dailyOf(g).plan.notes?.[who[0].id]).toMatch(/Drill at 3 PM/);
     expect(whoShouldDo(g).some(a => a.duty === 'drill')).toBe(true);
   });
 

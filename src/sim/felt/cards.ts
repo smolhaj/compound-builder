@@ -11,6 +11,7 @@ import { charge, costProblem } from './cardFx';
 import { feltSpec } from './registry';
 import { genericCards } from './cardLibrary';
 import { emptyFelt, ensureFelt, feltDay, feltOf, feltPhase } from './state';
+import { hasBarn, ownBarn } from '../barnWords';
 import type { Cost, DecisionCard, DecisionOption, FeltKind, FeltPhase, FeltSpec } from './types';
 
 /** Cards a phase may show, and the quiet days between two cards. */
@@ -37,10 +38,22 @@ export function eligibleCards(s: GameState, spec?: FeltSpec | null): DecisionCar
   return cardsFor(kind, spec).filter(c => c.phase === phase && !(c.id in f.cards.done) && c.when(s));
 }
 
+/** The card as this place would say it: its barn is put another way where none stands (sim/barnWords.ts). */
+function spoken(s: GameState, c: DecisionCard): DecisionCard {
+  if (hasBarn(s)) return c;
+  const say = (t: string) => ownBarn(s, t);
+  return { ...c, title: g => say(c.title(g)), text: g => say(c.text(g)), options: c.options.map(o => ({
+    ...o, label: say(o.label), hint: g => say(o.hint(g)), apply: (g, r) => o.apply(g, r).map(say),
+    ...(o.odds ? { odds: g => { const x = o.odds!(g); return { ...x, good: say(x.good), bad: say(x.bad) }; } } : {}),
+  })) };
+}
+/** A kind's card by id, in this place's words. */
+const cardOf = (s: GameState, kind: FeltKind, id: string, spec: FeltSpec | null | undefined = feltSpec(kind)): DecisionCard | undefined => { const c = cardsFor(kind, spec).find(x => x.id === id); return c && spoken(s, c); };
+
 /** The card on screen, if one is pending. */
 export function pendingCard(s: GameState): DecisionCard | null {
   const p = feltOf(s)?.cards.pending, kind = s.disaster.kind;
-  return p && kind ? cardsFor(kind, feltSpec(kind)).find(c => c.id === p.id) ?? null : null;
+  return p && kind ? cardOf(s, kind, p.id) ?? null : null;
 }
 
 const hash = (t: string): number => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
@@ -64,7 +77,7 @@ function settle(s: GameState, c: DecisionCard, o: DecisionOption, prefix: string
 export function answerCard(s: GameState, cardId: string, optionId: string): { lines: string[] } | { why: string } {
   const p = feltOf(s)?.cards.pending, kind = s.disaster.kind;
   if (!p || p.id !== cardId || !kind) return { why: 'That decision is no longer waiting.' };
-  const c = cardsFor(kind, feltSpec(kind)).find(x => x.id === cardId), o = c?.options.find(x => x.id === optionId);
+  const c = cardOf(s, kind, cardId), o = c?.options.find(x => x.id === optionId);
   if (!c || !o) return { why: 'No such choice.' };
   const why = optionProblem(s, o);
   if (why) return { why };
@@ -84,7 +97,7 @@ export function feltCards(s: GameState, _ctx: FxCtx, spec: FeltSpec): string[] {
   const day = feltDay(s), f = feltOf(s);
   const p = f?.cards.pending;
   if (p) {
-    const c = cardsFor(kind, spec).find(x => x.id === p.id);
+    const c = cardOf(s, kind, p.id, spec);
     if (!c) { delete ensureFelt(s).cards.pending; return []; }
     if (s.clock.t - p.since < timeoutDays(s, c)) return [];
     const o = fallbackOf(s, c);
@@ -98,7 +111,7 @@ export function feltCards(s: GameState, _ctx: FxCtx, spec: FeltSpec): string[] {
   g.cards.pending = { id: next.id, since: s.clock.t };
   g.cards.perPhase[phase] = (g.cards.perPhase[phase] ?? 0) + 1;
   g.cards.last = day;
-  return [`Decision: ${next.title(s)}.`];
+  return [`Decision: ${spoken(s, next).title(s)}.`];
 }
 
 /** Cost chips for a card option, as plain words. */

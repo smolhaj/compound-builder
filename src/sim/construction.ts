@@ -10,7 +10,8 @@ import { gradedBlueprint, stampGrade } from './slope';
 import { permitHold } from './paperwork';
 import { keepsWalls, stampStyle, styledBlueprint } from './housingStyles';
 import { BLUEPRINTS, totalBill } from './blueprints';
-import { hasAll, shortfall, waitingFor, type Stock } from './materials';
+import type { Stock } from './materials';
+import { canTake, takeBill, waitText } from './setAside';
 import { atTheRoad, log } from './economy';
 import { chronicleUpkeep } from './lineage';
 import { payUpkeep, toolHold, wearTools, workSpeed } from './tools';
@@ -93,10 +94,8 @@ export function blockedReason(s: GameState, st: Structure): string | null {
   const hold = permitHold(s, st) ?? orderHold(s, st);
   if (hold) return hold;
   if (st.supplied) return null;
-  const need = blueprintOf(st).stages[st.stage].materials;
-  if (hasAll(s.stock, need)) return null;
-  const miss = shortfall(s.stock, need);
-  return waitingFor(miss) + (roadWaiting(s, miss) ? ROAD_SUFFIX : '');
+  const w = waitText(s, `s:${st.id}`, blueprintOf(st).stages[st.stage].materials);
+  return w && w.text + (roadWaiting(s, w.miss) ? ROAD_SUFFIX : '');
 }
 
 /** The note on a wait whose materials were delivered but sit at the road (no drive): they are on the way, not missing. */
@@ -107,7 +106,7 @@ export const roadWaiting = (s: GameState, miss: Partial<Stock>): boolean => { co
 /** `blockedReason(s, st) === null` without building the message (the engine asks this every quarter-hour). */
 export function canGoOn(s: GameState, st: Structure): boolean {
   if (isFinished(st) || permitHold(s, st) || orderHold(s, st)) return false;
-  if (!(st.supplied || hasAll(s.stock, blueprintOf(st).stages[st.stage].materials))) return false;
+  if (!(st.supplied || canTake(s, `s:${st.id}`, blueprintOf(st).stages[st.stage].materials))) return false;
   return toolHold(s, { kind: 'build', stage: blueprintOf(st).stages[st.stage].id }) === null;   // (a tool it can't do without: sim/tools.ts)
 }
 
@@ -121,9 +120,7 @@ export function holdReason(s: GameState, st: Structure): string | null {
 /** Take the current stage's materials from the stockpile if they are there. */
 function supply(s: GameState, st: Structure): boolean {
   if (st.supplied) return true;
-  const need = blueprintOf(st).stages[st.stage].materials;
-  if (!hasAll(s.stock, need)) return false;
-  for (const [k, n] of Object.entries(need) as Array<[keyof Stock, number]>) s.stock[k] -= n;
+  if (!takeBill(s, `s:${st.id}`, blueprintOf(st).stages[st.stage].materials)) return false;
   st.supplied = true;
   return true;
 }

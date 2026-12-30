@@ -11,7 +11,7 @@ import { pluralize } from '../sim/words';
 import { lightLabel } from '../game/battle/lightLabel';
 import { RaidOrders } from './GateCard';
 import { ORDERS, ORDER_HINT, ORDER_NAME } from '../sim/raidOrders';
-import { lootLines } from '../sim/raidFacts';
+import { lootLines, reachWords } from '../sim/raidFacts';
 import type { RaidBreakdown } from '../sim/raidBreakdown';
 
 const BAR = 'clamp(54px, 12vh, 120px)';
@@ -159,7 +159,7 @@ function Report() {
       {row('Lost from your supplies', r.lost.length ? r.lost.map(([k, n]) => `${n} ${k}`).join(', ') : 'nothing')}
       {(r.damage?.length ?? 0) > 0 && row('Broken', r.damage.join(', '), true)}
       {(r.held?.length ?? 0) > 0 && row('Held at gunpoint', r.held!.join(', '))}
-      {r.facts && r.facts.result !== 'repelled' && r.facts.result !== 'fled' && row('How far they got', r.facts.result === 'overrun' ? 'the houses fell' : 'the yard (the houses held)', true)}
+      {r.facts && r.facts.result !== 'repelled' && r.facts.result !== 'fled' && row('How far they got', reachWords(r.facts, !!r.entered), true)}
       {r.facts?.breach?.where && r.facts.linePassed && row('The line broke', `${r.facts.breach.method === 'ram' ? 'a truck' : r.facts.breach.method === 'charge' ? 'a charge' : 'a ladder'} at ${r.facts.breach.where.gate ? 'the gate' : 'the ' + r.facts.breach.where.kind.replace(/_/g, ' ')}`)}
       {r.facts && r.facts.loot.length > 0 && row('Carried off', lootLines(r.facts.loot).join(', '), true)}
       {r.facts && r.facts.fires.length > 0 && row('Fires set', pluralize(r.facts.fires.length, 'fire'), true)}

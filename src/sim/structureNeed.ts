@@ -4,7 +4,7 @@
  */
 import { blueprintOf } from './construction';
 import { MATERIAL_IDS, MATERIALS, type MaterialId } from './materials';
-import { onOrder } from './economy';
+import { claims, freeDue, freeStock } from './setAside';
 import { runBill, runFinished, wallLength, type PerimeterRun } from './perimeter';
 import type { GameState, OrderLine, Structure } from './state';
 
@@ -14,9 +14,9 @@ export function structureNeed(s: GameState, st: Structure): Partial<Record<Mater
     if (i < st.stage || (i === st.stage && st.supplied)) return;
     for (const [k, n] of Object.entries(sg.materials) as Array<[MaterialId, number]>) need[k] = (need[k] ?? 0) + n;
   });
-  const pending = onOrder(s), out: Partial<Record<MaterialId, number>> = {};
+  const key = `s:${st.id}`, cs = claims(s), stock = freeStock(s, key, cs), pending = freeDue(s, key, cs), out: Partial<Record<MaterialId, number>> = {};
   for (const k of MATERIAL_IDS) {
-    const n = Math.ceil((need[k] ?? 0) - s.stock[k] - (pending[k] ?? 0) - 1e-9);
+    const n = Math.ceil((need[k] ?? 0) - stock[k] - (pending[k] ?? 0) - 1e-9);
     if (n > 0) out[k] = n;
   }
   return out;
@@ -31,10 +31,10 @@ export function structureNeedLines(s: GameState, st: Structure): OrderLine[] {
 /** The buyable materials a perimeter run still lacks (none once the run's materials were taken from the stockpile), as order lines. */
 export function runNeedLines(s: GameState, r: PerimeterRun): OrderLine[] {
   if (r.supplied || runFinished(r)) return [];
-  const bill = runBill(r.kind, wallLength(r)), pending = onOrder(s);
+  const bill = runBill(r.kind, wallLength(r)), key = `r:${r.id}`, cs = claims(s), stock = freeStock(s, key, cs), pending = freeDue(s, key, cs);
   const out: OrderLine[] = [];
   for (const k of MATERIAL_IDS) {
-    const n = Math.ceil((bill[k] ?? 0) - s.stock[k] - (pending[k] ?? 0) - 1e-9);
+    const n = Math.ceil((bill[k] ?? 0) - stock[k] - (pending[k] ?? 0) - 1e-9);
     if (n > 0 && MATERIALS[k].price !== null) out.push({ material: k, qty: n });
   }
   return out;
