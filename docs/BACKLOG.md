@@ -827,12 +827,39 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - ~~[S] (words178, frame `play2/90-y3-hud`) The rain cistern asked for 1 cubic yard of concrete on day 506 and for that and 18 to 29 pallets of fieldstone later: what one project was sent is spent by another, so its row never ends. Reserve a delivered order for the project that asked.~~ Done (supply179, 2026-12-30): an order placed for a stalled project is set aside for it (`sim/setAside.ts`).
 - [S] (trees171, winter aerial) Bare hardwoods from the air are opener than they were but still read as brown clumps: at 30 to 60 units the mid version is one leaf shell plus 31 cards. A true haze needs alpha or more, thinner cards; Low has under 1 MB of heap left on the mountain scene.
 - [S] (trees171, winter aerial) The round broadleaf crowns beyond the lot (`FarTreeRenderer`, 20-face blobs) have holes in winter now but keep a ball's outline.
+- [S] (fair168, `home-log_house-day` frame) By day the log house's inside walls are nearly black with bright chinking between the logs: the daytime interior light is low in the walls-up view. (firstlook174, `a1/inside-log_house`: confirmed at noon in the full view; the stair beside the lamp is blown out in the same frame. Raising the sky's fill while the camera is in a home's rooms was written and taken out again, not yet seen in a frame: `git show` the commit "an indoor eye by day")
+
+## First look 174 (2026-12-30): the opening frame of a new game (`scripts/firstLookShots.mjs`)
+- [S] (firstlook174) `qa.renderFull(tier)` on a `?lowrender` page built for another tier draws no ground cover: the tier change re-allocates it after the frame's own update. Load the page with `&looktier=<tier>` and the picture is right; older scripts that lift one frame have shown bare meadows.
+- [S] (firstlook174, `ozarks.0-closeup`, `plains.3-closeup`) Soft pale blobs lie on the shaded side wall of a farmhouse at dawn, the same five places on every one: find what draws them.
+- [S] (firstlook174) The opening frame was not looked at on High and Low after the fixes, nor in the eight other regions, nor on a page without `?lowrender` (`REAL=only scripts/firstLookShots.mjs`).
+- [S] (firstlook174, `final/mountain_west.1-open`) The steep wash east of the house is brown earth now, not rust, but it is still soft, with an ochre rim (the dry grass tone rises with the slope) and a drawn-out grain on its steepest part.
+- [S] (firstlook174, `final/plains.3-open`) A few small dark dots are still left round the house from the air (twigs and the darker tufts).
+- [S] (firstlook174, `closeup` at 08:00) The meadow on a frosty April morning goes blue-green once the dawn's gold is gone, until the rime burns off at 10.
 - [M] (legacy169, owner question) A fourth legacy work for a place with a creek: a covered stone bridge or a mill dam. Left out on purpose (a covered bridge, a grain mill and a hydro plant are already drawn); it would reuse `sim/legacyDefs.ts` as it is.
 - [S] (legacy169) When raiders fire a stone building the report says "It burned to the ground", but a stone house and the legacy works keep their walls (`encounters.ts`, `raidFire.ts`; `housingStyles.keepsWalls` knows).
 - [S] (legacy169) The library's faster lessons count only on Standard, like everything in `lessonQuality`; on Cozy and Hardcore the library gives its seed, its night and its pride.
 - [M] (legacy169) Where the banks and the roads never come back after a disaster (4 of 13 long wealthy runs) a legacy work can be staked and never paid for: idle bank money there still buys nothing. A way to pay the masons in goods (food, fuel, stone) at the family-alone pace would open the works to those places.
 - [S] (legacy169) The gravel turnaround at the camp end of the drive stops in a hard straight edge in the grass, seen at eye level from the side (terrain texture, there with or without a building beside it): the frames `county_library-side-day`, lower right.
 - [S] (legacy169) At night a room lamp inside a building lights the slate and shingle joints on the outside of its roof as thin bright lines (the lamp casts no shadow, and the normal map tilts toward it): seen from above and near. The legacy works' lamps now hang lower; the houses still show it.
+## Raid lens 176 (2026-12-30)
+- [S] (raidlens176, `a1-day-plains/f00001`) The dog of a raid is seven plain boxes (`game/battle/SceneProps.ts`, `_dog`), standing beside well-modeled deer. `game/wildlife/models/dogs.ts` has a real one: build the battle's dog from it.
+- [S] (raidlens176, `e1-side-mw`) At the gate the leader's lines still run a second or two over the picture of the one who spoke before him: a cut is at least 3.2 s and an exchange is a line every 1.5 s. Give a parley its own frame (both sides of the gate in one shot, as the envoy's scene has).
+- [S] (raidlens176, `e1-side-mw`, `c1-fires-oz`) The plain lines ("They are still out there", "The family holds where it is") come up often, since the crew stands 100 ft and more from the wall for much of a scene: write lines for a crew that waits in the open.
+- [S] (raidlens176, `c1-fires-oz` tail) A watcher on the palisade deck leans well back while he walks the last step up from the ladder (`f00015`).
+- [S] (raidlens176, Medium, night) Leaf cards of the near Ozarks trees print as white patches under the raid's moonlight (`a2-night-oz`, `c1-fires-oz`).
+- [S] (raidlens176) A daytime ram or breach was not filmed with the new captions: the headless playback (`captionPicture.test.ts`) covers it, no frame was opened.
+- [S] (firefront177) The neighbors' burning houses and chimneys put up a pale blue smoke under a salmon sky (`wildfire-day` aerial frames): the felt layer's plume color takes nothing from the collapse look.
+- [M] (firefront177) From the hit until the front passes, the felt layer already lays burn scars and ash drifts in the yard (`sim/felt/marks.ts` wildfire): on ground that is still green they read as spot fires from embers, but the big ones belong after the pass.
+- [S] (firefront177, `wildfire-day` aerial frame) By day from above the smoke at the foot of the front still falls apart into dark blotches over the ground behind it: the puffs of a column do not join near the ground (`fx/FireFront.ts` SMOKE_VERT, sizes and colors at life under 0.2).
+- [S] (firefront177) The perf budget has no wildfire scene: the front's three draws (about 300 flame cards, 440 smoke puffs, 160 embers) are only counted by hand.
+- [S] (firefront177, `wildfire-night` eye frame at Medium, first seen after trees171 was merged) A willow by the barn stands pale green at night while every other crown beside it is near black.
+
+## Coordinator notes (2026-12-30)
+- [S] (trees171, coordinator) A few winter willow strands hang loose at the rim of the crown, and creek-bank thickets show dark holes in winter.
+- [S] (legacy169, coordinator) The scorched ground round a burned legacy work is a narrow rim; a building that size would blacken the yard well past its walls.
+- [S] (trees171, coordinator, winter wood frame) Close up, the flared foot of a hardwood trunk is a separate hard-edged skirt, with a clear step where it meets the trunk, and limbs leave the trunk as straight cones: blend the flare into the bark.
+- [S] (crews173, coordinator, `mass_exodus-day7-road` frame) A blue and tan pencil-shaped object as long as a truck stands by the trees left of the county road in a mass exodus: find what it is and draw it right.
 
 ## Supply 179 (2026-12-30): goods for stuck projects (`scripts/playQa.supply179.mjs`)
 - [S] (supply179) The cost chips on the disaster cards read bare after a number ("8 canned food", "2 lumber"): use `materialCount` (`ui/felt/FeltCard.tsx`, `costChips`, `costProblem`).
