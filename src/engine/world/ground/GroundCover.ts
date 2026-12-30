@@ -329,8 +329,10 @@ export class GroundCover {
         .replace('#include <common>', '#include <common>\nuniform vec2 uGcCenter;\nuniform vec2 uGcFade;\nuniform vec4 uSeaB;\nuniform vec4 uWx;')
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n{ vec4 gb = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= (1.0 - smoothstep(uGcFade.x, uGcFade.y, length(gb.xz - uGcCenter))) * (1.0 - 0.97 * clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95)); }')
         .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix(vColor.rgb, vec3(0.86, 0.9, 0.95), clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95));\n#endif');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), smoothstep(5.0, 18.0, length(vViewPosition))));');
     };
     stMat.customProgramCacheKey = () => 'ground_cover_stones';
+    // (firstlook174: from the air a stone is two or three pixels, and under a low sun they were its shaded side: dark dots on the lit meadow. Far off it takes the light of the ground it lies on)
     this._stones = this._instanced(stGeo, stMat, capS, 'ground_cover_stones', false);
     this._mats = [cardMat, litMat, stMat];
     this._geos = [cardGeo, litGeo, stGeo];
