@@ -82,9 +82,40 @@ export function listCapped(items: readonly string[], cap = 3): string {
 
 /**
  * How a material reads after a count: [one, many]. Only the ones whose store name is a plural, a mass of parts or an
- * acronym need an entry (and firewood: "10 firewood" read as ten sticks); the rest ("lumber", "concrete", "metal roofing") read the same either way.
+ * acronym need an entry or a bulk good counted by the bundle, yard, pallet or roll; the rest is a thing you count ("water tank") and takes a plain plural past one.
  */
 export const MATERIAL_WORDS: Partial<Record<MaterialId, readonly [string, string]>> = {
+  // bulk goods by the unit the yard sells them in (sim/materials.ts `unit`): "200 lumber" is 200 bundles of about 50 boards
+  lumber: ['bundle of lumber', 'bundles of lumber'],
+  concrete: ['cubic yard of concrete', 'cubic yards of concrete'],
+  fieldstone: ['pallet of fieldstone', 'pallets of fieldstone'],
+  roofing: ['bundle of metal roofing', 'bundles of metal roofing'],
+  rebar: ['bundle of rebar', 'bundles of rebar'],
+  wire: ['roll of fence wire', 'rolls of fence wire'],
+  cable: ['100 ft roll of cable', '100 ft rolls of cable'],
+  membrane: ['roll of waterproofing membrane', 'rolls of waterproofing membrane'],
+  faraday_mesh: ['roll of Faraday mesh', 'rolls of Faraday mesh'],
+  poly_film: ['roll of greenhouse film', 'rolls of greenhouse film'],
+  spoil: ['cubic yard of dug earth', 'cubic yards of dug earth'],
+  excavator: ['day of excavator hire', 'days of excavator hire'],
+  drilling: ['drilled well bore', 'drilled well bores'],
+  fuel: ['can of fuel', 'cans of fuel'],
+  fresh: ['basket of fresh food', 'baskets of fresh food'],
+  frozen: ['pack of freezer meat', 'packs of freezer meat'],
+  hay: ['bale of hay', 'bales of hay'],
+  feed: ['bag of livestock feed', 'bags of livestock feed'],
+  fish_feed: ['bag of fish feed', 'bags of fish feed'],
+  kibble: ['bag of dog food', 'bags of dog food'],
+  manure: ['load of manure', 'loads of manure'],
+  compost: ['load of compost', 'loads of compost'],
+  hygiene: ['month of hygiene supplies', 'months of hygiene supplies'],
+  water_bleach: ['gallon of plain bleach', 'gallons of plain bleach'],
+  beeswax: ['pound of beeswax', 'pounds of beeswax'],
+  seed: ['quarter acre of hybrid seed', 'quarter acres of hybrid seed'],
+  seed_heirloom: ['quarter acre of heirloom seed', 'quarter acres of heirloom seed'],
+  seed_saved: ['quarter acre of saved seed', 'quarter acres of saved seed'],
+  seed_cover: ['field of cover-crop seed', 'fields of cover-crop seed'],
+  penstock: ['length of penstock pipe', 'lengths of penstock pipe'],
   firewood: ['face cord of firewood', 'face cords of firewood'],
   antibiotics: ['course of antibiotics', 'courses of antibiotics'],
   hardware: ['door and window kit', 'door and window kits'],
@@ -141,10 +172,13 @@ export const MATERIAL_WORDS: Partial<Record<MaterialId, readonly [string, string
   plate_carrier: ['plate carrier', 'plate carriers'],
 };
 
+/** Goods whose store name is one whole thing: "2 water tanks", never "2 water tank". */
+const COUNTED: ReadonlySet<MaterialId> = new Set<MaterialId>(['container', 'generator', 'tank', 'septic_tank', 'blast_door', 'greenhouse_kit', 'canner', 'dehydrator', 'grain_mill', 'cow', 'goat', 'pig', 'steer', 'rabbit', 'dog', 'puppy', 'cat', 'dogbed', 'doghouse', 'cane', 'helmet', 'steel_door', 'security_door', 'tent', 'sleeping_bag', 'bugout_bag', 'blast_valve', 'egress_hatch', 'passage_hatch', 'vet_kit', 'cheese_kit', 'dental_kit', 'midwife_kit', 'jon_boat', 'gun_safe', 'gun_cleaning', 'sw_radio', 'wind_turbine', 'water_trailer', 'aqua_kit', 'bee_nuc', 'modular_unit']);
+
 /** "1 door and window kit", "3 door and window kits", "1 snare dozen": a count of a material as a person says it. `name` is the store name, used when the material needs no special wording. */
 export function materialCount(id: MaterialId, n: number, name: string, text = String(Math.round(n * 10) / 10)): string {
   const w = MATERIAL_WORDS[id];
-  if (!w) return `${text} ${name.toLowerCase()}`;
+  if (!w) return `${text} ${text === '1' || !COUNTED.has(id) ? name.toLowerCase() : pluralOf(name.toLowerCase())}`;
   return `${text} ${text === '1' ? w[0] : w[1]}`;
 }
 

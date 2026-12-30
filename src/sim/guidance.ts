@@ -16,7 +16,7 @@ import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { KIT } from '../game/buildkit/kit';
 import { homeBeds, isHome } from './blueprints';
 import { foodNudge, foodUrgency } from './spendGuard';
-import { daysOfFood } from './needs';
+import { daysOfFood, wholeFoodDays } from './needs';
 import { enclosure } from './enclosure';
 import { hardenCost } from './hardening';
 import { blueprintOf, isFinished, planProblem } from './construction';
@@ -31,7 +31,7 @@ import { rxStatus } from './body';
 import { driveQuote, fixBill, hookupProblem, pendingFixes } from './improvements';
 import { fmtKw } from './powerReport';
 import { anyBearing } from './orchard';
-import { drawLabel, hookupTone, needsHookup, storageTip } from './hookups';
+import { drawLabel, hookupTone, needsHookup, storageTip, type NeedsWork } from './hookups';
 import { MATERIAL_IDS, MATERIALS, type MaterialId } from './materials';
 import { isAre, materialCount, pluralize } from './words';
 import { crewProblem, crewQuote } from './crews';
@@ -172,6 +172,14 @@ export function moodOrderLines(s: GameState, mood: ReturnType<typeof moodSummary
     else if ((g === 'toys' || g === 'picture_books') && kidStrain) addLine(g);
   }
   return lines;
+}
+
+/** The one click that fixes a building that is not working yet: the parts to order, the source to stake, or (only when it stands out of reach) the line to draw. Null when the click is the family's own "Wire it". */
+export function hookupFix(s: GameState, n: NeedsWork): { label: string; act: SuggestionAct } | null {
+  if (n.order) return { label: `Order the ${n.kind === 'plumb' ? 'plumbing' : 'wiring'} parts (${usd(orderPrice(s, n.order))})`, act: { type: 'order', lines: n.order } };
+  if (n.tool) return { label: drawLabel(n.tool), act: { type: 'tool', tool: n.tool } };
+  if (n.stake && !buildOff(s, n.stake)) return { label: 'Stake solar', act: { type: 'stake', kind: n.stake } };
+  return null;
 }
 
 /** One thing worth doing now, from what the place lacks. A suggestion, never a requirement: nothing is locked behind it. */
@@ -492,7 +500,7 @@ function everySuggestion(s: GameState): Suggestion[] {
       const o = hookupTone(s, todo);
       out.push({ id: 'hookup', kind: '', title: o.optional ? `Run power to the ${name} (optional)` : `Finish the ${name}`, urgency: o.optional ? 30 : first.kind === 'wire' || first.kind === 'plumb' ? 75 : 62,
         why: `${first.text.toLowerCase()}${todo.length > 1 ? `; ${pluralize(todo.length - 1, 'more building')} ${isAre(todo.length - 1)} not working yet either` : ''}`,
-        acts: [{ label: 'Show me', act: { type: 'select', id: first.id } }, ...(first.tool ? [{ label: drawLabel(first.tool), act: { type: 'tool' as const, tool: first.tool } }] : first.stake && !buildOff(s, first.stake) ? [{ label: 'Stake solar', act: { type: 'stake' as const, kind: first.stake } }] : [])] });
+        acts: [{ label: 'Show me', act: { type: 'select', id: first.id } }, ...(hookupFix(s, first) ? [hookupFix(s, first)!] : [])] });
     } }
   { const tip = storageTip(s);
     if (tip && !buildOff(s, tip.kind)) add('storage', tip.kind, tip.why, 58); }
@@ -683,7 +691,7 @@ export function movingIn(s: GameState): Goal {
   return { id: 'moving', title: 'Move in full time', steps: [
     { label: 'A caretaker for the weekdays', done: !!w.caretaker, detail: w.caretaker ? CARETAKER[w.caretaker.kind].name.toLowerCase() : 'the animals, the garden and the doors, five days a week' },
     { label: 'A finished home with a bed for everyone', done: homes > 0 && homeBeds(s) >= s.people.length, detail: homes ? `${homeBeds(s)} of ${pluralize(s.people.length, 'bed')}` : 'a roof you can live under all week' },
-    { label: 'Food stored for 90 days', done: daysOfFood(s) >= 90, detail: `${pluralize(Math.round(Math.min(daysOfFood(s), 999)), 'day')} of food on hand` },
+    { label: 'Food stored for 90 days', done: daysOfFood(s) >= 90, detail: `${pluralize(wholeFoodDays(s), 'day')} of food on hand` },
     { label: 'Water and power that run themselves', done: hasKind(s, 'well_drilled', 'well_hand', 'cistern', 'water_tower') && hasPower(s), detail: 'the pump and the freezers keep running while you are away' },
     { label: 'Decide about the town house', done: w.town.status === 'sold', detail: w.town.status === 'sold' ? 'sold' : `worth ${usd(w.town.value * marketFactor(s))} now, with ${usd(w.town.mortgage)} owed; it sells for less every week the signs grow` },
   ] };

@@ -217,7 +217,7 @@ function defenseReportNow(s: GameState, drive?: readonly Pt[]): DefenseReport {
     chk('water', 'Water', well || waterDays >= 14, well ? 'a well' : `${pluralize(Math.floor(waterDays), 'day')} stored`, waterDays >= 3),
     (() => { const bp = backupPower(s); return chk('power', 'Power if the grid goes', bp.ok, bp.detail, true); })(),
     chk('heat', 'Winter heat', n(s, 'firewood') >= 8, `${n(s, 'firewood')} cords of firewood`, n(s, 'firewood') >= 3),
-    chk('meds', 'Medical supplies', n(s, 'meds') + n(s, 'ifak') >= 3, `${n(s, 'meds')} meds, ${n(s, 'ifak')} first-aid kits`, n(s, 'meds') + n(s, 'ifak') >= 1),
+    chk('meds', 'Medical supplies', n(s, 'meds') + n(s, 'ifak') >= 3, `${pluralize(n(s, 'meds'), 'medical kit')}, ${pluralize(n(s, 'ifak'), 'first aid kit')}`, n(s, 'meds') + n(s, 'ifak') >= 1),
     (() => { const [pf, what] = bestShelter(s); return chk('fallout', 'Shelter from fallout', bunker || pf >= 20, bunker ? 'the bunker' : pf >= 20 ? `${what} (protection factor ${pf})` : 'no shielded room', true); })(),
   ];
 

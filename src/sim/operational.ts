@@ -6,12 +6,12 @@
  */
 import { runFinished, type Pt } from './perimeter';
 import { homeBeds, isHome } from './blueprints';
-import { daysOfFood } from './needs';
+import { daysOfFood, wholeFoodDays } from './needs';
 import { foodNudge } from './spendGuard';
 import { isFinished } from './construction';
 import { defenseReport, type DefenseReport } from './defenseReport';
 import { buildOff, type SuggestionAct } from './guidance';
-import { POWER_BUILDINGS as POWER, hookupTone, needsHookup, powerOnPlace } from './hookups';
+import { POWER_BUILDINGS as POWER, hookupTone, notWorking, powerOnPlace } from './hookups';
 import type { GameState } from './state';
 import { stuckAction, stuckProject } from './stalls';
 import { pluralize } from './words';
@@ -51,6 +51,7 @@ export const OP_COVERED: ReadonlySet<string> = new Set(['roof', 'beds', 'water',
 /** `report`: a defense report already worked out for this state (the board shares one instead of computing two). */
 export const operational = (s: GameState, drive?: readonly Pt[], report?: DefenseReport): OpItem[] =>
   once(s, `operational|${drive ? drive.join(';') : ''}`, () => operationalNow(s, drive, report));   // (`report`, when given, is the same reading's own)
+const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 function operationalNow(s: GameState, drive?: readonly Pt[], report?: DefenseReport): OpItem[] {
   const fin = (kinds: string[]) => s.structures.some(st => kinds.includes(st.kind) && isFinished(st));
   const staked = (kinds: string[]) => s.structures.some(st => kinds.includes(st.kind));
@@ -67,25 +68,28 @@ function operationalNow(s: GameState, drive?: readonly Pt[], report?: DefenseRep
 
   // water
   // a source standing is not water in the house when it was meant to reach it: a pump with no power, or a home with no running water, keeps the tick off (QA run 4: the tick lied)
-  const wet = fin(WATER) ? needsHookup(s).find(h => ((h.kind === 'plumb' && h.tool !== null) || h.kind === 'pump_power') &&   // (a hand well or a cistern is water without a pipe: only a drilled well or tower promises running water)
-     s.structures.find(x => x.id === h.id && (h.kind === 'pump_power' || isHome(x.kind)))) : undefined;
+  // (a hand well or a cistern is water without a pipe: only a drilled well or tower promises running water)
+  const dryHome = fin(WATER) ? notWorking(s, 'plumb') : null, dryPump = fin(WATER) ? notWorking(s, 'pump_power') : null;
+  const wet = dryHome && (dryHome.hook.tool !== null || dryHome.hook.unsafe) ? { id: dryHome.id, line: dryHome.hook.unsafe ? `No running water: ${lower(dryHome.hook.text.split(':')[0])}` : 'The home has no running water' }
+    : dryPump ? { id: dryPump.id, line: dryPump.hook.state === 'underway' ? `The well pump ${dryPump.hook.text.replace(/^waiting/, 'is waiting')}` : dryPump.hook.text } : undefined;
   const domeWell = domeWellHousehold(s).fitted;   // a bought dome deep well is a drilled well too
   const waterDone = (fin(WATER) && !wet) || domeWell;
-  out.push({ id: 'water', label: 'Water', done: waterDone, line: waterDone ? 'A working source' : wet ? `${wet.kind === 'plumb' ? 'The home has no running water' : 'Pump has no power'}` : staked(WATER) ? 'Well going in' : 'No water on the place',
+  out.push({ id: 'water', label: 'Water', done: waterDone, line: waterDone ? 'A working source' : wet ? wet.line : staked(WATER) ? 'Well going in' : 'No water on the place',
     ...(waterDone ? {} : wet ? { act: { label: 'Show me', act: { type: 'select' as const, id: wet.id } } } : staked(WATER) ? {} : { act: stake(s.site.gwDepth > 9 ? 'well_drilled' : 'well_hand', s.site.gwDepth > 9 ? 'Drill a well' : 'Dig a well') }) });
 
   // power
   const powerDone = powerOnPlace(s);
-  // power made on the place is not power in the house: a home with no cable to it keeps the tick (what counts is unchanged) but the row says so
-  const unwired = powerDone ? (() => { const todo = needsHookup(s); return !hookupTone(s, todo).optional && todo.some(h => h.kind === 'wire' && isHome(h.name)); })() : false;
-  // (UX 113: a drilled well whose pump has no cable also kept a plain tick beside "0 kW" and "Pump has no power": say so)
-  const pumpDry = powerDone && !unwired && needsHookup(s).some(h => h.kind === 'pump_power');
-  const caveat = unwired ? 'the house is not wired' : pumpDry ? 'the pump is not wired' : null;
-  out.push({ id: 'power', label: 'Power', done: powerDone, ...(caveat ? { caveat } : {}), line: powerDone ? (unwired ? 'Power on the place, but no power reaches the house yet' : pumpDry ? 'Power on the place, but the well pump has no cable yet' : 'Power on the place') : staked(POWER) ? 'Power going in' : 'No power',
+  // power made on the place is not power in the house: a home it does not reach keeps the tick (what counts is unchanged) but the row says so
+  const dark = powerDone ? notWorking(s, 'wire') : null, unwired = dark && !hookupTone(s, [{ id: dark.id, kind: 'wire' }]).optional ? dark.hook : null;
+  // (UX 113: a drilled well whose pump stood dry also kept a plain tick beside "0 kW" and "Pump has no power": say so)
+  const pumpDry = powerDone && !unwired ? notWorking(s, 'pump_power')?.hook ?? null : null;
+  const caveat = unwired ? 'the house is not wired' : pumpDry ? (pumpDry.state === 'underway' ? 'the pump is not on yet' : 'the pump has no power') : null;
+  const darkLine = !unwired ? '' : unwired.unsafe ? `the house has ${lower(unwired.text.split(':')[0]).replace(/^old wiring unsafe$/, 'unsafe old wiring')}` : unwired.state === 'missing' ? 'no power reaches the house yet' : unwired.state === 'ready' ? 'the house is wired at the next midnight' : 'the house is being wired';
+  out.push({ id: 'power', label: 'Power', done: powerDone, ...(caveat ? { caveat } : {}), line: powerDone ? (unwired ? `Power on the place, but ${darkLine}` : pumpDry ? `Power on the place, but the well pump ${pumpDry.state === 'underway' ? pumpDry.text : pumpDry.tool ? 'is too far from it' : 'runs short'}` : 'Power on the place') : staked(POWER) ? 'Power going in' : 'No power',
     ...(powerDone || staked(POWER) ? {} : { act: stake('solar_array', 'Stake solar') }) });
 
   // food: something growing, or ninety days put by
-  const left = daysOfFood(s), days = Math.round(Math.min(left, 999)), put = Number.isFinite(left) ? `${days} ${days === 1 ? 'day' : 'days'} of food on hand` : 'nobody left to feed';
+  const left = daysOfFood(s), days = wholeFoodDays(s), put = Number.isFinite(left) ? `${days} ${days === 1 ? 'day' : 'days'} of food on hand` : 'nobody left to feed';
   // (balance 2026-12) a finished garden alone no longer ticks Food: a household with under a month on the shelf and one garden went hungry in most
   // of the audit's hunger wipes, so the tick wants a month put by as well, and the row offers the shelf at any shortfall below it
   const growing = fin(FOOD), thin = days < FOOD_OK_DAYS;

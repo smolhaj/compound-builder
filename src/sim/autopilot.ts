@@ -17,7 +17,7 @@
 import { householdsOf } from './quarters';
 import { addChoreWork, dailyOf, type Duty } from './daily';
 import { orderCost, orderProblem, payWith, placeOrder, prices } from './economy';
-import { daysOfFood, KCAL, needOf } from './needs';
+import { daysOfFood, wholeFoodDays, KCAL, needOf } from './needs';
 import { firewoodLead } from './heating';
 import { livingReserve, committedCrewWages } from './spendGuard';
 import { repairPump, replaceFried, SPARE_FOR } from './utilities';
@@ -272,7 +272,7 @@ export function autopilotDay(s: GameState): string[] {
 export function autopilotReport(s: GameState): { cover: Cover; days: number; budget: number; spent: number; hours: number; orders: number; fixes: number; note: string | null } {
   const a = autopilotOf(s), cover = coverOf(s);
   const level: AutoPolicy = cover.steward > 0 ? 'steward' : cover.care > 0 ? 'caretaker' : 'off';
-  return { cover, days: Math.round(daysOfFood(s)), budget: level === 'off' ? 0 : budgetLeft(s, level), spent: a.spent, hours: Math.round(a.handHours), orders: a.orders, fixes: a.fixes, note: a.note ?? null };
+  return { cover, days: wholeFoodDays(s, Infinity), budget: level === 'off' ? 0 : budgetLeft(s, level), spent: a.spent, hours: Math.round(a.handHours), orders: a.orders, fixes: a.fixes, note: a.note ?? null };
 }
 
 export { rank as policyRank };

@@ -16,7 +16,7 @@ import type { Pt } from './perimeter';
 import { gateSig } from './roadGate';
 import { isFinished, holdReason } from './construction';
 import { defenseReport, type Check } from './defenseReport';
-import { daysOfFood } from './needs';
+import { daysOfFood, wholeFoodDays } from './needs';
 import { waterDaysStored } from './water';
 import { NO_LEAD } from './roadLead';
 import { RUNWAY, runway, type RunwayRow } from './runway';
@@ -134,7 +134,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
 
   // food
   { const d = daysOfFood(s), o = op('food'), hungry = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
-    const n = Math.round(Math.min(d, 999));
+    const n = wholeFoodDays(s);
     const growing = o?.done && o.line === 'Growing';
     const value = `${growing ? 'growing, ' : ''}${days(n)} of food on hand${s.food.fromStores && n < 1 ? ', eating from the store' : ''}`;
     const first = openingFood(s, hungry, n);

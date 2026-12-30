@@ -15,7 +15,7 @@ import { ringsHolding } from './rings';
 import { closeRingProblem, ringUnderway } from './closeRing';
 import { once } from './readOnce';
 import { firewoodDays } from './heating';
-import { daysOfFood } from './needs';
+import { wholeFoodDays } from './needs';
 import { courses } from './medical';
 import { levelFor } from './skills';
 import { ledgerOf, CREDIT_CAP } from './neighborLedger';
@@ -56,7 +56,7 @@ export const PROJECT_IDS = PROJECTS.map(p => p.id);
 
 function specs(s: GameState): Spec[] {
   const rings = ringsHolding(s), canClose = rings === 0 && !ringUnderway(s) && !closeRingProblem(s), fuel = firewoodDays(s, 365 * FUEL_YEARS);
-  const fuelDays = Math.round(fuel.endless ? 365 * FUEL_YEARS : fuel.days), food = Math.round(Math.min(daysOfFood(s), 9999));
+  const fuelDays = Math.round(fuel.endless ? 365 * FUEL_YEARS : fuel.days), food = wholeFoodDays(s, 9999);
   const kids = s.people.filter(p => p.kid && alive(s, p.id)).length;
   const adults = s.people.filter(p => !p.kid && alive(s, p.id));
   const teacher = adults.some(p => levelFor(s, p, 'teacher') >= TEACHER_LEVEL), medic = adults.some(p => levelFor(s, p, 'medic') >= MEDIC_LEVEL);

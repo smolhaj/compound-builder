@@ -65,8 +65,14 @@ export function goodRecord(s: GameState): number {
 /** How closed the look reads to a neighbor, 0-1 (0 until the fortress look passes the line). */
 export const closedLook = (p: Look): number => Math.max(0, Math.min(1, (p.fortress / 100 - REP.LOOK_LINE) / (1 - REP.LOOK_LINE)));
 
-export type RepLabel = 'A fortress' | 'Hard-looking' | 'Closed up' | 'An open place';
-export const labelOf = (hard: number): RepLabel => (hard >= 0.65 ? 'A fortress' : hard >= 0.4 ? 'Hard-looking' : hard >= 0.2 ? 'Closed up' : 'An open place');
+export type RepLabel = 'Looks like a fortress' | 'Looks hard to rob' | 'Looks closed up' | 'Looks open';
+export const labelOf = (hard: number): RepLabel => (hard >= 0.65 ? 'Looks like a fortress' : hard >= 0.4 ? 'Looks hard to rob' : hard >= 0.2 ? 'Looks closed up' : 'Looks open');
+/** The look and the strength are two measures: the road judges what it sees and hears, a crew at the line meets what is there. One line that sets them side by side. */
+export function lookVsStrength(hard: number, d: { label: string; score: number; walls?: ReadonlyArray<{ id: string; ok: boolean }> }): string {
+  const open = d.walls?.some(c => c.id === 'line' && !c.ok), look = Math.round(hard * 100);
+  const why = look >= 40 && d.score < 45 ? `. The look keeps looters away; it does not stop a crew${open ? ', and the line is open' : ''}` : look < 40 && d.score >= 65 ? '. It is stronger than it looks, so looters still try it' : '';
+  return `In a fight: ${d.label.toLowerCase()}, ${d.score} of 100 (the defense score)${why}.`;
+}
 export const neighborWord = (record: number, closed: number): string =>
   record >= REP.GOOD_RECORD ? (closed > 0 ? 'good neighbors behind a high wall' : 'good neighbors') : record <= -REP.GOOD_RECORD ? 'hard on the neighbors' : closed > 0 ? 'keeps to itself behind a high wall' : 'keeps to itself';
 

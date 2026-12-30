@@ -228,6 +228,9 @@ export function daysOfFood(s: GameState): number {
   return need > 0 ? have / need : Infinity;
 }
 
+/** The same as a whole number of days for a label: only full days count, so every readout says the same (1.5 days is "1 day" everywhere). */
+export const wholeFoodDays = (s: GameState, cap = 999): number => Math.floor(Math.min(daysOfFood(s), cap));
+
 const alive = (s: GameState, i: number) => s.personState[i]?.needs?.died == null;
 
 /**

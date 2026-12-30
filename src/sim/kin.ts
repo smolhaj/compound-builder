@@ -55,6 +55,17 @@ export function kinTitle(p: Person, people: readonly Person[]): string {
   const of = people.find(x => x.id === p.rel!.of);
   return `${of ? `${of.first}'s` : 'Your'} ${ROLE_NAME[p.rel.role]}`;
 }
+/**
+ * Who a person belongs to, for their own page: "married to Sam · child of Dana and Luis · parent of Rowan". Whatever `kinTitle` already says
+ * ("Dana's mother") is not said twice. Empty for somebody with no ties on the roll.
+ */
+export function familyTies(p: Person, people: readonly Person[]): string {
+  const by = (id: string) => people.find(x => x.id === id), names = (l: readonly Person[]) => joinList(l.map(x => x.first));
+  const mate = p.partner ? by(p.partner) : undefined;
+  const parents = p.rel && (p.rel.role === 'son' || p.rel.role === 'daughter') ? [] : (p.parents ?? []).map(by).filter((x): x is Person => !!x);
+  const kids = people.filter(x => x.id !== p.id && x.parents?.includes(p.id) && x.id !== p.rel?.of);
+  return [mate ? `married to ${mate.first}` : '', parents.length ? `child of ${names(parents)}` : '', kids.length ? `parent of ${names(kids)}` : ''].filter(Boolean).join(' · ');
+}
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** What the family calls them on a card: "Mom", "Grandpa", or the title. */
 export function kinCallName(p: Person, people: readonly Person[]): string {
