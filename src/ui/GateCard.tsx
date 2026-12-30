@@ -13,6 +13,7 @@ import { AFTERMATH_TEXT, SURRENDER_TEXT, aftermathHeads } from '../sim/aftermath
 import { canPay, DOUBLE_CROSS } from '../sim/rescue';
 import type { Caliber } from '../sim/armory';
 import { STANCE } from './stanceText';
+import { gateBox } from './gateBox';
 import { extraKicker, fxStanceLabels } from '../sim/disasterFx';
 import { ArrivalHousing } from './HousingPanel';
 import { vetting } from '../sim/ringFallback';
@@ -72,8 +73,6 @@ const RANSOM: Partial<Record<Stance, [string, string]>> = {
   refuse: ['Refuse', 'Pay once and they come back every month. They may not ask again.'],
 };
 
-/** (border-box: the height limit has to count the padding, or a long card is 6 px taller than the window and loses its first and last line: play 189) */
-export const gateBox: CSSProperties = { boxSizing: 'border-box', position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 502, maxWidth: 'calc(100vw - 32px)', background: 'rgba(24,22,18,0.97)', color: '#eee', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 12, padding: '18px 20px', zIndex: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.55)', fontSize: 13.5, maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' };
 /** The raid prompt: to the right, so the view down the drive stays open between the bars. */
 const raidBox: CSSProperties = { ...gateBox, boxSizing: 'content-box', left: 'auto', right: 'clamp(12px, 3vw, 40px)', top: 'calc(clamp(54px, 12vh, 120px) + 12px)', transform: 'none', width: 'min(400px, calc(100vw - 24px))', maxHeight: 'calc(100vh - 2 * clamp(54px, 12vh, 120px) - 24px)', overflowY: 'hidden', display: 'flex', flexDirection: 'column', zIndex: 40, padding: '14px 16px' };
 const button = (primary: boolean): CSSProperties => ({ padding: '7px 12px', borderRadius: 7, border: primary ? '1px solid #d8c9a0' : '1px solid rgba(255,255,255,0.12)', cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontFamily: 'inherit', fontSize: 13.5, textAlign: 'left' });

@@ -9,6 +9,7 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { useWorldStore } from '../../store/worldStore';
 import type { DrawerId } from './drawerRegistry';
 import { pickPage, visiblePages, wantedPage } from './subPages';
+import { filledPages } from './filledPages';
 import { Tip } from './HoverCard';
 import { T, tv, type Tone } from './tokens';
 import { TONE } from './style';
@@ -28,10 +29,7 @@ const chipStyle = (on: boolean): React.CSSProperties => ({
   border: `1px solid ${on ? tv.color('accent') : T.color.line}`, background: on ? tv.color('accent') : 'transparent', color: on ? tv.color('onAccent') : tv.color('text'), fontWeight: on ? T.weight.semi : T.weight.regular,
 });
 
-const isEmpty = (el: Element): boolean => (el.textContent ?? '').trim() === '' && !el.querySelector('input,button,svg,img,canvas');
 
-/** The ids of the pages with something in them. */
-export const filledPages = (el: ParentNode): Set<string> => new Set([...el.querySelectorAll('[data-page]')].filter(p => !isEmpty(p)).map(p => p.getAttribute('data-page')!));
 const sameSet = (old: ReadonlySet<string> | null, now: ReadonlySet<string>): ReadonlySet<string> => (old && old.size === now.size && [...now].every(i => old.has(i)) ? old : now);
 
 export function DrawerPages({ drawer, alerts, always = false, children }: { drawer: DrawerId; /** A tone dot on a chip whose page wants attention. */ alerts?: Partial<Record<string, Tone>>; /** Keep every chip even if its page shows nothing (it shows its own empty state). */ always?: boolean; children: ReactNode }) {

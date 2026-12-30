@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { filledPages } from './SubPages';
+import { filledPages } from './filledPages';
 
 /** A page as the row reads it: its id, its words, and whether it holds a control. */
 const page = (id: string, text: string, control = false) => ({ textContent: text, querySelector: () => (control ? {} : null), getAttribute: () => id });
