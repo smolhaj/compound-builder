@@ -3,6 +3,7 @@
  * a button to agree the defaults, two rally points, the contact order with up and down buttons, who is away and whether
  * they can be reached, and what the plan would do if it hit now. Standard only.
  */
+import { awayForSeason } from '../sim/familyChoices';
 import { useGameStore } from '../store/gameStore';
 import { isStandard } from '../sim/schoolCore';
 import {
@@ -53,7 +54,7 @@ export function CommsPlanCard() {
       </>}
     <div style={{ color: DIM, fontSize: 12, margin: '4px 0 1px' }}>Who is away</div>
     {away.length === 0
-      ? <Note>Everyone is on the place.</Note>
+      ? <Note>{awayForSeason(game).length ? `Everyone else is on the place. ${awayForSeason(game).map(p => p.first).join(' and ')} ${awayForSeason(game).length > 1 ? 'are' : 'is'} away for a season, and is driven home the day trouble comes.` : 'Everyone is on the place.'}</Note>
       : away.map(a => <Row key={a.id} label={<span>{a.name} <span style={{ opacity: 0.7 }}>· {a.where}</span></span>} value={<span style={{ color: a.standing === 'reachable' ? TONE.good : a.standing === 'overdue' ? TONE.bad : TONE.warn }}>{a.standing}{a.via ? ` (${MODE_NAME[a.via].toLowerCase()})` : ''}</span>} title={a.note} />)}
     <Note>If it hit now, with people {miles} miles out: {say.now}. With the phones down: {say.dark}.</Note>
   </Group>;

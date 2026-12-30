@@ -23,6 +23,7 @@ export function aliveOnPlace(s: Pick<GameState, 'personState'>): number {
  * the drafted father due back on day 101. A record with no return day (`back: null`) is gone for good.
  */
 export function someoneComingHome(s: Pick<GameState, 'personState' | 'disaster'>): boolean {
+  if (s.personState.some(ps => ps.needs.left && ps.needs.awayUntil !== undefined)) return true;   // (a child away for a season comes home the next morning, sim/familyChoices.ts)
   for (const bag of Object.values(s.disaster.fx ?? {})) {
     const drafted = (bag as { drafted?: Array<{ pid: string; back: number | null }> } | undefined)?.drafted;
     if (drafted?.some(r => r.back !== null && s.personState.some(ps => ps.id === r.pid && ps.needs.left && ps.needs.died != null))) return true;

@@ -24,6 +24,7 @@ import type { Finish } from '../../sim/finishes';
 import { WALL_MAT, ROOF_MAT } from './finishMaterials';
 import type { FurnishSet } from '../../sim/furnishSetDefs';
 import { doorClearance, dressSets } from './furnishDress';
+import { dressRibbons } from './ribbonDress';
 import type { KitLook } from './variants';
 import { addCupola, addDoorHood, addDormers, addEaveStyle, addGableVent, buildChimney, muntinBars, pipeCapGeo, porchPost, windowLook } from './variantGeo';
 import { CLIP, boxFill, fitObb, fitRound, roundOf, type RoundSource, type Solid } from './clip';
@@ -138,6 +139,8 @@ export interface BuildOpts {
   cozy?: import('./cozy').Cozy;
   /** The evenings' goods on and by the family's table (sim/evenings.ts `houseGoods`): 1 in good shape, 2 worn thin. Only the main home gets them. */
   goods?: Partial<Record<'games' | 'guitar' | 'player' | 'books' | 'toys' | 'kidbooks', 1 | 2>>;
+  /** The fair ribbons on the wall, best first (sim/countyFair.ts `ribbonWall`; buildkit/ribbonDress.ts). Only the main home gets them. */
+  ribbons?: ReadonlyArray<import('./ribbonDress').RibbonLook>;
 }
 
 /** Collects geometry per layer × material. */
@@ -235,6 +238,10 @@ export class Parts {
   partTop = Infinity;
   /** Shelf boards and pallets where stored food goes (game/props/FoodShelfRenderer), in the building's frame. */
   readonly foodSlots: FoodSlot[] = [];
+  /** The family's table (goodsDress.ts): the room where the ribbons should be seen. */
+  tableAt?: { x: number; z: number };
+  /** Where the fair ribbons hang (buildkit/ribbonDress.ts), in the building's frame, for QA cameras and tests. */
+  ribbonAt?: { x: number; y: number; z: number; rot: number };
   /** Beds the sick are put in (game/people/sickbayPlan), in the building's frame. */
   readonly sickSlots: SickSlot[] = [];
   add(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer = this.layer): void {
@@ -1075,6 +1082,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
     }
     furnish(ctx);
     if (ACTIVE.furnish?.length) dressSets(ctx, ACTIVE.furnish, parts.partLines);
+    if (parts.opts.ribbons?.length) dressRibbons(ctx, parts.opts.ribbons);
   }
   if (chimneyTop) chimneyTop.add(new THREE.Vector3(parts.ox, 0, parts.oz));
   // anything else on the lot (runs, fences, earth berms), in the footprint frame
@@ -1082,5 +1090,6 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   extras?.(parts);
   const group = parts.finish();
   group.userData.chimneyTop = chimneyTop;
+  if (parts.ribbonAt) group.userData.ribbonAt = parts.ribbonAt;
   return { group, chimneyTop };
 }
