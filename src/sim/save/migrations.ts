@@ -57,6 +57,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   161: s => ({ ...s, version: 162 }),
   // 162 → 163: a corner lot's second gate (sim/secondGate.ts): optional `Site.entrance2` and `Pass.side`; absent is no second gate. Nothing to back-fill
   162: s => ({ ...s, version: 163 }),
+  // 164 → 165: the optional GameState.fair (sim/countyFair.ts): absent means no fair yet
+  164: s => ({ ...s, version: 165 }),
   98: s => ({ ...s, version: 99 }),
   99: s => ({ ...s, version: 100 }),
   // 100 → 101: the cash shelter bridge (sim/shelterBridge.ts): optional GameState.rental and Structure.rushed, nothing to back-fill

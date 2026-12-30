@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 164;
+export const SAVE_VERSION = 165;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -358,6 +358,8 @@ export interface GameState {
   ledger?: import('./neighborLedger').NeighborLedger;
   /** A struggling neighbor offering to sell their place (sim/neighborSale.ts; save v135). Absent: no offer yet. */
   neighborSale?: import('./neighborSale').NeighborSale;
+  /** The county fair: this year's notice and plan, the ribbons, the last result (sim/countyFair.ts, fairState.ts; save v165). Absent: none yet. */
+  fair?: import('./fairState').FairState;
   /** Production chains and standing trade routes (sim/tradeChains.ts). Save v118; made on first use. */
   chains?: import('./tradeChains').ChainsState;
   /** Price shocks from events, rumors with each source's record, specialist services (sim/tradeShocks.ts, tradeDepth.ts; Standard only; save v138). Absent: none yet. */
