@@ -399,6 +399,7 @@ function countyLibrary(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.
     // the lantern on the ridge: a glazed box with a hipped cap, light for the middle of the room
     const yR = y0 + wallH + rise, lz = 0.22, lw = 0.24, ld = 0.6;
     p.add('lead', box(lw + 0.02, 0.1, ld + 0.02, 0, yR - 0.07, lz), 'openings');
+    for (const sx of [-1, 1]) for (const z of [-ld / 2 + 0.02, 0, ld / 2 - 0.02]) p.add('lead', box(0.012, 0.135, 0.012, sx * (lw / 2 - 0.036), yR + 0.028, lz + z), 'openings');   // (posts in the cap's own metal, laid before it: the cap never hangs over an empty curb)
     for (const sx of [-1, 1]) for (const z of [-0.2, 0, 0.2]) windowAt(p, sx * lw / 2, lz + z, yR + 0.045, sx, 0, 0.02, 0.12, 0.09, DRESSED);
     for (const sx of [-1, 1]) p.add(DRESSED, box(0.012, 0.13, ld, sx * (lw / 2 - 0.024), yR + 0.03, lz), 'openings');
     for (const sz of [-1, 1]) p.add(DRESSED, box(lw, 0.13, 0.012, 0, yR + 0.03, lz + sz * (ld / 2 - 0.006)), 'openings');
