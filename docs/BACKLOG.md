@@ -5,6 +5,11 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 
+## Lean start 182 (2026-12-30): seen while measuring the heap
+- [M] (lean182, by reading) `TerrainRenderer.coverAt` indexes the per-vertex forest and field shares with a grid-node number; since the adaptive mesh the vertices are in leaf order, so it reads some other vertex's share, or nothing past the end. Fix it with `vertexAt` and look at the ground cover, the sown test and the link fixtures again (the picture will change).
+- [S] (lean182, heap census) The orchard's blossom meshes (four colors, 0.93 MB, as much again in the batch) are built and held all year and drawn in spring: build them when the season turns.
+- [S] (lean182, heap census) Each forest set allocates instance room for every tree at every detail level (0.8 MB at Low, 1.6 at Medium): size a level to what its distance band can hold.
+- [M] (lean182, bundle map) The raid player, director and cutscene effects (about 150 kB) still load at boot: 26 QA scripts use `__cb.battle` and `__cb.player` at once. Give them one awaited hook, then load the code at the raid prompt.
 ## Homework 163 (2026-12-25): what the clip audit still does not see
 - [M] (homework163, counted over the whole kit and all variants) Raw parts that are neither box-like nor round are not recorded: about 1,500 gable wall panels (`gable()` in shell.ts, an extruded triangle, some with a window hole; nothing checks loft furniture against a gable), about 2,900 leaf balls (crop, hedge: no matter), 126 flat solar cells, and a few hundred odd cylinders with four sides or a squash. Next: record a gable as its triangle (three slabs).
 - [S] (homework163, by reading) The audit compares furniture with roofs, not walls with roofs: a chimney, a partition top or an upper container's wall standing in a roof slab is not reported.
