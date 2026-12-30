@@ -829,3 +829,8 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 - [S] (words175, frames `play1/79`, `46`) A tooltip left open by a click stays drawn over the What to do now card while a dialog is up (the harness's mouse rests on the button; check by hand).
 ## Raid lens 176 (2026-12-30)
 - [S] (raidlens176, `a1-day-plains/f00001`) The dog of a raid is seven plain boxes (`game/battle/SceneProps.ts`, `_dog`), standing beside well-modeled deer. `game/wildlife/models/dogs.ts` has a real one: build the battle's dog from it.
+- [S] (raidlens176, `e1-side-mw`) At the gate the leader's lines still run a second or two over the picture of the one who spoke before him: a cut is at least 3.2 s and an exchange is a line every 1.5 s. Give a parley its own frame (both sides of the gate in one shot, as the envoy's scene has).
+- [S] (raidlens176, `e1-side-mw`, `c1-fires-oz`) The plain lines ("They are still out there", "The family holds where it is") come up often, since the crew stands 100 ft and more from the wall for much of a scene: write lines for a crew that waits in the open.
+- [S] (raidlens176, `c1-fires-oz` tail) A watcher on the palisade deck leans well back while he walks the last step up from the ladder (`f00015`).
+- [S] (raidlens176, Medium, night) Leaf cards of the near Ozarks trees print as white patches under the raid's moonlight (`a2-night-oz`, `c1-fires-oz`).
+- [S] (raidlens176) A daytime ram or breach was not filmed with the new captions: the headless playback (`captionPicture.test.ts`) covers it, no frame was opened.

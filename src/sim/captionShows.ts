@@ -48,6 +48,7 @@ export const captionFor = (line: string, s: Seen, part: 'lead' | 'fight' | 'tail
 
 /** The line with a head count that is true: "Two men get out" over a crew of eight reads "Men get out" (`n`: how many of them there are). */
 export function trueToCount(line: string, n: number): string {
+  if (n < 4 && /two more/i.test(line)) line = line.replace(/ while two more cross the road/, '');   // (four are named)
   if (n <= 2 || (n >= 4 && /two more/i.test(line))) return line;
-  return line.replace(/\b(Two men|A pair of scouts)\b/g, 'Men').replace(/\b(two men|a couple of men)\b/g, 'men').replace(/^Two of them\b/, 'Some of them').replace(/^Two adults and three children\b/, 'Adults and children').replace(/while two more cross/, 'while others cross');
+  return line.replace(/\b(Two men|A pair of scouts)\b/g, 'Men').replace(/\b(two men|a couple of men)\b/g, 'men').replace(/^Two of them\b/, 'Some of them').replace(/^Two adults and three children\b/, 'Adults and children');
 }

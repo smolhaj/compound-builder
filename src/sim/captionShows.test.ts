@@ -49,6 +49,7 @@ describe('what a raid caption names', () => {
   it('the head count is that of the crew', () => {
     const l = 'A truck idles at the mailbox. Two men get out with a flashlight and a duffel bag.';
     expect(trueToCount(l, 2)).toBe(l); expect(trueToCount(l, 8)).toBe('A truck idles at the mailbox. men get out with a flashlight and a duffel bag.'.replace('. men', '. Men'));
+    expect(trueToCount('Two men fire from the ditch while two more cross the road.', 2)).toBe('Two men fire from the ditch.');
     for (const part of ['lead', 'fight', 'tail'] as const) for (const q of lines(part)) { const t = trueToCount(q, 7); expect(t, q).toMatch(/^[A-Z]/); if (!/two more|last two/i.test(t)) expect(t, q).not.toMatch(/\btwo (men|of them)|pair of scouts/i); }
   });
 });

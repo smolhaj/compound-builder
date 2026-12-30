@@ -777,7 +777,7 @@ export class Director {
       else if (e.kind === 'alarm' && !this.shot && !this.leadIn && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
         // (somebody calls out that there is smoke: the fire is the picture)
-        if (this.marks.fires.length && /\b(smoke|fire|burning|lit something|going up)\b/i.test(e.text)) { want = { kind: 'fire', hold: 3.4 }; continue; }
+        if (this.marks.fires.length && /\b(smoke|fire|burning|lit something|going up)\b/i.test(e.text)) { want = { kind: 'fire', hold: 3.4, force: true }; continue; }
         const u = byId.get(e.who); const lastSaid = this._last.get(e.who) ?? -99;
         // (heard again within a few seconds he is only cut to when he is out of the picture: his words are not said over somebody else's back)
         const c0 = this.shot, inPic = (a: Actor): boolean => { if (!c0) return false; const p = poseAt(c0, time), c = chestOf(a, ground); return inFrame(p.eye, p.look, p.fov, c) && !blockedBetween(p.eye, c, this._shotBoxes(), ground); };
