@@ -892,3 +892,4 @@ Method: every GDS section against `src/` (module and UI import check, `docs/GDS_
 ## Tidy 191 (2026-12-30)
 - ~~[S] (raidwake184, coordinator, `b4-gate-mw` frames) A sage bush grows through the face of a container wall beside the gate (Mountain West, container wall, corner layout): clear plants off a wall's line on both sides.~~ Done (tidy191, 2026-12-30): a shrub keeps its own crown's width off every fence and wall line (`shrubLinePad`, `game/parcel/shrubPlan.ts`).
 - ~~[S] (raidwake184, coordinator, `b3-door-mw` frames) The alarm lamp in a daytime raid is a big flat red disc that shines through the roof of the house: make it a small lamp on the wall or gable.~~ Done (tidy191, 2026-12-30): a lamp on the wall that faces the crew (`game/battle/AlarmLamp.ts`).
+- [S] (tidy191, frames `n3`, Mountain West night raid at Low) The rusty roof of the cabin reads pale straw by moonlight, brighter than its walls and the ground: bring its night floor down with the wall's.
