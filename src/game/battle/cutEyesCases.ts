@@ -6,9 +6,10 @@ import { hourOf, type GameState } from '../../sim/state';
 import { stageRaid } from '../../sim/raidCutscene';
 import { useGameStore } from '../../store/gameStore';
 import { useBattleStore } from '../../store/battleStore';
+import type { HomesteadWorld } from '../HomesteadWorld';
 import { isHome } from '../../sim/blueprints';
 import { plankLeafBoxes, type Box } from './cameraObstacles';
-import { cutObstaclesOf, NOT_PROPS } from './cutObstacles';
+import { cutObstaclesOf, notSolid } from './cutObstacles';
 import { lensIn } from './eyeGuard';
 import { nearLine } from './nearLine';
 import { BattleRenderer } from './BattleRenderer';
@@ -24,10 +25,10 @@ export const CUT_EYE_CASES: Array<[Site['region'], number, number, number, 'defe
 const DIRS = Array.from({ length: 26 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 26, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r] as const; });
 
 /** The triangles of every solid prop, by cells of 2 units on the plan. */
-function trianglesOf(scene: THREE.Object3D, own: Set<THREE.Object3D>, x: number, z: number, R: number): Map<string, number[]> {
+function trianglesOf(scene: THREE.Object3D, skip: (o: THREE.Object3D) => boolean, x: number, z: number, R: number): Map<string, number[]> {
   const cells = new Map<string, number[]>(), v = new THREE.Vector3(), im = new THREE.Matrix4(), m4 = new THREE.Matrix4();
   const walk = (o: THREE.Object3D): void => {
-    if (!o.visible || own.has(o) || NOT_PROPS.test(o.name)) return;
+    if (!o.visible || skip(o)) return;
     const m = o as THREE.Mesh;
     if (m.isMesh && m.geometry.attributes.position) {
       const mat = Array.isArray(m.material) ? m.material[0] : m.material, pos = m.geometry.attributes.position, idx = m.geometry.index, n = idx?.count ?? pos.count, I = m as THREE.InstancedMesh;
@@ -69,7 +70,7 @@ function shutIn(e: { x: number; y: number; z: number }, cells: Map<string, numbe
 }
 
 export interface EyeRow { frames: number; solids: number; inside: string[]; enclosed: string[]; freed: string[]; shots: string[]; note: string }
-export async function cutEyeCase(region: Site['region'], seed: number, hour: number, size: number, stance: 'defend' | 'hide' | 'parley'): Promise<EyeRow> {
+export async function cutEyeCase(region: Site['region'], seed: number, hour: number, size: number, stance: 'defend' | 'hide' | 'parley', /** the camera as it was: no boxes read from the scene, no guard (what the audit finds then) */ before = false): Promise<EyeRow> {
   const a = buildAuditWorld(listings(seed, region)[seed % 3], seed, 'built', 1, 'medium', true), g: GameState = a.g, w = a.world;
   g.disaster.phase = 'collapse' as never;
   g.clock.t = Math.floor(g.clock.t) + 60 - 0.25 + hour / 24; g.clock.speed = 0;
@@ -80,13 +81,19 @@ export async function cutEyeCase(region: Site['region'], seed: number, hour: num
   w.lived.update(g, 1e9, { night: 0, lightsOut: false });
   a.scene.updateMatrixWorld(true);
   g.gate.pending = { id: `e${seed}`, kind: 'gang', day: Math.floor(g.clock.t), title: 'A crew', dossier: [], size, armed: true, strength: size * 11, wants: { canned: 3 }, stances: ['hide', 'parley', 'defend'], temper: 'hard' } as never;
+  return playEyes(a.scene, w, g, stance, before);
+}
+
+/** Play the raid at the gate of `g` headless on its world and look round from the lens. */
+export function playEyes(scene: THREE.Object3D, w: HomesteadWorld, g: GameState, stance: 'defend' | 'hide' | 'parley', before = false): EyeRow {
   const st = stageRaid(g, stance);
   useGameStore.setState({ game: g, cutscene: { phase: 'playing', hour: hourOf(g.clock.t), narration: 'x', stance, plan: st.plan, battles: st.battles, staged: st.staged, report: st.report, t0: st.t0, raid: st } as never });
   const house = g.structures.find(s => isHome(s.kind)) ?? g.structures[0], home = { x: house.x, y: 0, z: house.z };
-  const boxes: Box[] = cutObstaclesOf(w, a.scene, g, home), tris = trianglesOf(a.scene, w.solidsKnown(), home.x, home.z, 45);
+  const boxes: Box[] = cutObstaclesOf(w, scene, g, home), tris = trianglesOf(scene, notSolid(w, scene), home.x, home.z, 45);
   const battle = new BattleRenderer(new THREE.Scene(), w.roadTopAt, () => g.people as never);
   battle.onEnd = () => useBattleStore.getState().endBattle();
-  const player = new CutscenePlayer({ battle, ground: w.roadTopAt, house: () => home, commit: () => { useGameStore.setState({ cutscene: null }); }, seed: g.seed, obstacles: () => boxes, leaves: () => plankLeafBoxes(g), roofTops: () => w.roofTops(), near: nearLine(() => g) });
+  const player = new CutscenePlayer({ battle, ground: w.roadTopAt, house: () => home, commit: () => { useGameStore.setState({ cutscene: null }); }, seed: g.seed, obstacles: () => (before ? boxes.filter(b => b.what === undefined) : boxes), leaves: () => plankLeafBoxes(g), roofTops: () => w.roofTops(), near: nearLine(() => g) });
+  if (before) player.guard = false;
   player.start(useGameStore.getState().cutscene!);
   const out: EyeRow = { frames: 0, solids: boxes.filter(b => b.what !== undefined).length, inside: [], enclosed: [], freed: [], shots: [], note: '' };
   for (let i = 0; i < 12_000 && useGameStore.getState().cutscene; i++) {

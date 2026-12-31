@@ -286,7 +286,7 @@ export class CutscenePlayer {
    */
   private _freed(shot: Shot, open?: { x0: number; x1: number; z0: number; z1: number }): { eye: V3; look: V3; fov: number } {
     const p = poseAt(shot, this._time), g = this.d.ground;
-    const at = lensIn(p.eye, this._boxes, g);
+    const at = this.guard ? lensIn(p.eye, this._boxes, g) : null;
     if (!at) return p;
     const boxes = open ? this._boxes.filter(b => b.what !== undefined || !(b.kind === 'building' && b.x0 <= open.x1 + 0.05 && b.x1 >= open.x0 - 0.05 && b.z0 <= open.z1 + 0.05 && b.z1 >= open.z0 - 0.05)) : this._boxes;
     const e = freeEye(p.eye, p.look, boxes, g);
@@ -297,6 +297,8 @@ export class CutscenePlayer {
   }
   /** Is the picture the inside of the house (its roof off)? */
   get indoors(): boolean { return this._inside; }
+  /** QA: false plays the shots as they were picked. */
+  guard = true;
   /** QA: the shots whose lens stood in something and were moved out of it. */
   freed: string[] = [];
 

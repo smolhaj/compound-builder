@@ -16,6 +16,8 @@ const TILE = 0.3;
 /** A piece wider than this on the plan is not one lump (a fence welded into one, a run of rail): only the cells its surface passes through are solid. */
 const WIDE = 4;
 const PAD = 0.03;
+/** A piece as long as this is the ground, a road or the sky, not a thing standing in the yard. */
+const HUGE = 90;
 
 interface Piece { /** x, y, z triplets, in the mesh's own frame */ pts: Float32Array; /** corner indices of its triangles into `pts` */ tri: Uint32Array }
 
@@ -47,10 +49,10 @@ function piecesOf(geo: THREE.BufferGeometry): Piece[] {
   return list;
 }
 
-/** Is the mesh drawn solid? (Glass, light cones, smoke and decals are not something to stand inside; nor is anything hidden.) */
+/** Is the mesh drawn solid? (Glass, light cones, smoke, decals and the sky, which leave no depth, are not something to stand inside; nor is anything hidden.) */
 function solidMaterial(mesh: THREE.Mesh): boolean {
   const ms = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  return ms.some(m => m && m.visible && !(m.transparent && (m.opacity < 0.9 || !m.depthWrite)) && m.blending !== THREE.AdditiveBlending);
+  return ms.some(m => m && m.visible && m.depthWrite && !(m.transparent && m.opacity < 0.9) && m.blending !== THREE.AdditiveBlending);
 }
 
 const shown = (o: THREE.Object3D | null): boolean => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
@@ -88,6 +90,7 @@ export function sceneSolids(roots: readonly THREE.Object3D[], o: SolidOpts): Box
     }
     if (!Number.isFinite(x0 + x1 + y0 + y1 + z0 + z1)) return;
     if (Math.hypot((x0 + x1) / 2 - o.around.x, (z0 + z1) / 2 - o.around.z) > o.around.r) return;
+    if (Math.max(x1 - x0, z1 - z0) > HUGE) return;
     const dims = [x1 - x0, y1 - y0, z1 - z0].sort((a, b) => a - b);
     if (dims[1] < THIN) return;
     if (y1 - o.ground((x0 + x1) / 2, (z0 + z1) / 2) < LOW && dims[2] < 2) return;
