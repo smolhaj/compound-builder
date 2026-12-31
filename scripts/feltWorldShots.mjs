@@ -7,7 +7,7 @@
  * (the doc's rule is "at least one visible change"; the best view counts), or a page error / console error shows, or a modal covers the view.
  * --views props: a close eye-level frame of every kind of prop the marks of that disaster lay down (one of each mark kind: a camp, a checkpoint, a
  * sign ...), a person beside it for scale (`cb.world.feltFolk`), and at the end one labeled contact sheet per 12 frames. `--kinds all`: all of them;
- * `--marks camp,sign`: only these; `--damaged`: the cabin badly cracked (a red tag, a tarp).
+ * `--marks camp,sign`: only these; `--traffic`: a car going past the works and one waiting; `--damaged`: the cabin badly cracked (a red tag, a tarp).
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -115,11 +115,19 @@ try {
     w.feltFolk = () => [...cb.feltWorld.props.folk, roadFigure('scale:7', 'neighbor', 'stand', false, fx, gr(fx, fz), fz, Math.atan2(best.ux, best.uz))];
     return { n: ps.length, types: [...new Set(ps.map(p => p.type))].join(' '), folk: own.length };
   }, markId);
+  /** `--traffic`: a car from the closed side going past the works nearest the props, and a pickup waiting its turn behind the line on the other. */
+  const traffic = async markId => page.evaluate(async markId => {
+    const cb = window.__cb, ps = cb.feltWorld.placed.props.filter(p => p.markId === markId), z = ps.reduce((a, p) => a + p.z, 0) / ps.length;
+    const W = [...cb.feltWorld.works].sort((p, q) => Math.abs(p.z - z) - Math.abs(q.z - z))[0]; if (!W) return;
+    const car = (kind, dir, at, tint) => ({ spec: { id: `qa:${kind}`, cls: 'traffic', dir, speed: 2, lights: true, heads: 1, members: [{ kind, gap: 0, lat: -dir * 0.25, tint, riders: 0, loaded: false }] }, z: at });
+    cb.world.roadLife.qaSet([car('sedan', -1, W.z + 0.3, 0.3), car('pickup', 1, W.z - W.half - 3.2, 0.7)]);
+  }, markId);
   const tiles = [];
   const propShots = async (kind, d, hr) => {
     const ids = await page.evaluate(only => { const by = new Map(); for (const p of window.__cb.feltWorld.placed.props) { const k = p.markId.split('.')[0]; if (!by.has(k) && (!only || only.includes(k))) by.set(k, p.markId); } return [...by]; }, opt('--marks', null)?.split(',') ?? null);
     for (const [k, id] of ids) {
       const i = await propView(id);
+      if (args.includes('--traffic')) await traffic(id);
       const f = await shot(`props-${kind}-${k}-day${d}-h${hr}`);
       tiles.push([f, `${kind}: ${k} (${i.types})`]);
       console.log(`props ${kind} day ${d}: ${id} ${i.n} props (${i.types}), ${i.folk} folk`);
